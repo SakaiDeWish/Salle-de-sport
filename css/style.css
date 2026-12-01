@@ -49,6 +49,7 @@ body {
   color: var(--text);
   line-height: 1.6;
   min-height: 100vh;
+  min-height: 100dvh;
   /* espace pour la barre d'onglets mobile */
   padding-bottom: 84px;
 
@@ -837,7 +838,7 @@ textarea { min-height: 90px; resize: vertical; }
   to { opacity: 1; transform: none; }
 }
 @media (max-width: 760px) {
-  .modal-box { margin: 0; max-height: 100vh; height: 100vh; border-radius: 0; }
+  .modal-box { margin: 0; max-height: 100vh; height: 100vh; max-height: 100dvh; height: 100dvh; border-radius: 0; }
 }
 
 .modal-close {
@@ -5335,3 +5336,8 @@ html, body { overscroll-behavior-y: none; }
 /* Le bouton « retour au chrono » monte au-dessus de la mini-barre de séance au lieu de passer dessous. */
 body.live-on .to-chrono { bottom: calc(138px + env(safe-area-inset-bottom)); }
 @media (min-width: 761px) { body.live-on .to-chrono { bottom: 84px; } }
+
+/* iPhone zoome automatiquement la page quand on touche un champ de moins de 16 px, puis la barre du bas reste
+   décalée : tous les champs de saisie font au moins 16 px. */
+html input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), html select, html textarea { font-size: max(16px, 1rem); }
+.set-select, .b-mv-day { font-size: 16px; }

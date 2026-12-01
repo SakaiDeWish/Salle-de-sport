@@ -512,11 +512,6 @@ function getHomeCards() {
   return merged;
 }
 function saveHomeCards(list) { saveJSON(STORAGE_KEYS.homeCards, list); }
-function homeCardOn(key) {
-  const c = getHomeCards().find(x => x.key === key);
-  return c ? c.on : false;
-}
-
 /* Repaint initial : app.js a rendu la bibliothèque avant que les
    favoris ne soient disponibles. */
 if (typeof renderLibrary === "function") renderLibrary();
