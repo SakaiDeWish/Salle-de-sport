@@ -14,7 +14,7 @@
    (qui sont aussi les boutons Précédent et Suivant), flèches du clavier.
    ========================================================= */
 
-const pe = { open: false, index: 0, pane: null, foot: "", moving: false, timer: null, detail: false, notes: new WeakMap() };
+const pe = { edition: null, open: false, index: 0, pane: null, foot: "", moving: false, timer: null, detail: false, notes: new WeakMap() };
 
 const elPe = document.getElementById("plein-ecran");
 const elPeStage = document.getElementById("pe-stage");
@@ -108,6 +108,7 @@ function peAvantTexte(e, k) {
 
 /* Sous le nom : la série en cours et ce qu'on avait fait à la même série la fois d'avant. */
 function peSousTitre(i) {
+  if (pe.edition && pe.edition.i === i) return `Modification de la série ${pe.edition.j + 1}`;
   const e = peSeriesEtat(i);
   if (e.courant < 0) return `${e.fait} série${e.fait > 1 ? "s" : ""} faite${e.fait > 1 ? "s" : ""}`;
   const avant = peAvantTexte(e, e.courant);
@@ -246,7 +247,9 @@ function peFriseHTML(i) {
     const etat = s ? "fait" : k === e.courant ? "courant" : "prevu";
     const texte = s ? peSerieTexte(s, e.statique) : peAvantTexte(e, k);
     const nom = `Série ${k + 1}, ${s ? "faite" : k === e.courant ? "en cours" : "à venir"}${texte ? " : " + texte : ""}`;
-    html += `<li class="pe-pt pe-${etat}${k > debut && e.ex.sets[k - 1] ? " apres-fait" : ""}" aria-label="${esc(nom)}"${k === e.courant ? ' aria-current="step"' : ""}>${k === e.courant ? `<span>${k + 1}</span>` : ""}</li>`;
+    const enEdition = pe.edition && pe.edition.i === i && pe.edition.j === k;
+    const tapable = s ? ` role="button" tabindex="0" data-j="${k}" aria-label="${esc("Modifier la série " + (k + 1) + (texte ? " : " + texte : ""))}"` : ` aria-label="${esc(nom)}"`;
+    html += `<li class="pe-pt pe-${etat}${k > debut && e.ex.sets[k - 1] ? " apres-fait" : ""}${s ? " pe-modifiable" : ""}${enEdition ? " pe-edite" : ""}"${tapable}${k === e.courant ? ' aria-current="step"' : ""}>${k === e.courant || enEdition ? `<span>${k + 1}</span>` : ""}</li>`;
   }
   return `<ol class="pe-frise" aria-label="Séries de l'exercice">${html}</ol>`;
 }
@@ -328,6 +331,8 @@ function peFootHTML(i) {
     <p class="pe-ensuite">${suiv ? `<span>Ensuite</span><strong>${esc(suiv.nom)}</strong>` : "<span>Dernier exercice</span>"}</p>
     <button type="button" class="pe-note-btn${note ? " on" : ""}" data-act="note" aria-label="${note ? "Modifier la note de la série en cours" : "Ajouter une note à la série en cours"}">${icon("message")}<span>${note ? "Note ajoutée" : "Note"}</span></button>
   </div>`;
+  if (pe.edition && pe.edition.i === i) return `${ensuite}<button type="button" class="btn btn-primary pe-go" data-act="valider">Enregistrer la série ${pe.edition.j + 1}</button>
+    <button type="button" class="btn btn-ghost pe-more" data-act="annuler-edition">Annuler la modification</button>`;
   if (!p.fini) return `${ensuite}<button type="button" class="btn btn-primary pe-go" data-act="valider">Valider la série</button>`;
   const suivant = nextUnfinished(i);
   return `${ensuite}<button type="button" class="btn btn-primary pe-go" data-act="${suivant != null ? "suivant" : "fermer"}">${suivant != null ? "Exercice suivant" : "Fermer"}</button>
@@ -400,6 +405,7 @@ function peRefresh() {
    `dx` est le décalage déjà pris par le doigt, l'animation repart de là. */
 function peAller(cible, sens, dx = 0) {
   if (cible < 0 || cible >= peN() || cible === pe.index || pe.moving) return;
+  if (pe.edition) peAnnulerEdition(true);
   const ancien = pe.pane;
   const neuf = peCreerPane(cible);
   pe.index = cible;
@@ -447,6 +453,7 @@ function peOuvrir(i) {
 
 function peFermer() {
   if (!pe.open) return;
+  if (pe.edition) peAnnulerEdition(true);
   pe.open = false;
   clearInterval(pe.timer);
   elPe.classList.add("hidden");
@@ -471,7 +478,73 @@ function peTick() {
 
 /* ---------- Actions ---------- */
 
+/* ---------- Modifier une série déjà validée ----------
+   On touche sa pastille dans la frise : ses valeurs passent dans les trois chiffres (les champs de la liste,
+   dont les valeurs de la prochaine série sont mises de côté), on les change comme d'habitude, puis
+   « Enregistrer » les écrit dans la série. Annuler, ou changer d'exercice, remet tout comme avant. */
+const PE_CHAMPS = ["poids", "reps", "rir", "temps"];
+function peEcrireChamp(champ, i, valeur) {
+  const f = document.getElementById(champ + "-" + i);
+  if (!f) return;
+  f.value = valeur == null ? "" : String(valeur);
+  f.dispatchEvent(new Event("input", { bubbles: true }));
+}
+function peEditer(j) {
+  const i = pe.index, ex = live.exercises[i], s = ex && ex.sets[j];
+  if (!s) return;
+  if (pe.edition) peAnnulerEdition(true);
+  const sauve = {};
+  PE_CHAMPS.forEach(c => { const f = document.getElementById(c + "-" + i); if (f) sauve[c] = f.value; });
+  pe.edition = { i, j, sauve };
+  peEcrireChamp("poids", i, s.poids);
+  if (estStatique(ex)) peEcrireChamp("temps", i, s.secondes);
+  else { peEcrireChamp("reps", i, s.reps); peEcrireChamp("rir", i, s.rir); }
+  if (typeof haptique === "function") haptique("leger");
+  peRefresh();
+  elPeFoot.innerHTML = pe.foot = peFootHTML(i);
+}
+function peAnnulerEdition(silencieux) {
+  const ed = pe.edition;
+  if (!ed) return;
+  pe.edition = null;
+  PE_CHAMPS.forEach(c => { if (c in ed.sauve) peEcrireChamp(c, ed.i, ed.sauve[c]); });
+  if (!silencieux) { peRefresh(); elPeFoot.innerHTML = pe.foot = peFootHTML(pe.index); }
+}
+function peEnregistrerEdition() {
+  const ed = pe.edition;
+  const ex = ed && live.exercises[ed.i], set = ex && ex.sets[ed.j];
+  if (!set) { pe.edition = null; return; }
+  const statique = estStatique(ex);
+  const poidsRaw = (document.getElementById("poids-" + ed.i) || {}).value;
+  const pBrut = parseFloat(poidsRaw);
+  if (Number.isFinite(pBrut) && (pBrut < 0 || pBrut > 1000)) { if (typeof toast === "function") toast("Poids : entre 0 et 1 000 kg.", 2500); return; }
+  if (statique) {
+    const sec = parseInt((document.getElementById("temps-" + ed.i) || {}).value, 10);
+    if (!sec || sec < 1) { const f = document.getElementById("temps-" + ed.i); if (f) ouvrirPave(f); return; }
+    set.secondes = sec;
+  } else {
+    const reps = parseInt((document.getElementById("reps-" + ed.i) || {}).value, 10);
+    if (!reps || reps < 1 || reps > 500) { const f = document.getElementById("reps-" + ed.i); if (f) ouvrirPave(f); return; }
+    set.reps = reps;
+    const rirRaw = (document.getElementById("rir-" + ed.i) || {}).value;
+    set.rir = rirRaw == null || rirRaw === "" ? null : Math.max(0, parseInt(rirRaw, 10));
+  }
+  set.poids = poidsRaw === "" || poidsRaw == null ? null : pBrut;
+  set.editedAt = Date.now();
+  rememberSet(ex.exId, ed.j, set.poids, set.reps, set.rir, set.secondes);     // la mémoire des charges suit
+  const i = ed.i;
+  pe.edition = null;
+  PE_CHAMPS.forEach(c => { if (c in ed.sauve) peEcrireChamp(c, i, ed.sauve[c]); });   // la prochaine série retrouve ses valeurs
+  saveLive();
+  renderLiveExercises();
+  tick();
+  if (typeof haptique === "function") haptique("succes");
+  peRefresh();
+  elPeFoot.innerHTML = pe.foot = peFootHTML(i);
+}
+
 function peValider() {
+  if (pe.edition) { peEnregistrerEdition(); return; }
   const v = pe.index;
   const ex = live.exercises[v];
   /* Le champ obligatoire manquant ouvre le pavé : celui de la liste est
@@ -572,6 +645,8 @@ document.addEventListener("click", e => {
   if (entree) { peOuvrir(parseInt(entree.dataset.i, 10)); return; }
   if (!pe.open || !elPe.contains(e.target)) return;
   if (e.target.closest("#pe-close")) { peFermer(); return; }
+  const pastille = e.target.closest(".pe-pt.pe-modifiable");
+  if (pastille) { peEditer(parseInt(pastille.dataset.j, 10)); return; }
   if (e.target.closest("#pe-rest")) {
     restMinimized = false;
     document.getElementById("rest-overlay").classList.remove("hidden");
@@ -608,6 +683,7 @@ document.addEventListener("click", e => {
     else if (a === "viser") peViser();
     else if (a === "monte") peMonteOuvrir();
     else if (a === "valider") peValider();
+    else if (a === "annuler-edition") peAnnulerEdition();
     else if (a === "suivant") { const n = nextUnfinished(pe.index); if (n != null) peAller(n, n > pe.index ? 1 : -1); }
     else peFermer();
     return;
@@ -970,4 +1046,11 @@ document.addEventListener("keydown", e => {
   }
   if (e.key === "ArrowLeft") { e.preventDefault(); peAller(pe.index - 1, -1); }
   if (e.key === "ArrowRight") { e.preventDefault(); peAller(pe.index + 1, 1); }
+});
+
+/* Clavier : Entrée ou Espace sur une pastille faite l'ouvre en modification. */
+elPe.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("pe-modifiable")) {
+    e.preventDefault(); peEditer(parseInt(e.target.dataset.j, 10));
+  }
 });
