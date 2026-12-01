@@ -5776,3 +5776,12 @@ html input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=fi
   padding: max(24px, calc(env(safe-area-inset-top) + 12px)) 22px max(24px, calc(env(safe-area-inset-bottom) + 14px));
 }
 .live-header, #seance-live > .live-header { margin-top: 6px; }
+
+/* Frise : une série faite se touche pour la modifier ; la zone de toucher dépasse la pastille. */
+.pe-pt.pe-modifiable { cursor: pointer; }
+.pe-pt.pe-modifiable::after { content: ""; position: absolute; inset: -9px -12px; }
+.pe-pt.pe-modifiable:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.pe-pt.pe-edite {
+  width: 24px; height: 24px; border-color: var(--accent); background: var(--bg);
+  color: var(--accent-2); font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
