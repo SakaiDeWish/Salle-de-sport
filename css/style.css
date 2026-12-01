@@ -5761,3 +5761,18 @@ html input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=fi
 @media (prefers-reduced-motion: reduce) { .vc-r, .vc-fill, .pe-fant-piste i, .pe-fant-piste b { transition-duration: 0.1s; } }
 .pe-ss { color: var(--accent); display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .pe-ss .icon { width: 1em; height: 1em; flex: none; }
+
+/* ===== Respiration en haut et en bas des écrans plein cadre =====
+   Les bords de l'écran (encoche, barre d'accueil) gardent une marge minimale même quand le téléphone
+   ne la fournit pas, et les boutons du haut et du bas ne touchent plus les rebords. */
+.pe {
+  padding-top: max(env(safe-area-inset-top), 14px);
+  padding-bottom: max(env(safe-area-inset-bottom), 18px);
+}
+.pe-bar { padding: 6px 14px 0; }
+.pe-foot { padding: 4px 20px 22px; }
+.pe-tete { padding-left: 4px; }
+.rest-overlay {
+  padding: max(24px, calc(env(safe-area-inset-top) + 12px)) 22px max(24px, calc(env(safe-area-inset-bottom) + 14px));
+}
+.live-header, #seance-live > .live-header { margin-top: 6px; }
