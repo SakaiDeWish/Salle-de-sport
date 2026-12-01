@@ -240,15 +240,6 @@ function fmtClock(ms) {
 }
 function fmtSec(sec) { return fmtClock(sec * 1000); }
 
-/* Convertit un repos de programme ("90 s", "3 min", "60-75 s") en secondes */
-function parseRestToSeconds(str) {
-  if (!str) return getDefaultRest();
-  const m = String(str).match(/(\d+)/);
-  if (!m) return getDefaultRest();
-  const n = parseInt(m[1], 10);
-  return /min/i.test(str) ? n * 60 : n;
-}
-
 function getDefaultRest() {
   return loadJSON(STORAGE_KEYS.restDefault, 90);
 }
@@ -644,16 +635,6 @@ function endWarmup() {
      recréait les champs #poids-N / #reps-N, effaçant les valeurs
      saisies juste avant que validateSet ne les lise. Résultat : plus
      aucune série ne s'enregistrait. */
-  renderWarmupBand();
-  tick();
-}
-
-/* Relance la phase — pour qui a coupé trop tôt, ou s'échauffe de
-   nouveau avant un gros exercice. */
-function resumeWarmup() {
-  if (!live || live.echauffementDebut) return;
-  live.echauffementDebut = Date.now();
-  saveLive();
   renderWarmupBand();
   tick();
 }
