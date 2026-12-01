@@ -146,7 +146,7 @@ function peObjectif(i) {
 function peRecord(ex) {
   let best = null;
   for (const r of getHistory())
-    for (const x of r.exercises)
+    for (const x of (r.exercises || []))
       if (x.exId === ex.exId)
         for (const s of x.sets) if (s.reps && s.poids > 0 && (best === null || s.poids > best)) best = s.poids;
   return best;
@@ -297,6 +297,7 @@ function peHudHTML(i) {
       <h2 class="pe-name" tabindex="-1">${esc(ex.nom)}</h2>
       <p class="pe-line">${esc(peSousTitre(i))}</p>
       ${infos ? `<p class="pe-line">${esc(infos)}</p>` : ""}
+      ${ex.ss ? `<p class="pe-line pe-ss">${icon("zap")} Super set avec ${esc(ssMembers(ex.ss).filter(k => k !== i).map(k => live.exercises[k].nom).join(", "))}</p>` : ""}
     </header>
     ${statique ? holdBloc(i) : ""}
     <div class="pe-bas">${peFriseHTML(i)}</div>
@@ -480,6 +481,17 @@ function peValider() {
     const f = document.getElementById(requis + "-" + v);
     const n = parseInt(f && f.value, 10);
     if (!n || n < 1) { if (f) ouvrirPave(f); return; }
+  }
+  /* Même garde-fou que la case de la liste : un exercice chargé dont le poids est vide demande
+     d'abord le poids (sinon un débutant valide « au poids du corps » sans le savoir). */
+  const def = allExercisesForUI().find(e => e.id === ex.exId);
+  const chargee = !!def && ["barre", "halteres", "machine", "poulie"].includes(def.materiel) && !estStatique(ex);
+  const poidsChamp = document.getElementById("poids-" + v);
+  if (chargee && poidsChamp && poidsChamp.value === "" && !sansChargeOk.has(ex)) {
+    sansChargeOk.add(ex);
+    window.__validerApresPave = v;
+    ouvrirPave(poidsChamp);
+    return;
   }
   const avant = ex.sets.length;
   validateSet(v);

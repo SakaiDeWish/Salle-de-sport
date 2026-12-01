@@ -113,7 +113,11 @@ function construirePave() {
       fermerPave();
       window.__validerApresPave = null;
       const m = /^(?:poids|reps|temps)-(\d+)$/.exec(id || "");
-      if (m && suite != null && +m[1] === suite && typeof cocherSerie === "function") setTimeout(() => cocherSerie(suite), 80);
+      if (m && suite != null && +m[1] === suite) {
+        /* Ouvert depuis le plein écran : « OK » poursuit la validation de ce plein écran. */
+        if (typeof pe !== "undefined" && pe.open && typeof peValider === "function") setTimeout(peValider, 80);
+        else if (typeof cocherSerie === "function") setTimeout(() => cocherSerie(suite), 80);
+      }
       return;
     }
     if (a === "fermer") { window.__validerApresPave = null; return fermerPave(); }

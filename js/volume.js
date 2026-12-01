@@ -34,7 +34,7 @@ function volumeSemaine(maintenant = Date.now()) {
   for (const g of Object.keys(VOLUME_REPERES)) n[g] = 0;
   for (const r of getHistory()) {
     if (r.date < depuis || r.date > maintenant) continue;
-    for (const ex of r.exercises) if (ex.groupe in n) n[ex.groupe] += ex.sets.length;
+    for (const ex of (r.exercises || [])) if (ex.groupe in n) n[ex.groupe] += (ex.sets || []).length;
   }
   return n;
 }
@@ -92,9 +92,7 @@ function volumeBlocHTML() {
     ${disclosure("dash.volume", {
       summary: `<span class="disc-title">Volume de la semaine</span>
         <span class="disc-meta">${total} série${total > 1 ? "s" : ""}, ${ideal} muscle${ideal > 1 ? "s" : ""} en zone idéale</span>`,
-      what: `Séries des 7 derniers jours, par muscle, face aux repères hebdomadaires : le minimum pour progresser,
-        la zone idéale, le maximum récupérable. Les repères viennent de la littérature d'entraînement et varient
-        selon les sources : à ajuster à ton ressenti. Seul le muscle principal de chaque exercice est compté.`,
+      what: `Séries des 7 derniers jours, par muscle, face aux repères hebdomadaires (à ajuster à ton ressenti).`,
       detail: `${volumeCorpsHTML(n)}${volumeJaugesHTML(n)}
         <p class="vc-legende"><span data-z="1"></span>sous le minimum <span data-z="2"></span>suffisant <span data-z="3"></span>zone idéale <span data-z="4"></span>trop</p>`,
       dflt: true

@@ -5759,3 +5759,5 @@ html input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=fi
 .vc-legende { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px; color: var(--text-soft); font-size: 0.78rem; }
 .vc-legende span { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 @media (prefers-reduced-motion: reduce) { .vc-r, .vc-fill, .pe-fant-piste i, .pe-fant-piste b { transition-duration: 0.1s; } }
+.pe-ss { color: var(--accent); display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.pe-ss .icon { width: 1em; height: 1em; flex: none; }
