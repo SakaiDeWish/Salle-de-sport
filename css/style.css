@@ -5322,3 +5322,16 @@ details[open] > summary > .day-chev { transform: rotate(180deg); }
 .an-verrou { text-align: center; }
 .an-apercu { filter: blur(2px); opacity: .5; margin: 10px 0; color: var(--accent); }
 .an-apercu svg { width: 100%; height: 70px; }
+
+/* ===== Barre du bas qui reste collée (voir js/ancrage.js) =====
+   --vv-bas : écart mesuré entre la fenêtre de mise en page et la fenêtre visible (0 en temps normal).
+   Rebond d'iOS en bout de page coupé, et les éléments fixés en bas passent sur leur propre couche. */
+html, body { overscroll-behavior-y: none; }
+.bottom-nav, .live-minibar, .settings-fab, .to-chrono, .toast, .op-toast { margin-bottom: var(--vv-bas, 0px); }
+.sheet-box { margin-bottom: var(--vv-bas, 0px); }
+.bottom-nav, .settings-fab { will-change: transform; -webkit-transform: translateZ(0); }
+.live-minibar { will-change: transform; transform: translateX(-50%) translateZ(0); }
+
+/* Le bouton « retour au chrono » monte au-dessus de la mini-barre de séance au lieu de passer dessous. */
+body.live-on .to-chrono { bottom: calc(138px + env(safe-area-inset-bottom)); }
+@media (min-width: 761px) { body.live-on .to-chrono { bottom: 84px; } }
