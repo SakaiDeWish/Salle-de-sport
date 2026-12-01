@@ -442,7 +442,38 @@ async function notifierReprise(exName) {
    ailleurs sous un autre nom. */
 function vibre(motif) {
   if (localStorage.getItem(STORAGE_KEYS.restVibrate) === "0") return;
-  try { navigator.vibrate && navigator.vibrate(motif); } catch { /* non supporté */ }
+  try {
+    if (navigator.vibrate) { navigator.vibrate(motif); return; }
+    tapIos(motif);
+  } catch { /* non supporté */ }
+}
+
+/* iOS (Safari et écran d'accueil) n'a pas navigator.vibrate. Depuis iOS 17.4,
+   basculer un <input type="checkbox" switch> donne un retour haptique : on
+   clique un interrupteur caché, un tic par tronçon « vibre » du motif.
+   ponytail: un seul tic, pas de durée ni d'intensité ; non vérifiable sans iPhone. */
+let ticIos = null, ticIosAt = 0;
+function tapIos(motif) {
+  if (!ticIos) {
+    ticIos = document.createElement("label");
+    ticIos.style.display = "none";
+    ticIos.innerHTML = '<input type="checkbox" switch>';
+    document.body.appendChild(ticIos);
+  }
+  const tronçons = Array.isArray(motif) ? motif : [motif];
+  let t = 0;
+  tronçons.forEach((ms, k) => {
+    if (k % 2 === 0) {
+      if (t === 0) tic(); else setTimeout(tic, t);
+    }
+    t += ms;
+  });
+}
+function tic() {
+  const now = Date.now();
+  if (now - ticIosAt < 25) return;       // pas d'engorgement quand le doigt défile vite
+  ticIosAt = now;
+  ticIos.click();
 }
 
 /* ==================== PRÉAVIS DE REPRISE ====================
@@ -1515,6 +1546,7 @@ function renderLiveExercises() {
       <p>Ta séance est vide pour l'instant : ajoute ton premier exercice pour commencer.</p>
     </div>`;
     updateProgress();
+    if (typeof peRefresh === "function") peRefresh();
     return;
   }
 
@@ -1569,6 +1601,7 @@ function renderLiveExercises() {
       ${open ? apercuHtml(ex) : ""}
       <div class="live-ex-tools">
         <button class="btn btn-ghost btn-sm ex-fiche" data-exid="${esc(ex.exId)}" title="Fiche" aria-label="Fiche de l'exercice">${icon("book")}</button>
+        ${isCurrent ? `<button class="btn btn-ghost btn-sm ex-plein" data-i="${i}" title="Plein écran" aria-label="Plein écran">${icon("expand")}</button>` : ""}
         ${live.exercises.length > 1 ? `<button class="btn btn-ghost btn-sm ex-move" type="button" title="Ordre" aria-label="Changer l'ordre">${icon("arrows-v")}</button>` : ""}
         <button class="btn btn-ghost btn-sm swap-ex" data-i="${i}" title="Remplacer par une alternative" aria-label="Remplacer par une alternative">${icon("swap")}</button>
         <button class="btn btn-danger-ghost btn-sm remove-ex" data-i="${i}" title="Retirer l'exercice" aria-label="Retirer l'exercice">${icon("trash")}</button>
@@ -1597,6 +1630,7 @@ function renderLiveExercises() {
     </div>`;
   });
   elLiveExercises.innerHTML = ssAssemble(cartes);
+  if (typeof peRefresh === "function") peRefresh();   // le plein écran relit ces champs
 
   /* Accordéon : ouvrir un exercice replie les autres (point 3) */
   elLiveExercises.querySelectorAll(".live-ex-head").forEach(head =>
@@ -2195,6 +2229,7 @@ function validateSet(i) {
   ex.sets.push(set);
   openNext = -1;
   rememberSet(ex.exId, ex.sets.length - 1, set.poids, set.reps, set.rir, set.secondes);
+  vibre([30, 40, 70]);       // série validée : deux tapes puis une plus longue, distinctes des pas de valeur (10 à 45 ms)
   saveLive();
   renderLiveExercises();
 
@@ -3108,6 +3143,7 @@ function showSummary(r) {
         <p class="feedback" id="summary-feel-feedback"></p>
       </div>
       ${renderSessionDetail(r)}
+      <button class="btn btn-ghost btn-lg" id="summary-share">Partager en image</button>
       <button class="btn btn-primary btn-lg" id="summary-back">${icon("undo")} Retour aux séances</button>
     </div>`;
 
@@ -3210,6 +3246,7 @@ function showSummary(r) {
     document.getElementById("summary-feel-feedback").textContent = "Notes enregistrées";
   });
   document.getElementById("summary-back").addEventListener("click", showSetup);
+  document.getElementById("summary-share").addEventListener("click", e => partagerSeance(r, e.currentTarget));
 }
 
 function renderSessionDetail(r) {
