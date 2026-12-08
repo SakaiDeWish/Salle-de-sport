@@ -173,7 +173,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v132";
+const APP_VERSION = "v133";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -332,6 +332,9 @@ function settingsHtml() {
       <p class="set-sub">GYMCOACH — Échauffe-toi avant chaque séance ; en cas de doute,
         consulte un professionnel de santé.</p>
       <p class="set-sub"><a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p>
+      ${(() => { let n = 0; try { n = (JSON.parse(localStorage.getItem("gymcoach.diag")) || []).length; } catch { /* rien */ } return n
+        ? `<div class="set-row"><span class="set-lab">Anomalies d'affichage<span class="set-sub">${n} relevé${n > 1 ? "s" : ""} (barre du bas décalée)</span></span>
+           <button class="btn btn-ghost btn-sm" id="set-diag" aria-label="Copier le relevé d'anomalies">${icon("copy")}</button></div>` : ""; })()}
     </div>`;
 }
 
@@ -357,6 +360,11 @@ function openSettings() {
   reposDef.addEventListener("change", () =>
   { const v = Math.max(5, Math.min(600, parseInt(reposDef.value, 10) || 90)); reposDef.value = v; saveJSON(STORAGE_KEYS.restDefault, v); });
   if (typeof homeCustomizeBind === "function") homeCustomizeBind();
+  document.getElementById("set-diag")?.addEventListener("click", async () => {
+    const txt = localStorage.getItem("gymcoach.diag") || "[]";
+    try { await navigator.clipboard.writeText(txt); if (typeof toast === "function") toast("Relevé copié : colle-le dans la conversation.", 3000); }
+    catch { prompt("Copie ce relevé :", txt); }
+  });
   document.getElementById("set-premium").addEventListener("click", () => ouvrirPremium());
   document.getElementById("set-csv").addEventListener("click", () => exigePremium("L'export CSV est réservé au premium.", exporterCsv));
   document.getElementById("set-export").addEventListener("click", exportData);

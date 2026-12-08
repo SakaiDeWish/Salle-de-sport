@@ -1,35 +1,62 @@
 /* GymCoach — garde la barre du bas collée au bas de l'écran.
-   Sur iPhone, après un changement de barre d'outils, un clavier ou un retour d'arrière-plan, la barre
-   (position: fixed) peut rester calée sur une hauteur périmée : elle « se détache » du bas.
-   On mesure l'écart entre la fenêtre de mise en page (innerHeight) et la fenêtre réellement visible
-   (visualViewport), et on le répercute dans --vv-bas, utilisé en marge basse des éléments fixés en bas.
-   Valeur nulle dans le cas normal : aucun effet quand tout va bien. */
+   Sur iPhone, après un changement de barre d'outils, un clavier, un retour d'arrière-plan ou un défilement
+   brusque, la barre (position: fixed) peut se retrouver à mi-hauteur, avec du vide dessous.
+   Plutôt que de deviner la cause, on MESURE : où est réellement le bas de la barre, et où devrait-il être
+   (bas de la zone visible moins sa marge CSS) ? L'écart, s'il y en a un, est répercuté dans --vv-bas, utilisé
+   en marge basse de tous les éléments fixés en bas. En temps normal l'écart est nul et rien ne bouge.
+   Chaque anomalie est notée dans localStorage (gymcoach.diag) pour pouvoir être étudiée dans Réglages. */
 (function () {
   const vv = window.visualViewport;
-  if (!vv) return;
   const racine = document.documentElement;
-  let raf = 0, courant = 0;
+  const DIAG = "gymcoach.diag";
+  let raf = 0, courant = 0, derniereAnomalie = 0;
+
   const champActif = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.readOnly; };
+  const note = d => {
+    const maintenant = Date.now();
+    if (maintenant - derniereAnomalie < 4000) return;          // une trace toutes les 4 s au plus
+    derniereAnomalie = maintenant;
+    try {
+      const liste = JSON.parse(localStorage.getItem(DIAG)) || [];
+      liste.push(d); localStorage.setItem(DIAG, JSON.stringify(liste.slice(-8)));
+    } catch { /* stockage indisponible */ }
+  };
+
   function mesure() {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
-      let ecart = Math.round(window.innerHeight - (vv.height + vv.offsetTop));
-      /* Un clavier ouvert réduit la fenêtre visible : la barre reste sous lui, on ne la remonte pas. */
-      if (champActif() && ecart > 80) ecart = 0;
-      if (Math.abs(ecart) <= 1 || Math.abs(ecart) > 600) ecart = 0;                // bruit d'arrondi, ou mesure aberrante
-      if (ecart === courant) return;
-      courant = ecart;
-      racine.style.setProperty("--vv-bas", ecart + "px");
+      const nav = document.querySelector(".bottom-nav");
+      if (!nav || !nav.offsetParent && getComputedStyle(nav).position !== "fixed") return;
+      const cs = getComputedStyle(nav);
+      if (cs.display === "none") { if (courant) { courant = 0; racine.style.setProperty("--vv-bas", "0px"); } return; }
+      const haut = vv ? vv.offsetTop : 0, hauteur = vv ? vv.height : window.innerHeight;
+      /* Clavier ouvert : la zone visible rétrécit, la barre reste sous le clavier. */
+      if (champActif() && window.innerHeight - hauteur > 80) return;
+      const r = nav.getBoundingClientRect();
+      const marge = parseFloat(cs.bottom) || 0;                      // marge CSS voulue sous la barre
+      const cible = haut + hauteur - marge;                          // où devrait être le bas de la barre
+      const ecart = r.bottom - cible;                                // < 0 : trop haut (détachée) ; > 0 : trop bas
+      if (Math.abs(ecart) <= 2) return;
+      const nouveau = Math.max(-900, Math.min(900, Math.round(courant + ecart)));
+      if (nouveau === courant) return;
+      note({ t: new Date().toISOString(), ecart: Math.round(ecart), innerH: window.innerHeight, vvH: Math.round(hauteur), vvTop: Math.round(haut),
+             barreBas: Math.round(r.bottom), scrollY: Math.round(window.scrollY), docH: racine.scrollHeight,
+             standalone: !!(navigator.standalone || matchMedia("(display-mode: standalone)").matches), vue: (document.querySelector(".view.active") || {}).id || "" });
+      courant = nouveau;
+      racine.style.setProperty("--vv-bas", nouveau + "px");
     });
   }
-  /* iOS met parfois la mesure à jour avec retard : on remesure aussi un instant plus tard. */
   const mesureEtSuite = () => { mesure(); setTimeout(mesure, 250); setTimeout(mesure, 900); };
-  vv.addEventListener("resize", mesure);
-  vv.addEventListener("scroll", mesure);
+
+  if (vv) { vv.addEventListener("resize", mesure); vv.addEventListener("scroll", mesure); }
   window.addEventListener("resize", mesureEtSuite);
   window.addEventListener("orientationchange", mesureEtSuite);
   window.addEventListener("pageshow", mesureEtSuite);
+  window.addEventListener("scroll", () => { clearTimeout(window.__ancrageT); window.__ancrageT = setTimeout(mesure, 160); }, { passive: true });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) mesureEtSuite(); });
   document.addEventListener("focusout", mesureEtSuite, true);
+  document.addEventListener("touchend", () => setTimeout(mesure, 350), { passive: true });
+  /* Filet de sécurité : une vérification toutes les 700 ms tant que la page est visible (un seul calcul de position). */
+  setInterval(() => { if (!document.hidden) mesure(); }, 700);
   mesure();
 })();
