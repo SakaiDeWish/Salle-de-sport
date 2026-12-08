@@ -173,7 +173,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v133";
+const APP_VERSION = "v134";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -288,7 +288,8 @@ function settingsHtml() {
       <label class="set-row set-check">
         <span class="set-lab">Voix du décompte
           <span class="set-sub">Dit « 3, 2, 1 » à voix haute avant la reprise. Suit le
-            volume du bip et se tait si le son est coupé.</span></span>
+            volume du bip et se tait si le son est coupé. L'app doit rester ouverte, écran allumé ;
+            sur iPhone, l'interrupteur de sonnerie doit être sur « son ».</span></span>
         <input type="checkbox" id="set-voice" ${localStorage.getItem("gymcoach.restVoice") !== "0" ? "checked" : ""}>
       </label>
       <label class="set-row set-check">
@@ -305,7 +306,7 @@ function settingsHtml() {
             n'est prévue : pas de rappel.</span></span>
         <input type="checkbox" id="set-debord" ${debordOn() ? "checked" : ""}>
       </label>
-      <button class="btn btn-ghost btn-sm" id="set-test-son">Tester le signal</button>
+      <button class="btn btn-ghost btn-sm" id="set-test-son">Tester le signal et la voix</button>
     </div>
 
     <div class="card set-card">
@@ -445,8 +446,10 @@ function openSettings() {
   const dbd = document.getElementById("set-debord");
   if (dbd) dbd.addEventListener("change", () =>
     localStorage.setItem(STORAGE_KEYS.exDeborde, dbd.checked ? "1" : "0"));
+  /* Teste le signal ET la voix : « 3, 2, 1 » comme à la fin d'un repos. */
   document.getElementById("set-test-son").addEventListener("click", () => {
     if (typeof beep === "function") beep(true);
+    if (typeof annonce === "function") [3, 2, 1].forEach((n, k) => setTimeout(() => annonce(n, true), 700 + k * 1000));
   });
   const as = document.getElementById("set-autostop");
   if (as) as.addEventListener("change", () =>
