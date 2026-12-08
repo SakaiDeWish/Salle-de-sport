@@ -399,9 +399,27 @@ function baisseLesAutres() {
   }, 1800);
 }
 
-function annonce(n) {
-  if (localStorage.getItem(STORAGE_KEYS.restVoice) === "0") return;
-  if (localStorage.getItem(STORAGE_KEYS.restSound) === "0") return;
+/* iPhone : la synthèse vocale ne parle que si elle a été « réveillée » par un geste de l'utilisateur dans cette
+   page. Or le décompte part d'un minuteur, pas d'un toucher. On la réveille donc, en silence, au premier toucher
+   (et à chaque retour d'arrière-plan) : à 3 secondes de la reprise, la voix peut alors parler. */
+let voixReveillee = false;
+function reveilleVoix() {
+  if (voixReveillee || !("speechSynthesis" in window)) return;
+  try {
+    const u = new SpeechSynthesisUtterance(" ");
+    u.volume = 0; u.lang = "fr-FR";
+    window.speechSynthesis.speak(u);
+    window.speechSynthesis.getVoices();
+    voixReveillee = true;
+  } catch { /* voix indisponible */ }
+}
+document.addEventListener("pointerdown", reveilleVoix, { passive: true });
+document.addEventListener("keydown", reveilleVoix, { passive: true });
+document.addEventListener("visibilitychange", () => { if (document.hidden) voixReveillee = false; });
+
+function annonce(n, forcer) {
+  if (!forcer && localStorage.getItem(STORAGE_KEYS.restVoice) === "0") return;
+  if (!forcer && localStorage.getItem(STORAGE_KEYS.restSound) === "0") return;
   const vol = restVolume() / 100;
   if (vol <= 0 || !("speechSynthesis" in window)) return;
   try {
