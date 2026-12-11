@@ -358,7 +358,7 @@ function dragPointeur(racine, itemSel, gripSel, parentDe, onDrop, replier = null
       const items = [...parent.children].filter(n => n.matches(itemSel));
       const from = items.indexOf(item);
       if (items.length < 2 || from < 0) return;
-      const defil = item.closest(".modal-box") || document.scrollingElement;
+      const defil = item.closest(".modal-box") || defileur();
       /* Les séances sont longues : pour en faire glisser une sur trois autres il faut les replier,
          sinon on défile sur des milliers de pixels. La poignée reste sous le doigt. */
       if (replier) {
@@ -388,7 +388,7 @@ function dragPointeur(racine, itemSel, gripSel, parentDe, onDrop, replier = null
         });
       };
       const boucle = () => {
-        const r = defil === document.scrollingElement ? { top: 0, bottom: window.innerHeight } : defil.getBoundingClientRect();
+        const r = defil === document.scrollingElement || defil === document.body ? { top: 0, bottom: window.innerHeight } : defil.getBoundingClientRect();
         if (yNow < r.top + 60) defil.scrollTop -= Math.ceil((r.top + 60 - yNow) / 5);
         else if (yNow > r.bottom - 60) defil.scrollTop += Math.ceil((yNow - (r.bottom - 60)) / 5);
         place(); raf = requestAnimationFrame(boucle);

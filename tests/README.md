@@ -11,3 +11,6 @@ export CHROME=/chemin/vers/chromium    # si besoin
 bash lancer.sh                         # tout lancer ; ou : bash lancer.sh t8 rc1
 ```
 Les captures éventuelles sont écrites dans `tests/sortie/` (ignoré par git).
+
+`COQUE=1 bash lancer.sh` rejoue toute la suite comme dans l'app installée sur iPhone : c'est `<body>` qui défile, pas le document
+(voir `js/coque.js`). `coque1` vérifie ce montage : document jamais défilé, barre du bas immobile, `scrollTo` et `scrollY` redirigés.

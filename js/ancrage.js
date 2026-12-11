@@ -33,6 +33,16 @@
       /* Clavier ouvert : la zone visible rétrécit, la barre reste sous le clavier. */
       if (champActif() && window.innerHeight - hauteur > 80) return;
       const r = nav.getBoundingClientRect();
+      /* Fenêtre de l'app installée plus courte que l'écran sans clavier : bug iOS connu, invisible pour
+         la mesure ci-dessous (tout rétrécit ensemble). On le note pour pouvoir le constater. */
+      const installee = !!(navigator.standalone || matchMedia("(display-mode: standalone)").matches);
+      if (installee && !champActif() && screen && screen.height) {
+        const portrait = matchMedia("(orientation: portrait)").matches;
+        const ecran = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+        if (ecran - window.innerHeight > 120) note({ t: new Date().toISOString(), cas: "fenetre-courte", ecran, innerH: window.innerHeight,
+          vvH: Math.round(hauteur), vvTop: Math.round(haut), barreBas: Math.round(r.bottom), docTop: Math.round(racine.scrollTop),
+          coque: racine.hasAttribute("data-coque"), vue: (document.querySelector(".view.active") || {}).id || "" });
+      }
       const marge = parseFloat(cs.bottom) || 0;                      // marge CSS voulue sous la barre
       const cible = haut + hauteur - marge;                          // où devrait être le bas de la barre
       const ecart = r.bottom - cible;                                // < 0 : trop haut (détachée) ; > 0 : trop bas
@@ -41,7 +51,7 @@
       if (nouveau === courant) return;
       note({ t: new Date().toISOString(), ecart: Math.round(ecart), innerH: window.innerHeight, vvH: Math.round(hauteur), vvTop: Math.round(haut),
              barreBas: Math.round(r.bottom), scrollY: Math.round(window.scrollY), docH: racine.scrollHeight,
-             standalone: !!(navigator.standalone || matchMedia("(display-mode: standalone)").matches), vue: (document.querySelector(".view.active") || {}).id || "" });
+             standalone: installee, coque: racine.hasAttribute("data-coque"), docTop: Math.round(racine.scrollTop), vue: (document.querySelector(".view.active") || {}).id || "" });
       courant = nouveau;
       racine.style.setProperty("--vv-bas", nouveau + "px");
     });
