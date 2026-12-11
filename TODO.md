@@ -84,3 +84,10 @@ Fait, sans serveur ni compte développeur :
 - [x] 5 thèmes × 7 écrans × 3 largeurs et 4 fenêtres : aucun débordement. Chargement : accueil affiché en 0,6 s avec un processeur 4 fois plus lent.
 - [x] Suite de tests rangée dans le dépôt (`tests/`, 26 scénarios, `bash tests/lancer.sh`).
 - [ ] **Au moment de publier** : `PREMIUM_VERROUILLE` (js/premium.js) est à `false` pour que tout reste ouvert pendant les tests ; le passer à `true` après avoir branché le paiement, et retirer l'essai gratuit local ainsi que le « mode développeur » (7 touchers sur la version dans Réglages).
+
+## Barre du bas qui se décolle — v135
+
+- [x] Les corrections calculées (v127, v133) ne pouvaient pas voir le bug : pendant qu'il se produit, toutes les mesures de la page restent cohérentes entre elles. Cause : la fenêtre de la page elle-même est décalée par iOS (app installée).
+- [x] Parade de fond : dans l'app installée, le document ne défile plus, c'est `<body>` qui défile (`js/coque.js`). La fenêtre n'a plus de raison de bouger. Toute la suite de tests passe dans les deux montages (`COQUE=1`).
+- [x] Relevé « fenêtre plus courte que l'écran » dans Réglages › Anomalies d'affichage, pour confirmer ou écarter l'autre bug iOS 26 (fenêtre rétrécie après le clavier).
+- [ ] À confirmer sur ton iPhone. En cas de souci, coupure possible : `localStorage.gymcoach.coque = "0"`.

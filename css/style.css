@@ -5785,3 +5785,20 @@ html input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=fi
   width: 24px; height: 24px; border-color: var(--accent); background: var(--bg);
   color: var(--accent-2); font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums;
 }
+
+/* =========================================================
+   COQUE DE L'APP INSTALLÉE (js/coque.js)
+   Le document ne défile plus : <html> fait la hauteur de l'écran et ne
+   déborde pas, <body> défile à l'intérieur. La fenêtre de la page ne bouge
+   donc jamais, et ce qui y est fixé (barre du bas, mini-barre, boutons)
+   reste à sa place sur iPhone.
+   ========================================================= */
+html[data-coque] { height: 100%; overflow: hidden; scroll-behavior: auto; overscroll-behavior: none; }
+html[data-coque] body {
+  height: 100%; min-height: 0;
+  position: relative;               /* les éléments en absolu restent dans le panneau qui défile */
+  overflow-x: hidden; overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  scroll-behavior: smooth;
+}

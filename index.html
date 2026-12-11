@@ -20,6 +20,10 @@
       document.documentElement.className = t === "figma" ? "theme-figma theme-epure"
         : t === "mono" ? "theme-mono theme-gamifie"
         : t === "opale" ? "theme-opale theme-gamifie" : "theme-" + t;
+      /* Coque (js/coque.js) : dans l'app installée, c'est <body> qui défile, pas le document. */
+      var c = null; try { c = localStorage.getItem("gymcoach.coque"); } catch (e) {}
+      var installee = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+      if (c === "1" || (c !== "0" && installee)) document.documentElement.setAttribute("data-coque", "");
     })();
   </script>
   <!-- Typographies : Anton (display condensé) + Inter (corps) -->
@@ -701,6 +705,7 @@
        pas supprimé pour autant — il est repris dans le panneau Réglages,
        consultable à tout moment. -->
 
+  <script src="js/coque.js"></script>
   <script src="js/data.js"></script>
   <script src="js/data-extra.js"></script>
   <script src="js/icons.js"></script>

@@ -1060,7 +1060,7 @@ function onLiveScroll() {
   }
   /* Page à peine plus haute que l'écran : réduire ne libérerait rien et
      rendrait la page non scrollable, ce qui ferait osciller l'état. */
-  const marge = document.documentElement.scrollHeight - window.innerHeight;
+  const marge = defileur().scrollHeight - window.innerHeight;
   if (!headerMinimized() && marge < 240) { hdrLastY = y; hdrRef = y; return; }
 
   const min = headerMinimized();
