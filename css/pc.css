@@ -163,3 +163,7 @@ body.pc #nutri-result:empty::before, body.pc #custom-list:empty::before {
 }
 body.pc #nutri-result:empty::before { content: "Renseigne ton profil : tes besoins en calories et en macros apparaîtront ici."; }
 body.pc #custom-list:empty::before { content: "Les exercices que tu ajoutes apparaîtront ici, avec leur vidéo si tu en as mis une."; }
+
+/* Accueil d'un nouvel utilisateur : les questions de départ sur trois colonnes. */
+body.pc .home-questions { max-width: 1000px; }
+body.pc .home-questions .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

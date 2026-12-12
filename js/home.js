@@ -223,7 +223,7 @@ function renderHome() {
   const gs = goalStatus();
   const next = nextProgramDay();
   const h = getHistory();
-  document.body.classList.toggle("home-nouveau", h.length === 0);
+  document.body.classList.toggle("home-nouveau", h.length === 0 && !next);
   const now = new Date();
   const thisMonth = h.filter(r => {
     const d = new Date(r.date);
@@ -267,12 +267,12 @@ function renderHome() {
         <span class="home-cta-go">${icon("play")}</span>
       </button>
       <button class="btn-ic home-apercu-btn" id="home-apercu" title="Voir le programme" aria-label="Voir le programme et choisir une autre séance">${icon("stack")}</button>` : `
-      <button class="card home-cta" id="home-create-program">
-        <div>
-          <h2 class="display-sm">Crée ton programme</h2>
-        </div>
-        <span class="home-cta-go">${icon("play")}</span>
-      </button>`,
+      <section class="card home-questions" id="home-questions">
+        <h2 class="display-sm">Quelques questions, et ton accueil se remplit</h2>
+        <p class="video-hint">Tes réponses construisent ton programme, tes calories et ton suivi de poids. Tout reste modifiable ensuite.</p>
+        ${questionsDepartHtml()}
+        <button class="btn btn-primary btn-lg" id="hq-go">Remplir mon accueil</button>
+      </section>`,
 
     acces: () => homeAccessTiles(),
 
@@ -414,8 +414,11 @@ function renderHome() {
   });
   const apercu = document.getElementById("home-apercu");
   if (apercu) apercu.addEventListener("click", apercuProgramme);
-  const create = document.getElementById("home-create-program");
-  if (create) create.addEventListener("click", () => activateView("programme"));
+  const questions = document.getElementById("home-questions");
+  if (questions) document.getElementById("hq-go").addEventListener("click", () => {
+    appliquerQuestionsDepart(questions);
+    renderHome();
+  });
   document.querySelectorAll("#home-content [data-go]").forEach(b =>
     b.addEventListener("click", () => activateView(b.dataset.go)));
 }
@@ -458,6 +461,95 @@ function homeCustomizeBind() {
 document.querySelectorAll('.tab[data-view="accueil"]').forEach(t =>
   t.addEventListener("click", renderHome));
 
+/* ---------- Questions de départ ----------
+   Les mêmes questions servent deux fois : sur l'accueil d'un nouvel
+   utilisateur (là où il n'y a encore rien à montrer) et dans la fenêtre du
+   premier lancement. Les champs se repèrent par data-q et non par id, pour
+   que les deux formulaires puissent exister ensemble sans doublon d'id. */
+function questionsDepartHtml() {
+  return `
+    <div class="form-grid onb-grid">
+      <label>Ton prénom
+        <input type="text" data-q="prenom" placeholder="Ex : Ethan"></label>
+      <label>Ton objectif
+        <select data-q="objectif">
+          <option value="masse">Prise de masse</option>
+          <option value="force">Force</option>
+          <option value="seche">Sèche / perte de gras</option>
+          <option value="forme">Remise en forme</option>
+        </select></label>
+      <label>Ton niveau
+        <select data-q="niveau">
+          <option value="debutant">Débutant</option>
+          <option value="intermediaire">Intermédiaire</option>
+          <option value="avance">Avancé</option>
+        </select></label>
+      <label>Ton matériel
+        <select data-q="materiel">
+          <option value="salle">Salle complète</option>
+          <option value="halteres">Haltères + banc</option>
+          <option value="corps">Poids du corps</option>
+        </select></label>
+      <label>Séances / semaine
+        <select data-q="jours">
+          <option value="2">2</option><option value="3" selected>3</option>
+          <option value="4">4</option><option value="5">5</option>
+        </select></label>
+    </div>
+    <p class="video-hint">Facultatif : pour calculer tes calories et suivre ton poids.</p>
+    <div class="form-grid onb-grid">
+      <label>Sexe
+        <select data-q="sexe"><option value="h">Homme</option><option value="f">Femme</option></select></label>
+      <label>Âge
+        <input type="number" data-q="age" min="14" max="99" placeholder="Ex : 24"></label>
+      <label>Taille (cm)
+        <input type="number" data-q="taille" min="120" max="230" placeholder="Ex : 178"></label>
+      <label>Poids (kg)
+        <input type="number" data-q="poids" min="30" max="250" step="0.1" placeholder="Ex : 74"></label>
+    </div>`;
+}
+
+/* Lit les réponses, génère le programme, et pré-remplit ce que l'accueil
+   montre : profil, poids de corps et besoins en calories. Le poids et les
+   calories ne sont écrits que si les réponses sont complètes. */
+function appliquerQuestionsDepart(racine) {
+  const q = k => racine.querySelector(`[data-q="${k}"]`).value.trim();
+  const params = {
+    prenom: q("prenom") || "Champion",
+    objectif: q("objectif"),
+    niveau: q("niveau"),
+    jours: parseInt(q("jours"), 10),
+    materiel: q("materiel"),
+    priorite: null,
+    split: "auto"
+  };
+  saveJSON(STORAGE_KEYS.profil, params);
+  // pré-remplit le formulaire Programme avec les réponses
+  document.getElementById("p-prenom").value = params.prenom;
+  document.getElementById("p-objectif").value = params.objectif;
+  document.getElementById("p-niveau").value = params.niveau;
+  document.getElementById("p-jours").value = String(params.jours);
+  document.getElementById("p-materiel").value = params.materiel;
+  document.getElementById("p-split").value = params.split;
+  const program = generateProgram(params);
+  if (typeof registerGeneratedProgram === "function") registerGeneratedProgram(program);
+  else saveJSON(STORAGE_KEYS.program, program);
+  renderProgram(program);
+
+  const age = parseInt(q("age"), 10), taille = parseInt(q("taille"), 10), poids = parseFloat(q("poids"));
+  if (poids > 0) {
+    const weights = loadJSON(STORAGE_KEYS.weights, []);
+    weights.push({ date: Date.now(), kg: poids });
+    saveJSON(STORAGE_KEYS.weights, weights);
+  }
+  if (age > 0 && taille > 0 && poids > 0) {
+    saveJSON(STORAGE_KEYS.nutrition, {
+      sexe: q("sexe"), age, taille, poids, activite: "1.55",
+      objectif: params.objectif === "force" ? "forme" : params.objectif
+    });
+  }
+}
+
 /* ---------- Onboarding (premier lancement) ---------- */
 function maybeOnboard() {
   if (localStorage.getItem(STORAGE_KEYS.onboarded)) return;
@@ -466,38 +558,12 @@ function maybeOnboard() {
     return;
   }
   const box = document.getElementById("onboarding");
-  document.getElementById("onboarding-content").innerHTML = `
+  const contenu = document.getElementById("onboarding-content");
+  contenu.innerHTML = `
     <p class="kicker">Bienvenue</p>
     <h2 class="display-sm">On se règle en 30 secondes.</h2>
     <p class="video-hint">Ces réponses pré-remplissent ton programme, tes repos et ta nutrition. Tout reste modifiable ensuite.</p>
-    <div class="form-grid onb-grid">
-      <label>Ton prénom
-        <input type="text" id="ob-prenom" placeholder="Ex : Ethan"></label>
-      <label>Ton objectif
-        <select id="ob-objectif">
-          <option value="masse">Prise de masse</option>
-          <option value="force">Force</option>
-          <option value="seche">Sèche / perte de gras</option>
-          <option value="forme">Remise en forme</option>
-        </select></label>
-      <label>Ton niveau
-        <select id="ob-niveau">
-          <option value="debutant">Débutant</option>
-          <option value="intermediaire">Intermédiaire</option>
-          <option value="avance">Avancé</option>
-        </select></label>
-      <label>Ton matériel
-        <select id="ob-materiel">
-          <option value="salle">Salle complète</option>
-          <option value="halteres">Haltères + banc</option>
-          <option value="corps">Poids du corps</option>
-        </select></label>
-      <label>Séances / semaine
-        <select id="ob-jours">
-          <option value="2">2</option><option value="3" selected>3</option>
-          <option value="4">4</option><option value="5">5</option>
-        </select></label>
-    </div>
+    ${questionsDepartHtml()}
     <button class="btn btn-primary btn-lg" id="ob-go">C'est parti</button>
     <button class="linklike onb-skip" id="ob-skip">Plus tard, je veux juste explorer</button>
   `;
@@ -512,27 +578,7 @@ function maybeOnboard() {
   };
   document.getElementById("ob-skip").addEventListener("click", close);
   document.getElementById("ob-go").addEventListener("click", () => {
-    const params = {
-      prenom: document.getElementById("ob-prenom").value.trim() || "Champion",
-      objectif: document.getElementById("ob-objectif").value,
-      niveau: document.getElementById("ob-niveau").value,
-      jours: parseInt(document.getElementById("ob-jours").value, 10),
-      materiel: document.getElementById("ob-materiel").value,
-      priorite: null,
-      split: "auto"
-    };
-    saveJSON(STORAGE_KEYS.profil, params);
-    // pré-remplit le formulaire Programme avec les réponses de l'onboarding
-    document.getElementById("p-prenom").value = params.prenom;
-    document.getElementById("p-objectif").value = params.objectif;
-    document.getElementById("p-niveau").value = params.niveau;
-    document.getElementById("p-jours").value = String(params.jours);
-    document.getElementById("p-materiel").value = params.materiel;
-    document.getElementById("p-split").value = params.split;
-    const program = generateProgram(params);
-    if (typeof registerGeneratedProgram === "function") registerGeneratedProgram(program);
-    else saveJSON(STORAGE_KEYS.program, program);
-    renderProgram(program);
+    appliquerQuestionsDepart(contenu);
     close();
   });
 }
