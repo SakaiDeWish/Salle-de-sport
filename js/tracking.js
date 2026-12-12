@@ -313,7 +313,8 @@ function renderDashboard() {
       <p>Tes statistiques, records et badges apparaîtront ici dès ta première séance.</p>
       <button class="btn btn-primary" id="suivi-go" aria-label="Commencer une séance">${icon("play")} Commencer</button>
     </div>
-    ${poidsHtml}`;
+    ${poidsHtml}
+    ${typeof mensurationsCarte === "function" ? mensurationsCarte() : ""}`;
   document.getElementById("panel-dashboard").innerHTML = vide ? videHtml : `
     <!-- Objectif de la semaine + streak : le seul bloc ouvert d'office -->
     <div class="card goal-card">
@@ -340,6 +341,8 @@ function renderDashboard() {
     </div>
 
     ${typeof volumeBlocHTML === "function" ? volumeBlocHTML() : ""}
+
+    ${typeof recuperationBloc === "function" ? recuperationBloc() : ""}
 
     ${prs.length ? `
     <div class="card">
@@ -411,6 +414,8 @@ function renderDashboard() {
     </div>
 
     ${poidsHtml}
+
+    ${typeof mensurationsCarte === "function" ? mensurationsCarte() : ""}
 
     ${typeof analysesCarte === "function" ? analysesCarte() : ""}
   `;

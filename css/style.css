@@ -5802,3 +5802,19 @@ html[data-coque] body {
   overscroll-behavior-y: contain;
   scroll-behavior: smooth;
 }
+
+/* ---------- Mensurations, récupération, import (v136) : surfaces plates, aucun accent hors état ---------- */
+.mens-form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+.mens-champ { display: grid; gap: 4px; font-size: 0.82rem; font-weight: 600; color: var(--text-soft); }
+.mens-champ input { width: 100%; }
+.mens-ok { grid-column: 1 / -1; }
+.mens-liste { display: grid; gap: 8px; margin-bottom: 12px; }
+.mens-row { display: grid; grid-template-columns: 6rem 1fr auto; gap: 10px; align-items: baseline; }
+.mens-nom { font-size: 0.82rem; font-weight: 600; color: var(--text-soft); }
+.mens-val { font-variant-numeric: tabular-nums; font-weight: 700; }
+.mens-delta { font-size: 0.8rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.mens-courbe { display: flex; align-items: center; gap: 10px; font-size: 0.82rem; font-weight: 600; color: var(--text-soft); margin-bottom: 6px; }
+.rec-row { display: grid; grid-template-columns: 8.5rem 1fr 4.2rem; gap: 10px; align-items: center; }
+.rec-jauge { background: var(--bg-soft); }
+.rec-etat { text-align: right; font-size: 0.8rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.imps-liste { margin: 10px 0 14px; padding-left: 1.1rem; display: grid; gap: 6px; color: var(--text-soft); }
