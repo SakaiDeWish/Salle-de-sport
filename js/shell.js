@@ -173,7 +173,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v135";
+const APP_VERSION = "v137";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -221,6 +221,7 @@ function settingsHtml() {
       <div class="program-actions">
         <button class="btn btn-primary" id="set-export" title="Exporter" aria-label="Exporter une sauvegarde">${icon("download")} Exporter</button>
         <button class="btn btn-ghost" id="set-import" title="Importer" aria-label="Importer une sauvegarde">${icon("upload")} Importer</button>
+        <button class="btn btn-ghost" id="set-csv-in" title="Importer depuis Strong ou Hevy" aria-label="Importer l'historique d'un export Strong ou Hevy (CSV)">${icon("upload")} Strong / Hevy</button>
         <button class="btn btn-ghost" id="set-csv" title="Export CSV (premium)" aria-label="Exporter en CSV, réservé au premium">${icon("download")} CSV</button>
       </div>
     </div>

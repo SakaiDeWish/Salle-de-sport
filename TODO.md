@@ -91,3 +91,15 @@ Fait, sans serveur ni compte développeur :
 - [x] Parade de fond : dans l'app installée, le document ne défile plus, c'est `<body>` qui défile (`js/coque.js`). La fenêtre n'a plus de raison de bouger. Toute la suite de tests passe dans les deux montages (`COQUE=1`).
 - [x] Relevé « fenêtre plus courte que l'écran » dans Réglages › Anomalies d'affichage, pour confirmer ou écarter l'autre bug iOS 26 (fenêtre rétrécie après le clavier).
 - [ ] À confirmer sur ton iPhone. En cas de souci, coupure possible : `localStorage.gymcoach.coque = "0"`.
+
+## Types de série (échauffement, dégressive, échec) : fait en v137
+
+État au 12/12/2026 : v136 sur la branche `feat/concurrence-manques` (poussée, non fusionnée dans `claude/gym-workout-app-mtovn9`). Import Strong/Hevy, mensurations et récupération faits et testés (`tests/ci1.js`, suite complète 37 sur 37 avant les derniers correctifs de l'import). Voir `docs/CONCURRENCE.md`.
+
+À faire :
+- [x] Dégressive et échec : `set.type` sur la série de travail (absent = normale). L'échauffement est rangé à part dans `ex.echauffements` (live et historique), pas dans `ex.sets` : tous les calculs qui lisent `sets` l'ignorent sans modification. Choix du type : pastilles de la liste (`typesChips`, `js/workout.js`), bouton « type » du pied du plein écran (`peTypeSuivant`). Un échauffement validé n'ouvre pas de repos.
+- [x] Décision d'Ethan le 12/12/2026 : l'échauffement ne compte ni dans le volume, ni dans les records, ni dans les stats.
+- [x] L'import reprend les échauffements (à part) et convertit `dropset` et `failure`.
+- [ ] Vérifier avec `bash tests/lancer.sh`, avec `CHROME` pointant sur Edge sous Windows. `tests/ts1.js` couvre les types de série, `tests/ci1.js` l'import.
+- [ ] Pas fait : modifier un échauffement déjà validé (on le retire et on le re-saisit), afficher les échauffements dans la modification d'une séance de l'historique, repos après un échauffement.
+- [ ] Pas de test possible sur téléphone ici : l'import n'a pas été essayé avec ton propre export.
