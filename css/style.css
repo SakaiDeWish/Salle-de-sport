@@ -3827,7 +3827,14 @@ body:has(#seance-live:not(.hidden)) .settings-fab { display: none; } /* il recou
   background: transparent; color: var(--text-soft); font: inherit; font-size: 0.85rem; font-weight: 600;
   display: inline-flex; align-items: center; gap: 6px; cursor: pointer; touch-action: manipulation;
 }
+.pe-btns { display: inline-flex; gap: 8px; flex: none; }
 .pe-note-btn .icon { width: 16px; height: 16px; }
+/* Types de série : une rangée de pastilles au-dessus des champs, un libellé discret sur les séries étiquetées. */
+.type-serie { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.type-serie { flex-wrap: nowrap; }
+.type-chip { min-height: 44px; padding: 0 8px; font-size: 0.74rem; flex: 1 1 auto; justify-content: center; white-space: nowrap; }
+.cb-type { font-size: 0.72rem; font-weight: 700; color: var(--accent-2); margin-right: 4px; }
+.cb-main-w { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 34px; }
 .pe-note-btn.on { color: var(--accent-2); border-color: var(--accent); }
 .pe-note-btn:focus-visible, .pe-note-in:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 .pe-note-ico .icon { width: 14px; height: 14px; color: var(--text-soft); vertical-align: -0.12em; }

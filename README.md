@@ -62,7 +62,7 @@ Besoins caloriques (TDEE, Mifflin-St Jeor) et macros calculés depuis ton profil
 - **Projection 8 semaines** : surcharge progressive + semaines de décharge (deload), ajustée par les bilans de fin de séance.
 
 ### 🔁 Venir d'une autre app, mesurer son corps, savoir ce qui est reposé
-- **Import Strong / Hevy** (Réglages, Sauvegarde) : lit l'export CSV, montre ce qui sera importé avant de valider, convertit les livres, ignore les séries d'échauffement et ne crée jamais de doublon en cas de réimport.
+- **Import Strong / Hevy** (Réglages, Sauvegarde) : lit l'export CSV, montre ce qui sera importé avant de valider, convertit les livres, garde les séries d'échauffement à part (hors volume et records) et ne crée jamais de doublon en cas de réimport.
 - **Mensurations** : poitrine, épaules, taille, hanches, bras, cuisse, mollet, avec écart depuis le relevé précédent et courbe.
 - **Récupération par muscle** : estimation du temps avant de retravailler chaque muscle, d'après tes dernières séances. La règle est écrite sur la carte.
 - Analyse de la concurrence et manques restants : `docs/CONCURRENCE.md`.

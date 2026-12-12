@@ -46,6 +46,8 @@ const verifie = (nom, ok, detail) => { if (!ok) ko++; console.log((ok ? '  ok   
   verifie('Développé couché reconnu dans la bibliothèque (pectoraux), RPE 8,5 devient RIR 2', push.exos[0][1] === 'pectoraux' && !push.exos[0][0].startsWith('import-') && push.exos[0][2][0][2] === 2, push.exos[0]);
   verifie('Gainage en secondes sans reps', JSON.stringify(push.exos[1][2]) === '[[null,null,null,60]]', push.exos[1]);
   verifie('Exercice inconnu gardé sous son nom, sans casser', push.exos[2][0].startsWith('import-') && push.exos[2][2][0][0] === 60, push.exos[2]);
+  const ty = await p.evaluate(t => { const h = importEnHistorique(lireExportCsv(t), 'kg')[0], e = h.exercises[0]; return { warm: (e.echauffements || []).map(w => [w.poids, w.reps]), types: e.sets.map(z => z.type || null), nb: h.nbSeries, vol: h.volume }; }, HEVY);
+  verifie('Import Hevy : échauffement gardé à part, échec reconnu, hors volume', JSON.stringify(ty.warm) === '[[40,10]]' && JSON.stringify(ty.types) === '[null,"echec"]', ty);
   const lb = await p.evaluate(t => importEnHistorique(lireExportCsv(t), 'lb')[0].exercises[0].sets[0].poids, STRONG);
   verifie('225 lb = 102,1 kg', lb === 102.1, lb);
 

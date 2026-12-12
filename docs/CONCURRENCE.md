@@ -26,7 +26,7 @@ Déjà là, et souvent gratuit alors que les autres le font payer : calculateur 
 | Quitter une autre app sans perdre son historique | Hevy et Strong exportent leur historique en CSV (format décrit par les deux apps) | **Fait (v136)** : Réglages, Sauvegarde, « Strong / Hevy ». Aperçu avant import, unités kg ou lb, réimport sans doublon |
 | Mensurations (tour de bras, taille…) | Hevy Pro, Fitbod | **Fait (v136)** : carte du Suivi, écart avec le relevé précédent, courbe |
 | Savoir quels muscles sont reposés | Fitbod seule | **Fait (v136)** : carte « Récupération », règle écrite à l'écran (36 h + 6 h par série, 48 à 96 h). Estimation, pas une mesure |
-| Types de série : échauffement, dégressive, échec | Hevy, Strong, Jefit | **Pas fait.** Il faut un champ de plus sur chaque série, dans la liste et dans le plein écran, et décider si l'échauffement compte dans le volume et les records. C'est la prochaine étape logique. L'import écarte pour l'instant les échauffements |
+| Types de série : échauffement, dégressive, échec | Hevy, Strong, Jefit | **Fait (v137).** Pastilles Normale, Échauffement, Dégressive, À l'échec dans la liste, bouton de type dans le plein écran, type modifiable sur une série validée. Décision d'Ethan le 12/12/2026 : l'échauffement ne compte ni dans le volume ni dans les records (ni séries prévues, ni progression). Il est rangé à part (`echauffements` de l'exercice), donc ignoré par tous les calculs. Dégressive et échec comptent comme des séries normales, avec une étiquette. L'import les reprend |
 | Unité livres | Toutes | Pas fait : touche chaque saisie et chaque affichage. Seul l'import convertit |
 | Photos de progression | Hevy Pro, apps de transformation | Pas fait : trop lourd pour `localStorage`, demanderait IndexedDB |
 | Score de force global (1RM contre poids de corps) | Absent partout selon Boostcamp | Piste : calculable depuis l'historique, mais les barèmes de référence sont à sourcer avant |
@@ -37,7 +37,7 @@ Déjà là, et souvent gratuit alors que les autres le font payer : calculateur 
 
 ## Ce que l'import ne fait pas
 
-- Les séries d'échauffement ne sont pas importées.
+- Les séries d'échauffement sont importées à part, hors volume et records. Les types `dropset` et `failure` deviennent dégressive et à l'échec.
 - Un exercice que la bibliothèque ne reconnaît pas reste dans l'historique sous son nom d'origine (groupe deviné par le nom, sinon « autre »). Il compte dans le volume et le nombre de séries, mais pas dans le volume par muscle s'il n'a pas de groupe.
 - Strong n'indique pas l'unité du fichier : elle est demandée à l'écran.
 - Les supersets, les notes d'exercice et les distances ne sont pas reprises.

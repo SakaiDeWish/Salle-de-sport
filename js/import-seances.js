@@ -93,10 +93,11 @@ function lireExportCsv(txt) {
     let exo = s.exos.find(e => e.nom === g(C.exo));
     if (!exo) { exo = { nom: g(C.exo), sets: [] }; s.exos.push(exo); }
     const type = hevy ? g(C.type).toLowerCase() : ordre === "w" ? "warmup" : ordre === "d" ? "dropset" : ordre === "f" ? "failure" : "normal";
-    if (type === "warmup") { ecartes.echauffement++; continue; }
     const reps = impsNb(g(C.reps)), sec = impsNb(g(C.sec));
     if (!(reps > 0) && !(sec > 0)) { ecartes.vides++; continue; }                          // cardio sans durée, série vide
-    exo.sets.push({ w: impsNb(g(C.poids)), reps: reps > 0 ? Math.round(reps) : null, sec: reps > 0 ? null : Math.round(sec), rpe: impsNb(g(C.rpe)), type });
+    const ligne = { w: impsNb(g(C.poids)), reps: reps > 0 ? Math.round(reps) : null, sec: reps > 0 ? null : Math.round(sec), rpe: impsNb(g(C.rpe)), type };
+    if (type === "warmup") { (exo.warm = exo.warm || []).push(ligne); ecartes.echauffement++; }   // gardé à part, voir TYPES_SERIE
+    else exo.sets.push(ligne);
   }
   const liste = [...seances.values()].map(s => ({ ...s, exos: s.exos.filter(e => e.sets.length) })).filter(s => s.exos.length);
   return { source: hevy ? "Hevy" : "Strong", unite, seances: liste, ecartes };
@@ -140,11 +141,14 @@ function importEnHistorique(p, unite) {
     let k = 0;
     const exercises = s.exos.map(e => {
       const x = resous(e.nom);
-      return { exId: x.exId, nom: x.nom, groupe: x.groupe, dureeMs: 0, sets: e.sets.map(t => {
+      const poids = t => (t.w > 0 ? Math.round(t.w * facteur * 10) / 10 : null);
+      const echauffements = (e.warm || []).map(t => ({ poids: poids(t), reps: t.reps, secondes: t.sec, doneAt: s.debut }));
+      return { exId: x.exId, nom: x.nom, groupe: x.groupe, dureeMs: 0, ...(echauffements.length ? { echauffements } : {}), sets: e.sets.map(t => {
         k++;
         return {
-          poids: t.w > 0 ? Math.round(t.w * facteur * 10) / 10 : null, reps: t.reps, rir: t.rpe >= 5 ? Math.max(0, Math.round(10 - t.rpe)) : null,
-          secondes: t.sec, doneAt: s.debut + Math.round(k / (total + 1) * dur), restAfter: null, note: ""
+          poids: poids(t), reps: t.reps, rir: t.rpe >= 5 ? Math.max(0, Math.round(10 - t.rpe)) : null,
+          secondes: t.sec, doneAt: s.debut + Math.round(k / (total + 1) * dur), restAfter: null, note: "",
+          ...(t.type === "dropset" ? { type: "degressive" } : t.type === "failure" ? { type: "echec" } : {})
         };
       }) };
     });
@@ -171,7 +175,7 @@ function impsApercuHtml(p) {
     <ul class="imps-liste">
       <li>${noms.length - inconnus.length} exercice${noms.length - inconnus.length > 1 ? "s" : ""} reconnu${noms.length - inconnus.length > 1 ? "s" : ""} dans ta bibliothèque.</li>
       ${inconnus.length ? `<li>${inconnus.length} gardé${inconnus.length > 1 ? "s" : ""} sous leur nom d'origine : ${esc(inconnus.slice(0, 6).join(", "))}${inconnus.length > 6 ? ` et ${inconnus.length - 6} autres` : ""}.</li>` : ""}
-      ${p.ecartes.echauffement ? `<li>${p.ecartes.echauffement} série${p.ecartes.echauffement > 1 ? "s" : ""} d'échauffement écartée${p.ecartes.echauffement > 1 ? "s" : ""}.</li>` : ""}
+      ${p.ecartes.echauffement ? `<li>${p.ecartes.echauffement} série${p.ecartes.echauffement > 1 ? "s" : ""} d'échauffement gardée${p.ecartes.echauffement > 1 ? "s" : ""} à part (hors volume et records).</li>` : ""}
       ${p.ecartes.vides ? `<li>${p.ecartes.vides} ligne${p.ecartes.vides > 1 ? "s" : ""} sans répétitions ni durée écartée${p.ecartes.vides > 1 ? "s" : ""}.</li>` : ""}
       ${p.seances.length - neuves.length ? `<li>${p.seances.length - neuves.length} déjà présente${p.seances.length - neuves.length > 1 ? "s" : ""}, ignorée${p.seances.length - neuves.length > 1 ? "s" : ""}.</li>` : ""}
     </ul>

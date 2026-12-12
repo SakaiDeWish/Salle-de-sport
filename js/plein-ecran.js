@@ -110,9 +110,10 @@ function peAvantTexte(e, k) {
 function peSousTitre(i) {
   if (pe.edition && pe.edition.i === i) return `Modification de la série ${pe.edition.j + 1}`;
   const e = peSeriesEtat(i);
+  if (e.ex.typeProchaine === "echauffement") return `Échauffement ${(e.ex.echauffements || []).length + 1}`;
   if (e.courant < 0) return `${e.fait} série${e.fait > 1 ? "s" : ""} faite${e.fait > 1 ? "s" : ""}`;
   const avant = peAvantTexte(e, e.courant);
-  return `Série ${e.courant + 1} sur ${e.total}${avant ? ", avant " + avant : ""}`;
+  return `Série ${e.courant + 1} sur ${e.total}${e.ex.typeProchaine ? " (" + typeNom(e.ex.typeProchaine).toLowerCase() + ")" : ""}${avant ? ", avant " + avant : ""}`;
 }
 
 /* ---------- Aides : objectif du jour, record, montée en charge ---------- */
@@ -329,11 +330,12 @@ function peFootHTML(i) {
   const note = pe.notes.get(live.exercises[i]);
   const ensuite = `<div class="pe-rang">
     <p class="pe-ensuite">${suiv ? `<span>Ensuite</span><strong>${esc(suiv.nom)}</strong>` : "<span>Dernier exercice</span>"}</p>
-    <button type="button" class="pe-note-btn${note ? " on" : ""}" data-act="note" aria-label="${note ? "Modifier la note de la série en cours" : "Ajouter une note à la série en cours"}">${icon("message")}<span>${note ? "Note ajoutée" : "Note"}</span></button>
+    <span class="pe-btns"><button type="button" class="pe-note-btn${live.exercises[i].typeProchaine ? " on" : ""}" data-act="type" aria-label="Type de la prochaine série : ${typeNom(live.exercises[i].typeProchaine)}. Toucher pour changer"><span>${typeNom(live.exercises[i].typeProchaine)}</span></button>
+    <button type="button" class="pe-note-btn${note ? " on" : ""}" data-act="note" aria-label="${note ? "Modifier la note de la série en cours" : "Ajouter une note à la série en cours"}">${icon("message")}<span>${note ? "Note ajoutée" : "Note"}</span></button></span>
   </div>`;
   if (pe.edition && pe.edition.i === i) return `${ensuite}<button type="button" class="btn btn-primary pe-go" data-act="valider">Enregistrer la série ${pe.edition.j + 1}</button>
     <button type="button" class="btn btn-ghost pe-more" data-act="annuler-edition">Annuler la modification</button>`;
-  if (!p.fini) return `${ensuite}<button type="button" class="btn btn-primary pe-go" data-act="valider">Valider la série</button>`;
+  if (!p.fini) return `${ensuite}<button type="button" class="btn btn-primary pe-go" data-act="valider">${live.exercises[i].typeProchaine === "echauffement" ? "Valider l'échauffement" : "Valider la série"}</button>`;
   const suivant = nextUnfinished(i);
   return `${ensuite}<button type="button" class="btn btn-primary pe-go" data-act="${suivant != null ? "suivant" : "fermer"}">${suivant != null ? "Exercice suivant" : "Fermer"}</button>
     <button type="button" class="btn btn-ghost pe-more" data-act="plus">Ajouter une série</button>`;
@@ -543,6 +545,18 @@ function peEnregistrerEdition() {
   elPeFoot.innerHTML = pe.foot = peFootHTML(i);
 }
 
+/* Le bouton « type » fait défiler normale, échauffement, dégressive, à l'échec. */
+function peTypeSuivant() {
+  const ex = live.exercises[pe.index];
+  const ordre = TYPES_SERIE.map(t => t.id);
+  const suiv = ordre[(ordre.indexOf(ex.typeProchaine || "normal") + 1) % ordre.length];
+  ex.typeProchaine = suiv === "normal" ? null : suiv;
+  saveLive();
+  renderLiveExercises();
+  peRefresh();
+  elPeFoot.innerHTML = pe.foot = peFootHTML(pe.index);
+}
+
 function peValider() {
   if (pe.edition) { peEnregistrerEdition(); return; }
   const v = pe.index;
@@ -679,6 +693,7 @@ document.addEventListener("click", e => {
     const a = act.dataset.act;
     if (a === "detail") peDetail(!pe.detail);
     else if (a === "note") peNoteOuvrir();
+    else if (a === "type") peTypeSuivant();
     else if (a === "plus") { bonusRows.add(live.exercises[pe.index]); renderLiveExercises(); }
     else if (a === "viser") peViser();
     else if (a === "monte") peMonteOuvrir();
