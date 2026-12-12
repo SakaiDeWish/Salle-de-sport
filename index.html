@@ -29,6 +29,7 @@
   <!-- Typographies : Anton (display condensé) + Inter (corps) -->
   <link rel="stylesheet" href="fonts/polices.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pc.css">
 </head>
 <body>
 
@@ -72,14 +73,14 @@
   <header class="topbar">
     <div class="logo">GYM<span>COACH</span></div>
     <!-- Nav desktop (les mêmes .tab existent aussi dans la barre mobile en bas) -->
-    <nav class="tabs desktop-nav">
-      <button class="tab active" data-view="accueil">Accueil</button>
-      <button class="tab" data-view="bibliotheque">Bibliothèque</button>
-      <button class="tab" data-view="programme">Programme</button>
-      <button class="tab" data-view="seance">Séance</button>
-      <button class="tab" data-view="suivi">Suivi</button>
-      <button class="tab" data-view="nutrition">Nutrition</button>
-      <button class="tab" data-view="ajouter">Ajouter</button>
+    <nav class="tabs desktop-nav" aria-label="Navigation principale">
+      <button class="tab active" data-view="accueil"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-home"/></svg><span>Accueil</span></button>
+      <button class="tab" data-view="seance"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-timer"/></svg><span>Séance</span></button>
+      <button class="tab" data-view="programme"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-target"/></svg><span>Programme</span></button>
+      <button class="tab" data-view="suivi"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-chart"/></svg><span>Suivi</span></button>
+      <button class="tab" data-view="bibliotheque"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-book"/></svg><span>Bibliothèque</span></button>
+      <button class="tab" data-view="nutrition"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-apple"/></svg><span>Nutrition</span></button>
+      <button class="tab" data-view="ajouter"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-plus"/></svg><span>Ajouter</span></button>
     </nav>
     <!-- Bascule de thème : Gamifié <-> Épuré, mémorisée en localStorage -->
     <button id="theme-toggle" class="theme-toggle" aria-label="Changer de thème">
@@ -734,6 +735,7 @@
   <script src="js/analyses.js"></script>
   <script src="js/push.js"></script>
   <script src="js/shell.js"></script>
+  <script src="js/pc.js"></script>
   <script src="js/haptique.js"></script>
   <script src="js/transitions.js"></script>
   <script src="js/opale.js"></script>
