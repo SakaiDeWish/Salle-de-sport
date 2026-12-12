@@ -91,3 +91,14 @@ Fait, sans serveur ni compte développeur :
 - [x] Parade de fond : dans l'app installée, le document ne défile plus, c'est `<body>` qui défile (`js/coque.js`). La fenêtre n'a plus de raison de bouger. Toute la suite de tests passe dans les deux montages (`COQUE=1`).
 - [x] Relevé « fenêtre plus courte que l'écran » dans Réglages › Anomalies d'affichage, pour confirmer ou écarter l'autre bug iOS 26 (fenêtre rétrécie après le clavier).
 - [ ] À confirmer sur ton iPhone. En cas de souci, coupure possible : `localStorage.gymcoach.coque = "0"`.
+
+## Prochaine étape : types de série (échauffement, dégressive, échec)
+
+État au 12/12/2026 : v136 sur la branche `feat/concurrence-manques` (poussée, non fusionnée dans `claude/gym-workout-app-mtovn9`). Import Strong/Hevy, mensurations et récupération faits et testés (`tests/ci1.js`, suite complète 37 sur 37 avant les derniers correctifs de l'import). Voir `docs/CONCURRENCE.md`.
+
+À faire :
+- [ ] Ajouter `type` sur une série (`normal`, `echauffement`, `degressive`, `echec`), absent = normal pour que les anciennes séances restent valides. Une série est créée dans `validateSet` (`js/workout.js`) et dans le plein écran (`js/plein-ecran.js`).
+- [ ] Choisir et écrire à l'écran : l'échauffement compte-t-il dans le volume, les records, le volume par muscle (`js/volume.js`), les stats de `js/tracking.js` ? Proposition : non pour les trois.
+- [ ] Faire reprendre les échauffements par l'import (`js/import-seances.js` les écarte aujourd'hui) une fois le type en place.
+- [ ] Vérifier avec `bash tests/lancer.sh`, avec `CHROME` pointant sur Edge sous Windows. `tests/ci1.js` couvre l'import.
+- [ ] Pas de test possible sur téléphone ici : l'import n'a pas été essayé avec ton propre export.

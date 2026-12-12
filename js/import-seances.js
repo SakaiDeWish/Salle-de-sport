@@ -27,7 +27,8 @@ let impsEtat = null;   // { source, seances, ecartes } entre l'aperçu et la val
 function csvLignes(txt) {
   txt = String(txt || "").replace(/^\uFEFF/, "");
   const tete = txt.split(/\r?\n/, 1)[0];
-  const sep = (tete.match(/;/g) || []).length > (tete.match(/,/g) || []).length ? ";" : ",";
+  const nb = c => (tete.match(new RegExp(c === "\t" ? "\t" : "\\" + c, "g")) || []).length;
+  const sep = [",", ";", "\t"].reduce((m, c) => (nb(c) > nb(m) ? c : m), ",");        // Hevy envoie parfois un .tsv
   const rows = []; let row = [], cell = "", q = false;
   const fin = () => { row.push(cell); cell = ""; if (row.length > 1 || row[0] !== "") rows.push(row); row = []; };
   for (let i = 0; i < txt.length; i++) {
@@ -52,7 +53,9 @@ function impsDate(s) {
   return Number.isFinite(t) ? t : null;
 }
 
-function impsDuree(s) {                                      // « 1h 12m », « 45m », « 1h », « 52m 30s »
+function impsDuree(s) {                                      // « 1h 12m », « 45m », « 38min », « 01:02:00 »
+  const h = String(s || "").match(/^\s*(\d+):(\d{2})(?::(\d{2}))?\s*$/);
+  if (h) return ((+h[1]) * 3600 + (+h[2]) * 60 + (+(h[3] || 0))) * 1000;
   const m = String(s || "").match(/^\s*(?:(\d+)\s*h)?\s*(?:(\d+)\s*m(?:in)?)?\s*(?:(\d+)\s*s)?\s*$/i);
   return m && (m[1] || m[2] || m[3]) ? ((+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0)) * 1000 : 0;
 }
@@ -99,13 +102,32 @@ function lireExportCsv(txt) {
   return { source: hevy ? "Hevy" : "Strong", unite, seances: liste, ecartes };
 }
 
+/* Rapproche un nom d'export (« Leg Extension (Machine) ») d'un exercice de la bibliothèque, ou rien.
+   Testé sur des exports réels : le résolveur de l'import de programme se laissait tromper par la
+   parenthèse de matériel (« Leg Extension (Machine) » donnait une extension de mollets, « Deadlift
+   (Barbell) » un soulevé à la barre hexagonale). Deux garde-fous :
+   - un résultat « à vérifier » est refusé : mieux vaut garder le nom d'origine qu'un faux exercice ;
+   - sans la parenthèse, on n'accepte que pour barre, machine, poulie ou poids du corps, jamais pour
+     haltères (« Incline Bench Press (Dumbbell) » ne doit pas devenir la version à la barre). */
+function impsTrouve(nom) {
+  if (typeof trouveExercice !== "function") return null;
+  const brut = trouveExercice(nom);
+  if (brut.ex && !brut.ambigu) return brut.ex;
+  const m = String(nom).match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+  if (m && /^(barbell|machine|cable|body ?weight|none|smith machine|assisted)/i.test(m[2].trim())) {
+    const sans = trouveExercice(m[1]);
+    if (sans.ex && !sans.ambigu) return sans.ex;
+  }
+  return null;
+}
+
 /* Séances analysées → enregistrements d'historique, même forme que ceux de la fin de séance. */
 function importEnHistorique(p, unite) {
   const facteur = unite === "lb" ? 0.45359237 : 1;
   const cache = new Map();
   const resous = nom => {
     if (!cache.has(nom)) {
-      const r = typeof trouveExercice === "function" ? trouveExercice(nom).ex : null;
+      const r = impsTrouve(nom);
       const slug = normCle(nom).replace(/ /g, "-");
       cache.set(nom, r
         ? { exId: r.id, nom: r.nom, groupe: r.groupe, connu: true }
@@ -138,7 +160,7 @@ function importEnHistorique(p, unite) {
 
 function impsApercuHtml(p) {
   const noms = [...new Set(p.seances.flatMap(s => s.exos.map(e => e.nom)))];
-  const inconnus = noms.filter(n => !(typeof trouveExercice === "function" && trouveExercice(n).ex));
+  const inconnus = noms.filter(n => !impsTrouve(n));
   const deja = new Set(getHistory().map(r => r.id));
   const neuves = p.seances.filter(s => !deja.has("import-" + s.debut));
   const nbSeries = p.seances.reduce((n, s) => n + s.exos.reduce((m, e) => m + e.sets.length, 0), 0);

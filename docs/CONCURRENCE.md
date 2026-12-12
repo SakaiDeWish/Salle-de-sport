@@ -41,4 +41,8 @@ Déjà là, et souvent gratuit alors que les autres le font payer : calculateur 
 - Un exercice que la bibliothèque ne reconnaît pas reste dans l'historique sous son nom d'origine (groupe deviné par le nom, sinon « autre »). Il compte dans le volume et le nombre de séries, mais pas dans le volume par muscle s'il n'a pas de groupe.
 - Strong n'indique pas l'unité du fichier : elle est demandée à l'écran.
 - Les supersets, les notes d'exercice et les distances ne sont pas reprises.
-- Testé sur des fichiers écrits à la main d'après le format décrit par les deux apps, pas sur un vrai export. À essayer avec le tien avant de compter dessus.
+- Un nom d'exercice « à vérifier » pour le résolveur est refusé plutôt que deviné : le test sur de vrais exports a montré que « Leg Extension (Machine) » donnait une extension de mollets. Sans la parenthèse, on ne retire que barre, machine, poulie et poids du corps, jamais haltères.
+
+## Vérification de l'import (12/12/2026)
+
+Quatre exports réels publiés sur GitHub (un Hevy, trois Strong, dont un de 1 903 séries sur 86 séances) relus par l'import, puis comparés à un décompte indépendant (séances, séries, volume, échauffements) : identiques. Le gros fichier importé dans l'app donne un Suivi sans erreur en 74 ms. Formats confirmés sur ces fichiers : champs vides sans guillemets, durée « 1h 43m » ou « 38min », date Strong « 2020-09-15 11:22:57 », date Hevy « 30 Jun 2025, 19:56 », colonnes Hevy et Strong comme décrites ci-dessus. Pas confirmé : l'export Hevy en .tsv (lu, mais testé seulement sur un fichier converti à la main), l'export Strong d'une app réglée dans une autre langue que l'anglais.

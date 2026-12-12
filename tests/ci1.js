@@ -26,6 +26,16 @@ const verifie = (nom, ok, detail) => { if (!ok) ko++; console.log((ok ? '  ok   
   verifie('Hevy : détecté, 2 séances, 1 échauffement écarté', h.source === 'Hevy' && h.n === 2 && h.ecartes.echauffement === 1 && h.unite === 'kg', h);
   const s = await p.evaluate(t => { const x = lireExportCsv(t); return { source: x.source, unite: x.unite, ecartes: x.ecartes, sets: x.seances[0].exos.map(e => e.sets.map(z => z.w)) }; }, STRONG);
   verifie('Strong « ; » : détecté, décimale à virgule, minuteur et échauffement écartés', s.source === 'Strong' && s.unite === null && s.ecartes.echauffement === 1 && JSON.stringify(s.sets) === '[[225],[42.5]]', s);
+  /* Formats relevés sur de vrais exports publics : champs vides sans guillemets, durée « 38min », Hevy en .tsv. */
+  const REEL = ['Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE',
+    '2022-09-21 10:26:28,"Wednesday",38min,"Leg Extension (Machine)",1,25.0,10,0,0,"","",',
+    '2022-09-21 10:26:28,"Wednesday",38min,"Deadlift (Barbell)",1,90.0,5,0,0,,,', '2022-09-21 10:26:28,"Wednesday",38min,"Incline Bench Press (Dumbbell)",1,20.0,8,0,0,,,'].join('\n');
+  const rr = await p.evaluate(t => { const x = lireExportCsv(t), h = importEnHistorique(x, 'kg')[0]; return { dur: h.dureeMs, exos: h.exercises.map(e => [e.nom, e.groupe, e.exId.startsWith('import-')]) }; }, REEL);
+  verifie('Export Strong réel : « 38min » = 38 min ; Leg Extension et Deadlift reconnus, haltères inclinés gardés sous leur nom (pas la version barre)',
+    rr.dur === 38 * 60000 && rr.exos[0][0] === 'Leg extension' && rr.exos[0][1] === 'quadriceps' && rr.exos[1][0] === 'Soulevé de terre' && rr.exos[2][2] === true, rr);
+  const tsv = await p.evaluate(t => { const x = lireExportCsv(csvLignes(t).map(r => r.join('\t')).join('\n')); return x && { source: x.source, n: x.seances.length }; }, HEVY);
+  verifie('Hevy en .tsv (tabulations) lu', tsv && tsv.source === 'Hevy' && tsv.n === 2, tsv);
+  verifie('Durée « 01:02:00 »', await p.evaluate(() => impsDuree('01:02:00')) === 3720000);
   verifie('Fichier quelconque refusé', await p.evaluate(() => lireExportCsv('a,b\n1,2') === null));
 
   /* --- conversion --- */
