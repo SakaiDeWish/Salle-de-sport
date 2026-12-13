@@ -61,6 +61,12 @@ Besoins caloriques (TDEE, Mifflin-St Jeor) et macros calculés depuis ton profil
 - **Partage** : export d'un programme en JSON à envoyer à un ami, import en un clic.
 - **Projection 8 semaines** : surcharge progressive + semaines de décharge (deload), ajustée par les bilans de fin de séance.
 
+### 🔁 Venir d'une autre app, mesurer son corps, savoir ce qui est reposé
+- **Import Strong / Hevy** (Réglages, Sauvegarde) : lit l'export CSV, montre ce qui sera importé avant de valider, convertit les livres, garde les séries d'échauffement à part (hors volume et records) et ne crée jamais de doublon en cas de réimport.
+- **Mensurations** : poitrine, épaules, taille, hanches, bras, cuisse, mollet, avec écart depuis le relevé précédent et courbe.
+- **Récupération par muscle** : estimation du temps avant de retravailler chaque muscle, d'après tes dernières séances. La règle est écrite sur la carte.
+- Analyse de la concurrence et manques restants : `docs/CONCURRENCE.md`.
+
 ### 📊 Suivi, gamification & sauvegarde
 - **Tableau de bord** : objectif hebdomadaire ajustable avec « ✓ Objectif atteint » et streak de semaines validées, niveau/XP, badges, statistiques globales, répartition par muscle, records personnels (PR) avec graphique d'évolution, suivi du poids de corps.
 - **Mes séances** : liste ou tableau triable, recherche et filtre par période, détail complet, RPE (1-10) + notes, modification, duplication (rejouer une séance), suppression.

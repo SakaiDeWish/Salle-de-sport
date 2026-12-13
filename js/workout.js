@@ -1327,6 +1327,26 @@ function prefillBase(ex) {
     secondes: mem && mem.secondes != null ? mem.secondes : (prev && prev.secondes != null ? prev.secondes : targetSecondsOf(ex))
   };
 }
+/* Types de série. L'ÉCHAUFFEMENT vit à part (`ex.echauffements`, jamais dans
+   `ex.sets`) : il ne compte ni dans les séries prévues, ni dans le volume, ni
+   dans les records, ni dans la progression, et tous les calculs qui lisent
+   `sets` l'ignorent sans y toucher. Dégressive et à l'échec sont des séries de
+   travail ordinaires, juste étiquetées (`set.type`). `ex.typeProchaine` dit
+   ce que sera la prochaine validation, puis retombe à « normale ». */
+const TYPES_SERIE = [
+  { id: "normal", nom: "Normale" },
+  { id: "echauffement", nom: "Échauffement" },
+  { id: "degressive", nom: "Dégressive" },
+  { id: "echec", nom: "À l'échec" }
+];
+const typeNom = id => (TYPES_SERIE.find(t => t.id === id) || TYPES_SERIE[0]).nom;
+function typesChips(cle, actif, ids) {
+  return `<div class="type-serie" role="group" aria-label="Type de série">${TYPES_SERIE.filter(t => ids.includes(t.id)).map(t =>
+    `<button type="button" class="chip type-chip${t.id === actif ? " active" : ""}" data-type-i="${cle}" data-type="${t.id}" aria-pressed="${t.id === actif}">${t.nom}</button>`).join("")}</div>`;
+}
+function echauffementsTexte(ex, statique) {
+  return (ex.echauffements || []).map(w => resumeSerie(statique, w.poids, w.reps, w.secondes, null)).join(", ");
+}
 function resumeSerie(statique, poids, reps, secondes, rir) {
   const kg = poids != null ? poids + " kg" : (statique ? "" : "au poids du corps");
   if (statique) return [kg, secondes != null ? fmtSec(secondes) : "—"].filter(Boolean).join(" · ");
@@ -1338,6 +1358,10 @@ function casesHtml(ex, i, statique, p, pre) {
   const slots = p.target != null ? Math.max(p.target, nb) : nb;
   const lignes = [];
   const chev = ouvert => `<span class="cb-chev${ouvert ? " open" : ""}" aria-hidden="true">${icon("chevron-down")}</span>`;
+  (ex.echauffements || []).forEach((w, k) => lignes.push(`<li class="cb-row done warm">
+      <button type="button" class="cb on" data-undo-w-i="${i}" data-undo-w-k="${k}" aria-label="Échauffement ${k + 1} validé, toucher pour le retirer">${icon("tick")}</button>
+      <span class="cb-main-w"><span class="cb-lab">Échauffement ${k + 1}</span><span class="cb-sum">${esc(resumeSerie(statique, w.poids, w.reps, w.secondes, null))}</span></span>
+    </li>`));
   for (let j = 0; j < nb; j++) {
     const s = ex.sets[j];
     const ed = editingSet && editingSet.i === i && editingSet.j === j;
@@ -1345,7 +1369,7 @@ function casesHtml(ex, i, statique, p, pre) {
       <button type="button" class="cb on" data-undo-i="${i}" data-undo-j="${j}" aria-label="Série ${j + 1} validée — toucher pour dé-valider">${icon("tick")}</button>
       <button type="button" class="cb-main" data-open-i="${i}" data-open-j="${j}" aria-expanded="${ed}" aria-label="Modifier la série ${j + 1}">
         <span class="cb-lab">Série ${j + 1}</span>
-        <span class="cb-sum">${s.note ? icon("message") + " " : ""}${esc(resumeSerie(statique, s.poids, s.reps, s.secondes, s.rir))}${badgeTendance(ex, j, statique)}</span>
+        <span class="cb-sum">${s.type ? `<span class="cb-type">${typeNom(s.type)}</span> ` : ""}${s.note ? icon("message") + " " : ""}${esc(resumeSerie(statique, s.poids, s.reps, s.secondes, s.rir))}${badgeTendance(ex, j, statique)}</span>
         ${chev(ed)}
       </button>
     </li>`);
@@ -1357,7 +1381,7 @@ function casesHtml(ex, i, statique, p, pre) {
     lignes.push(`<li class="cb-row next${ouv ? " open" : ""}">
       <button type="button" class="cb" data-check="${i}" aria-label="Valider la série ${nb + 1}"></button>
       <button type="button" class="cb-main" data-open-i="${i}" data-open-j="${nb}" aria-expanded="${ouv}" aria-label="Régler la série ${nb + 1}">
-        <span class="cb-lab">Série ${nb + 1}${nb >= slots && p.target != null ? " (en plus)" : ""}</span>
+        <span class="cb-lab">${ex.typeProchaine === "echauffement" ? "Échauffement " + ((ex.echauffements || []).length + 1) : `Série ${nb + 1}${ex.typeProchaine ? " (" + typeNom(ex.typeProchaine).toLowerCase() + ")" : ""}${nb >= slots && p.target != null ? " (en plus)" : ""}`}</span>
         <span class="cb-sum" id="cb-sum-${i}">${esc(resumeSerie(statique, pre.poids, pre.reps, pre.secondes, pre.rir))}</span>
         ${chev(ouv)}
       </button>
@@ -1486,6 +1510,7 @@ function formulaireProchaine(ex, i, statique, pre) {
            charge bouge par paliers de 2,5 kg — deux taps valent mieux que
            le clavier numérique avec les mains moites. Le champ reste
            tapable pour une valeur inhabituelle. -->
+      ${typesChips(i, ex.typeProchaine || "normal", ["normal", "echauffement", "degressive", "echec"])}
       <div class="set-form">
         ${statique ? `
         <div class="stepper" data-step="5" data-min="1">
@@ -1528,6 +1553,7 @@ function formulaireProchaine(ex, i, statique, pre) {
 function editionSerie(ex, i, j, statique) {
   const s = ex.sets[j];
   return `
+                  ${typesChips("ed", s.type || "normal", ["normal", "degressive", "echec"])}
                   <div class="set-edit-row">
                     <span class="set-edit-n">Série ${j + 1}</span>
                     <input type="number" inputmode="none" readonly min="0" step="0.5" id="ed-poids" value="${s.poids ?? ""}" placeholder="kg" aria-label="Poids en kilogrammes">
@@ -1704,6 +1730,23 @@ function renderLiveExercises() {
     btn.addEventListener("click", () => cocherSerie(+btn.dataset.check)));
   elLiveExercises.querySelectorAll(".cb[data-undo-i]").forEach(btn =>
     btn.addEventListener("click", () => unvalidateSet(+btn.dataset.undoI, +btn.dataset.undoJ)));
+  elLiveExercises.querySelectorAll(".cb[data-undo-w-i]").forEach(btn =>
+    btn.addEventListener("click", () => {
+      const ex = live.exercises[+btn.dataset.undoWI];
+      if (!ex || !ex.echauffements) return;
+      ex.echauffements.splice(+btn.dataset.undoWK, 1);
+      saveLive(); renderLiveExercises();
+    }));
+  elLiveExercises.querySelectorAll(".type-chip").forEach(b =>
+    b.addEventListener("click", () => {
+      if (b.dataset.typeI === "ed") {              // édition d'une série validée : le choix se lit à l'enregistrement
+        b.parentNode.querySelectorAll(".type-chip").forEach(c => { c.classList.toggle("active", c === b); c.setAttribute("aria-pressed", c === b); });
+        return;
+      }
+      const ex = live.exercises[+b.dataset.typeI];
+      ex.typeProchaine = b.dataset.type === "normal" ? null : b.dataset.type;
+      saveLive(); renderLiveExercises();
+    }));
   elLiveExercises.querySelectorAll(".cb-nb-btn").forEach(btn =>
     btn.addEventListener("click", () => changerNbSeries(+btn.dataset.i, +btn.dataset.nb)));
   elLiveExercises.querySelectorAll(".cb-fin").forEach(btn =>
@@ -1859,6 +1902,8 @@ function saveSetEdit(i, j) {
   set.poids = poidsRaw === "" ? null : parseFloat(poidsRaw);
   const note = document.getElementById("ed-note");
   if (note) set.note = note.value.trim().slice(0, NOTE_MAX);
+  const chip = elLiveExercises.querySelector('.type-chip[data-type-i="ed"].active');
+  if (chip) { if (chip.dataset.type === "normal") delete set.type; else set.type = chip.dataset.type; }
   set.editedAt = Date.now();
   rememberSet(ex.exId, j, set.poids, set.reps, set.rir, set.secondes);   // la mémoire suit
   editingSet = null;
@@ -2274,7 +2319,20 @@ function validateSet(i) {
   if (!ex.startedAt) ex.startedAt = now;
   ex.endedAt = null;
 
+  /* Échauffement : rangé à part, sans repos ni mémoire de charge. Les valeurs
+     tapées sont effacées, la vraie série retrouve ses valeurs habituelles. */
+  if (ex.typeProchaine === "echauffement") {
+    ex.typeProchaine = null;
+    (ex.echauffements = ex.echauffements || []).push({ poids: isNaN(poids) ? null : poids, reps, secondes, doneAt: now });
+    for (const k of Object.keys(saisie)) if (k.startsWith(i + ":" + ex.sets.length + ":")) delete saisie[k];
+    vibre([30, 40]);
+    saveLive();
+    renderLiveExercises();
+    return;
+  }
   const set = { poids: isNaN(poids) ? null : poids, reps, rir, secondes, doneAt: now, restAfter: null, note: "" };
+  if (ex.typeProchaine) set.type = ex.typeProchaine;
+  ex.typeProchaine = null;
   ex.sets.push(set);
   openNext = -1;
   rememberSet(ex.exId, ex.sets.length - 1, set.poids, set.reps, set.rir, set.secondes);
@@ -3044,7 +3102,8 @@ function finishSession(auto = false) {
       .map(ex => ({
         exId: ex.exId, nom: ex.nom, groupe: ex.groupe,
         dureeMs: exerciseElapsed(ex),
-        sets: ex.sets
+        sets: ex.sets,
+        ...(ex.echauffements && ex.echauffements.length ? { echauffements: ex.echauffements } : {})
       }))
   };
   record.recapAuto = analyseNotes(record.exercises);
@@ -3304,12 +3363,13 @@ function renderSessionDetail(r) {
     return `
     <div class="session-ex">
       <h4><span class="ico">${GROUP_ICONS[ex.groupe] || icon("dumbbell")} </span>${esc(ex.nom)} <span class="ex-chrono">${fmtClock(ex.dureeMs)}</span></h4>
+      ${ex.echauffements && ex.echauffements.length ? `<p class="set-sub-line">Échauffement : ${esc(echauffementsTexte(ex, stat))}</p>` : ""}
       <table class="sets-table">
         <thead><tr><th>Série</th>${stat
           ? `<th>Temps</th><th>Lest</th>`
           : `<th>Poids</th><th>Reps</th><th>Réserve</th>`}<th>Repos</th></tr></thead>
         <tbody>${ex.sets.map((s, j) => `
-          <tr class="${s.note ? "set-noted" : ""}"><td>${j + 1}</td>${stat
+          <tr class="${s.note ? "set-noted" : ""}"><td>${j + 1}${s.type ? ` <span class="cb-type">${typeNom(s.type)}</span>` : ""}</td>${stat
             ? `<td>${s.secondes != null ? fmtSec(s.secondes) : "—"}</td><td>${s.poids != null ? s.poids + " kg" : "—"}</td>`
             : `<td>${s.poids != null ? s.poids + " kg" : "—"}</td><td>${s.reps ?? "—"}</td><td>${s.rir != null ? s.rir : "—"}</td>`}
           <td>${s.restAfter != null ? fmtSec(s.restAfter) : "—"}</td></tr>

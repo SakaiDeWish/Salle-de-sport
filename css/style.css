@@ -3870,7 +3870,14 @@ body:has(#seance-live:not(.hidden)) .settings-fab { display: none; } /* il recou
   background: transparent; color: var(--text-soft); font: inherit; font-size: 0.85rem; font-weight: 600;
   display: inline-flex; align-items: center; gap: 6px; cursor: pointer; touch-action: manipulation;
 }
+.pe-btns { display: inline-flex; gap: 8px; flex: none; }
 .pe-note-btn .icon { width: 16px; height: 16px; }
+/* Types de série : une rangée de pastilles au-dessus des champs, un libellé discret sur les séries étiquetées. */
+.type-serie { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.type-serie { flex-wrap: nowrap; }
+.type-chip { min-height: 44px; padding: 0 8px; font-size: 0.74rem; flex: 1 1 auto; justify-content: center; white-space: nowrap; }
+.cb-type { font-size: 0.72rem; font-weight: 700; color: var(--accent-2); margin-right: 4px; }
+.cb-main-w { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 34px; }
 .pe-note-btn.on { color: var(--accent-2); border-color: var(--accent); }
 .pe-note-btn:focus-visible, .pe-note-in:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 .pe-note-ico .icon { width: 14px; height: 14px; color: var(--text-soft); vertical-align: -0.12em; }
@@ -5845,3 +5852,19 @@ html[data-coque] body {
   overscroll-behavior-y: contain;
   scroll-behavior: smooth;
 }
+
+/* ---------- Mensurations, récupération, import (v136) : surfaces plates, aucun accent hors état ---------- */
+.mens-form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+.mens-champ { display: grid; gap: 4px; font-size: 0.82rem; font-weight: 600; color: var(--text-soft); }
+.mens-champ input { width: 100%; }
+.mens-ok { grid-column: 1 / -1; }
+.mens-liste { display: grid; gap: 8px; margin-bottom: 12px; }
+.mens-row { display: grid; grid-template-columns: 6rem 1fr auto; gap: 10px; align-items: baseline; }
+.mens-nom { font-size: 0.82rem; font-weight: 600; color: var(--text-soft); }
+.mens-val { font-variant-numeric: tabular-nums; font-weight: 700; }
+.mens-delta { font-size: 0.8rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.mens-courbe { display: flex; align-items: center; gap: 10px; font-size: 0.82rem; font-weight: 600; color: var(--text-soft); margin-bottom: 6px; }
+.rec-row { display: grid; grid-template-columns: 8.5rem 1fr 4.2rem; gap: 10px; align-items: center; }
+.rec-jauge { background: var(--bg-soft); }
+.rec-etat { text-align: right; font-size: 0.8rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.imps-liste { margin: 10px 0 14px; padding-left: 1.1rem; display: grid; gap: 6px; color: var(--text-soft); }
