@@ -390,15 +390,17 @@
     const nbSansSeries = res.jours.reduce((n, j) => n + j.lignes.filter(l => l.ex && l.sansSets).length, 0);
     const prog = nbOk ? programmeDepuisImport(res, "Programme importé") : null;
     importe = { programme: prog, nbOk, nbLignes, nbFlous, nbSansSeries };
-    el.textContent = nbOk
+    el.textContent = (res.tronque ? "Texte très long : seul le début est lu. " : "") + (nbOk
       ? `${pluriel(prog.days.length, "jour")}, ${pluriel(nbOk, "exercice")} reconnu${nbOk > 1 ? "s" : ""} sur ${nbLignes}.`
         + (nbLignes > nbOk ? (nbLignes - nbOk > 1 ? ` ${nbLignes - nbOk} lignes seront écartées.` : " Une ligne sera écartée.") : "")
-      : "Aucun exercice reconnu. Chaque ligne d'exercice doit porter ses séries et ses répétitions, par exemple « Développé couché 4x8 ».";
+      : "Aucun exercice reconnu. Chaque ligne d'exercice doit porter ses séries et ses répétitions, par exemple « Développé couché 4x8 ».");
     majSuite();
   }
 
   function lireFichier(f) {
     const el = document.getElementById("of-imp-etat");
+    if (/^image\//.test(f.type)) { el.textContent = "Une photo n'est pas lisible ici. Copie son texte avec Live Text (iPhone) ou Google Lens (Android), puis colle-le."; return; }
+    if (f.size > 1000000) { el.textContent = "Ce fichier est trop gros pour un programme."; return; }
     const fr = new FileReader();
     fr.onerror = () => { el.textContent = "Ce fichier n'a pas pu être lu."; };
     fr.onload = () => {

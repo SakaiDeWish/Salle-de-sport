@@ -50,21 +50,31 @@
    ================================================================== */
 
 /* Un titre de jour : « Jour 1 », « Day 2 — Push », « Séance A »,
-   « Lundi », ou une ligne courte sans indication de séries. */
-const JOUR_RE = /^\s*(?:jour|journee|journée|day|séance|seance|s[ée]ance)\s*[:\-–—]?\s*(\d+|[a-z])\b/i;
+   « Workout B », « Lundi », ou une ligne courte sans indication de séries. */
+const MOT_JOUR = "jour|journ[ée]e|day|s[ée]ance|session|workout|training|entra[iî]nement|j(?=\\d)";
+const JOUR_RE = new RegExp("^\\s*(?:" + MOT_JOUR + ")\\s*[:\\-–—]?\\s*(\\d+|[a-z])\\b", "i");
+/* Le même mot, suivi de n'importe quoi : « Séance poitrine et dos ». */
+const ENTETE_MOT_RE = new RegExp("^\\s*(?:" + MOT_JOUR + ")\\b", "i");
+/* En-tête collé à un exercice : « Jour 1 : Développé couché 4x8 ». */
+const ENTETE_COLLE_RE = new RegExp("^\\s*((?:" + MOT_JOUR + ")\\b\\s*(?:\\d+\\b|[a-d]\\b)?\\s*[:\\-–—]?|(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b\\s*[:\\-–—]?)\\s*(.+)$", "i");
 const JOURS_SEMAINE = /^\s*(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i;
 
 /* Un jour peut aussi s'annoncer par son seul contenu, sans le mot
    « jour » : c'est la forme la plus courante des programmes anglo-
-   saxons (« Push 1 », « Legs 2 (Posterior-Chain Focused) »). */
-const SPLIT_MOTS = "push|pull|legs?|upper(?:\\s*body)?|lower(?:\\s*body)?|full\\s*body|arms?|chest|back|shoulders?|"
-  + "haut\\s+du\\s+corps|bas\\s+du\\s+corps|jambes|bras|dos|pectoraux|[ée]paules|abdos";
-const SPLIT_RE = new RegExp("^\\s*(?:" + SPLIT_MOTS + ")\\b[\\s\\d]*(?:\\([^)]*\\))?\\s*$", "i");
+   saxons (« Push 1 », « Legs 2 (Posterior-Chain Focused) », « Upper A »,
+   « Pecs / Triceps »). */
+const SPLIT_MOTS = "push|pull|legs?|upper(?:\\s*body)?|lower(?:\\s*body)?|full\\s*body|corps\\s+entier|arms?|chest|back|shoulders?|"
+  + "haut\\s+du\\s+corps|bas\\s+du\\s+corps|jambes|bras|dos|pectoraux|pecs?|[ée]paules|abdos|triceps|biceps|cuisses|fessiers|mollets|cardio";
+const SPLIT_RE = new RegExp(
+  "^\\s*(?:" + SPLIT_MOTS + ")(?:\\s*(?:[/&+,\\-–—]|et|and)\\s*(?:" + SPLIT_MOTS + "))*\\b"
+  + "[\\s\\d]*(?:[a-d]\\b)?\\s*(?:day|jour|session|s[ée]ance|workout)?[\\s\\d]*(?:\\([^)]*\\))?\\s*$", "i");
 
 /* Marqueur d'exercice : « Exercise 3: », « Exercise 7A: »,
    « Exercise 4 (Optional): », « Ex. 2 - », « Exercice 5 : ».
    Groupe 1 : le numéro. Groupe 2 : la lettre de supersérie. */
 const MARQUEUR_RE = /^\s*(?:exercises?|exercices?|ex)\s*\.?\s*(\d{1,2})\s*([a-z])?\s*(?:\([^)]*\))?\s*[:.\-–—]\s*/i;
+/* Supersérie à la façon des applis : « A1. », « B2) », « 1a - ». */
+const SUPERSET_RE = /^\s*(?:([A-D])\s*(\d{1,2})|(\d{1,2})\s*([a-d]))\s*[.):\-–—]\s+/i;
 
 /* Le même marqueur, mais repéré APRÈS un en-tête resté sur la même
    ligne : « Pull 2 (Mid-Back…) Exercise 1: OMNI-Grip Lat Pulldown ».
@@ -72,66 +82,262 @@ const MARQUEUR_RE = /^\s*(?:exercises?|exercices?|ex)\s*\.?\s*(\d{1,2})\s*([a-z]
 const SPLIT_COLLE_RE = new RegExp(
   "^\\s*((?:" + SPLIT_MOTS + ")\\b[\\s\\d]*(?:\\([^)]*\\))?)\\s+(?=(?:exercises?|exercices?|ex)\\s*\\.?\\s*\\d)", "i");
 
-/* Puce ou numérotation simple. */
-const PUCE_RE = /^\s*(?:[•*·>]\s*|\d{1,2}[.)]\s+)/;
+/* Puce ou numérotation : « • », « - », « 1. », « 2) », et le numéro nu
+   des exports d'appli (« 3 Triceps Pushdown »), à condition qu'un mot
+   le suive et que ce mot ne soit pas « séries », « min »… */
+const PUCE_RE = new RegExp("^\\s*(?:[•*·>●○◦▪■□▸▹►▶→➔➡✓✔☑]\\s*|[-–—]\\s+|\\d{1,2}[.)]\\s+"
+  + "|\\d{1,2}\\s+(?=[A-Za-zÀ-ÿ]{3,})(?!(?:s[ée]ries?|sets?|reps?|r[ée]p[ée]titions?|fois|times|min|minutes?|sec|secondes?|kg|jours?)\\b))", "i");
 
 /* Horodatage de transcription : « 2:26 », « 12:20 ». */
 const HORODATE_RE = /\b\d{1,3}:\d{2}\b/g;
 
 /* Une fourchette de répétitions telle qu'elle s'écrit : « 8 », « 30s »,
    « 10-12 », « 7/7/7 », « 15 à 20 ». La barre verticale est là parce
-   que l'OCR rend souvent « / » par « | ». */
-const REPS_MOTIF = "\\d{1,3}\\s*s?(?:\\s*[-–/|à]\\s*\\d{1,3}\\s*s?)*";
+   que l'OCR rend souvent « / » par « | ». Un tiret suivi d'une charge
+   (« 3x10 - 20kg ») n'est PAS une fourchette. */
+/* Une durée n'est pas un mot : « 30s », « 45 sec », « 1 min », mais surtout pas
+   le « s » de « squats » dans « 4 x 8 squats ». */
+const UNITE = "(?:\\s*(?:s|sec|secondes?|min|minutes?)(?![A-Za-zÀ-ÿ]))?";
+const CHARGE_APRES = "(?!\\s*(?:kg|lbs?|%))";
+const REPS_MOTIF = "\\d{1,3}(?!\\d)" + UNITE + "(?:\\s*[-–/|à]\\s*\\d{1,3}(?!\\d)" + UNITE + CHARGE_APRES + ")*";
+const REPS_NU = "\\d{1,3}(?!\\d)" + CHARGE_APRES + UNITE + "(?:\\s*[-–/|à]\\s*\\d{1,3}(?!\\d)" + UNITE + CHARGE_APRES + ")*";
 
-/* Séries × reps. Deux formes, essayées dans cet ordre :
-   1. avec le mot « sets » / « séries », le séparateur devenant
-      FACULTATIF — « 3 sets 10-12 reps » s'écrit vraiment comme ça ;
-   2. la forme nue « 4x8 ». */
-const SETS_RE = new RegExp(
-  "(\\d{1,2})\\s*(?:s[ée]ries?|sets?)\\s*(?:de|of|x|×|:)?\\s*(" + REPS_MOTIF + ")"
-  + "|(\\d{1,2})\\s*[x×]\\s*(" + REPS_MOTIF + ")", "i");
-
-/* « 3 sets to failure » : un nombre de séries, pas de répétitions. */
+/* Séries × reps, dans l'ordre d'essai :
+   1. « 3 sets 10-12 reps », « 4 séries de 8 » (séparateur facultatif) ;
+   2. « 4x8 », « 4 × 8 », « 4X8 » ;
+   3. « 4 fois 10 » ;
+   4. « Séries : 4  Reps : 8 », dans un sens ou dans l'autre ;
+   5. « 3 sets to failure » ;
+   6. la forme nue d'un tableau : « Squat 4 6-8 » ;
+   7. des reps sans séries : « Pompes 20 reps », « Tractions max ». */
+const SETS_MOT_RE = new RegExp("(?<![\\d.,])(\\d{1,2})\\s*(?:s[ée]ries?|sets?)\\s*(?:de|of|x|×|:)?\\s*(" + REPS_NU + ")", "i");
+const SETS_X_RE = new RegExp("(?<![\\d.,])(\\d{1,2})\\s*[x×]\\s*(" + REPS_NU + ")", "i");
+const SETS_INV_RE = new RegExp("(?<![\\d.,])(" + REPS_NU + ")\\s*(?:reps?|r[ée]p[ée]titions?)?\\s*[x×]\\s*(\\d{1,2})\\s*(?:s[ée]ries?|sets?)", "i");
+const SETS_FOIS_RE = new RegExp("(?<![\\d.,])(\\d{1,2})\\s*(?:fois|times)\\s*(?:de\\s*|of\\s*)?(" + REPS_NU + ")", "i");
+const SETS_LABEL_RE = new RegExp(
+  "(?:s[ée]ries?|sets?)\\s*[:=]?\\s*(\\d{1,2})(?!\\d)[^\\d]{0,14}?(?:reps?|r[ée]p[ée]titions?)\\s*[:=]?\\s*(" + REPS_NU + ")"
+  + "|(?:reps?|r[ée]p[ée]titions?)\\s*[:=]?\\s*(" + REPS_NU + ")[^\\d]{0,14}?(?:s[ée]ries?|sets?)\\s*[:=]?\\s*(\\d{1,2})(?!\\d)", "i");
 const ECHEC_RE = /(\d{1,2})\s*(?:s[ée]ries?|sets?)\s+(?:to\s+failure|jusqu'?[àa]\s+l'?[ée]chec|[àa]\s+l'?[ée]chec|au\s+max)/i;
+const SANS_X_RE = new RegExp(
+  "^(.*?[A-Za-zÀ-ÿ)])\\s+([1-9]|1[0-2])\\s+(" + REPS_NU + ")(?:\\s+\\d{1,3}\\s*(?:s|sec|secondes?|min|kg)?)?\\s*$");
+const REPS_SEULS_RE = new RegExp("(?<![\\d.,])(" + REPS_NU + ")\\s*(?:reps?|r[ée]p[ée]titions?|r[ée]p\\b)", "i");
+const MAX_RE = /\b(?:amrap|max(?:imum)?|jusqu'?[àa]\s+l'?[ée]chec|[àa]\s+l'?[ée]chec|to\s+failure)\s*[.!]?\s*$/i;
 
 /* Bruit fréquent en fin de ligne : temps de repos, tempo, RPE, charge.
    On le retire du NOM, pas de la ligne — le nom est ce qu'on cherche
    à rapprocher de la bibliothèque. */
 const BRUIT_RE = /\b(?:repos|rest|tempo|rpe|rir)\b.*$|\b\d+\s*(?:s|sec|secondes?|min|kg|lbs?)\b.*$|@.*$/i;
-
 const ECHAUFF_RE = /\b(?:warm[\s-]*up|[ée]chauffement|pyramid\s+warm)\b/i;
+/* Lignes de consigne qui ne sont jamais un exercice. */
+const CONSIGNE_RE = /^\s*(?:repos|rest|tempo|rpe|rir|charge|poids|note|remarque|conseil|astuce|objectif|dur[ée]e|total|pause)\b/i;
+/* Mots d'en-tête de colonne dans un tableau. */
+const COLONNE_RE = /^(?:jour|day|semaine|exercices?|exercise|s[ée]ries?|sets?|reps?|r[ée]p[ée]titions?|repos|rest|charge|poids|notes?|muscles?|groupe|nb|n°|nombre|de|#|kg)$/i;
+const SERIE_LIGNE_RE = /^\s*(?:set|s[ée]rie)\s*\d{1,2}\s*[:.\-]?\s*(.*)$/i;
+/* Une cellule de tableau : un nombre, une fourchette, une durée, « 4x10 ». */
+const CELLULE_RE = new RegExp("^(?:\\d{1,3}(?:[.,]\\d+)?\\s*(?:s|sec|secondes?|min|kg|lbs?|%)?(?:\\s*[-–/à]\\s*\\d{1,3}\\s*(?:s|sec|min)?)*|\\d{1,2}\\s*[x×]\\s*" + REPS_MOTIF + ")$", "i");
 
-function normNom(t) {
-  return t
-    .replace(MARQUEUR_RE, "")
-    .replace(PUCE_RE, "")
-    .replace(/^[\s\-–—]+/, "")
-    .replace(BRUIT_RE, "")
-    .replace(/[:\-–—|]\s*$/, "")
-    .replace(/\s{2,}/g, " ")
-    .trim();
+const nbLettres = (t) => (String(t).match(/[A-Za-zÀ-ÿ]/g) || []).length;
+
+/* Trouve les séries et les répétitions d'une ligne.
+   Renvoie { series, reps, index, fin } (series peut être null : reps
+   sans séries) ou null. */
+function trouveSets(l) {
+  let m;
+  const r = (series, reps, mm) => ({ series, reps: String(reps).replace(/\s/g, "").replace(/\|/g, "/"), index: mm.index, fin: mm.index + mm[0].length });
+  if ((m = SETS_MOT_RE.exec(l))) return r(parseInt(m[1], 10), m[2], m);
+  if ((m = SETS_X_RE.exec(l))) return r(parseInt(m[1], 10), m[2], m);
+  if ((m = SETS_FOIS_RE.exec(l))) return r(parseInt(m[1], 10), m[2], m);
+  if ((m = SETS_INV_RE.exec(l))) return r(parseInt(m[2], 10), m[1], m);
+  if ((m = SETS_LABEL_RE.exec(l))) return m[1] ? r(parseInt(m[1], 10), m[2], m) : r(parseInt(m[4], 10), m[3], m);
+  if ((m = ECHEC_RE.exec(l))) return { series: parseInt(m[1], 10), reps: "max", index: m.index, fin: m.index + m[0].length };
+  if ((m = SANS_X_RE.exec(l)) && nbLettres(m[1]) >= 3) {
+    const fin = m[1].length;
+    return { series: parseInt(m[2], 10), reps: m[3].replace(/\s/g, "").replace(/\|/g, "/"), index: fin, fin: l.length };
+  }
+  if ((m = REPS_SEULS_RE.exec(l)) && nbLettres(l.slice(0, m.index)) >= 3) return r(null, m[1], m);
+  if ((m = MAX_RE.exec(l)) && nbLettres(l.slice(0, m.index)) >= 3) return { series: null, reps: "max", index: m.index, fin: l.length };
+  return null;
 }
 
-/* Sépare le nom de ses parenthèses. « Cable Pullover (Kneeling) » se
-   cherche en bibliothèque sous « Cable Pullover » ; le reste est un
-   commentaire de l'auteur, qui a sa place à côté de l'exercice mais
-   pas dans la requête. */
-function extraitNote(nom) {
+/* Nom propre d'une ligne d'exercice, et sa note. Les parenthèses sont
+   retirées AVANT le bruit : « Squat (lent, descente 3s) » ne doit pas
+   laisser une parenthèse ouverte. */
+function nettoieNom(brut) {
+  let t = String(brut).replace(MARQUEUR_RE, "").replace(SUPERSET_RE, "").replace(PUCE_RE, "").replace(PUCE_RE, "")
+    .replace(/^[\s\-–—]+/, "");
   const notes = [];
-  const propre = nom.replace(/\(([^)]*)\)/g, (_, c) => { notes.push(c.trim()); return " "; });
-  return {
-    nom: propre.replace(/\s{2,}/g, " ").replace(/[\s,;]+$/, "").trim(),
-    note: notes.filter(Boolean).join(" · ")
-  };
+  t = t.replace(/\(([^)]*)\)/g, (_, c) => { notes.push(c.trim()); return " "; });
+  t = t.replace(/\(([^)]*)$/, (_, c) => { notes.push(c.trim()); return " "; });
+  t = t.replace(BRUIT_RE, "")
+    .replace(/[:\-–—|,;.]+\s*$/, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return { nom: t.replace(/[\s,;]+$/, ""), note: notes.filter(Boolean).join(" · ") };
+}
+
+/* ---------- 0. Texte brut ----------
+   Ce que les copier-coller ramènent vraiment : espaces insécables,
+   « × » et « ✕ », « * » entre deux chiffres, tirets exotiques,
+   décorations Markdown, emojis, tabulations de tableur. */
+function normaliseTexte(txt) {
+  let t = String(txt || "");
+  /* « DÃ©veloppÃ© » : du texte UTF-8 relu en Latin-1 ou en Windows-1252 par une
+     appli. On le répare seulement s'il en porte la signature. */
+  if (/[ÃÂ][\u0080-\u00bf\u0152\u0153\u0160\u0161\u0178\u017d\u017e\u0192\u02c6\u02dc\u2013\u2014\u2018-\u201e\u2020-\u2022\u2026\u2030\u2039\u203a\u20ac\u2122]/.test(t)) {
+    const CP = { 0x20ac: 0x80, 0x201a: 0x82, 0x0192: 0x83, 0x201e: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02c6: 0x88, 0x2030: 0x89,
+      0x0160: 0x8a, 0x2039: 0x8b, 0x0152: 0x8c, 0x017d: 0x8e, 0x2018: 0x91, 0x2019: 0x92, 0x201c: 0x93, 0x201d: 0x94, 0x2022: 0x95,
+      0x2013: 0x96, 0x2014: 0x97, 0x02dc: 0x98, 0x2122: 0x99, 0x0161: 0x9a, 0x203a: 0x9b, 0x0153: 0x9c, 0x017e: 0x9e, 0x0178: 0x9f };
+    try {
+      const octets = Uint8Array.from(Array.from(t), c => { const k = c.codePointAt(0); const o = k < 256 ? k : CP[k]; if (o === undefined) throw new Error("hors Windows-1252"); return o; });
+      t = new TextDecoder("utf-8", { fatal: true }).decode(octets);
+    } catch (e) { /* pas du mojibake : texte laissé tel quel */ }
+  }
+  return t
+    .replace(/[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, " ")
+    .replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/g, "")
+    .replace(/[‐‑‒−]/g, "-")
+    .replace(/[✕✖⨯]/g, "x")
+    .replace(/(\d)\s*\*\s*(?=\d)/g, "$1x")
+    .replace(/\t+/g, " | ");
+}
+
+/* Plusieurs exercices sur une même ligne : « Squat 4x6 / Presse 3x10 + Leg curl 3x12 ».
+   On coupe après chaque « séries x reps », seulement si chaque morceau garde un nom. */
+const MULTI_RE = new RegExp("(?<![\\d.,])\\d{1,2}\\s*(?:[x×]|(?:s[ée]ries?|sets?)\\s*(?:de|of|x|×|:)?|fois\\s*(?:de\\s*)?)\\s*(?:" + REPS_NU + ")(?:\\s*(?:reps?|r[ée]p[ée]titions?)\\b)?", "gi");
+function coupeMulti(l) {
+  const ms = [...l.matchAll(MULTI_RE)];
+  if (ms.length < 2 || nbLettres(l.slice(0, ms[0].index)) < 3) return [l];
+  const morceaux = [];
+  let debut = 0;
+  for (let i = 0; i < ms.length; i++) {
+    const fin = i === ms.length - 1 ? l.length : ms[i].index + ms[i][0].length;
+    const morceau = l.slice(debut, fin).trim();
+    if (nbLettres(morceau.slice(0, Math.max(0, ms[i].index - debut))) < 3) return [l];
+    morceaux.push(morceau);
+    debut = fin + (l.slice(fin).match(/^[\s;,/+•|\-–—]+/) || [""])[0].length;
+  }
+  return morceaux;
 }
 
 /* ---------- 1. Nettoyage ----------
-   Retire les horodatages et les barres résiduelles de l'OCR, et jette
-   les lignes qui n'étaient QUE ça. */
+   Retire les décorations, les horodatages et les barres résiduelles de
+   l'OCR, et jette les lignes qui n'étaient QUE ça. */
 function nettoieLignes(txt) {
-  return String(txt || "").split(/\r?\n/)
-    .map(l => l.replace(HORODATE_RE, " ").replace(/\s*\|\s*/g, " ").replace(/\s{2,}/g, " ").trim())
-    .filter(Boolean);
+  return normaliseTexte(txt).split(/\r?\n/)
+    .map(l => l
+      .replace(/^\s*(?:#{1,6}\s+|>\s*)/, "")
+      .replace(/^\s*(?:[-*]\s*)?\[[ xX]?\]\s*/, "")
+      .replace(/(\*\*|__|~~|`)/g, "")
+      .replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, "")
+      .replace(HORODATE_RE, " ")
+      .replace(/\s*\|\s*/g, " ")
+      .replace(/\s{2,}/g, " ")
+      .trim())
+    .filter(l => /[A-Za-zÀ-ÿ0-9]/.test(l))
+    .flatMap(coupeMulti);
+}
+
+/* Une ligne de nom d'exercice : des lettres, ni séries, ni chiffres
+   seuls, ni titre, ni consigne, ni en-tête de colonne. */
+function estNom(l) {
+  return nbLettres(l) >= 3 && !CELLULE_RE.test(l) && !trouveSets(l) && !estEnTete(l) && !CONSIGNE_RE.test(l)
+    && !SERIE_LIGNE_RE.test(l) && !estLigneColonnes(l);
+}
+function estLigneColonnes(l) {
+  const mots = l.split(/[\s/]+/).filter(Boolean);
+  return mots.length > 0 && mots.every(w => COLONNE_RE.test(w.replace(/[:.]$/, "")));
+}
+
+/* ---------- 1 bis. Séries détaillées ----------
+   Export d'appli : le nom, puis une ligne par série.
+     Bench Press (Barbell) / Set 1: 60 kg x 8 / Set 2: 60 kg x 8
+   devient « Bench Press (Barbell) 2x8 ». */
+function regroupeSeriesDetail(lignes) {
+  const out = [];
+  for (let k = 0; k < lignes.length; k++) {
+    const m = SERIE_LIGNE_RE.exec(lignes[k]);
+    if (!m) { out.push(lignes[k]); continue; }
+    const reps = [];
+    let j = k;
+    for (; j < lignes.length; j++) {
+      const mm = SERIE_LIGNE_RE.exec(lignes[j]);
+      if (!mm) break;
+      const r = mm[1];
+      let v = null, x;
+      if ((x = /(\d{1,3})\s*[x×]\s*[\d.,]+\s*(?:kg|lbs?)/i.exec(r))) v = x[1];          // « 8 x 60 kg »
+      else if ((x = /[x×]\s*(\d{1,3})(?!\d)/i.exec(r))) v = x[1];                    // « 60 kg x 8 »
+      else if ((x = /(\d{1,3})\s*(?:reps?|r[ée]p)/i.exec(r))) v = x[1];              // « 8 reps @ 60 kg »
+      else if ((x = /(?<![\d.,])(\d{1,3})(?!\s*(?:kg|lbs?|[.,]\d))/.exec(r))) v = x[1];
+      reps.push(v);
+    }
+    const prev = out[out.length - 1];
+    if (prev && estNom(prev)) {
+      const vals = reps.filter(Boolean).map(Number);
+      const mn = Math.min(...vals), mx = Math.max(...vals);
+      const r = !vals.length ? "" : mn === mx ? String(mn) : `${mn}-${mx}`;
+      out[out.length - 1] = r ? `${prev} ${reps.length}x${r}` : `${prev} ${reps.length} séries`;
+    }
+    k = j - 1;
+  }
+  return out;
+}
+
+/* ---------- 1 ter. Tableaux ----------
+   Ce que rend l'OCR d'un tableau « Exercice | Séries | Reps » :
+     — ligne par ligne : le nom, puis une cellule par ligne ;
+     — colonne par colonne : tous les noms, puis tous les nombres.
+   Dans les deux cas on remet « nom SxR » sur une ligne. L'ordre des
+   colonnes vient de l'en-tête quand il existe, sinon séries puis reps. */
+function recolleTableaux(lignes) {
+  /* Ordre des colonnes d'après les lignes d'en-tête. */
+  const colonnes = [];
+  for (const l of lignes) {
+    if (!estLigneColonnes(l)) continue;
+    for (const w of l.split(/[\s/]+/).filter(Boolean)) {
+      const mot = w.replace(/[:.]$/, "").toLowerCase();
+      if (/^s[ée]ries?$|^sets?$/.test(mot)) colonnes.push("series");
+      else if (/^reps?$|^r[ée]p[ée]titions?$/.test(mot)) colonnes.push("reps");
+      else if (/^repos$|^rest$|^charge$|^poids$|^kg$/.test(mot)) colonnes.push("autre");
+    }
+    break;
+  }
+  const iS = colonnes.indexOf("series") >= 0 ? colonnes.indexOf("series") : 0;
+  const iR = colonnes.indexOf("reps") >= 0 ? colonnes.indexOf("reps") : 1;
+
+  const out = [];
+  for (let k = 0; k < lignes.length;) {
+    if (estLigneColonnes(lignes[k])) { k++; continue; }          // l'en-tête n'est pas un exercice
+    if (!estNom(lignes[k])) { out.push(lignes[k]); k++; continue; }
+
+    let a = k;
+    while (a < lignes.length && estNom(lignes[a])) a++;          // a : fin de la série de noms
+    let b = a;
+    while (b < lignes.length && CELLULE_RE.test(lignes[b])) b++; // b : fin des cellules
+    const N = a - k, M = b - a;
+
+    if (M && M % N === 0 && M / N <= 4 && (N > 1 || M >= 1)) {
+      const cols = M / N;
+      const cell = (r, c) => lignes[a + (N === 1 ? c : c * N + r)];
+      let ok = true;
+      const lignesNouvelles = [];
+      for (let r = 0; r < N; r++) {
+        let sx = null;
+        if (cols === 1) {
+          sx = /^\d{1,2}\s*[x×]/i.test(cell(r, 0)) ? cell(r, 0) : null;
+        } else {
+          const s = cell(r, Math.min(iS, cols - 1)), p = cell(r, Math.min(iR, cols - 1));
+          sx = /^\d{1,2}$/.test(s) ? `${s}x${p}` : null;
+        }
+        if (!sx) { ok = false; break; }
+        lignesNouvelles.push(`${lignes[k + r]} ${sx}`);
+      }
+      if (ok) { out.push(...lignesNouvelles); k = b; continue; }
+    }
+    /* Pas un tableau : on garde les lignes telles quelles. */
+    out.push(...lignes.slice(k, a));
+    k = a;
+  }
+  return out;
 }
 
 /* ---------- 2. Recollage ----------
@@ -142,48 +348,74 @@ function nettoieLignes(txt) {
    Le signal fiable n'est pas la forme de la coupure — « Exercise 4:
    Eccentric-Accentuated Leg » se termine par un mot parfaitement
    ordinaire. C'est l'INCOHÉRENCE : une ligne qui s'annonce comme un
-   exercice et n'a pas de séries est forcément tronquée. D'où deux
-   règles, et deux seulement :
+   exercice et n'a pas de séries est forcément tronquée. D'où ces règles :
 
      a) l'entrée précédente porte un marqueur d'exercice mais pas de
         séries → elle est tronquée, on lui recolle la suite ;
      b) l'entrée précédente est complète, et la ligne courante n'a ni
         marqueur, ni séries, ni en-tête → c'est sa fin de phrase
-        (« reps », « 1RM) », « (Deficit Pushups are a replacement) »).
+        (« reps », « 1RM) », « (Deficit Pushups are a replacement) ») ;
+     c) la ligne courante n'est QUE des séries (« 4 séries x 10 »,
+        « Séries : 4 », « Reps : 8 ») et la précédente est un nom sans
+        séries → c'est le nom de cet exercice.
 
    Une ligne sans marqueur ET sans séries qui suit une autre ligne sans
    marqueur ET sans séries n'est recollée à rien : c'est ce qui protège
    « Séance poitrine et dos » de manger l'exercice suivant. */
 function estEnTete(l) {
-  return JOUR_RE.test(l) || JOURS_SEMAINE.test(l) || SPLIT_RE.test(l);
+  if (l.length > 70) return false;
+  return JOUR_RE.test(l) || ENTETE_MOT_RE.test(l) || JOURS_SEMAINE.test(l) || SPLIT_RE.test(l);
 }
+
+/* La ligne ne porte que des séries (aucun nom autour). */
+function ligneSeriesSeules(l) {
+  const s = trouveSets(l);
+  if (!s) return /^\s*(?:s[ée]ries?|sets?|reps?|r[ée]p[ée]titions?)\s*[:=]?\s*\d/i.test(l);
+  const reste = (l.slice(0, s.index) + " " + l.slice(s.fin))
+    .replace(/\b(?:reps?|r[ée]p[ée]titions?|s[ée]ries?|sets?|fois|de|of|kg|repos|rest)\b/gi, " ");
+  return nbLettres(reste) < 3;
+}
+const LABEL_SEUL_RE = /^\s*(?:s[ée]ries?|sets?|reps?|r[ée]p[ée]titions?)\s*[:=]?\s*\d/i;
 
 function recolleLignes(lignes) {
   const out = [];
-  for (const brute of lignes) {
+  for (let k = 0; k < lignes.length; k++) {
+    const brute = lignes[k];
+    const suivante = lignes[k + 1];
     /* En-tête et exercice sur la même ligne : on coupe avant d'aller
        plus loin, sinon les deux se perdent ensemble. */
+    let morceaux, colleTitre = null;
     const colle = SPLIT_COLLE_RE.exec(brute);
-    const morceaux = colle
-      ? [colle[1].trim(), brute.slice(colle[0].length).trim()]
-      : [brute];
+    if (colle) morceaux = [colle[1].trim(), brute.slice(colle[0].length).trim()];
+    else {
+      const ec = ENTETE_COLLE_RE.exec(brute);
+      if (ec && trouveSets(ec[2]) && nbLettres(ec[2].slice(0, trouveSets(ec[2]).index)) >= 3 && !/^\d/.test(ec[2])) { morceaux = [ec[1].trim(), ec[2].trim()]; colleTitre = morceaux[0]; }
+      else morceaux = [brute];
+    }
 
     for (const l of morceaux) {
       if (!l) continue;
-      const marqueur = MARQUEUR_RE.test(l) || PUCE_RE.test(l);
-      const sets = SETS_RE.test(l) || ECHEC_RE.test(l);
-      const entete = estEnTete(l);
+      const marqueur = MARQUEUR_RE.test(l) || SUPERSET_RE.test(l) || PUCE_RE.test(l);
+      const sets = !!trouveSets(l);
+      const entete = estEnTete(l) && !(sets && nbLettres(l.slice(0, trouveSets(l).index)) >= 3 && !ENTETE_MOT_RE.test(l));
       const prec = out.length ? out[out.length - 1] : null;
 
-      if (!entete && !marqueur && prec && !prec.entete) {
+      if (prec && !prec.entete && !entete) {
+        const labelSeul = LABEL_SEUL_RE.test(l) && !sets;
+        const seriesSeules = (sets || labelSeul) && ligneSeriesSeules(l) && !prec.sets && nbLettres(prec.texte) >= 3 && !CONSIGNE_RE.test(prec.texte);
         const precTronquee = prec.marqueur && !prec.sets;
-        if (precTronquee || (prec.sets && !sets)) {
+        /* Fin de phrase d'un exercice complet : « reps », « 1RM) », « (remplacement) ».
+           Un nom qui commence par une majuscule est un NOUVEL exercice, et un nom en
+           minuscules aussi quand la ligne suivante ne porte que ses séries. */
+        const debutDePhrase = /^[a-zà-ÿ(\[)\]0-9]/.test(l) && !(estNom(l) && suivante && ligneSeriesSeules(suivante));
+        const suiteDePhrase = !marqueur && !sets && !labelSeul && prec.sets && !CONSIGNE_RE.test(l) && debutDePhrase;
+        if (seriesSeules || (labelSeul && !prec.sets) || (!marqueur && !labelSeul && precTronquee) || suiteDePhrase) {
           prec.texte += " " + l;
-          prec.sets = SETS_RE.test(prec.texte) || ECHEC_RE.test(prec.texte);
+          prec.sets = !!trouveSets(prec.texte);
           continue;
         }
       }
-      out.push({ texte: l, marqueur, sets, entete });
+      out.push({ texte: l, marqueur, sets, entete, colle: entete && l === colleTitre });
     }
   }
   return out;
@@ -192,22 +424,37 @@ function recolleLignes(lignes) {
 /* ---------- 3. Analyse ----------
    Ne décide RIEN : renvoie ce qu'il a compris, avec les lignes non
    reconnues, pour que l'écran les montre. */
+/* Un programme tient en quelques ko. Au-delà, ce n'est plus un programme
+   (ou un collage par erreur) : on lit le début plutôt que de figer l'écran. */
+const MAX_CARACTERES = 60000, MAX_LIGNES = 1500;
+
 function parseProgrammeTexte(txt) {
-  const entrees = recolleLignes(nettoieLignes(txt));
+  const brut = String(txt || "");
+  let tronque = brut.length > MAX_CARACTERES;
+  let nettes = nettoieLignes(brut.slice(0, MAX_CARACTERES));
+  if (nettes.length > MAX_LIGNES) { nettes = nettes.slice(0, MAX_LIGNES); tronque = true; }
+  const lignes = recolleTableaux(regroupeSeriesDetail(nettes));
+  const entrees = recolleLignes(lignes);
   const jours = [];
   const ignorees = [];
   let courant = null;
 
-  const nouveauJour = (titre) => {
+  const nouveauJour = (titre, repeteSiIdentique) => {
+    /* Un tableau répète le jour sur chaque ligne : même titre, même jour. */
+    if (repeteSiIdentique && courant && titre && normCle(titre) === normCle(courant.titre)) return;
     courant = { titre: titre || `Jour ${jours.length + 1}`, lignes: [], echauffement: false };
     jours.push(courant);
+  };
+  const titreDe = (l) => {
+    const t = l.replace(/[:\-–—]\s*$/, "").trim();
+    return t.charAt(0).toUpperCase() + t.slice(1);
   };
 
   for (const e of entrees) {
     const l = e.texte;
 
-    if (e.entete && !e.sets) {
-      nouveauJour(l.replace(/[:\-–—]\s*$/, "").trim());
+    if (e.entete) {
+      nouveauJour(titreDe(l), e.colle);
       continue;
     }
 
@@ -221,35 +468,42 @@ function parseProgrammeTexte(txt) {
     }
 
     const mMarq = MARQUEUR_RE.exec(l);
-    const superserie = mMarq && mMarq[2] ? (mMarq[1] + mMarq[2].toUpperCase()) : null;
+    const mSS = SUPERSET_RE.exec(l);
+    const superserie = mMarq && mMarq[2] ? (mMarq[1] + mMarq[2].toUpperCase())
+      : mSS ? (mSS[1] ? mSS[1].toUpperCase() + mSS[2] : mSS[3] + mSS[4].toUpperCase()) : null;
 
-    let series = null, reps = null, coupe = -1;
-    const m = SETS_RE.exec(l);
-    if (m) {
-      series = parseInt(m[1] || m[3], 10);
-      reps = (m[2] || m[4] || "").replace(/\s/g, "").replace(/\|/g, "/");
-      coupe = m.index;
-    } else {
-      const mf = ECHEC_RE.exec(l);
-      if (mf) { series = parseInt(mf[1], 10); reps = "max"; coupe = mf.index; }
-    }
+    const s = trouveSets(l);
 
     /* Une ligne qui porte un marqueur d'exercice EST un exercice, même
        quand l'auteur n'a donné ni séries ni répétitions — cela arrive,
        et il vaut mieux le dire que la faire disparaître. */
-    if (coupe < 0 && !e.marqueur) { ignorees.push(l); continue; }
+    if (!s && !e.marqueur) {
+      /* Liste de noms sans aucune série : on garde ceux que la
+         bibliothèque connaît sans hésiter, au nom près. */
+      const cand = CONSIGNE_RE.test(l) || l.length > 60 || /\d/.test(l) ? null : nettoieNom(l);
+      const hit = cand && nbLettres(cand.nom) >= 3 && typeof trouveExercice === "function" ? trouveExercice(cand.nom) : null;
+      if (hit && hit.ex && (!hit.ambigu || hit.defaut)) {
+        if (!courant) nouveauJour(null);
+        courant.lignes.push({ nom: cand.nom, series: null, reps: null, note: cand.note, superserie, sansSets: true, brute: l });
+      } else ignorees.push(l);
+      continue;
+    }
 
-    const { nom, note } = extraitNote(normNom(coupe >= 0 ? l.slice(0, coupe) : l));
+    const avant = s ? l.slice(0, s.index) : l;
+    const apres = s ? l.slice(s.fin) : "";
+    /* « 4 x 8 Développé couché » : le nom est APRÈS les séries. */
+    const source = nbLettres(nettoieNom(avant).nom) >= 2 ? avant : (nbLettres(apres) >= 2 ? apres : avant);
+    const { nom, note } = nettoieNom(source);
     if (!nom) { ignorees.push(l); continue; }
     if (!courant) nouveauJour(null);
     courant.lignes.push({
-      nom, series, reps, note, superserie,
-      sansSets: coupe < 0,
+      nom, series: s ? s.series : null, reps: s ? s.reps : null, note, superserie,
+      sansSets: !s || s.series == null,
       brute: l
     });
   }
 
-  return { jours: jours.filter(j => j.lignes.length), ignorees };
+  return { jours: jours.filter(j => j.lignes.length), ignorees: ignorees.slice(0, 200), tronque };
 }
 
 /* Clé de comparaison. normalize() retire les accents et la casse, mais
@@ -268,7 +522,7 @@ function normCle(s) {
    doit trouver « Squat ». Le piège est « press » et « bench press »,
    qui ne sont pas des pluriels : d'où la garde sur « ss ». */
 function singulierMot(w) {
-  if (w.length <= 4 || /ss$/.test(w)) return w;
+  if (w.length <= 3 || /ss$/.test(w)) return w;
   if (/(?:ch|sh|x|z)es$/.test(w)) return w.slice(0, -2);   // crunches → crunch
   if (/s$/.test(w)) return w.slice(0, -1);
   return w;
@@ -306,6 +560,55 @@ const MATERIEL_EN = [
 const traduitMateriel = (q) =>
   MATERIEL_EN.reduce((s, [re, fr]) => s.replace(re, fr), q).replace(/\s+/g, " ").trim();
 
+/* Dernier recours : le nom ne tombe sur rien, mais la plupart de ses mots
+   se retrouvent dans un exercice (« Développé couché incliné à la barre »
+   ~ « Développé incliné barre »). On le propose, toujours « à vérifier ». */
+function rechercheFloue(q, tous) {
+  const jetons = (t) => sansVides(singulier(normCle(t))).split(" ").filter(Boolean);
+  const Q = jetons(q);
+  if (Q.length < 2) return null;
+  const notes = tous.map(e => {
+    let meilleur = 0;
+    for (const x of [e.nom.replace(/\([^)]*\)/g, " "), ...exAliases(e)]) {
+      const T = jetons(x);
+      const inter = Q.filter(w => T.includes(w)).length;
+      if (inter < 2) continue;
+      const cov = inter / Q.length;
+      if (cov < 0.6) continue;
+      meilleur = Math.max(meilleur, cov * 2 + inter / T.length);
+    }
+    return { e, score: meilleur };
+  }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+  if (!notes.length) return null;
+  return { ex: notes[0].e, ambigu: true, candidats: notes.slice(0, 8).map(x => x.e) };
+}
+
+/* Les petits mots qui ne changent pas l'exercice : « Squat à la barre »
+   et « squat barre » sont le même mouvement. */
+const MOTS_VIDES = new Set(["a", "au", "aux", "la", "le", "les", "l", "de", "du", "des", "un", "une", "en", "avec", "sur", "the", "with", "on", "and", "et", "d"]);
+const sansVides = (q) => q.split(" ").filter(w => w && !MOTS_VIDES.has(w)).join(" ");
+
+/* Un nom générique ne désigne aucune variante : « Squat » veut dire le
+   squat à la barre pour presque tout le monde. Choix par défaut, toujours
+   signalé « à vérifier » dans l'aperçu. */
+const DEFAUTS = {
+  "squat": "squat-barre", "back squat": "squat-barre",
+  "developpe couche": "developpe-couche-barre", "bench": "developpe-couche-barre", "bench press": "developpe-couche-barre",
+  "developpe incline": "developpe-incline-halteres", "incline press": "developpe-incline-halteres",
+  "developpe decline": "developpe-decline-barre",
+  "curl": "curl-barre", "curls": "curl-barre", "curl biceps": "curl-barre", "biceps curl": "curl-barre",
+  "rowing": "rowing-barre", "row": "rowing-barre", "tirage": "tirage-vertical", "tirage poitrine": "tirage-vertical",
+  "lat pulldown": "tirage-vertical", "souleve de terre": "souleve-de-terre", "deadlift": "souleve-de-terre",
+  "presse": "presse-a-cuisses", "leg press": "presse-a-cuisses", "dips": "dips-pectoraux", "dip": "dips-pectoraux",
+  "fente": "fentes-marchees", "fentes": "fentes-marchees", "lunges": "fentes-marchees", "lunge": "fentes-marchees",
+  "ecartes": "ecarte-halteres", "ecarte": "ecarte-halteres", "fly": "ecarte-halteres", "flies": "ecarte-halteres",
+  "developpe epaules": "developpe-halteres-assis", "shoulder press": "developpe-halteres-assis",
+  "mollets": "mollets-debout", "calf raise": "mollets-debout", "abdos": "crunch", "gainage": "planche",
+  "triceps": "extension-poulie", "extension triceps": "extension-poulie", "triceps pushdown": "extension-poulie",
+  "pull up": "tractions", "pullup": "tractions", "chin up": "tractions-supination", "shrug": "shrugs-halteres", "shrugs": "shrugs-halteres",
+  "hip thrust": "hip-thrust", "leg curl": "leg-curl", "leg extension": "leg-extension", "pompe": "pompes", "push up": "pompes", "pushups": "pompes"
+};
+
 function trouveExercice(nom) {
   const tous = allExercisesForUI();
   const n = normCle(nom);
@@ -314,7 +617,9 @@ function trouveExercice(nom) {
 
   const exact = (q) =>
     tous.find(e => normCle(e.nom) === q) ||
-    tous.find(e => exAliases(e).some(a => normCle(a) === q)) || null;
+    tous.find(e => exAliases(e).some(a => normCle(a) === q)) ||
+    tous.find(e => sansVides(normCle(e.nom)) === sansVides(q)) ||
+    tous.find(e => exAliases(e).some(a => sansVides(normCle(a)) === sansVides(q))) || null;
 
   /* Les requêtes essayées, de la plus fidèle à la plus permissive.
      « allege » dit s'il a fallu jeter de l'information : dans ce cas
@@ -338,12 +643,22 @@ function trouveExercice(nom) {
     if (hit) return { ex: hit, ambigu: allege, candidats: allege ? [hit] : [] };
   }
 
+  /* Nom générique : le choix par défaut, avec les variantes à proposer. */
+  for (const { q } of essais) {
+    const id = DEFAUTS[q];
+    const def = id && tous.find(e => e.id === id);
+    if (def) {
+      const autres = tous.filter(e => e.id !== id && exMatches(e, q)).slice(0, 7);
+      return { ex: def, ambigu: true, defaut: true, candidats: [def, ...autres] };
+    }
+  }
+
   let cands = [], requete = n, allege = false;
   for (const essai of essais) {
     cands = tous.filter(e => exMatches(e, essai.q));
     if (cands.length) { requete = essai.q; allege = essai.allege; break; }
   }
-  if (!cands.length) return rien;
+  if (!cands.length) return rechercheFloue(nu, tous) || rien;
   if (cands.length === 1) return { ex: cands[0], ambigu: allege, candidats: allege ? cands : [] };
   nom = requete;
 
@@ -420,11 +735,17 @@ function cmpCandidat(a, b, nom) {
 /* Résout tout un programme analysé. Chaque ligne reçoit son exercice
    ou reste explicitement non résolue. */
 function resoudreProgramme(parse) {
+  /* Un programme répète ses exercices d'un jour à l'autre : un nom, une seule recherche. */
+  const memo = new Map();
+  const cherche = (nom) => {
+    if (!memo.has(nom)) memo.set(nom, trouveExercice(nom));
+    return memo.get(nom);
+  };
   const jours = parse.jours.map((j, i) => ({
     numero: i + 1,
     titre: j.titre,
     lignes: j.lignes.map(l => {
-      const r = trouveExercice(l.nom);
+      const r = cherche(l.nom);
       return { ...l, ex: r.ex, ambigu: r.ambigu, candidats: r.candidats || [] };
     })
   }));
@@ -432,7 +753,7 @@ function resoudreProgramme(parse) {
   for (const j of jours)
     for (const l of j.lignes)
       if (!l.ex && !inconnus.some(x => normalize(x) === normalize(l.nom))) inconnus.push(l.nom);
-  return { jours, inconnus, ignorees: parse.ignorees };
+  return { jours, inconnus, ignorees: parse.ignorees, tronque: !!parse.tronque };
 }
 
 /* Construit l'objet programme attendu par le reste de l'app.
@@ -455,7 +776,8 @@ function programmeDepuisImport(resolu, nom) {
     }));
     return {
       numero: i + 1,
-      titre: j.titre.replace(JOUR_RE, "").replace(/^[\s:\-–—]+/, "").trim() || `Jour ${i + 1}`,
+      titre: (j.titre.replace(new RegExp("^\\s*(?:" + MOT_JOUR + ")\\s*(?:\\d+\\b|[a-d]\\b)?", "i"), "").replace(/^[\s:\-–—]+/, "").trim() || `Jour ${i + 1}`)
+        .replace(/^./, c => c.toUpperCase()),
       focus: [...new Set(exercices.map(e => LABELS.groupes[e.exercice.groupe]))].join(", "),
       exercices
     };
@@ -503,6 +825,7 @@ function renderImportApercu(res) {
   el.innerHTML = `
     <div class="card">
       <h3 class="set-h">Aperçu · ${res.jours.length} jour${res.jours.length > 1 ? "s" : ""}</h3>
+      ${res.tronque ? `<p class="goal-left">Texte très long : seul le début a été lu.</p>` : ""}
       <p class="goal-left" style="margin-bottom:12px">
         <strong>${nbOk}</strong> exercice${nbOk > 1 ? "s" : ""} reconnu${nbOk > 1 ? "s" : ""} sur ${nbLignes}${
           nbFlous ? `, dont <strong>${nbFlous}</strong> à vérifier` : ""}.
