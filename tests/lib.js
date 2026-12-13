@@ -11,11 +11,13 @@ async function ouvrir(url = URL) {
   const p = await b.newPage({ viewport: { width: 390, height: 844 } });
   /* COQUE=1 : rejoue le test comme dans l'app installée sur iPhone (c'est <body> qui défile). */
   if (process.env.COQUE) await p.addInitScript(() => { try { localStorage.setItem('gymcoach.coque', '1'); } catch (e) {} });
+  /* Le parcours de bienvenue (plein écran) bloquerait tous les clics : on le marque comme déjà vu. */
+  if (!process.env.PARCOURS) await p.addInitScript(() => { try { localStorage.setItem('gymcoach.onboarded', '1'); } catch (e) {} });
   if (!process.env.INTRO) await p.addInitScript(() => { try { sessionStorage.setItem('gymcoach.intro', '1'); } catch (e) {} });
   const err = []; p.on('pageerror', e => err.push(String(e)));
   await p.goto(url);
   await p.waitForTimeout(600);
-  if (await p.locator('#ob-skip').count()) { await p.click('#ob-skip'); await p.waitForTimeout(250); }
+  if (await p.locator('.of-passer').isVisible().catch(() => false)) { await p.click('.of-passer'); await p.click('.of-passer'); await p.waitForTimeout(900); }
   return { b, p, err };
 }
 module.exports = { ouvrir, chromium, EXE, URL };

@@ -139,7 +139,7 @@ Un charbon chaud, des cartes à peine plus claires, et un volt jaune-vert élect
 
 ## Layout
 
-Mobile d'abord, une colonne, barre d'onglets en bas à 5 entrées dont Accueil au centre (le pouce y retombe). Au-delà de 760 px, une barre du haut remplace la barre du bas. L'en-tête de séance est collant et se réduit en pilule au défilement. Rythme à 8, 12, 16 px ; padding de carte de 16 px (20 à 30 px sur les grandes cartes).
+Mobile d'abord, une colonne, barre d'onglets en bas à 5 entrées dont Accueil au centre (le pouce y retombe). Au-delà de 760 px, une barre du haut remplace la barre du bas. Au-delà de 1100 px, c'est la coque PC (`css/pc.css`, activée par `js/pc.js` via `body.pc`) : menu latéral fixe à gauche, pages en colonnes (accueil, séance, suivi, programme, bibliothèque, nutrition, ajouter), même contenu et mêmes données que sur téléphone. Bibliothèque et nutrition y sont de vraies pages, et non plus des panneaux. La séance en direct reste une colonne centrée de 920 px. L'en-tête de séance est collant et se réduit en pilule au défilement. Rythme à 8, 12, 16 px ; padding de carte de 16 px (20 à 30 px sur les grandes cartes).
 
 ## Elevation & Depth
 

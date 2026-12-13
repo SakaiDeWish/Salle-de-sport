@@ -181,7 +181,9 @@ function bindCardClicks(container) {
 }
 
 /* État local de la bibliothèque (filtre favoris) */
-const libState = { favOnly: false };
+/* 182 cartes d'un coup, c'est 11 000 px de défilement : on en montre LIB_PAGE, puis « Afficher la suite ». */
+const LIB_PAGE = 48;
+const libState = { favOnly: false, shown: LIB_PAGE };
 
 function renderLibrary() {
   const kicker = document.getElementById("biblio-kicker");
@@ -201,8 +203,10 @@ function renderLibrary() {
   if (typeof favoritesFirst === "function") list = favoritesFirst(list);
 
   resultCount.textContent = String(list.length);
+  const visibles = list.slice(0, libState.shown);
   grid.innerHTML = list.length
-    ? list.map(exerciseCardHTML).join("")
+    ? visibles.map(exerciseCardHTML).join("") + (list.length > visibles.length
+        ? `<button type="button" class="btn lib-suite" id="lib-suite">Afficher la suite (${list.length - visibles.length} restants)</button>` : "")
     : `<p class="video-hint">Aucun exercice ne correspond${libState.favOnly ? " parmi tes favoris" : ""}.</p>`;
   bindCardClicks(grid);
 
@@ -216,10 +220,17 @@ function renderLibrary() {
   }
 }
 
+grid.addEventListener("click", e => {
+  if (!e.target.closest("#lib-suite")) return;
+  libState.shown += LIB_PAGE;
+  renderLibrary();
+});
+
 document.getElementById("goto-ajouter").addEventListener("click", () => activateView("ajouter"));
 
 document.getElementById("fav-filter").addEventListener("click", e => {
   libState.favOnly = !libState.favOnly;
+  libState.shown = LIB_PAGE;
   e.currentTarget.classList.toggle("btn-primary", libState.favOnly);
   e.currentTarget.setAttribute("aria-pressed", String(libState.favOnly));
   e.currentTarget.innerHTML = icon("star", libState.favOnly ? "on" : "") + " Favoris";
@@ -231,9 +242,10 @@ document.getElementById("fav-filter").addEventListener("click", e => {
 document.querySelectorAll('.tab[data-view="bibliotheque"]').forEach(t =>
   t.addEventListener("click", renderLibrary));
 
-searchInput.addEventListener("input", renderLibrary);
+const refiltre = () => { libState.shown = LIB_PAGE; renderLibrary(); };
+searchInput.addEventListener("input", refiltre);
 [filterGroupe, filterMateriel, filterNiveau].forEach(el =>
-  el.addEventListener("input", renderLibrary));
+  el.addEventListener("input", refiltre));
 
 /* Alternatives : même groupe musculaire, en privilégiant un matériel
    différent puis le même type de mouvement (poly/iso).
@@ -627,7 +639,8 @@ function renderProgram(pr) {
   /* Les programmes sont rangés en dossiers : l'actif ouvert, les autres fermés. Chaque séance
      s'ouvre et se ferme à part. L'état (ouvert / fermé) est mémorisé. */
   const ETAT_CLE = "gymcoach.dossiers";
-  const etat = () => loadJSON(ETAT_CLE, {});
+  /* Une valeur abîmée (texte, tableau) ne doit pas faire planter l'onglet : on repart d'un objet vide. */
+  const etat = () => { const e = loadJSON(ETAT_CLE, {}); return e && typeof e === "object" && !Array.isArray(e) ? e : {}; };
   const ouvert = (cle, dflt) => { const e = etat(); return cle in e ? !!e[cle] : dflt; };
   const retient = (cle, on) => { const e = etat(); e[cle] = on; saveJSON(ETAT_CLE, e); };
   const liste = (typeof getPrograms === "function" ? getPrograms() : []).filter(x => x.id !== pr.id);

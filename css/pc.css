@@ -1,0 +1,215 @@
+/* =========================================================
+   GymCoach — coque PC (activée par js/pc.js : body.pc, >= 1100 px)
+   Les mêmes informations que sur téléphone, rangées pour un grand
+   écran : menu latéral fixe, pages en colonnes, vue d'ensemble au
+   lieu d'une pile de cartes. Tout est sous `body.pc` : sous 1100 px,
+   ce fichier ne change rien.
+   Les couleurs, rayons et polices viennent des variables du thème,
+   donc les cinq thèmes suivent sans règle en plus.
+   ========================================================= */
+
+/* Échelle : presque tout le CSS est en rem, donc agrandir la racine recalibre
+   textes, boutons et cartes d'un coup. 16 px jusqu'à 1500 px de large (portable),
+   puis 17, 18 et 20 px pour que la lecture à bout de bras reste confortable. */
+@media (min-width: 1500px) { html:has(body.pc) { font-size: 106.25%; } }
+@media (min-width: 1900px) { html:has(body.pc) { font-size: 112.5%; } }
+@media (min-width: 2400px) { html:has(body.pc) { font-size: 125%; } }
+
+body.pc {
+  --pc-nav: 15.5rem;
+  --pc-gut: max(2.5rem, calc((100vw - var(--pc-nav) - 100rem) / 2));
+  padding-left: var(--pc-nav);
+}
+
+/* ---------- Menu latéral ---------- */
+body.pc .topbar {
+  position: fixed; inset: 0 auto 0 0; width: var(--pc-nav);
+  flex-direction: column; align-items: stretch; justify-content: flex-start;
+  gap: 28px; padding: 28px 16px 84px;
+  border-bottom: 0; border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+body.pc .logo { padding: 0 12px; font-size: 1.7rem; }
+body.pc .desktop-nav { flex-direction: column; gap: 4px; }
+body.pc .desktop-nav .tab {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  min-height: 46px; padding: 0 14px; text-align: left;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+}
+body.pc .desktop-nav .nav-ic { width: 20px; height: 20px; flex: none; }
+body.pc .desktop-nav .tab:hover { background: var(--bg-soft); }
+body.pc .desktop-nav .tab.active {
+  background: var(--card); border-color: var(--border);
+  color: var(--accent-2);
+}
+/* La coupure entre les pages de travail et les outils. */
+body.pc .desktop-nav .tab[data-view="bibliotheque"] { margin-top: 14px; }
+body.pc .theme-toggle { margin-top: auto; align-self: flex-start; }
+.desktop-nav .nav-ic { display: none; }
+body.pc .desktop-nav .nav-ic { display: block; }
+
+/* Réglages : dans le menu, en bas, sur toutes les pages. */
+body.pc .settings-fab,
+body.pc.hors-accueil .settings-fab {
+  display: flex; left: 16px; right: auto; bottom: 16px;
+  width: calc(var(--pc-nav) - 32px); justify-content: flex-start;
+  padding: 0 14px; backdrop-filter: none; -webkit-backdrop-filter: none;
+  box-shadow: none; opacity: 1;
+}
+body.pc .settings-fab .sf-lab { display: inline; }
+body.pc .live-minibar { left: calc(50% + var(--pc-nav) / 2); bottom: 20px; }
+body.pc.live-on .settings-fab { bottom: 16px; }
+
+/* ---------- Cadre des pages ---------- */
+body.pc .view { max-width: none; margin: 0; padding: 32px var(--pc-gut) 64px; }
+body.pc .view.partant { left: var(--pc-nav) !important; right: 0 !important; margin: 0 !important; }
+body.pc .hero { padding: 0 0 20px; }
+/* Le titre tient sur une ligne : la place est en largeur, pas en hauteur. */
+body.pc .hero .display br { display: none; }
+body.pc .hero .display { font-size: clamp(2.2rem, 2.6vw, 2.8rem); line-height: 1; }
+body.pc .hero-sub { margin-top: 8px; }
+
+/* ---------- Accueil : la prochaine séance en tête, puis forme et défis côte à côte ---------- */
+body.pc #home-content { display: flex; flex-direction: column; gap: 24px; }
+body.pc #home-content > .home-hero { order: -2; }
+body.pc #home-content > .home-cta { order: -1; }
+body.pc #home-content > .op-hero { order: 0; }
+body.pc #home-content .op-hero {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px 48px; align-items: start; margin: 0; text-align: left;
+}
+body.pc .op-hero .op-gem-hero { grid-column: 1; grid-row: 1; justify-self: center; margin: 8px 0 0; }
+body.pc .op-hero .op-stats { grid-column: 1; grid-row: 2; }
+body.pc .op-hero .op-defis { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+body.pc .op-hero .op-const { grid-column: 1 / -1; grid-row: 3; margin: 0; }
+body.pc .home-cta, body.pc .home-cta:hover { max-width: none; transform: none; }
+body.pc .op-hero .op-stats { text-align: center; }
+body.pc .op-const svg { max-height: 8.75rem; }
+
+/* ---------- Séance : où j'en suis à gauche, historique à droite ---------- */
+body.pc #seance-setup {
+  display: grid; grid-template-columns: minmax(380px, 5fr) minmax(0, 7fr);
+  gap: 24px 40px; align-items: start;
+}
+body.pc #seance-setup > .hero { grid-column: 1 / -1; padding-bottom: 0; }
+body.pc #seance-setup .setup-card {
+  max-width: none; grid-column: 1; grid-row: 2 / span 2; position: sticky; top: 32px;
+  display: flex; flex-direction: column; gap: 16px; padding: 20px;
+}
+body.pc #seance-setup .setup-card > * { margin: 0; }
+/* Sur PC la séance du programme passe en premier : le bouton plein est pour elle,
+   la séance libre devient une action secondaire sous le rail. */
+body.pc #seance-setup .setup-card > .start-buttons:first-child { order: 2; }
+body.pc #start-free {
+  background: var(--bg-soft); background-image: none; color: var(--text);
+  border: 1px solid var(--border); box-shadow: none; min-height: 48px; font-size: 0.9rem;
+}
+body.pc #start-free:hover { background: var(--card-hover, var(--card)); }
+body.pc #seance-history { grid-column: 2; grid-row: 2; margin: 0; }
+body.pc #seance-history > h2 { margin-top: 0; }
+body.pc #seance-tools { grid-column: 2; grid-row: 3; margin: 0; }
+body.pc #seance-tools .tools-grid, body.pc #seance-tools .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body.pc #seance-live, body.pc #seance-summary { max-width: 58rem; margin-inline: auto; }
+/* L'en-tête de séance colle en haut de la fenêtre. Le `top: 70px` de la version
+   téléphone visait l'ancienne barre du haut : ici il décalait l'en-tête de 32 px
+   à l'écran sans décaler le flux, et il recouvrait le bloc d'échauffement. */
+body.pc .live-header { top: 12px; }
+
+/* ---------- Suivi : titre et onglets sur une ligne, tableau en grille ---------- */
+body.pc #view-suivi.active { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+body.pc #view-suivi > .hero { grid-column: 1; }
+body.pc #view-suivi > .segmented { grid-column: 2; margin-bottom: 24px; }
+body.pc #view-suivi > .suivi-panel { grid-column: 1 / -1; }
+body.pc #panel-dashboard {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 20px; align-items: start;
+}
+body.pc #panel-dashboard > * { grid-column: 1 / -1; margin: 0; }
+body.pc #panel-dashboard > .goal-card { grid-column: 1 / span 5; align-self: stretch; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+body.pc #panel-dashboard > .stat-tiles {
+  grid-column: 6 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+}
+body.pc #panel-dashboard > .goal-card + .stat-tiles { align-self: stretch; }
+/* Le volume par muscle prend toute la largeur : silhouettes à gauche, jauges à
+   droite, au lieu d'une pile de 700 px de haut. Les quatre petits blocs
+   (records, répartition, niveau, poids) viennent dessous, deux par ligne. */
+body.pc #panel-dashboard > .card:nth-child(3) { grid-column: 1 / -1; }
+body.pc #panel-dashboard > .card:nth-child(n+4):nth-child(-n+7) { grid-column: span 6; }
+body.pc .disc-body:has(> .vc-corps) {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 40px; align-items: center;
+}
+body.pc .disc-body:has(> .vc-corps) > * { grid-column: 2; }
+body.pc .disc-body:has(> .vc-corps) > .disc-what { grid-column: 1 / -1; }
+body.pc .disc-body:has(> .vc-corps) > .vc-corps { grid-column: 1; grid-row: 2 / span 4; }
+body.pc #panel-dashboard > .an-carte { grid-column: 1 / -1; columns: 2; column-gap: 48px; }
+body.pc .an-carte > * { break-inside: avoid; }
+body.pc .an-carte > h3 { break-after: avoid; }
+body.pc .an-carte .an-barres { max-height: 260px; }
+body.pc .an-carte > .chrono-label { column-span: all; }
+
+/* ---------- Programme : les jours côte à côte ---------- */
+body.pc #view-programme.active { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); align-items: end; }
+body.pc #view-programme > .hero { grid-column: 1; }
+body.pc #view-programme > .pp-bar { grid-column: 2; margin-bottom: 24px; }
+body.pc #view-programme > section { grid-column: 1 / -1; }
+body.pc .program-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 16px; align-items: start; }
+body.pc #program-output { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+body.pc #program-output > .prog-folder { grid-column: 1 / -1; }
+body.pc #program-output > .card { margin: 0; }
+/* Au pointeur, le survol suffit à dire « cliquable » : les noms d'exercices ne sont
+   plus tous soulignés en volt (le volt reste pour l'action en cours). */
+body.pc .day-lines .ex-link { color: var(--text); text-decoration: none; border-bottom: 0; font-weight: 600; transition: color 0.15s; }
+body.pc .day-lines .ex-link:hover, body.pc .day-lines .ex-link:focus-visible { color: var(--accent-2); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Bibliothèque : filtres à gauche, résultats à droite ---------- */
+body.pc #view-bibliotheque.active {
+  display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 0 40px; align-items: start;
+}
+body.pc #view-bibliotheque > .hero { grid-column: 2; grid-row: 1; }
+body.pc #view-bibliotheque > .filters {
+  grid-column: 1; grid-row: 1 / span 3; position: sticky; top: 32px;
+  max-height: calc(100vh - 64px); overflow-y: auto; margin: 0;
+}
+body.pc #view-bibliotheque > .lib-bar { grid-column: 2; grid-row: 2; }
+body.pc #view-bibliotheque > .grid { grid-column: 2; grid-row: 3; }
+body.pc #view-bibliotheque .chip-row { flex-wrap: wrap; overflow: visible; }
+body.pc #exercise-grid { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
+
+/* ---------- Nutrition : le formulaire à gauche, le résultat à droite ---------- */
+body.pc #nutrition-content {
+  display: grid; grid-template-columns: minmax(420px, 580px) minmax(0, 1fr); gap: 24px 40px; align-items: start;
+}
+body.pc #nutri-form { grid-column: 1; grid-row: 1; max-width: none; }
+body.pc #nutri-result { grid-column: 2; grid-row: 1; }
+/* Besoins calculés : le questionnaire se replie en bandeau, le résultat prend
+   toute la largeur en deux colonnes (plus de colonne de gauche vide). */
+body.pc #nutrition-content > div.card { grid-column: 1 / -1; grid-row: 1; margin: 0; }
+body.pc #nutrition-content:has(> div.card) #nutri-result {
+  grid-column: 1 / -1; grid-row: 2;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start;
+}
+body.pc #nutri-result > * { margin: 0; }
+body.pc #nutrition-content:has(> div.card) #nutri-result > .stat-tiles { grid-column: 1 / -1; }
+body.pc #nutrition-content:has(> div.card) #nutri-result > .card:nth-child(2) { grid-column: 1; grid-row: 2 / span 2; }
+body.pc #nutrition-content:has(> div.card) #nutri-result > .card:nth-child(n+3) { grid-column: 2; }
+
+/* ---------- Ajouter : le formulaire à gauche, mes exercices à droite ---------- */
+body.pc #view-ajouter.active {
+  display: grid; grid-template-columns: minmax(420px, 560px) minmax(0, 1fr); gap: 0 40px; align-items: start;
+}
+body.pc #view-ajouter > .hero { grid-column: 1 / -1; }
+body.pc #add-form { max-width: none; grid-column: 1; }
+body.pc #custom-list { grid-column: 2; margin: 0; }
+
+/* Colonne de droite vide : on dit ce qui va s'y afficher plutôt que de laisser un trou. */
+body.pc #nutri-result:empty::before, body.pc #custom-list:empty::before {
+  display: block; padding: 24px; color: var(--text-soft);
+  background: var(--bg-soft); border: 1px dashed var(--border); border-radius: var(--radius);
+}
+body.pc #nutri-result:empty::before { content: "Renseigne ton profil : tes besoins en calories et en macros apparaîtront ici."; }
+body.pc #custom-list:empty::before { content: "Les exercices que tu ajoutes apparaîtront ici, avec leur vidéo si tu en as mis une."; }
+
+/* Accueil d'un nouvel utilisateur : les questions de départ sur trois colonnes. */
+body.pc .home-questions { max-width: 1000px; }
+body.pc .home-questions .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

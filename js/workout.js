@@ -816,30 +816,61 @@ document.getElementById("start-free").addEventListener("click", () => {
   openPicker();
 });
 
+/* « Où j'en suis » dans le programme : la séance d'avant en retrait, celle à
+   faire allumée, la suivante à demi éteinte, le reste replié. La prochaine
+   vient de nextProgramDay() (home.js), la même que sur l'accueil : deux écrans
+   qui annonceraient deux séances différentes se contrediraient. */
+function jourFaitIl(numero) {
+  const h = loadJSON(STORAGE_KEYS.history, []);                       // récent -> ancien
+  const r = h.find(x => new RegExp("^Séance " + numero + "\\b").test(x.nom || ""));
+  return r ? r.date : null;
+}
+function depuisLe(date) {
+  const j = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(date).setHours(0, 0, 0, 0)) / 864e5);
+  return j <= 0 ? "aujourd'hui" : j === 1 ? "hier" : `il y a ${j} jours`;
+}
+
 function renderProgramDayButtons() {
   const container = document.getElementById("program-day-buttons");
   const program = loadJSON(STORAGE_KEYS.program, null);
-  if (!program) {
+  if (!program || !program.days.length) {
     container.innerHTML = `<p class="video-hint">${icon("bulb")} Génère un programme dans l'onglet « Programme » pour lancer directement une de tes séances ici.</p>`;
     return;
   }
-  /* Bouton « départ » (.btn-go) : la pastille d'accent s'étend et prend
-     tout le bouton, le libellé glisse et cède la place à une flèche.
-     Le libellé est écrit DEUX fois — une couche visible et une couche
-     de survol — d'où l'aria-hidden sur la seconde : sans lui, un
-     lecteur d'écran annoncerait chaque séance en double. */
-  container.innerHTML = program.days.map((d, i) => {
-    const lib = `${objIcon(program.objectif)} Lancer : Séance ${d.numero} — ${esc(d.titre)}`;
+  /* home.js se charge après ce fichier : au tout premier rendu la fonction
+     n'existe pas encore, l'écran se redessine à l'arrivée sur l'onglet. */
+  if (typeof nextProgramDay !== "function") return;
+  const n = program.days.length;
+  const { index: next } = nextProgramDay();
+  const aDejaJoue = loadJSON(STORAGE_KEYS.history, []).some(x => /^Séance \d+/.test(x.nom || ""));
+  const prev = aDejaJoue && n > 1 ? (next - 1 + n) % n : -1;
+  const apres = n > 2 ? (next + 1) % n : -1;
+  const ligne = (i, etat) => {
+    const d = program.days[i];
+    const fait = etat === "fait" ? jourFaitIl(d.numero) : null;
+    const badge = { fait: fait ? `Faite ${depuisLe(fait)}` : "Faite", prochaine: aDejaJoue ? "À reprendre ici" : "Pour commencer", apres: "Ensuite", autre: "" }[etat];
     return `
-    <button class="btn btn-ghost btn-go start-day" data-day="${i}">
-      <span class="go-dot" aria-hidden="true"></span>
-      <span class="go-label">${lib}</span>
-      <span class="go-slide" aria-hidden="true">${lib} ${icon("arrow-right")}</span>
+    <button class="jour jour-${etat} start-day" data-day="${i}">
+      <span class="jour-point" aria-hidden="true"></span>
+      <span class="jour-corps">
+        ${badge ? `<span class="jour-etat">${badge}</span>` : ""}
+        <span class="jour-titre">Séance ${d.numero} — ${esc(d.titre)}</span>
+        ${etat === "autre" ? "" : `<span class="jour-focus">${esc(d.focus || "")} · ${d.exercices.length} exercices</span>`}
+      </span>
+      ${etat === "prochaine" ? `<span class="jour-go">${icon("play")} Lancer</span>` : ""}
     </button>`;
-  }).join("");
+  };
+  const visibles = [prev, next, apres].filter(i => i >= 0);
+  const autres = program.days.map((_, i) => i).filter(i => !visibles.includes(i));
+  container.innerHTML = `
+    <div class="jours">
+      ${prev >= 0 ? ligne(prev, "fait") : ""}${ligne(next, "prochaine")}${apres >= 0 ? ligne(apres, "apres") : ""}
+    </div>
+    ${autres.length ? `<details class="jours-autres"><summary>${autres.length > 1 ? `Les ${autres.length} autres séances du programme` : "Voir l'autre séance du programme"}</summary>
+      <div class="jours">${autres.map(i => ligne(i, "autre")).join("")}</div></details>` : ""}`;
   container.querySelectorAll(".start-day").forEach(btn => {
     btn.addEventListener("click", () => {
-          const day = program.days[parseInt(btn.dataset.day, 10)];
+      const day = program.days[parseInt(btn.dataset.day, 10)];
       startSession(`Séance ${day.numero} — ${day.titre}`, exercicesDuJour(day));       // repos auto (smartRest)
     });
   });
