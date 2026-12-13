@@ -46,7 +46,7 @@
 }
 .of-page {
   position: relative; flex: none; height: 100%; overflow-y: auto; overflow-x: hidden;
-  display: grid; align-content: center;
+  display: grid; align-content: center; align-content: safe center;   /* « safe » : une page plus haute que l'écran défile depuis son haut, titre compris */
   padding: 8px clamp(20px, 6vw, 120px) 24px;
   opacity: 0; transition: opacity 0.5s ease;
 }
@@ -148,6 +148,21 @@
 .of-tuile:has(input:focus-visible), .of-nombre:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
 .of-tuile-titre { font-family: var(--font-display); text-transform: uppercase; font-size: 1.45rem; letter-spacing: 0.02em; }
 .of-tuile-aide { color: var(--text-soft); font-size: 0.95rem; }
+
+/* Quatre choix : deux par ligne, plutôt que trois puis un orphelin. */
+@media (min-width: 700px) { .of-tuiles:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Import du programme ---------- */
+.of-import { margin-top: 28px; max-width: 720px; }
+.of-import textarea {
+  width: 100%; min-height: 9.5rem; max-height: 38vh; resize: vertical; padding: 14px 16px;
+  background: var(--bg-soft); color: var(--text); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); font: inherit; line-height: 1.5;
+  transition: border-color 0.2s ease;
+}
+.of-import textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
+.of-import-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.of-imp-etat { min-height: 1.5em; margin-top: 14px; font-weight: 600; }
 
 .of-nombres { display: flex; gap: 12px; margin-top: 28px; }
 .of-nombre { position: relative; flex: 1; max-width: 150px; }

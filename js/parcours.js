@@ -25,7 +25,26 @@
     ["halteres", "Haltères et banc", "Un équipement simple, à la maison."],
     ["corps", "Poids du corps", "Aucun matériel."]
   ];
+  /* Ce que l'on fait du programme : toute cette partie se passe d'un geste. */
+  const VOIES = [
+    ["importer", "J'ai déjà un programme", "Fait dans une autre appli, une note ou un fichier : tu l'importes."],
+    ["construire", "J'ai mon idée", "Tu pars d'une semaine vide et tu choisis toi-même tes exercices."],
+    ["generer", "Génère-le pour moi", "GymCoach le construit d'après tes réponses. Le plus simple pour commencer."],
+    ["aucun", "Plus tard", "Tu ajouteras un programme depuis l'onglet Programme."]
+  ];
+  /* Les noms de séances d'un programme à construire, répétés sur la semaine. */
+  const STRUCTURES = [
+    ["ppl", "Push, Pull, Legs", "Poussée, tirage, jambes.", ["Push", "Pull", "Legs"]],
+    ["hb", "Haut et bas du corps", "Deux séances qui alternent.", ["Haut du corps", "Bas du corps"]],
+    ["fb", "Corps entier", "Chaque séance travaille tout le corps.", ["Corps entier A", "Corps entier B", "Corps entier C"]],
+    ["libre", "Je nommerai moi-même", "Séance 1, séance 2, à renommer ensuite.", []]
+  ];
   const nom = (liste, v) => (liste.find(x => x[0] === v) || [])[1] || "";
+  const titresSeances = (struct, n) => {
+    const base = (STRUCTURES.find(s => s[0] === struct) || [])[3] || [];
+    return Array.from({ length: n }, (_, k) => base.length ? base[k % base.length] : `Séance ${k + 1}`);
+  };
+  const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
   const tuiles = (champ, liste, rep) => `
     <div class="of-tuiles" role="radiogroup">
@@ -111,13 +130,36 @@
           <h2 class="of-titre display of-in" style="--d:0">Quel est ton niveau ?</h2>
           ${tuiles("niveau", NIVEAUX, rep)}
         </div>` },
-    { id: "materiel", titre: "Avec quel matériel t'entraînes-tu ?",
+    { id: "voie", titre: "As-tu déjà un programme ?",
+      html: rep => `
+        <div class="of-texte of-centre">
+          <h2 class="of-titre display of-in" style="--d:0">As-tu déjà un programme ?</h2>
+          <p class="of-sous of-in" style="--d:1">Un programme est l'ensemble de tes séances de la semaine. Tu peux le reprendre d'ailleurs, le construire ou le faire générer, et tu peux aussi attendre.</p>
+          ${tuiles("voie", VOIES, rep)}
+        </div>` },
+    { id: "importer", titre: "Importe ton programme", si: rep => rep.voie === "importer",
+      html: rep => `
+        <div class="of-texte of-centre">
+          <h2 class="of-titre display of-in" style="--d:0">Importe ton programme</h2>
+          <p class="of-sous of-in" style="--d:1">Colle le texte de ton programme, ou choisis un fichier. GymCoach retrouve les jours et rapproche chaque nom de sa bibliothèque.</p>
+          <div class="of-import of-in" style="--d:2">
+            <textarea id="of-imp-txt" data-champ="texteImport" rows="7" aria-label="Texte de ton programme" placeholder="Jour 1, Push&#10;Développé couché 4x8&#10;Développé incliné haltères 3x10&#10;Élévations latérales 3x15">${esc(rep.texteImport)}</textarea>
+            <div class="of-import-actions">
+              <button type="button" class="btn btn-ghost" id="of-imp-fichier">Choisir un fichier</button>
+              <button type="button" class="btn btn-ghost" id="of-imp-coller">Coller</button>
+              <input type="file" id="of-imp-input" class="visually-hidden" accept="text/plain,.txt,.md,.csv,.json,application/json" tabindex="-1" aria-hidden="true">
+            </div>
+            <p class="of-imp-etat" id="of-imp-etat" aria-live="polite"></p>
+          </div>
+          <p class="of-aide of-in" style="--d:3">Fichiers lus : texte (.txt, .md, .csv) et programme exporté par GymCoach (.json). Pour une photo, copie son texte avec Live Text sur iPhone ou Google Lens sur Android, puis colle-le ici.</p>
+        </div>` },
+    { id: "materiel", titre: "Avec quel matériel t'entraînes-tu ?", si: rep => rep.voie === "generer",
       html: rep => `
         <div class="of-texte of-centre">
           <h2 class="of-titre display of-in" style="--d:0">Avec quel matériel t'entraînes-tu ?</h2>
           ${tuiles("materiel", MATERIELS, rep)}
         </div>` },
-    { id: "jours", titre: "Combien de séances par semaine ?",
+    { id: "jours", titre: "Combien de séances par semaine ?", si: rep => rep.voie === "generer" || rep.voie === "construire",
       html: rep => `
         <div class="of-texte of-centre">
           <h2 class="of-titre display of-in" style="--d:0">Combien de séances par semaine ?</h2>
@@ -126,6 +168,13 @@
             <label class="of-nombre"><input type="radio" name="of-jours" value="${n}" data-champ="jours" ${String(rep.jours) === String(n) ? "checked" : ""}><span>${n}</span></label>`).join("")}
           </div>
           <p class="of-aide of-in" style="--d:2" id="of-jours-aide"></p>
+        </div>` },
+    { id: "structure", titre: "Comment découpes-tu ta semaine ?", si: rep => rep.voie === "construire",
+      html: rep => `
+        <div class="of-texte of-centre">
+          <h2 class="of-titre display of-in" style="--d:0">Comment découpes-tu ta semaine ?</h2>
+          <p class="of-sous of-in" style="--d:1">Ça nomme tes séances. Tu choisiras les exercices de chacune ensuite, et tout reste modifiable.</p>
+          ${tuiles("structure", STRUCTURES, rep)}
         </div>` },
     { id: "corps", titre: "Pour calculer tes calories", facultatif: true,
       html: rep => `
@@ -149,15 +198,25 @@
   const NB_INTRO = ETAPES.filter(e => e.intro).length;
   const N = ETAPES.length;
 
-  let racine, piste, pages, i, rep, programme, horloge, inertes = [], retourFocus, debutDemo;
+  let racine, piste, pages, i, rep, programme, horloge, inertes = [], retourFocus, debutDemo, importe, analyseT;
 
   function nouvelleReponse() {
-    return { prenom: "", objectif: "masse", niveau: "debutant", materiel: "salle", jours: "3", sexe: "h", age: "", taille: "", poids: "" };
+    return { prenom: "", objectif: "masse", niveau: "debutant", materiel: "salle", jours: "3", sexe: "h", age: "", taille: "", poids: "",
+             voie: "generer", structure: "ppl", texteImport: "" };
   }
   const params = () => ({
     prenom: rep.prenom.trim() || "Champion", objectif: rep.objectif, niveau: rep.niveau,
     jours: parseInt(rep.jours, 10), materiel: rep.materiel, priorite: null, split: "auto"
   });
+
+  /* Les pages que la voie choisie fait traverser. Les autres restent dans la
+     piste, invisibles, pour que la piste ne change jamais de forme. */
+  const visible = k => !ETAPES[k].si || ETAPES[k].si(rep);
+  const chemin = () => ETAPES.map((_, k) => k).filter(visible);
+  const voisine = (de, sens) => {
+    for (let k = de + sens; k >= 0 && k < N; k += sens) if (visible(k)) return k;
+    return de;
+  };
 
   /* ---------- Ouverture ---------- */
   window.ouvrirParcours = function (debut) {
@@ -165,6 +224,7 @@
     if (!racine || !racine.classList.contains("hidden")) return;
     rep = nouvelleReponse();
     programme = null;
+    importe = null;
     retourFocus = document.activeElement;
     racine.innerHTML = `
       <div class="of-haut">
@@ -184,14 +244,21 @@
     piste = racine.querySelector(".of-piste");
     pages = [...racine.querySelectorAll(".of-page")];
 
-    racine.querySelector(".of-retour").addEventListener("click", () => aller(i - 1));
+    racine.querySelector(".of-retour").addEventListener("click", () => aller(voisine(i, -1)));
     racine.querySelector(".of-passer").addEventListener("click", () => {
       if (ETAPES[i].intro) aller(NB_INTRO);
       else fermer(false);
     });
     racine.querySelector(".of-suite").addEventListener("click", suivant);
     racine.addEventListener("input", saisie);
-    racine.addEventListener("change", saisie);
+    racine.addEventListener("change", ev => {
+      if (ev.target.id === "of-imp-input") { const f = ev.target.files && ev.target.files[0]; if (f) lireFichier(f); ev.target.value = ""; }
+      else saisie(ev);
+    });
+    racine.addEventListener("click", ev => {
+      if (ev.target.closest("#of-imp-fichier")) document.getElementById("of-imp-input").click();
+      else if (ev.target.closest("#of-imp-coller")) collerImport();
+    });
     racine.addEventListener("keydown", touche);
 
     /* Le reste de l'app ne reçoit plus ni focus ni lecteur d'écran. */
@@ -239,18 +306,14 @@
     if (e.final) construireRecap();
     if (e.id === "jours") majAideJours();
 
-    racine.querySelector(".of-rempli").style.width = ((i + 1) / N * 100) + "%";
-    racine.querySelector(".of-barre").setAttribute("aria-valuenow", String(i + 1));
+    majProgres();
+    majSuite();
     const retour = racine.querySelector(".of-retour");
     retour.style.visibility = i === 0 ? "hidden" : "visible";
     const passer = racine.querySelector(".of-passer");
     passer.textContent = e.intro ? "Passer la présentation" : "Plus tard";
     passer.style.visibility = e.final ? "hidden" : "visible";
-    const suite = racine.querySelector(".of-suite");
-    suite.textContent = e.final ? "Entrer dans GymCoach"
-      : i === NB_INTRO - 1 ? "Commencer"
-      : e.facultatif ? "Continuer" : "Suivant";
-    racine.querySelector("#of-annonce").textContent = `Étape ${i + 1} sur ${N} : ${e.titre}`;
+    racine.querySelector("#of-annonce").textContent = `Étape ${chemin().indexOf(i) + 1} sur ${chemin().length} : ${e.titre}`;
 
     /* Le focus suit la page, une fois qu'elle est arrivée : le déplacer
        tout de suite ferait défiler la zone et casserait le glissement. */
@@ -263,9 +326,36 @@
     }, 480);
   }
 
+  /* Barre d'avancement et grands numéros : comptés sur le chemin choisi, pas sur toute la piste. */
+  function majProgres() {
+    const route = chemin();
+    route.forEach((k, r) => { pages[k].querySelector(".of-num").textContent = String(r + 1).padStart(2, "0"); });
+    const rang = route.indexOf(i) + 1;
+    racine.querySelector(".of-rempli").style.width = (rang / route.length * 100) + "%";
+    const barre = racine.querySelector(".of-barre");
+    barre.setAttribute("aria-valuemax", String(route.length));
+    barre.setAttribute("aria-valuenow", String(rang));
+  }
+
+  /* Texte du bouton principal, selon la page et la voie choisie. */
+  function majSuite() {
+    const e = ETAPES[i], suite = racine.querySelector(".of-suite");
+    suite.textContent = e.final ? (rep.voie === "construire" ? "Choisir mes exercices" : "Entrer dans GymCoach")
+      : i === NB_INTRO - 1 ? "Commencer"
+      : e.id === "importer" && !(importe && importe.nbOk) ? "Je le ferai plus tard"
+      : e.facultatif ? "Continuer" : "Suivant";
+  }
+
   function suivant() {
-    if (ETAPES[i].final) terminer();
-    else aller(i + 1);
+    if (ETAPES[i].final) { terminer(); return; }
+    /* Rien de reconnu dans le texte : le bouton l'a dit, on laisse le programme pour plus tard. */
+    if (ETAPES[i].id === "importer" && !(importe && importe.nbOk)) {
+      rep.voie = "aucun";
+      const r = racine.querySelector('input[name="of-voie"][value="aucun"]');
+      if (r) r.checked = true;
+      majProgres();
+    }
+    aller(voisine(i, 1));
   }
   function touche(ev) {
     if (ev.key === "Enter" && ev.target.matches("input[type=text], input[type=number], select") && !ETAPES[i].final) {
@@ -278,34 +368,146 @@
     if (!c) return;
     rep[c] = ev.target.value;
     if (c === "jours") majAideJours();
+    if (c === "texteImport") { clearTimeout(analyseT); analyseT = setTimeout(analyserImport, 250); }
+    if (c === "voie") majProgres();
+    if (c === "voie" || c === "texteImport") majSuite();
   }
   function majAideJours() {
     const el = document.getElementById("of-jours-aide");
     if (el) el.textContent = `Ton objectif de la semaine sera de ${rep.jours} séances.`;
   }
 
-  /* ---------- Dernière page : le programme construit avec les réponses ---------- */
-  function construireRecap() {
-    programme = generateProgram(params());
-    const p = programme;
-    const prenom = rep.prenom.trim();
-    document.getElementById("of-recap").innerHTML = `
-      <h2 class="of-titre display of-in" style="--d:0">${prenom ? esc(prenom) + ", ton" : "Ton"} programme est prêt<span class="accent">.</span></h2>
-      <p class="of-sous of-in" style="--d:1">${esc(p.objectifLabel || "")}, niveau ${esc(nom(NIVEAUX, rep.niveau).toLowerCase())}, ${p.days.length} séances par semaine.</p>
+  /* ---------- Import : le texte collé ou le fichier, lus avec les fonctions de l'onglet Programme ---------- */
+  function analyserImport() {
+    const el = document.getElementById("of-imp-etat");
+    if (!el) return;
+    const txt = (rep.texteImport || "").trim();
+    if (!txt) { importe = null; el.textContent = ""; majSuite(); return; }
+    const res = resoudreProgramme(parseProgrammeTexte(txt));
+    const nbLignes = res.jours.reduce((n, j) => n + j.lignes.length, 0);
+    const nbOk = res.jours.reduce((n, j) => n + j.lignes.filter(l => l.ex).length, 0);
+    const nbFlous = res.jours.reduce((n, j) => n + j.lignes.filter(l => l.ex && l.ambigu).length, 0);
+    const nbSansSeries = res.jours.reduce((n, j) => n + j.lignes.filter(l => l.ex && l.sansSets).length, 0);
+    const prog = nbOk ? programmeDepuisImport(res, "Programme importé") : null;
+    importe = { programme: prog, nbOk, nbLignes, nbFlous, nbSansSeries };
+    el.textContent = nbOk
+      ? `${pluriel(prog.days.length, "jour")}, ${pluriel(nbOk, "exercice")} reconnu${nbOk > 1 ? "s" : ""} sur ${nbLignes}.`
+        + (nbLignes > nbOk ? (nbLignes - nbOk > 1 ? ` ${nbLignes - nbOk} lignes seront écartées.` : " Une ligne sera écartée.") : "")
+      : "Aucun exercice reconnu. Chaque ligne d'exercice doit porter ses séries et ses répétitions, par exemple « Développé couché 4x8 ».";
+    majSuite();
+  }
+
+  function lireFichier(f) {
+    const el = document.getElementById("of-imp-etat");
+    const fr = new FileReader();
+    fr.onerror = () => { el.textContent = "Ce fichier n'a pas pu être lu."; };
+    fr.onload = () => {
+      const brut = String(fr.result || "");
+      const zone = document.getElementById("of-imp-txt");
+      if (/\.json$/i.test(f.name) || f.type === "application/json") {
+        try {
+          const data = JSON.parse(brut);
+          const p = data.gymcoachProgram ? data.program : data;
+          if (!p || !Array.isArray(p.days) || !p.days.length) throw new Error("vide");
+          const nbOk = p.days.reduce((n, d) => n + (d.exercices || []).length, 0);
+          zone.value = ""; rep.texteImport = "";
+          importe = { programme: p, nbOk, nbLignes: nbOk, nbFlous: 0, nbSansSeries: 0 };
+          el.textContent = `Programme GymCoach « ${p.nom || "sans nom"} » : ${pluriel(p.days.length, "jour")}, ${pluriel(nbOk, "exercice")}.`;
+          majSuite();
+        } catch { importe = null; el.textContent = "Ce fichier n'est pas un programme GymCoach."; majSuite(); }
+        return;
+      }
+      zone.value = brut; rep.texteImport = brut;
+      analyserImport();
+    };
+    fr.readAsText(f);
+  }
+
+  async function collerImport() {
+    const zone = document.getElementById("of-imp-txt");
+    try {
+      const t = await navigator.clipboard.readText();
+      if (!t || !t.trim()) { document.getElementById("of-imp-etat").textContent = "Le presse-papiers est vide."; return; }
+      zone.value = t; rep.texteImport = t;
+      analyserImport();
+    } catch {
+      /* Le presse-papiers peut être refusé : on laisse coller à la main. */
+      document.getElementById("of-imp-etat").textContent = "Ton navigateur ne permet pas de lire le presse-papiers. Colle le texte dans le champ.";
+      zone.focus();
+    }
+  }
+
+  /* ---------- Dernière page : ce que la voie choisie va créer ---------- */
+  const listeJours = (jours, detail) => `
       <ol class="of-jours-liste">
-        ${p.days.map((d, k) => `
+        ${jours.map((d, k) => `
         <li class="of-in" style="--d:${k + 2}">
-          <span class="of-jn">${String(d.numero).padStart(2, "0")}</span>
+          <span class="of-jn">${String(k + 1).padStart(2, "0")}</span>
           <span class="of-jt">${esc(d.titre)}</span>
-          <span class="of-jm">${typeof estimateDayMinutes === "function" ? "environ " + estimateDayMinutes(d) + " min, " : ""}${d.exercices.length} exercices</span>
+          <span class="of-jm">${detail(d)}</span>
         </li>`).join("")}
       </ol>`;
+
+  /* Une semaine vide : les séances sont nommées, l'éditeur les remplira. */
+  function semaineVide() {
+    const n = parseInt(rep.jours, 10);
+    const p = newEmptyProgram();
+    p.objectif = rep.objectif;
+    p.jours = n;
+    p.days = titresSeances(rep.structure, n).map((t, k) => ({ numero: k + 1, titre: t, focus: "", exercices: [] }));
+    return p;
+  }
+
+  function construireRecap() {
+    const prenom = rep.prenom.trim();
+    const sujet = prenom ? esc(prenom) + ", " : "";
+    const cible = document.getElementById("of-recap");
+    if (rep.voie === "generer") {
+      programme = generateProgram(params());
+      const p = programme;
+      cible.innerHTML = `
+      <h2 class="of-titre display of-in" style="--d:0">${prenom ? sujet + "ton" : "Ton"} programme est prêt<span class="accent">.</span></h2>
+      <p class="of-sous of-in" style="--d:1">${esc(p.objectifLabel || "")}, niveau ${esc(nom(NIVEAUX, rep.niveau).toLowerCase())}, ${pluriel(p.days.length, "séance")} par semaine.</p>
+      ${listeJours(p.days, d => (typeof estimateDayMinutes === "function" ? "environ " + estimateDayMinutes(d) + " min, " : "") + pluriel(d.exercices.length, "exercice"))}`;
+    } else if (rep.voie === "importer" && importe && importe.programme) {
+      const p = importe.programme, ecart = importe.nbLignes - importe.nbOk;
+      cible.innerHTML = `
+      <h2 class="of-titre display of-in" style="--d:0">${prenom ? sujet + "ton" : "Ton"} programme est importé<span class="accent">.</span></h2>
+      <p class="of-sous of-in" style="--d:1">${pluriel(p.days.length, "séance")} par semaine.${
+        importe.nbFlous ? ` ${pluriel(importe.nbFlous, "exercice")} à vérifier, tu les retrouveras dans l'onglet Programme.` : ""}${
+        ecart ? ` ${pluriel(ecart, "ligne")} non reconnue${ecart > 1 ? "s" : ""}, écartée${ecart > 1 ? "s" : ""}.` : ""}${
+        importe.nbSansSeries ? ` Les séries absentes du texte sont réglées à 3 × 10.` : ""}</p>
+      ${listeJours(p.days, d => pluriel(d.exercices.length, "exercice"))}`;
+    } else if (rep.voie === "construire") {
+      const titres = titresSeances(rep.structure, parseInt(rep.jours, 10));
+      cible.innerHTML = `
+      <h2 class="of-titre display of-in" style="--d:0">${prenom ? sujet + "ta" : "Ta"} semaine est posée<span class="accent">.</span></h2>
+      <p class="of-sous of-in" style="--d:1">${pluriel(titres.length, "séance")} par semaine. Il reste à choisir les exercices : l'éditeur s'ouvre juste après.</p>
+      ${listeJours(titres.map(t => ({ titre: t })), () => "à remplir")}`;
+    } else {
+      cible.innerHTML = `
+      <h2 class="of-titre display of-in" style="--d:0">${prenom ? sujet + "tout" : "Tout"} est prêt<span class="accent">.</span></h2>
+      <p class="of-sous of-in" style="--d:1">Pas de programme pour l'instant. Depuis l'onglet Programme, tu pourras en importer un, en construire un ou en faire générer un, quand tu veux.</p>`;
+    }
   }
 
   function terminer() {
-    if (!programme) programme = generateProgram(params());
-    appliquerQuestionsDepart(rep, programme);   // dessine aussi l'accueil, qui apparaît dessous
+    let prog = null, apres = null;
+    if (rep.voie === "generer") {
+      if (!programme) programme = generateProgram(params());
+      prog = programme;
+    } else if (rep.voie === "importer" && importe && importe.programme) {
+      prog = importe.programme;
+      prog.id = "prog-" + Date.now();
+      prog.source = "importe";
+      rep.jours = String(Math.min(6, Math.max(2, prog.days.length)));
+    } else if (rep.voie === "construire") {
+      apres = semaineVide();
+    }
+    appliquerQuestionsDepart(rep, prog);   // dessine aussi l'accueil, qui apparaît dessous
     fermer(true);
+    /* L'éditeur s'ouvre quand le parcours a fini de se fondre. */
+    if (apres) setTimeout(() => { if (typeof programmeAutorise !== "function" || programmeAutorise()) openBuilder(null, apres); }, 620);
   }
 
   /* ---------- Fermeture : l'accueil est déjà dessiné dessous, le parcours se fond ---------- */

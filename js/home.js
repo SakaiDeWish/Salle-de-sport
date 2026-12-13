@@ -482,9 +482,13 @@ function appliquerQuestionsDepart(rep, program) {
   document.getElementById("p-jours").value = String(params.jours);
   document.getElementById("p-materiel").value = params.materiel;
   document.getElementById("p-split").value = params.split;
-  if (typeof registerGeneratedProgram === "function") registerGeneratedProgram(program);
-  else saveJSON(STORAGE_KEYS.program, program);
-  renderProgram(program);
+  /* Pas de programme (voie « plus tard » ou éditeur ouvert ensuite) : le profil suffit. */
+  if (program) {
+    if (program.id && typeof setActiveProgram === "function") setActiveProgram(program);   // importé : garde son nom
+    else if (typeof registerGeneratedProgram === "function") registerGeneratedProgram(program);
+    else saveJSON(STORAGE_KEYS.program, program);
+    renderProgram(program);
+  }
 
   const age = parseInt(rep.age, 10), taille = parseInt(rep.taille, 10), poids = parseFloat(rep.poids);
   if (poids > 0) {
