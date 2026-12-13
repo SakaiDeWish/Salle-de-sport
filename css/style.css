@@ -630,6 +630,45 @@ textarea { min-height: 90px; resize: vertical; }
 .rest-input-row input { max-width: 120px; }
 .start-buttons { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
 
+/* Où j'en suis dans le programme : un rail, une lumière par état.
+   fait = en retrait, prochaine = allumée, ensuite = à demi éteinte.
+   Tout reste cliquable ; le survol et le focus rallument une ligne éteinte. */
+.jours { position: relative; display: flex; flex-direction: column; gap: 10px; }
+.jours::before { content: ""; position: absolute; left: 17px; top: 18px; bottom: 18px; width: 2px; background: var(--border); }
+.jours-autres { margin-top: 12px; }
+.jours-autres summary { cursor: pointer; color: var(--text-soft); font-size: 0.85rem; font-weight: 600; padding: 8px 0; }
+.jours-autres .jours { margin-top: 6px; }
+.jour {
+  position: relative; display: flex; align-items: center; gap: 14px; width: 100%;
+  padding: 14px 16px 14px 14px; text-align: left; color: var(--text);
+  background: var(--bg-soft); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font: inherit; cursor: pointer; min-height: 48px;
+  transition: opacity 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+.jour-point { flex: none; width: 10px; height: 10px; margin: 0 4px; border-radius: 999px; background: var(--bg-soft); border: 2px solid var(--border); z-index: 1; }
+.jour-corps { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.jour-etat { font-size: var(--fs-label); font-weight: 700; color: var(--text-soft); }
+.jour-titre { font-weight: 700; }
+.jour-focus { font-size: 0.85rem; color: var(--text-soft); }
+.jour-go { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: var(--accent); color: var(--accent-contrast); font-weight: 700; font-size: 0.9rem; }
+.jour-go .icon { width: 16px; height: 16px; }
+.jour-fait { opacity: 0.5; }
+.jour-fait .jour-point { background: var(--text-soft); border-color: var(--text-soft); }
+.jour-fait .jour-titre { font-weight: 600; }
+.jour-prochaine {
+  background: var(--accent-soft); border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 26px var(--glow), 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+.jour-prochaine .jour-point { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.jour-prochaine .jour-etat { color: var(--accent-2); }
+.jour-prochaine .jour-titre { font-size: 1.1rem; }
+.jour-apres { opacity: 0.72; }
+.jour-autre { opacity: 0.6; }
+.jour-autre .jour-point, .jour-apres .jour-point { background: transparent; }
+.jour:hover, .jour:focus-visible { opacity: 1; }
+.jour:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .jour { transition-duration: 0.15s; } }
+
 /* ---------- Séance : mode direct ---------- */
 .live-header { position: sticky; top: 70px; z-index: 40; box-shadow: var(--shadow); }
 /* 62 px était la hauteur de la barre du haut. Elle est masquée sur mobile
@@ -898,14 +937,18 @@ textarea { min-height: 90px; resize: vertical; }
   font-size: 0.85rem;
 }
 
-/* ---------- Mouvement réduit ---------- */
+/* ---------- Mouvement réduit ----------
+   Raccourci et adouci, jamais remplacé par un saut : un écran qui glisse ou se
+   fond en 0,18 s reste lisible, alors qu'à 0,01 ms il « téléportait ». Les
+   boucles infinies ne jouent qu'une fois (pas de clignotement). */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
-    animation-duration: 0.01ms !important;
+    animation-duration: 0.18s !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0.18s !important;
   }
 }
+.lib-suite { grid-column: 1 / -1; justify-self: center; min-height: 48px; }
 
 /* ---------- Impression ---------- */
 @media print {

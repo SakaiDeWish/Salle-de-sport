@@ -104,8 +104,11 @@ if (typeof activateView === "function") {
     /* Les deux vues sans onglet s'ouvrent en panneau, d'où qu'on les appelle
        (tuiles d'accueil, liens de programme, mini-barre…). L'onglet visible
        ne change pas : on reste sur l'accueil, comme demandé. */
-    if (view === "nutrition") return openViewPanel("nutrition", "Nutrition");
-    if (view === "bibliotheque") return openViewPanel("bibliotheque", "Bibliothèque d'exercices");
+    /* Sur grand écran (js/pc.js), ces deux vues sont de vraies pages du menu latéral. */
+    if (!document.body.classList.contains("pc")) {
+      if (view === "nutrition") return openViewPanel("nutrition", "Nutrition");
+      if (view === "bibliotheque") return openViewPanel("bibliotheque", "Bibliothèque d'exercices");
+    }
     if (panelRetour || !panelEl().classList.contains("hidden")) closeViewPanel(true);
     return _activate(view);
   };
@@ -173,7 +176,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v137";
+const APP_VERSION = "v138";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la

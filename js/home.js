@@ -223,7 +223,7 @@ function renderHome() {
   const gs = goalStatus();
   const next = nextProgramDay();
   const h = getHistory();
-  document.body.classList.toggle("home-nouveau", h.length === 0);
+  document.body.classList.toggle("home-nouveau", h.length === 0 && !next);
   const now = new Date();
   const thisMonth = h.filter(r => {
     const d = new Date(r.date);
@@ -267,9 +267,10 @@ function renderHome() {
         <span class="home-cta-go">${icon("play")}</span>
       </button>
       <button class="btn-ic home-apercu-btn" id="home-apercu" title="Voir le programme" aria-label="Voir le programme et choisir une autre séance">${icon("stack")}</button>` : `
-      <button class="card home-cta" id="home-create-program">
+      <button class="card home-cta" id="home-configurer">
         <div>
-          <h2 class="display-sm">Crée ton programme</h2>
+          <h2 class="display-sm">Configure ton GymCoach</h2>
+          <p class="day-focus">Quelques questions, et ton accueil se remplit.</p>
         </div>
         <span class="home-cta-go">${icon("play")}</span>
       </button>`,
@@ -414,8 +415,8 @@ function renderHome() {
   });
   const apercu = document.getElementById("home-apercu");
   if (apercu) apercu.addEventListener("click", apercuProgramme);
-  const create = document.getElementById("home-create-program");
-  if (create) create.addEventListener("click", () => activateView("programme"));
+  const configurer = document.getElementById("home-configurer");
+  if (configurer) configurer.addEventListener("click", () => ouvrirParcours(PARCOURS_PREMIERE_QUESTION));
   document.querySelectorAll("#home-content [data-go]").forEach(b =>
     b.addEventListener("click", () => activateView(b.dataset.go)));
 }
@@ -458,83 +459,50 @@ function homeCustomizeBind() {
 document.querySelectorAll('.tab[data-view="accueil"]').forEach(t =>
   t.addEventListener("click", renderHome));
 
-/* ---------- Onboarding (premier lancement) ---------- */
-function maybeOnboard() {
-  if (localStorage.getItem(STORAGE_KEYS.onboarded)) return;
-  if (loadJSON(STORAGE_KEYS.profil, null)) {          // utilisateur existant :
-    localStorage.setItem(STORAGE_KEYS.onboarded, "1"); // pas d'onboarding
-    return;
-  }
-  const box = document.getElementById("onboarding");
-  document.getElementById("onboarding-content").innerHTML = `
-    <p class="kicker">Bienvenue</p>
-    <h2 class="display-sm">On se règle en 30 secondes.</h2>
-    <p class="video-hint">Ces réponses pré-remplissent ton programme, tes repos et ta nutrition. Tout reste modifiable ensuite.</p>
-    <div class="form-grid onb-grid">
-      <label>Ton prénom
-        <input type="text" id="ob-prenom" placeholder="Ex : Ethan"></label>
-      <label>Ton objectif
-        <select id="ob-objectif">
-          <option value="masse">Prise de masse</option>
-          <option value="force">Force</option>
-          <option value="seche">Sèche / perte de gras</option>
-          <option value="forme">Remise en forme</option>
-        </select></label>
-      <label>Ton niveau
-        <select id="ob-niveau">
-          <option value="debutant">Débutant</option>
-          <option value="intermediaire">Intermédiaire</option>
-          <option value="avance">Avancé</option>
-        </select></label>
-      <label>Ton matériel
-        <select id="ob-materiel">
-          <option value="salle">Salle complète</option>
-          <option value="halteres">Haltères + banc</option>
-          <option value="corps">Poids du corps</option>
-        </select></label>
-      <label>Séances / semaine
-        <select id="ob-jours">
-          <option value="2">2</option><option value="3" selected>3</option>
-          <option value="4">4</option><option value="5">5</option>
-        </select></label>
-    </div>
-    <button class="btn btn-primary btn-lg" id="ob-go">C'est parti</button>
-    <button class="linklike onb-skip" id="ob-skip">Plus tard, je veux juste explorer</button>
-  `;
-  box.classList.remove("hidden");
-  document.body.style.overflow = "hidden";
-
-  const close = () => {
-    localStorage.setItem(STORAGE_KEYS.onboarded, "1");
-    box.classList.add("hidden");
-    document.body.style.overflow = "";
-    renderHome();
+/* ---------- Application des réponses du parcours de bienvenue (js/parcours.js) ----------
+   Génère le programme (déjà prévisualisé par le parcours, donc passé en
+   paramètre : le générateur n'est pas rejoué) et pré-remplit ce que
+   l'accueil montre : profil, poids de corps et besoins en calories. Le
+   poids et les calories ne sont écrits que si les réponses sont complètes. */
+function appliquerQuestionsDepart(rep, program) {
+  const params = {
+    prenom: (rep.prenom || "").trim() || "Champion",
+    objectif: rep.objectif,
+    niveau: rep.niveau,
+    jours: parseInt(rep.jours, 10),
+    materiel: rep.materiel,
+    priorite: null,
+    split: "auto"
   };
-  document.getElementById("ob-skip").addEventListener("click", close);
-  document.getElementById("ob-go").addEventListener("click", () => {
-    const params = {
-      prenom: document.getElementById("ob-prenom").value.trim() || "Champion",
-      objectif: document.getElementById("ob-objectif").value,
-      niveau: document.getElementById("ob-niveau").value,
-      jours: parseInt(document.getElementById("ob-jours").value, 10),
-      materiel: document.getElementById("ob-materiel").value,
-      priorite: null,
-      split: "auto"
-    };
-    saveJSON(STORAGE_KEYS.profil, params);
-    // pré-remplit le formulaire Programme avec les réponses de l'onboarding
-    document.getElementById("p-prenom").value = params.prenom;
-    document.getElementById("p-objectif").value = params.objectif;
-    document.getElementById("p-niveau").value = params.niveau;
-    document.getElementById("p-jours").value = String(params.jours);
-    document.getElementById("p-materiel").value = params.materiel;
-    document.getElementById("p-split").value = params.split;
-    const program = generateProgram(params);
-    if (typeof registerGeneratedProgram === "function") registerGeneratedProgram(program);
+  saveJSON(STORAGE_KEYS.profil, params);
+  // pré-remplit le formulaire Programme avec les réponses
+  document.getElementById("p-prenom").value = params.prenom;
+  document.getElementById("p-objectif").value = params.objectif;
+  document.getElementById("p-niveau").value = params.niveau;
+  document.getElementById("p-jours").value = String(params.jours);
+  document.getElementById("p-materiel").value = params.materiel;
+  document.getElementById("p-split").value = params.split;
+  /* Pas de programme (voie « plus tard » ou éditeur ouvert ensuite) : le profil suffit. */
+  if (program) {
+    if (program.id && typeof setActiveProgram === "function") setActiveProgram(program);   // importé : garde son nom
+    else if (typeof registerGeneratedProgram === "function") registerGeneratedProgram(program);
     else saveJSON(STORAGE_KEYS.program, program);
     renderProgram(program);
-    close();
-  });
+  }
+
+  const age = parseInt(rep.age, 10), taille = parseInt(rep.taille, 10), poids = parseFloat(rep.poids);
+  if (poids > 0) {
+    const weights = loadJSON(STORAGE_KEYS.weights, []);
+    weights.push({ date: Date.now(), kg: poids });
+    saveJSON(STORAGE_KEYS.weights, weights);
+  }
+  if (age > 0 && taille > 0 && poids > 0) {
+    saveJSON(STORAGE_KEYS.nutrition, {
+      sexe: rep.sexe, age, taille, poids, activite: "1.55",
+      objectif: params.objectif === "force" ? "forme" : params.objectif
+    });
+  }
+  renderHome();
 }
 
 /* ---------- Nutrition ---------- */

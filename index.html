@@ -29,6 +29,8 @@
   <!-- Typographies : Anton (display condensé) + Inter (corps) -->
   <link rel="stylesheet" href="fonts/polices.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pc.css">
+  <link rel="stylesheet" href="css/parcours.css">
 </head>
 <body>
 
@@ -72,14 +74,14 @@
   <header class="topbar">
     <div class="logo">GYM<span>COACH</span></div>
     <!-- Nav desktop (les mêmes .tab existent aussi dans la barre mobile en bas) -->
-    <nav class="tabs desktop-nav">
-      <button class="tab active" data-view="accueil">Accueil</button>
-      <button class="tab" data-view="bibliotheque">Bibliothèque</button>
-      <button class="tab" data-view="programme">Programme</button>
-      <button class="tab" data-view="seance">Séance</button>
-      <button class="tab" data-view="suivi">Suivi</button>
-      <button class="tab" data-view="nutrition">Nutrition</button>
-      <button class="tab" data-view="ajouter">Ajouter</button>
+    <nav class="tabs desktop-nav" aria-label="Navigation principale">
+      <button class="tab active" data-view="accueil"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-home"/></svg><span>Accueil</span></button>
+      <button class="tab" data-view="seance"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-timer"/></svg><span>Séance</span></button>
+      <button class="tab" data-view="programme"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-target"/></svg><span>Programme</span></button>
+      <button class="tab" data-view="suivi"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-chart"/></svg><span>Suivi</span></button>
+      <button class="tab" data-view="bibliotheque"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-book"/></svg><span>Bibliothèque</span></button>
+      <button class="tab" data-view="nutrition"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-apple"/></svg><span>Nutrition</span></button>
+      <button class="tab" data-view="ajouter"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-plus"/></svg><span>Ajouter</span></button>
     </nav>
     <!-- Bascule de thème : Gamifié <-> Épuré, mémorisée en localStorage -->
     <button id="theme-toggle" class="theme-toggle" aria-label="Changer de thème">
@@ -110,25 +112,20 @@
   <!-- ==================== VUE NUTRITION ==================== -->
   <main id="view-nutrition" class="view">
     <section class="hero">
-      <h1 class="display">Ta<br>nutrition<span class="accent">.</span></h1>
+      <h1 class="display">Ta <br>nutrition<span class="accent">.</span></h1>
       <p class="hero-sub">Des repères calculés pour toi. L'assiette compte autant que la barre.</p>
     </section>
     <div id="nutrition-content"><!-- rendu par js/home.js --></div>
   </main>
 
-  <!-- Onboarding premier lancement -->
-  <div id="onboarding" class="modal hidden">
-    <div class="modal-backdrop"></div>
-    <div class="modal-box">
-      <div id="onboarding-content"></div>
-    </div>
-  </div>
+  <!-- Parcours de bienvenue : plein écran, rempli par js/parcours.js -->
+  <div id="parcours" class="parcours hidden" role="dialog" aria-modal="true" aria-label="Bienvenue sur GymCoach"></div>
 
   <!-- ==================== VUE BIBLIOTHÈQUE ==================== -->
   <main id="view-bibliotheque" class="view">
     <section class="hero">
       <p class="hero-count" id="biblio-kicker">Bibliothèque</p>
-      <h1 class="display">Tous les<br>exercices<span class="accent">.</span></h1>
+      <h1 class="display">Tous les <br>exercices<span class="accent">.</span></h1>
       <p class="hero-sub">Technique, muscles ciblés, erreurs et vidéo pour chaque mouvement.</p>
     </section>
 
@@ -209,7 +206,7 @@
   <!-- ==================== VUE PROGRAMME ==================== -->
   <main id="view-programme" class="view">
     <section class="hero">
-      <h1 class="display">Ton<br>programme<span class="accent">.</span></h1>
+      <h1 class="display">Ton <br>programme<span class="accent">.</span></h1>
     </section>
 
     <div class="pp-bar">
@@ -365,7 +362,7 @@
     <!-- Écran 1 : démarrage -->
     <section id="seance-setup">
       <section class="hero">
-        <h1 class="display">Ta séance<br>en direct<span class="accent">.</span></h1>
+        <h1 class="display">Ta séance <br>en direct<span class="accent">.</span></h1>
         <p class="hero-sub">Chronos, repos précis, et tout ce que tu fais vraiment enregistré.</p>
       </section>
 
@@ -541,7 +538,7 @@
   <!-- ==================== VUE AJOUTER ==================== -->
   <main id="view-ajouter" class="view">
     <section class="hero">
-      <h1 class="display">Référence<br>un exercice<span class="accent">.</span></h1>
+      <h1 class="display">Référence <br>un exercice<span class="accent">.</span></h1>
       <p class="hero-sub">Sauvegardés sur cet appareil, utilisables dans tes séances.</p>
     </section>
 
@@ -607,7 +604,7 @@
   <!-- ==================== VUE SUIVI ==================== -->
   <main id="view-suivi" class="view">
     <section class="hero">
-      <h1 class="display">Ton<br>suivi<span class="accent">.</span></h1>
+      <h1 class="display">Ton <br>suivi<span class="accent">.</span></h1>
     </section>
 
     <div class="segmented" role="tablist" aria-label="Vues du suivi">
@@ -723,6 +720,7 @@
   <script src="js/plein-ecran.js"></script>
   <script src="js/tracking.js"></script>
   <script src="js/volume.js"></script>
+  <script src="js/parcours.js"></script>
   <script src="js/corps.js"></script>
   <script src="js/home.js"></script>
   <script src="js/exercice-nouveau.js"></script>
@@ -737,6 +735,7 @@
   <script src="js/analyses.js"></script>
   <script src="js/push.js"></script>
   <script src="js/shell.js"></script>
+  <script src="js/pc.js"></script>
   <script src="js/haptique.js"></script>
   <script src="js/transitions.js"></script>
   <script src="js/opale.js"></script>
