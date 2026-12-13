@@ -1,0 +1,219 @@
+/* =========================================================
+   GymCoach — parcours de bienvenue (js/parcours.js)
+   Plein écran : barre d'avancement, pages qui glissent de côté, bouton
+   en bas. Couleurs, rayons et polices viennent des variables du thème.
+   Mouvement : tout glisse ou se fond. Sous prefers-reduced-motion les
+   durées raccourcissent et le glissement s'adoucit, rien ne saute.
+   ========================================================= */
+
+.parcours {
+  position: fixed; inset: 0; z-index: 300;
+  display: flex; flex-direction: column;
+  background: var(--bg); color: var(--text);
+  opacity: 0; transition: opacity 0.5s ease;
+}
+.parcours.hidden { display: none; }
+.parcours.entree { opacity: 1; }
+.parcours.sortie { opacity: 0; }
+
+/* ---------- Haut : retour, avancement, passer ---------- */
+.of-haut {
+  display: flex; align-items: center; gap: 16px;
+  padding: 18px clamp(16px, 4vw, 48px);
+}
+.of-retour {
+  flex: none; width: 44px; height: 44px; display: grid; place-items: center;
+  background: var(--bg-soft); border: 1px solid var(--border); border-radius: 999px;
+  color: var(--text); cursor: pointer;
+}
+.of-retour .icon { width: 20px; height: 20px; }
+.of-barre { flex: 1; height: 4px; background: var(--border); border-radius: 999px; overflow: hidden; }
+.of-rempli {
+  display: block; height: 100%; width: 0; background: var(--accent); border-radius: inherit;
+  transition: width 0.65s cubic-bezier(0.22, 0.8, 0.2, 1);
+}
+.of-passer {
+  flex: none; min-height: 44px; padding: 0 6px; background: none; border: 0;
+  color: var(--text-soft); font: inherit; font-weight: 600; cursor: pointer;
+}
+.of-passer:hover { color: var(--text); }
+
+/* ---------- Piste : les pages côte à côte, la piste glisse ---------- */
+.of-fenetre { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+.of-piste {
+  display: flex; height: 100%;
+  transition: transform var(--of-duree, 0.65s) cubic-bezier(0.45, 0, 0.2, 1);
+}
+.of-page {
+  position: relative; flex: none; height: 100%; overflow-y: auto; overflow-x: hidden;
+  display: grid; align-content: center;
+  padding: 8px clamp(20px, 6vw, 120px) 24px;
+  opacity: 0; transition: opacity 0.5s ease;
+}
+.of-page.actif { opacity: 1; }
+
+/* Le grand numéro d'étape glisse un peu plus loin que la page : c'est lui
+   qui donne la profondeur au défilement. */
+.of-num {
+  position: absolute; top: 2%; right: clamp(12px, 4vw, 72px); z-index: 0;
+  font-family: var(--font-display); font-size: clamp(7rem, 22vw, 17rem); line-height: 1;
+  color: transparent; -webkit-text-stroke: 2px var(--accent); opacity: 0.16;
+  pointer-events: none; user-select: none;
+}
+.of-page.actif .of-num { animation: of-num-in 0.9s cubic-bezier(0.22, 0.8, 0.2, 1) both; }
+@keyframes of-num-in {
+  from { opacity: 0; transform: translateX(calc(var(--sens, 1) * 140px)); }
+  to { opacity: 0.16; transform: none; }
+}
+
+/* Arrivée des éléments d'une page : de bas en haut, l'un après l'autre.
+   L'état par défaut est visible : à la sortie rien ne saute, la page se fond. */
+.of-page.actif .of-in {
+  animation: of-in 0.7s cubic-bezier(0.22, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--d, 0) * 90ms + 220ms);
+}
+@keyframes of-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+.of-texte { position: relative; z-index: 1; }
+.of-titre:focus { outline: none; }   /* focus donné par le script à l'arrivée sur la page, pas un champ */
+.of-centre { max-width: 920px; width: 100%; margin: 0 auto; }
+.of-intro { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+@media (min-width: 900px) {
+  .of-intro { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 64px; }
+}
+.of-visuel { position: relative; z-index: 1; }
+
+.of-titre { font-size: clamp(2.4rem, 6vw, 5rem); line-height: 0.98; margin: 0; }
+.of-sous { margin-top: 18px; max-width: 34em; color: var(--text-soft); font-size: clamp(1.05rem, 1.6vw, 1.3rem); }
+.of-aide { margin-top: 18px; color: var(--text-soft); }
+.of-faits { list-style: none; margin: 28px 0 0; padding: 0; max-width: 30em; }
+.of-faits li { padding: 12px 0; border-top: 1px solid var(--border); }
+
+/* ---------- Présentation : les quatre visuels ---------- */
+.of-chrono {
+  font-family: var(--font-display); font-size: clamp(5rem, 16vw, 11rem); line-height: 1;
+  color: var(--accent); font-variant-numeric: tabular-nums;
+}
+.of-jours { max-width: 520px; }
+.of-jours .jour { cursor: default; }
+
+.of-series { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; max-width: 520px; }
+.of-series li {
+  display: grid; grid-template-columns: 1fr auto 28px; gap: 16px; align-items: center;
+  padding: 16px 18px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+.of-s-n { font-weight: 700; }
+.of-s-v { font-variant-numeric: tabular-nums; color: var(--text-soft); }
+.of-s-ok { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 999px; background: var(--accent); color: var(--accent-contrast); opacity: 0; }
+.of-s-ok .icon { width: 16px; height: 16px; }
+.of-page.actif .of-series li { animation: of-valide 6.6s ease-in-out infinite; animation-delay: calc(var(--k) * 1.1s + 0.9s); }
+.of-page.actif .of-s-ok { animation: of-coche 6.6s ease-in-out infinite; animation-delay: calc(var(--k) * 1.1s + 0.9s); }
+@keyframes of-valide {
+  0%, 6% { background: var(--card); border-color: var(--border); }
+  14%, 80% { background: var(--accent-soft); border-color: var(--accent); }
+  94%, 100% { background: var(--card); border-color: var(--border); }
+}
+@keyframes of-coche {
+  0%, 6% { opacity: 0; transform: scale(0.6); }
+  14%, 80% { opacity: 1; transform: none; }
+  94%, 100% { opacity: 0; transform: scale(0.6); }
+}
+
+.of-barres { display: flex; align-items: flex-end; gap: 10px; height: clamp(160px, 28vh, 280px); max-width: 520px; }
+.of-barres span { flex: 1; height: calc(var(--h) * 1%); background: var(--border); border-radius: 6px 6px 0 0; transform-origin: bottom; }
+.of-barres span:last-child { background: var(--accent); }
+.of-page.actif .of-barres span { animation: of-croit 0.9s cubic-bezier(0.22, 0.8, 0.2, 1) both; animation-delay: calc(var(--k) * 70ms + 300ms); }
+@keyframes of-croit { from { transform: scaleY(0); } to { transform: none; } }
+.of-legende { margin-top: 12px; color: var(--text-soft); font-size: 0.85rem; }
+
+/* ---------- Questions ---------- */
+.of-tuiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 28px; }
+@media (min-width: 700px) { .of-tuiles { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
+.of-tuile {
+  position: relative; display: flex; flex-direction: column; gap: 6px; min-height: 112px; padding: 20px 44px 20px 20px;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.25s ease;
+}
+.of-tuile input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.of-tuile::after {
+  content: ""; position: absolute; top: 20px; right: 18px; width: 14px; height: 14px; border-radius: 999px;
+  border: 2px solid var(--border); transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.of-tuile:hover { transform: translateY(-2px); }
+.of-tuile:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+.of-tuile:has(input:checked)::after { background: var(--accent); border-color: var(--accent); }
+.of-tuile:has(input:focus-visible), .of-nombre:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+.of-tuile-titre { font-family: var(--font-display); text-transform: uppercase; font-size: 1.45rem; letter-spacing: 0.02em; }
+.of-tuile-aide { color: var(--text-soft); font-size: 0.95rem; }
+
+.of-nombres { display: flex; gap: 12px; margin-top: 28px; }
+.of-nombre { position: relative; flex: 1; max-width: 150px; }
+.of-nombre input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.of-nombre span {
+  display: grid; place-items: center; aspect-ratio: 1;
+  font-family: var(--font-display); font-size: clamp(2.6rem, 7vw, 4.5rem);
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.25s ease;
+}
+.of-nombre:hover span { transform: translateY(-2px); }
+.of-nombre input:checked + span { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); transform: translateY(-4px); }
+
+.of-champ input {
+  width: 100%; margin-top: 28px; padding: 10px 0; background: transparent; color: var(--text);
+  border: 0; border-bottom: 2px solid var(--border); border-radius: 0;
+  font-family: var(--font-display); text-transform: uppercase; font-size: clamp(2rem, 5vw, 3.6rem);
+  transition: border-color 0.2s ease;
+}
+.of-champ input::placeholder { color: var(--text-soft); opacity: 0.6; }
+.of-champ input:focus { border-bottom-color: var(--accent); outline: none; }
+.of-champ input:focus-visible { box-shadow: 0 3px 0 0 var(--accent); }
+
+.of-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 28px; max-width: 640px; }
+.of-grille label { display: grid; gap: 6px; font-weight: 600; color: var(--text-soft); }
+.of-grille input, .of-grille select {
+  width: 100%; min-height: 48px; padding: 12px 16px; background: var(--bg-soft); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius-sm); font: inherit;
+}
+.of-grille input:focus-visible, .of-grille select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Dernière page ---------- */
+.of-jours-liste { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 10px; }
+.of-jours-liste li {
+  display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) auto; gap: 16px; align-items: center;
+  padding: 14px 18px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+.of-jn { font-family: var(--font-display); font-size: 2rem; line-height: 1; color: transparent; -webkit-text-stroke: 1.5px var(--accent); }
+.of-jt { font-weight: 700; }
+.of-jm { color: var(--text-soft); font-size: 0.9rem; text-align: right; }
+@media (max-width: 560px) { .of-jours-liste li { grid-template-columns: 3rem minmax(0, 1fr); } .of-jm { grid-column: 2; text-align: left; } }
+
+/* ---------- Bas ---------- */
+.of-bas {
+  display: flex; justify-content: flex-end;
+  padding: 16px clamp(16px, 4vw, 48px) calc(16px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+}
+.of-suite { min-width: 260px; }
+@media (max-width: 700px) { .of-suite { width: 100%; } }
+
+/* ---------- Mouvement réduit : plus court et plus doux, jamais un saut ----------
+   La règle générale de style.css met toutes les durées à 0,01 ms avec
+   !important : sans les redéfinir ici, le parcours sauterait de page en
+   page. Les !important suivants sont donc voulus, et la durée du glissement
+   passe par une variable car un style en ligne perdrait contre eux. */
+@media (prefers-reduced-motion: reduce) {
+  .parcours { transition-duration: 0.25s !important; }
+  .of-piste { transition-duration: var(--of-duree, 0.45s) !important; }
+  .of-page { transition-duration: 0.3s !important; }
+  .of-rempli { transition-duration: 0.35s !important; }
+  .of-page.actif .of-num { animation: of-fond-num 0.5s ease both !important; }
+  .of-page.actif .of-in { animation: of-fond 0.4s ease both !important; animation-delay: calc(var(--d, 0) * 50ms + 100ms) !important; }
+  .of-page.actif .of-barres span { animation: of-fond 0.4s ease both !important; animation-delay: calc(var(--k) * 40ms + 100ms) !important; }
+  .of-tuile, .of-nombre span { transition-duration: 0.15s !important; }
+  .of-tuile:hover, .of-nombre:hover span, .of-nombre input:checked + span { transform: none; }
+  @keyframes of-fond { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes of-fond-num { from { opacity: 0; } to { opacity: 0.16; } }
+}

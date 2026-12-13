@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="fonts/polices.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/pc.css">
+  <link rel="stylesheet" href="css/parcours.css">
 </head>
 <body>
 
@@ -117,13 +118,8 @@
     <div id="nutrition-content"><!-- rendu par js/home.js --></div>
   </main>
 
-  <!-- Onboarding premier lancement -->
-  <div id="onboarding" class="modal hidden">
-    <div class="modal-backdrop"></div>
-    <div class="modal-box">
-      <div id="onboarding-content"></div>
-    </div>
-  </div>
+  <!-- Parcours de bienvenue : plein écran, rempli par js/parcours.js -->
+  <div id="parcours" class="parcours hidden" role="dialog" aria-modal="true" aria-label="Bienvenue sur GymCoach"></div>
 
   <!-- ==================== VUE BIBLIOTHÈQUE ==================== -->
   <main id="view-bibliotheque" class="view">
@@ -723,6 +719,7 @@
   <script src="js/plein-ecran.js"></script>
   <script src="js/tracking.js"></script>
   <script src="js/volume.js"></script>
+  <script src="js/parcours.js"></script>
   <script src="js/home.js"></script>
   <script src="js/exercice-nouveau.js"></script>
   <script src="js/import-programme.js"></script>
