@@ -15,11 +15,13 @@ Branche `feat/seance-reprise`. Fichiers : `css/pc.css`, `css/parcours.css`, `ind
 - Parcours : bouton « Suivant » à largeur de bouton sur grand écran.
 
 ## Vérifié
-Captures à 1100, 1280, 1440, 1536, 1920, 2560 px : aucun débordement horizontal, aucune erreur JS. Données de test : `scratchpad/pc/seed.js` (programme 4 jours, 8 séances, poids).
+Captures à 1100, 1280, 1440, 1536, 1920, 2560 px : aucun débordement horizontal, aucune erreur JS. Données de test : programme de 4 jours, 8 séances, 10 pesées.
 
-## À faire / à décider
-- Suite de tests de bout en bout (`bash tests/lancer.sh`, avec `CHROME` et `NODE_PATH` réglés) : résultat à relever.
-- Bibliothèque : 182 cartes sur 11 000 px de haut, pas de pagination ni de « charger la suite ».
+## Ajouts de la même branche
+- Bibliothèque paginée : 48 cartes, puis « Afficher la suite » (le compteur de restants se met à jour, la page revient à 48 quand on change un filtre).
+- Mouvement réduit : les durées passent à 0,18 s au lieu de 0,01 ms, pour que les écrans glissent ou se fondent au lieu de sauter (les boucles infinies ne jouent qu'une fois).
+- `etat()` des dossiers de programme (`gymcoach.dossiers`) ignore une valeur abîmée au lieu de planter l'onglet Programme.
+
+## Reste à faire
 - Accueil à 2560 px : beaucoup de vide sous le contenu.
-- Règle reduced-motion globale (`style.css` l.941) toujours en attente de ta réponse.
-- Rien n'est encore commité.
+- `tests/fz1.js` dure environ 160 s sur une machine lente et dépasse le délai de 150 s de `tests/lancer.sh` : il passe (0 échec) lancé seul.
