@@ -100,6 +100,7 @@ Fait, sans serveur ni compte développeur :
 - [x] Dégressive et échec : `set.type` sur la série de travail (absent = normale). L'échauffement est rangé à part dans `ex.echauffements` (live et historique), pas dans `ex.sets` : tous les calculs qui lisent `sets` l'ignorent sans modification. Choix du type : pastilles de la liste (`typesChips`, `js/workout.js`), bouton « type » du pied du plein écran (`peTypeSuivant`). Un échauffement validé n'ouvre pas de repos.
 - [x] Décision d'Ethan le 12/12/2026 : l'échauffement ne compte ni dans le volume, ni dans les records, ni dans les stats.
 - [x] L'import reprend les échauffements (à part) et convertit `dropset` et `failure`.
-- [ ] Vérifier avec `bash tests/lancer.sh`, avec `CHROME` pointant sur Edge sous Windows. `tests/ts1.js` couvre les types de série, `tests/ci1.js` l'import.
-- [ ] Pas fait : modifier un échauffement déjà validé (on le retire et on le re-saisit), afficher les échauffements dans la modification d'une séance de l'historique, repos après un échauffement.
+- [x] Vérifié le 18/12/2026 sous Windows (Chromium de Playwright dans `CHROME`) : 42 scripts sur 42, aussi en `COQUE=1`. `tests/ts1.js` couvre les types de série, `tests/ts2.js` la modification d'un échauffement, `tests/ci1.js` l'import.
+- [x] v139 : un échauffement validé se modifie comme une série (poids, reps ou temps ; toucher sa ligne). L'historique affichait déjà les échauffements dans le détail de la séance, et il n'existe pas de modification d'une séance passée.
+- [ ] Pas fait, à décider : un repos après un échauffement (aujourd'hui aucun, `ts1` le vérifie). Durée courte à choisir, ou réglage.
 - [ ] Pas de test possible sur téléphone ici : l'import n'a pas été essayé avec ton propre export.

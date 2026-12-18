@@ -1358,13 +1358,20 @@ function casesHtml(ex, i, statique, p, pre) {
   const slots = p.target != null ? Math.max(p.target, nb) : nb;
   const lignes = [];
   const chev = ouvert => `<span class="cb-chev${ouvert ? " open" : ""}" aria-hidden="true">${icon("chevron-down")}</span>`;
-  (ex.echauffements || []).forEach((w, k) => lignes.push(`<li class="cb-row done warm">
+  (ex.echauffements || []).forEach((w, k) => {
+    const ed = editingSet && editingSet.w && editingSet.i === i && editingSet.j === k;
+    lignes.push(`<li class="cb-row done warm${ed ? " open" : ""}">
       <button type="button" class="cb on" data-undo-w-i="${i}" data-undo-w-k="${k}" aria-label="Échauffement ${k + 1} validé, toucher pour le retirer">${icon("tick")}</button>
-      <span class="cb-main-w"><span class="cb-lab">Échauffement ${k + 1}</span><span class="cb-sum">${esc(resumeSerie(statique, w.poids, w.reps, w.secondes, null))}</span></span>
-    </li>`));
+      <button type="button" class="cb-main" data-open-w-i="${i}" data-open-w-k="${k}" aria-expanded="${ed}" aria-label="Modifier l'échauffement ${k + 1}">
+        <span class="cb-lab">Échauffement ${k + 1}</span><span class="cb-sum">${esc(resumeSerie(statique, w.poids, w.reps, w.secondes, null))}</span>
+        ${chev(ed)}
+      </button>
+    </li>`);
+    if (ed) lignes.push(`<li class="cb-edit">${editionEchauffement(ex, i, k, statique)}</li>`);
+  });
   for (let j = 0; j < nb; j++) {
     const s = ex.sets[j];
-    const ed = editingSet && editingSet.i === i && editingSet.j === j;
+    const ed = editingSet && !editingSet.w && editingSet.i === i && editingSet.j === j;
     lignes.push(`<li class="cb-row done${ed ? " open" : ""}">
       <button type="button" class="cb on" data-undo-i="${i}" data-undo-j="${j}" aria-label="Série ${j + 1} validée — toucher pour dé-valider">${icon("tick")}</button>
       <button type="button" class="cb-main" data-open-i="${i}" data-open-j="${j}" aria-expanded="${ed}" aria-label="Modifier la série ${j + 1}">
@@ -1581,6 +1588,23 @@ function editionSerie(ex, i, j, statique) {
   `;
 }
 
+/* Un échauffement validé se corrige comme une série : poids et reps (ou temps),
+   sans type, RIR ni note. Il se retire en touchant sa case. */
+function editionEchauffement(ex, i, k, statique) {
+  const w = ex.echauffements[k];
+  return `
+                  <div class="set-edit-row">
+                    <span class="set-edit-n">Échauffement ${k + 1}</span>
+                    <input type="number" inputmode="none" readonly min="0" step="0.5" id="ed-poids" value="${w.poids ?? ""}" placeholder="kg" aria-label="Poids en kilogrammes">
+                    ${statique
+                      ? `<input type="number" inputmode="none" readonly min="1" step="5" id="ed-temps" value="${w.secondes ?? ""}" placeholder="secondes" aria-label="Temps de maintien en secondes">`
+                      : `<input type="number" inputmode="none" readonly min="1" step="1" id="ed-reps" value="${w.reps ?? ""}" placeholder="reps" aria-label="Répétitions">`}
+                    <button class="btn btn-primary btn-sm set-edit-save" data-w="1" data-i="${i}" data-j="${k}">Enregistrer</button>
+                    <button class="btn btn-ghost btn-sm set-edit-cancel">Annuler</button>
+                  </div>
+  `;
+}
+
 /* ---------- Aperçu du mouvement, dans la carte de l'exercice ----------
    Pendant une série on regarde l'écran entre deux efforts : le schéma
    animé de l'exercice y est donc rendu DANS la carte ouverte, au-dessus
@@ -1753,7 +1777,14 @@ function renderLiveExercises() {
     btn.addEventListener("click", () => validerExercice(+btn.dataset.fin)));
   elLiveExercises.querySelectorAll(".cb-bonus").forEach(btn =>
     btn.addEventListener("click", () => { bonusRows.add(live.exercises[+btn.dataset.bonus]); renderLiveExercises(); }));
-  elLiveExercises.querySelectorAll(".cb-main").forEach(btn =>
+  elLiveExercises.querySelectorAll(".cb-main[data-open-w-i]").forEach(btn =>
+    btn.addEventListener("click", () => {
+      const i = +btn.dataset.openWI, k = +btn.dataset.openWK;
+      const deja = editingSet && editingSet.w && editingSet.i === i && editingSet.j === k;
+      editingSet = deja ? null : { i, j: k, w: true }; openNext = -1; notingSet = null;
+      renderLiveExercises();
+    }));
+  elLiveExercises.querySelectorAll(".cb-main[data-open-i]").forEach(btn =>
     btn.addEventListener("click", () => {
       const i = +btn.dataset.openI, j = +btn.dataset.openJ;
       const ex = live.exercises[i];
@@ -1872,7 +1903,7 @@ function renderLiveExercises() {
   elLiveExercises.querySelectorAll(".set-edit-cancel").forEach(b =>
     b.addEventListener("click", () => { editingSet = null; renderLiveExercises(); }));
   elLiveExercises.querySelectorAll(".set-edit-save").forEach(b =>
-    b.addEventListener("click", () => saveSetEdit(+b.dataset.i, +b.dataset.j)));
+    b.addEventListener("click", () => (b.dataset.w ? saveEchauffementEdit : saveSetEdit)(+b.dataset.i, +b.dataset.j)));
   elLiveExercises.querySelectorAll(".set-unvalidate").forEach(b =>
     b.addEventListener("click", () => unvalidateSet(+b.dataset.i, +b.dataset.j)));
 
@@ -1910,6 +1941,26 @@ function saveSetEdit(i, j) {
   saveLive();
   renderLiveExercises();
   tick();
+}
+
+function saveEchauffementEdit(i, k) {
+  const ex = live.exercises[i];
+  const w = ex && ex.echauffements && ex.echauffements[k];
+  if (!w) return;
+  if (estStatique(ex)) {
+    const sec = parseInt(document.getElementById("ed-temps").value, 10);
+    if (!sec || sec < 1) { focusChamp(document.getElementById("ed-temps")); return; }
+    w.secondes = sec;
+  } else {
+    const reps = parseInt(document.getElementById("ed-reps").value, 10);
+    if (!reps || reps < 1) { focusChamp(document.getElementById("ed-reps")); return; }
+    w.reps = reps;
+  }
+  const poidsRaw = document.getElementById("ed-poids").value;
+  w.poids = poidsRaw === "" ? null : parseFloat(poidsRaw);
+  editingSet = null;
+  saveLive();
+  renderLiveExercises();
 }
 
 /* Dé-valider : la série disparaît (erreur de saisie, série non faite). */
