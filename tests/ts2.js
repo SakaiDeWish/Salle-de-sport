@@ -19,7 +19,11 @@ const verifie = (nom, ok, detail) => { if (!ok) ko++; console.log((ok ? '  ok   
   await p.evaluate(k => { openNext = k; renderLiveExercises(); }, i);
 
   /* deux échauffements puis une série de travail */
+  /* réglage à 0 : aucun repos après un échauffement */
+  await p.evaluate(() => saveJSON(STORAGE_KEYS.restEchauffement, 0));
   await choisir('echauffement'); await saisir('poids', '40'); await saisir('reps', '10'); await valider();
+  verifie("Repos d'échauffement à 0 : aucun minuteur", await p.evaluate(() => rest === null));
+  await p.evaluate(() => { saveJSON(STORAGE_KEYS.restEchauffement, 30); });
   await choisir('echauffement'); await saisir('poids', '60'); await saisir('reps', '5'); await valider();
   await saisir('poids', '80'); await saisir('reps', '8'); await valider();
   await p.evaluate(() => endRest());

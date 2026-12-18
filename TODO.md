@@ -102,5 +102,5 @@ Fait, sans serveur ni compte développeur :
 - [x] L'import reprend les échauffements (à part) et convertit `dropset` et `failure`.
 - [x] Vérifié le 18/12/2026 sous Windows (Chromium de Playwright dans `CHROME`) : 42 scripts sur 42, aussi en `COQUE=1`. `tests/ts1.js` couvre les types de série, `tests/ts2.js` la modification d'un échauffement, `tests/ci1.js` l'import.
 - [x] v139 : un échauffement validé se modifie comme une série (poids, reps ou temps ; toucher sa ligne). L'historique affichait déjà les échauffements dans le détail de la séance, et il n'existe pas de modification d'une séance passée.
-- [ ] Pas fait, à décider : un repos après un échauffement (aujourd'hui aucun, `ts1` le vérifie). Durée courte à choisir, ou réglage.
+- [x] Repos après un échauffement : 45 s par défaut, réglable dans Réglages (0 pour aucun). Testé par `ts1` et `ts2` (v140).
 - [ ] Pas de test possible sur téléphone ici : l'import n'a pas été essayé avec ton propre export.
