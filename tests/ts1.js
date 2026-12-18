@@ -21,8 +21,8 @@ const verifie = (nom, ok, detail) => { if (!ok) ko++; console.log((ok ? '  ok   
   /* échauffement : rangé à part */
   await choisir('echauffement');
   await saisir('poids', '40'); await saisir('reps', '10'); await valider();
-  let e = await p.evaluate(k => ({ sets: live.exercises[k].sets.length, warm: live.exercises[k].echauffements, type: live.exercises[k].typeProchaine, rest: !!rest }), i);
-  verifie('Échauffement : hors des séries, rangé à part, pas de repos', e.sets === 0 && e.warm.length === 1 && e.warm[0].poids === 40 && e.warm[0].reps === 10 && !e.type && !e.rest, e);
+  let e = await p.evaluate(k => ({ sets: live.exercises[k].sets.length, warm: live.exercises[k].echauffements, type: live.exercises[k].typeProchaine, rest: rest && { cible: rest.targetSec, idx: rest.setRef.setIndex } }), i);
+  verifie('Échauffement : hors des séries, rangé à part, repos de 45 s', e.sets === 0 && e.warm.length === 1 && e.warm[0].poids === 40 && e.warm[0].reps === 10 && !e.type && e.rest && e.rest.cible === 45 && e.rest.idx === -1, e);
   verifie('Échauffement : la ligne s\'affiche', await p.evaluate(() => !!document.querySelector('.cb-row.warm')));
   verifie('Échauffement : les champs ne gardent pas ses valeurs', await p.evaluate(k => document.getElementById('poids-' + k).value !== '40', i));
 

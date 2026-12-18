@@ -9,6 +9,7 @@
 STORAGE_KEYS.live = "gymcoach.liveSession";
 STORAGE_KEYS.history = "gymcoach.history";
 STORAGE_KEYS.restDefault = "gymcoach.restDefault";
+STORAGE_KEYS.restEchauffement = "gymcoach.restEchauffement";
 STORAGE_KEYS.restSound = "gymcoach.restSound";
 STORAGE_KEYS.restVibrate = "gymcoach.restVibrate";
 STORAGE_KEYS.lastWeights = "gymcoach.lastWeights"; // { exId: [{poids, reps} par numéro de série] }
@@ -242,6 +243,11 @@ function fmtSec(sec) { return fmtClock(sec * 1000); }
 
 function getDefaultRest() {
   return loadJSON(STORAGE_KEYS.restDefault, 90);
+}
+/* Repos après un échauffement, en secondes : 45 par défaut, 0 pour n'en avoir aucun. */
+function getReposEchauffement() {
+  const v = loadJSON(STORAGE_KEYS.restEchauffement, 45);
+  return Number.isFinite(v) ? Math.max(0, Math.min(600, v)) : 45;
 }
 
 /* Repos auto-adapté : type de mouvement (poly/iso) x objectif x niveau
@@ -2379,6 +2385,11 @@ function validateSet(i) {
     vibre([30, 40]);
     saveLive();
     renderLiveExercises();
+    const reposW = getReposEchauffement();
+    if (reposW > 0) {
+      lancerRepos(i, ex, -1, reposW, now, ex.nom + " — échauffement " + ex.echauffements.length + " terminé");
+      tick();
+    }
     return;
   }
   const set = { poids: isNaN(poids) ? null : poids, reps, rir, secondes, doneAt: now, restAfter: null, note: "" };
@@ -2412,27 +2423,29 @@ function validateSet(i) {
 
   // lance le minuteur de repos
   const cible = ex.ss ? ssRest(ex.ss) : ex.restSec;
-  rest = { setRef: { exIndex: i, setIndex: ex.sets.length - 1 }, exName: ex.nom, startAt: now, targetSec: cible, beeped: false };
+  lancerRepos(i, ex, ex.sets.length - 1, cible, now, ex.ss
+    ? "Super set bouclé — repos " + cible + " s"
+    : ex.nom + " — série " + ex.sets.length + " terminée");
+  /* Après un super set, la manche suivante repart sur le PREMIER membre. */
+  if (membres.length > 1) { live.currentIndex = membres[0]; expandedIndex = membres[0]; renderLiveExercises(); }
+  tick();
+}
+
+/* Ouvre le minuteur de repos. `setIndex` vaut -1 après un échauffement : aucune série n'y range son repos. */
+function lancerRepos(i, ex, setIndex, cible, now, titre) {
+  rest = { setRef: { exIndex: i, setIndex }, exName: ex.nom, startAt: now, targetSec: cible, beeped: false };
   restMinimized = false;
   /* Minuteur d'arrière-plan : tick() dort quand la page est masquée. */
   const ref = rest;
   if (typeof pushProgrammer === "function") pushProgrammer(cible, ex.nom);
   setTimeout(() => { if (rest === ref && !ref.beeped && nowRef() - ref.startAt >= ref.targetSec * 1000 - 200) { ref.beeped = true; beep(); notifierReprise(ref.exName); } },
     cible * 1000 + 100);
-  document.getElementById("rest-exercise-name").textContent = ex.ss
-    ? "Super set bouclé — repos " + cible + " s"
-    : ex.nom + " — série " + ex.sets.length + " terminée";
+  document.getElementById("rest-exercise-name").textContent = titre;
   /* Thème Opale : on laisse l'onde de validation se jouer à l'écran avant que
      le repos ne le recouvre (0,55 s). Ailleurs, le repos s'affiche aussitôt. */
   const delaiRepos = typeof estOpale === "function" && estOpale() && typeof opaleOn === "function" && opaleOn() ? 550 : 0;
   if (!delaiRepos) elRestOverlay.classList.remove("hidden");
-  else {
-    const ref = rest;
-    setTimeout(() => { if (rest === ref && !restMinimized) elRestOverlay.classList.remove("hidden"); }, delaiRepos);
-  }
-  /* Après un super set, la manche suivante repart sur le PREMIER membre. */
-  if (membres.length > 1) { live.currentIndex = membres[0]; expandedIndex = membres[0]; renderLiveExercises(); }
-  tick();
+  else setTimeout(() => { if (rest === ref && !restMinimized) elRestOverlay.classList.remove("hidden"); }, delaiRepos);
 }
 
 function endRest() {
@@ -3518,7 +3531,7 @@ document.querySelectorAll('.tab[data-view="seance"]').forEach(tab =>
       rest = r; restMinimized = !!min;
       const ex = live.exercises[r.setRef.exIndex];
       restSigSauve = [rest.startAt, rest.targetSec, rest.beeped, restMinimized].join();
-      document.getElementById("rest-exercise-name").textContent = ex ? ex.nom + " — série " + (r.setRef.setIndex + 1) + " terminée" : "";
+      document.getElementById("rest-exercise-name").textContent = ex ? ex.nom + (r.setRef.setIndex < 0 ? " — échauffement terminé" : " — série " + (r.setRef.setIndex + 1) + " terminée") : "";
       if (!restMinimized && elRestOverlay) elRestOverlay.classList.remove("hidden");
       /* Réarme ce que startRest avait programmé : notification push et bip d'arrière-plan. */
       const reste = Math.max(0, rest.targetSec - (nowRef() - rest.startAt) / 1000);
