@@ -176,7 +176,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v139";
+const APP_VERSION = "v140";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -211,6 +211,10 @@ function settingsHtml() {
       <label class="set-row">
         <span class="set-lab">Repos par défaut<span class="set-sub">secondes, séances libres</span></span>
         <input type="number" id="set-rest" class="set-num" min="5" max="600" step="5" value="${getDefaultRest()}" inputmode="numeric">
+      </label>
+      <label class="set-row">
+        <span class="set-lab">Repos après échauffement<span class="set-sub">secondes, 0 pour aucun</span></span>
+        <input type="number" id="set-rest-w" class="set-num" min="0" max="600" step="5" value="${getReposEchauffement()}" inputmode="numeric">
       </label>
     </div>
 
@@ -364,6 +368,9 @@ function openSettings() {
   const reposDef = document.getElementById("set-rest");
   reposDef.addEventListener("change", () =>
   { const v = Math.max(5, Math.min(600, parseInt(reposDef.value, 10) || 90)); reposDef.value = v; saveJSON(STORAGE_KEYS.restDefault, v); });
+  const reposW = document.getElementById("set-rest-w");
+  reposW.addEventListener("change", () =>
+  { const v = Math.max(0, Math.min(600, parseInt(reposW.value, 10) || 0)); reposW.value = v; saveJSON(STORAGE_KEYS.restEchauffement, v); });
   if (typeof homeCustomizeBind === "function") homeCustomizeBind();
   document.getElementById("set-diag")?.addEventListener("click", async () => {
     const txt = localStorage.getItem("gymcoach.diag") || "[]";
