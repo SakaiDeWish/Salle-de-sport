@@ -5289,6 +5289,7 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
 .opale-atelier .oj-titre { margin-top: 4px; }
 .at-sous { margin-top: 8px; max-width: 34ch; color: var(--text-soft); font-size: 0.9rem; line-height: 1.45; }
 .at-scene { margin: 26px 0 34px; }
+.at-taille { margin: 10px 0 0; text-align: center; font-size: 0.85rem; color: var(--text-soft); }
 .op-gem-atelier { width: 150px; height: 150px; }
 .at-solde { color: var(--text-soft); font-size: 0.9rem; }
 .at-solde b { color: var(--accent); font-weight: 700; margin-left: 4px; font-variant-numeric: tabular-nums; }

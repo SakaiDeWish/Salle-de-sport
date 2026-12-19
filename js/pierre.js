@@ -110,6 +110,55 @@ void main() {
     return new Float32Array(out);
   }
 
+  /* ---------- Les autres tailles : une pile d'anneaux, tous copies du même contour ----------
+     contour = polygone convexe [x, z] ; profil = [échelle, hauteur] de haut en bas.
+     Échelle 0 = pointe, sinon le dernier anneau est fermé par une face plane. */
+  function taille(contour, profil) {
+    const A = profil.map(([s, y]) => s ? contour.map(([x, z]) => [x * s, y, z * s]) : [[0, y, 0]]);
+    const tris = []; let id = 0;
+    const plat = [[1, 1, 1], [0, 1, 1], [0, 1, 1]], pointe = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    const bande = (a, b) => {
+      const N = contour.length;
+      if (a.length === 1 || b.length === 1) {
+        for (let i = 0; i < N; i++) tris.push([a.length === 1 ? [a[0], b[i], b[(i + 1) % N]] : [a[i], a[(i + 1) % N], b[0]], pointe, id++]);
+        return;
+      }
+      for (let i = 0; i < N; i++, id++) {
+        const q = [a[i], a[(i + 1) % N], b[(i + 1) % N], b[i]];
+        tris.push([[q[0], q[1], q[2]], [[1, 1, 0], [0, 1, 0], [0, 1, 1]], id], [[q[0], q[2], q[3]], [[1, 1, 0], [0, 1, 1], [0, 1, 0]], id]);   // la diagonale ne se voit pas
+      }
+    };
+    const fermeture = r => { for (let i = 0; i < r.length; i++) tris.push([[[0, r[0][1], 0], r[i], r[(i + 1) % r.length]], plat, id]); id++; };
+    if (A[0].length > 1) fermeture(A[0]);
+    for (let k = 0; k + 1 < A.length; k++) bande(A[k], A[k + 1]);
+    const bas = A[A.length - 1]; if (bas.length > 1) fermeture(bas);
+    /* On centre la pierre et on la ramène au rayon 1, comme la brillant. */
+    const tous = tris.flatMap(t => t[0]), lo = [0, 1, 2].map(i => Math.min(...tous.map(p => p[i]))), hi = [0, 1, 2].map(i => Math.max(...tous.map(p => p[i])));
+    const c = lo.map((v, i) => (v + hi[i]) / 2), k = 1 / Math.max(...tous.map(p => Math.hypot(...p.map((v, i) => v - c[i]))));
+    const out = [];
+    tris.forEach(([v, b, f]) => {
+      const P = v.map(p => p.map((x, i) => (x - c[i]) * k)), u = P[1].map((x, i) => x - P[0][i]), w = P[2].map((x, i) => x - P[0][i]);
+      let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      const l = Math.hypot(...n) || 1, m = P[0].map((x, i) => (x + P[1][i] + P[2][i]) / 3);
+      n = n.map(x => (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0 ? -x : x) / l);
+      P.forEach((p, i) => out.push(p[0], p[1], p[2], n[0], n[1], n[2], b[i][0], b[i][1], b[i][2], f));
+    });
+    return new Float32Array(out);
+  }
+  const ronde = (N, rx, rz) => Array.from({ length: N }, (_, i) => [Math.cos(i * 2 * Math.PI / N) * rx, Math.sin(i * 2 * Math.PI / N) * rz]);
+  const BRILLANT = [[0.56, 0.42], [0.82, 0.25], [1, 0], [1, -0.07], [0.55, -0.55], [0, -1]];
+  /* Les six tailles, dans l'ordre de --gem-forme : brillant, ovale, navette, poire, émeraude, cristal. */
+  const FORMES = [
+    () => maillage(),
+    () => taille(ronde(16, 1, 0.74), BRILLANT),
+    () => taille([0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1].map((k, i) => { const x = Math.cos(k * Math.PI / 6); return [x, (i < 7 ? 1 : -1) * 0.62 * (1 - Math.abs(x) ** 1.6)]; }),
+      [[0.5, 0.36], [0.8, 0.2], [1, 0], [1, -0.06], [0.5, -0.5], [0, -0.9]]),
+    () => taille(Array.from({ length: 16 }, (_, i) => { const t = i * Math.PI / 8; return [Math.cos(t) * 0.9, Math.sin(t) * Math.sin(t / 2) ** 1.5 * 1.15]; }), BRILLANT),
+    () => taille([[1, -0.44], [1, 0.44], [0.7, 0.74], [-0.7, 0.74], [-1, 0.44], [-1, -0.44], [-0.7, -0.74], [0.7, -0.74]],
+      [[0.6, 0.4], [0.78, 0.28], [0.92, 0.14], [1, 0], [1, -0.06], [0.84, -0.3], [0.64, -0.55], [0.42, -0.78], [0.3, -0.9]]),
+    () => taille(ronde(6, 0.62, 0.62), [[0.3, 0.98], [1, 0.5], [1, -0.5], [0.3, -0.98]])
+  ];
+
   /* ---------- Le moteur : un contexte pour toutes les pierres ---------- */
   const TAILLE = 512;
   let R = undefined;               // undefined : pas encore tenté, null : indisponible
@@ -130,16 +179,13 @@ void main() {
       gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
       gl.useProgram(pr);
-      const data = maillage(), buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-      const pas = 10 * 4;
-      [["a_pos", 3, 0], ["a_nrm", 3, 12], ["a_bar", 3, 24], ["a_face", 1, 36]].forEach(([nom, n, off]) => {
-        const loc = gl.getAttribLocation(pr, nom); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, pas, off);
-      });
+      const formes = FORMES.map(f => { const d = f(), b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return { b, n: d.length / 10 }; });
+      const attr = [["a_pos", 3, 0], ["a_nrm", 3, 12], ["a_bar", 3, 24], ["a_face", 1, 36]].map(([nom, n, off]) => { const loc = gl.getAttribLocation(pr, nom); gl.enableVertexAttribArray(loc); return [loc, n, off]; });
+      const lie = i => { const f = formes[i] || formes[0]; gl.bindBuffer(gl.ARRAY_BUFFER, f.b); attr.forEach(([loc, n, off]) => gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 40, off)); return f.n; };
       const U = {}; ["u_rot", "u_scale", "u_c1", "u_c2", "u_c3", "u_core", "u_light", "u_time", "u_charge"].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
       gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0);
       cv.addEventListener("webglcontextlost", e => { e.preventDefault(); R = null; });
-      R = { gl, cv, U, n: data.length / 10 };
+      R = { gl, cv, U, lie };
     } catch (e) { R = null; }
     return R;
   }
@@ -154,7 +200,7 @@ void main() {
     const cs = getComputedStyle(el), v = k => cs.getPropertyValue(k);
     return {
       c1: couleur(v("--gem-1"), [0.18, 0.77, 0.64]), c2: couleur(v("--gem-2"), [0.16, 0.44, 0.82]),
-      c3: couleur(v("--gem-3"), [0.91, 0.65, 0.3]), core: couleur(v("--gem-core"), [0.08, 0.25, 0.24])
+      c3: couleur(v("--gem-3"), [0.91, 0.65, 0.3]), core: couleur(v("--gem-core"), [0.08, 0.25, 0.24]), forme: parseInt(v("--gem-forme"), 10) || 0
     };
   }
 
@@ -185,7 +231,7 @@ void main() {
     const rect = el.getBoundingClientRect();
     if (rect.bottom < 0 || rect.top > innerHeight) return;
     const s = Math.min(TAILLE, Math.round(w * Math.min(window.devicePixelRatio || 1, 2)));
-    if (cv.width !== s) cv.width = cv.height = s;
+    if (cv.width !== s || cv.height !== s) cv.width = cv.height = s;   // un canvas neuf fait 300x150 : la largeur seule ne suffit pas
     const { gl, U } = r;
     /* La lampe suit le reflet que le doigt déplace (--gx, --gy) : elle glisse vers sa cible, sans saut. */
     const gx = nombre(el, "--gx", 30), gy = nombre(el, "--gy", 24);
@@ -200,7 +246,7 @@ void main() {
     gl.uniform3f(U.u_light, L[0] / ll, L[1] / ll, L[2] / ll);
     gl.uniform1f(U.u_time, t);
     gl.uniform1f(U.u_charge, el.classList.contains("op-gem-hero") ? nombre(el, "--charge", 0.5) : 1);
-    gl.drawArrays(gl.TRIANGLES, 0, r.n);
+    gl.drawArrays(gl.TRIANGLES, 0, r.lie(p.pal.forme));
     p.ctx.clearRect(0, 0, s, s);
     p.ctx.drawImage(r.cv, 0, TAILLE - s, s, s, 0, 0, s, s);
   }
