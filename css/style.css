@@ -5868,3 +5868,10 @@ html[data-coque] body {
 .rec-jauge { background: var(--bg-soft); }
 .rec-etat { text-align: right; font-size: 0.8rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .imps-liste { margin: 10px 0 14px; padding-left: 1.1rem; display: grid; gap: 6px; color: var(--text-soft); }
+
+/* — La pierre taillée : js/pierre.js dessine le modèle 3D par-dessus la sphère CSS, qui reste le secours. — */
+html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
+.op-gem > .pierre {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  filter: drop-shadow(0 16px 22px color-mix(in srgb, var(--gem-1) 38%, transparent));
+}
