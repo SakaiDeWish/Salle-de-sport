@@ -88,17 +88,24 @@ function monteLune() {
 
 /* ---------- 4. Atelier : choisir la teinte de l'opale avec ses étoiles ---------- */
 const TEINTES = [
-  { id: "opale",    nom: "Classique", hue: 0,    cout: 0 },
-  { id: "saphir",   nom: "Saphir",    hue: 65,   cout: 3 },
-  { id: "amethyste",nom: "Améthyste", hue: 125,  cout: 4 },
-  { id: "rubis",    nom: "Rubis",     hue: 190,  cout: 5 },
-  { id: "ambre",    nom: "Ambre",     hue: -140, cout: 6 },
-  { id: "emeraude", nom: "Émeraude",  hue: -70,  cout: 8 }
+  { id: "opale",    nom: "Classique", cout: 0 },
+  { id: "saphir",   nom: "Saphir",    cout: 3, c: ["#3d7bff", "#35c3ff", "#9ab4ff", "#0b1d4d"] },
+  { id: "amethyste",nom: "Améthyste", cout: 4, c: ["#a45cff", "#e06bff", "#7a8cff", "#25104a"] },
+  { id: "rubis",    nom: "Rubis",     cout: 5, c: ["#ff2f4f", "#ff6a5c", "#ff9a7a", "#4a0a14"] },
+  { id: "ambre",    nom: "Ambre",     cout: 6, c: ["#ffa51f", "#ffd05a", "#ff7a1a", "#4a2a06"] },
+  { id: "emeraude", nom: "Émeraude",  cout: 8, c: ["#12c46f", "#5ef0a0", "#1aa59b", "#06301e"] }
 ];
+/* Chaque teinte a ses vraies couleurs (le reflet ne dépend plus du thème, donc l'aperçu dit vrai).
+   Classique n'en a pas : la pierre garde celles du thème. */
+function colore(el, t) {
+  ["--gem-1", "--gem-2", "--gem-3", "--gem-core"].forEach((k, i) => t.c ? el.style.setProperty(k, t.c[i]) : el.style.removeProperty(k));
+  el.style.setProperty("--gem-irise", t.c ? "0" : "1");
+  if (window.relitPierres) window.relitPierres();
+}
 const TEINTE_CLE = "gymcoach.teinte", TEINTES_OK_CLE = "gymcoach.teintes";
 const teintesDebloquees = () => { try { const t = JSON.parse(localStorage.getItem(TEINTES_OK_CLE)); return Array.isArray(t) ? t : ["opale"]; } catch { return ["opale"]; } };
 const teinteCourante = () => { const id = localStorage.getItem(TEINTE_CLE); return TEINTES.find(t => t.id === id && teintesDebloquees().includes(id)) || TEINTES[0]; };
-function appliqueTeinte() { document.documentElement.style.setProperty("--gem-hue", teinteCourante().hue + "deg"); }
+function appliqueTeinte() { colore(document.documentElement, teinteCourante()); }
 appliqueTeinte();
 
 let atelier = null, selection = null;
@@ -141,9 +148,9 @@ function rendAtelier() {
   const ok = teintesDebloquees(), cour = teinteCourante();
   if (!selection) selection = cour.id;
   const t = TEINTES.find(x => x.id === selection) || TEINTES[0];
-  atelier.querySelector("#at-gem").style.setProperty("--gem-hue", t.hue + "deg");
+  colore(atelier.querySelector("#at-gem"), t);
   atelier.querySelector("#at-nuancier").innerHTML = TEINTES.map(x => `
-    <button type="button" role="option" class="at-sw${x.id === selection ? " sel" : ""}${ok.includes(x.id) ? "" : " verrou"}" data-teinte="${x.id}" aria-selected="${x.id === selection}" style="--h:${x.hue}deg">
+    <button type="button" role="option" class="at-sw${x.id === selection ? " sel" : ""}${ok.includes(x.id) ? "" : " verrou"}" data-teinte="${x.id}" aria-selected="${x.id === selection}" style="${(x.c || []).map((v, i) => `--d${i + 1}:${v}`).join(";")}">
       <span class="at-dot"></span><span class="at-nom">${x.nom}</span>
       <span class="at-prix">${x.id === cour.id ? "En cours" : ok.includes(x.id) ? "Débloquée" : "★ " + x.cout}</span>
     </button>`).join("");
