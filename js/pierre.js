@@ -160,6 +160,7 @@ void main() {
 
   /* ---------- Une pierre par élément .op-gem ---------- */
   const pierres = new Set();
+  window.relitPierres = () => pierres.forEach(p => { p.pal = palette(p.el); });   // appelé quand une teinte change
   const calme = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const nombre = (el, k, defaut) => { const x = parseFloat(el.style.getPropertyValue(k)); return Number.isFinite(x) ? x : defaut; };
 
@@ -225,7 +226,7 @@ void main() {
     balaye(document);
     new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(balaye))).observe(document.body, { childList: true, subtree: true });
     /* Changement de thème : on relit les couleurs. */
-    new MutationObserver(() => pierres.forEach(p => { p.pal = palette(p.el); }))
+    new MutationObserver(() => window.relitPierres())
       .observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     requestAnimationFrame(boucle);
   }
