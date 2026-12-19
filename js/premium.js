@@ -20,6 +20,7 @@ const PREMIUM_AVANTAGES = [
   { ico: "chart",    titre: "Analyses avancées",           txt: "Courbe du 1RM par exercice, volume sur 12 semaines, plateaux détectés.", dispo: true },
   { ico: "stack",    titre: "Programmes illimités",        txt: "Gratuit : " + LIMITE_PROGRAMMES_GRATUITS + " programmes.", dispo: true },
   { ico: "gem",      titre: "Thèmes Studio, Mono, Opale",  txt: "Sombre et Clair restent gratuits.", dispo: true },
+  { ico: "gem",      titre: "Pierres exclusives",          txt: "Aurore (taille trillion) et Titane (taille coussin), absentes de la collection gratuite.", dispo: true },
   { ico: "download", titre: "Export CSV",                  txt: "Toutes tes séries dans un tableur.", dispo: true },
   { ico: "refresh",  titre: "Sauvegarde multi-appareils",  txt: "Retrouve tes données sur un nouveau téléphone.", dispo: false },
   { ico: "target",   titre: "Apple Santé / Google Fit",    txt: "Séances et poids envoyés automatiquement.", dispo: false },
@@ -36,6 +37,7 @@ function estPremium() {
 function premiumSet(etat) {
   try { if (etat) localStorage.setItem(PREMIUM_CLE, JSON.stringify(etat)); else localStorage.removeItem(PREMIUM_CLE); } catch { /* stockage indisponible */ }
   document.documentElement.classList.toggle("est-premium", estPremium());
+  if (typeof appliqueTeinte === "function") { appliqueTeinte(); window.majAtelier?.(); }   // une pierre exclusive redevient Classique si le premium s'arrête
   if (typeof renderDashboard === "function" && document.getElementById("panel-dashboard")?.innerHTML) { try { renderDashboard(); } catch { /* vue non prête */ } }
 }
 

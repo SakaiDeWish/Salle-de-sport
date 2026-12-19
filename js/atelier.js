@@ -93,8 +93,12 @@ const TEINTES = [
   { id: "amethyste",nom: "Améthyste", cout: 4, forme: 5, taille: "Cristal", c: ["#a45cff", "#e06bff", "#7a8cff", "#25104a"] },
   { id: "rubis",    nom: "Rubis",     cout: 5, forme: 2, taille: "Taille navette", c: ["#ff2f4f", "#ff6a5c", "#ff9a7a", "#4a0a14"] },
   { id: "ambre",    nom: "Ambre",     cout: 6, forme: 3, taille: "Taille poire", c: ["#ffa51f", "#ffd05a", "#ff7a1a", "#4a2a06"] },
-  { id: "emeraude", nom: "Émeraude",  cout: 8, forme: 4, taille: "Taille émeraude", c: ["#12c46f", "#5ef0a0", "#1aa59b", "#06301e"] }
+  { id: "emeraude", nom: "Émeraude",  cout: 8, forme: 4, taille: "Taille émeraude", c: ["#12c46f", "#5ef0a0", "#1aa59b", "#06301e"] },
+  /* Pierres exclusives : pas d'étoiles, elles suivent l'abonnement (estPremium). */
+  { id: "aurore",   nom: "Aurore",    premium: true, forme: 6, taille: "Taille trillion", c: ["#ff7ab8", "#ffd36b", "#6fe3ff", "#3a1030"] },
+  { id: "titane",    nom: "Titane",     premium: true, forme: 7, taille: "Taille coussin", c: ["#59617f", "#aab4d6", "#2e3555", "#020309"] }
 ];
+const possedee = (t, ok) => t.premium ? estPremium() : ok.includes(t.id);
 /* Chaque teinte a ses vraies couleurs (le reflet ne dépend plus du thème, donc l'aperçu dit vrai).
    Classique n'en a pas : la pierre garde celles du thème. */
 function colore(el, t) {
@@ -105,7 +109,7 @@ function colore(el, t) {
 }
 const TEINTE_CLE = "gymcoach.teinte", TEINTES_OK_CLE = "gymcoach.teintes";
 const teintesDebloquees = () => { try { const t = JSON.parse(localStorage.getItem(TEINTES_OK_CLE)); return Array.isArray(t) ? t : ["opale"]; } catch { return ["opale"]; } };
-const teinteCourante = () => { const id = localStorage.getItem(TEINTE_CLE); return TEINTES.find(t => t.id === id && teintesDebloquees().includes(id)) || TEINTES[0]; };
+const teinteCourante = () => { const id = localStorage.getItem(TEINTE_CLE); return TEINTES.find(t => t.id === id && possedee(t, teintesDebloquees())) || TEINTES[0]; };
 function appliqueTeinte() { colore(document.documentElement, teinteCourante()); }
 appliqueTeinte();
 
@@ -119,7 +123,7 @@ function construitAtelier() {
     <h2 class="oj-titre">Atelier</h2>
     <p class="at-sous">Choisis ta pierre : chaque teinte a sa propre taille. Les étoiles se gagnent en attrapant les étoiles filantes, en relevant les défis et en battant des records.</p>
     <div class="at-scene"><div class="op-gem op-gem-atelier" id="at-gem"></div><p class="at-taille" id="at-taille"></p></div>
-    <div class="at-solde">Tes étoiles <b>★ <span class="at-solde-n">0</span></b></div>
+    <div class="at-solde">Tes étoiles <b>★ <span class="at-solde-n">0</span></b><span class="at-coll">Collection <b id="at-coll"></b></span></div>
     <div class="at-nuancier" id="at-nuancier" role="listbox" aria-label="Teintes"></div>
     <button type="button" class="btn btn-primary at-action" id="at-action"></button>`;
   document.body.appendChild(atelier);
@@ -132,7 +136,8 @@ function construitAtelier() {
   atelier.querySelector("#at-action").addEventListener("click", () => {
     const t = TEINTES.find(x => x.id === selection); if (!t) return;
     const ok = teintesDebloquees();
-    if (!ok.includes(t.id)) {
+    if (t.premium && !estPremium()) { haptique("selection"); ouvrirPremium(`${t.nom} est une pierre exclusive : ${t.taille.toLowerCase()}, absente de la collection gratuite.`); return; }
+    if (!possedee(t, ok)) {
       if (nbEtoiles() < t.cout) { haptique("erreur"); opaleToast(`Il te manque ${t.cout - nbEtoiles()} étoile(s)`); return; }
       gagneEtoiles(-t.cout);
       try { localStorage.setItem(TEINTES_OK_CLE, JSON.stringify([...ok, t.id])); } catch { /* stockage indisponible */ }
@@ -150,16 +155,19 @@ function rendAtelier() {
   if (!selection) selection = cour.id;
   const t = TEINTES.find(x => x.id === selection) || TEINTES[0];
   colore(atelier.querySelector("#at-gem"), t);
-  atelier.querySelector("#at-taille").textContent = t.taille;
-  atelier.querySelector("#at-nuancier").innerHTML = TEINTES.map(x => `
-    <button type="button" role="option" class="at-sw${x.id === selection ? " sel" : ""}${ok.includes(x.id) ? "" : " verrou"}" data-teinte="${x.id}" aria-selected="${x.id === selection}" style="${(x.c || []).map((v, i) => `--d${i + 1}:${v}`).join(";")}">
+  const verrouPrem = t.premium && !estPremium();
+  atelier.querySelector("#at-taille").textContent = t.taille + (t.premium ? ", pierre exclusive" : "");
+  atelier.querySelector("#at-coll").textContent = `${TEINTES.filter(x => possedee(x, ok)).length} sur ${TEINTES.length}`;
+  let nPrem = 0;
+  atelier.querySelector("#at-nuancier").innerHTML = TEINTES.map(x => `${x.premium && !nPrem ? '<p class="at-groupe" role="presentation">Pierres exclusives du premium</p>' : ""}
+    <button type="button" role="option" class="at-sw${x.id === selection ? " sel" : ""}${possedee(x, ok) ? "" : " verrou"}${x.premium ? " excl excl-" + (++nPrem) : ""}" data-teinte="${x.id}" aria-selected="${x.id === selection}" style="${(x.c || []).map((v, i) => `--d${i + 1}:${v}`).join(";")}">
       <span class="at-dot"></span><span class="at-nom">${x.nom}</span>
-      <span class="at-prix">${x.id === cour.id ? "En cours" : ok.includes(x.id) ? "Débloquée" : "★ " + x.cout}</span>
+      <span class="at-prix">${x.id === cour.id ? "En cours" : possedee(x, ok) ? "Débloquée" : x.premium ? "Premium" : "★ " + x.cout}</span>
     </button>`).join("");
   const btn = atelier.querySelector("#at-action");
-  const possede = ok.includes(t.id);
+  const possede = possedee(t, ok);
   btn.disabled = possede && t.id === cour.id;
-  btn.textContent = possede ? (t.id === cour.id ? "Teinte en cours" : `Choisir ${t.nom}`) : `Débloquer ${t.nom} · ★ ${t.cout}`;
+  btn.textContent = verrouPrem ? `Obtenir ${t.nom} avec Premium` : possede ? (t.id === cour.id ? "Teinte en cours" : `Choisir ${t.nom}`) : `Débloquer ${t.nom} · ★ ${t.cout}`;
   majCompteursEtoiles();
 }
 function ouvrirAtelier() {
@@ -167,9 +175,12 @@ function ouvrirAtelier() {
   selection = teinteCourante().id;
   rendAtelier();
   atelier.classList.remove("hidden");
+  document.body.classList.add("atelier-ouvert");
   haptique("selection");
 }
-function fermeAtelier() { if (atelier) atelier.classList.add("hidden"); }
+function fermeAtelier() { if (atelier) atelier.classList.add("hidden"); document.body.classList.remove("atelier-ouvert"); }
+/* Appelée par premiumSet : l'essai commencé depuis l'Atelier débloque les pierres exclusives sous les yeux de l'utilisateur. */
+window.majAtelier = () => { if (atelier && !atelier.classList.contains("hidden")) rendAtelier(); };
 
 /* ---------- 5. Record battu : l'aurore ---------- */
 function meilleurHistorique(exId) {
