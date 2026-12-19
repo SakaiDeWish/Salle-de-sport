@@ -5243,8 +5243,8 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
 
 /* La teinte choisie à l'atelier s'ajoute au lent changement de reflet. */
 @keyframes opale-teinte {
-  from { filter: hue-rotate(calc(var(--gem-hue, 0deg) - 28deg)); }
-  to   { filter: hue-rotate(calc(var(--gem-hue, 0deg) + 34deg)); }
+  from { filter: hue-rotate(calc(-28deg * var(--gem-irise, 1))); }
+  to   { filter: hue-rotate(calc(34deg * var(--gem-irise, 1))); }
 }
 
 /* La lune du streak */
@@ -5289,7 +5289,7 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
 .opale-atelier .oj-titre { margin-top: 4px; }
 .at-sous { margin-top: 8px; max-width: 34ch; color: var(--text-soft); font-size: 0.9rem; line-height: 1.45; }
 .at-scene { margin: 26px 0 34px; }
-.op-gem-atelier { width: 150px; height: 150px; --gem-hue: 0deg; }
+.op-gem-atelier { width: 150px; height: 150px; }
 .at-solde { color: var(--text-soft); font-size: 0.9rem; }
 .at-solde b { color: var(--accent); font-weight: 700; margin-left: 4px; font-variant-numeric: tabular-nums; }
 .at-nuancier { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 380px; margin: 18px 0 22px; }
@@ -5301,10 +5301,10 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
 .at-sw:active { transform: scale(0.94); }
 .at-sw.sel { border-color: rgba(168, 240, 220, 0.65); background: rgba(168, 240, 220, 0.08); }
 .at-dot {
-  width: 42px; height: 42px; border-radius: 50%; filter: hue-rotate(var(--h, 0deg));
+  width: 42px; height: 42px; border-radius: 50%;
   background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.75), transparent 24%),
-    radial-gradient(ellipse at 64% 36%, #2fc4a4, transparent 58%), radial-gradient(ellipse at 26% 68%, #2a6fd0, transparent 60%),
-    radial-gradient(ellipse at 76% 82%, #e9a64c, transparent 48%), #14403c;
+    radial-gradient(ellipse at 64% 36%, var(--d2, #2fc4a4), transparent 58%), radial-gradient(ellipse at 26% 68%, var(--d1, #2a6fd0), transparent 60%),
+    radial-gradient(ellipse at 76% 82%, var(--d3, #e9a64c), transparent 48%), var(--d4, #14403c);
   box-shadow: inset -6px -8px 14px rgba(0, 0, 0, 0.5);
 }
 .at-sw.verrou .at-dot { opacity: 0.55; }
@@ -5483,8 +5483,8 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
 :root:not(.theme-opale) .at-sw.sel { border-color: var(--accent); background: var(--accent-soft); }
 :root:not(.theme-opale) .at-dot { background:
     radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.75), transparent 24%),
-    radial-gradient(ellipse at 64% 36%, var(--gem-1), transparent 58%), radial-gradient(ellipse at 26% 68%, var(--gem-2), transparent 60%),
-    radial-gradient(ellipse at 76% 82%, var(--gem-3), transparent 48%), var(--gem-core); }
+    radial-gradient(ellipse at 64% 36%, var(--d1, var(--gem-1)), transparent 58%), radial-gradient(ellipse at 26% 68%, var(--d2, var(--gem-2)), transparent 60%),
+    radial-gradient(ellipse at 76% 82%, var(--d3, var(--gem-3)), transparent 48%), var(--d4, var(--gem-core)); }
 
 /* — Aurore : sur fond clair, elle se mélange en multiplication, plus discrète — */
 .theme-epure .op-aurore i, .theme-figma .op-aurore i { mix-blend-mode: multiply; opacity: 0.4; }
