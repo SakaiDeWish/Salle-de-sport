@@ -147,7 +147,9 @@ void main() {
   }
   const ronde = (N, rx, rz) => Array.from({ length: N }, (_, i) => [Math.cos(i * 2 * Math.PI / N) * rx, Math.sin(i * 2 * Math.PI / N) * rz]);
   const BRILLANT = [[0.56, 0.42], [0.82, 0.25], [1, 0], [1, -0.07], [0.55, -0.55], [0, -1]];
-  /* Les six tailles, dans l'ordre de --gem-forme : brillant, ovale, navette, poire, émeraude, cristal. */
+  /* Triangle aux coins coupés : deux points par côté. */
+  const TRILLION = [0, 1, 2].flatMap(i => { const a = [Math.cos(Math.PI / 2 + i * 2.0944), Math.sin(Math.PI / 2 + i * 2.0944)], b = [Math.cos(Math.PI / 2 + (i + 1) * 2.0944), Math.sin(Math.PI / 2 + (i + 1) * 2.0944)]; return [0.2, 0.8].map(t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); });
+  /* Les huit tailles, dans l'ordre de --gem-forme : brillant, ovale, navette, poire, émeraude, cristal, trillion, coussin. */
   const FORMES = [
     () => maillage(),
     () => taille(ronde(16, 1, 0.74), BRILLANT),
@@ -156,7 +158,9 @@ void main() {
     () => taille(Array.from({ length: 16 }, (_, i) => { const t = i * Math.PI / 8; return [Math.cos(t) * 0.9, Math.sin(t) * Math.sin(t / 2) ** 1.5 * 1.15]; }), BRILLANT),
     () => taille([[1, -0.44], [1, 0.44], [0.7, 0.74], [-0.7, 0.74], [-1, 0.44], [-1, -0.44], [-0.7, -0.74], [0.7, -0.74]],
       [[0.6, 0.4], [0.78, 0.28], [0.92, 0.14], [1, 0], [1, -0.06], [0.84, -0.3], [0.64, -0.55], [0.42, -0.78], [0.3, -0.9]]),
-    () => taille(ronde(6, 0.62, 0.62), [[0.3, 0.98], [1, 0.5], [1, -0.5], [0.3, -0.98]])
+    () => taille(ronde(6, 0.62, 0.62), [[0.3, 0.98], [1, 0.5], [1, -0.5], [0.3, -0.98]]),
+    () => taille(TRILLION, BRILLANT),
+    () => taille(Array.from({ length: 20 }, (_, i) => { const t = i * Math.PI / 10, c = Math.cos(t), s = Math.sin(t); return [Math.sign(c) * Math.abs(c) ** 0.57, Math.sign(s) * Math.abs(s) ** 0.57 * 0.92]; }), BRILLANT)
   ];
 
   /* ---------- Le moteur : un contexte pour toutes les pierres ---------- */
