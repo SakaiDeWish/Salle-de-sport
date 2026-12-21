@@ -127,8 +127,16 @@ Fait, sans serveur ni compte développeur :
 - [x] Restent en kg : l'export CSV (`poids_kg`), les textes d'aide et le parcours de bienvenue (fait avant le choix de l'unité).
 - [x] Testé par `tests/un1.js`.
 
-## Score de force : à faire (v148)
+## Photos de progression : fait en v148
+
+- [x] Onglet Photos dans Suivi, photos rangées dans IndexedDB (`js/photos.js`), réduites à 1600 px de grand côté en JPEG
+- [x] Comparaison avant/après : deux dates, curseur au doigt et au clavier, changement de date en fondu
+- [x] Écart en jours et en poids (pesée la plus proche, à 7 jours au plus)
+- [x] Suppression avec confirmation, photos gardées au rechargement
+- [x] Test `tests/ph1.js`
+
+## Score de force : à faire (v149)
 
 - [ ] Barème retenu : van den Hoek DJ et al., « Normative data for the squat, bench press and deadlift exercises in powerlifting: Data from 809,986 competition entries », J Sci Med Sport 2024;27:734-742, doi 10.1016/j.jsams.2024.07.005, licence CC BY. Force relative (1RM / poids de corps), percentiles 10 à 90, par sexe, âge et catégorie, powerlifters sans équipement et contrôlés.
-- [ ] Le résumé ne donne que le 90e percentile des 18-35 ans (squat H 2,83 / F 2,26 ; développé couché H 1,95 / F 1,35 ; soulevé de terre H 3,25 / F 2,66). Récupérer les tables complètes (article ou outil www.thestrengthinitiative.com) avant de coder. ExRx (Kilgore) refuse les robots (403).
+- [ ] Le résumé ne donne que le 90e percentile des 18-35 ans (squat H 2,83 / F 2,26 ; développé couché H 1,95 / F 1,35 ; soulevé de terre H 3,25 / F 2,66). Récupérer les tables complètes (article ou outil www.thestrengthinitiative.com) avant de coder. ExRx (Kilgore) refuse les robots (403), ScienceDirect et jsams.org aussi (403, essayé le 21/12) : il faut le PDF ouvert à la main dans un navigateur.
 - [ ] Dire à l'écran que la référence, ce sont des compétiteurs : le 50e percentile est déjà un bon niveau en salle.

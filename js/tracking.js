@@ -290,6 +290,7 @@ function renderSuivi() {
   if (!document.getElementById("panel-dashboard").classList.contains("hidden")) renderDashboard();
   if (!document.getElementById("panel-seances").classList.contains("hidden")) renderSessionsPanel();
   if (!document.getElementById("panel-calendrier").classList.contains("hidden")) renderCalendar();
+  if (!document.getElementById("panel-photos").classList.contains("hidden")) renderPhotos();
 }
 
 /* ==================== TABLEAU DE BORD ==================== */
