@@ -1,0 +1,162 @@
+/* ==================== PHOTOS DE PROGRESSION ====================
+   Stockées dans IndexedDB : localStorage plafonne vers 5 Mo, une seule
+   photo de téléphone y tiendrait à peine. Chaque photo est réduite à
+   1600 px de grand côté (JPEG 0,85, environ 300 Ko) avant d'être rangée.
+   Elles ne quittent jamais l'appareil et ne sont pas dans la sauvegarde JSON.
+   Enregistrement : { id, date (ms), blob }. */
+
+const PHOTOS_DB = "gymcoach-photos";
+
+function photosDb() {
+  return photosDb.p ||= new Promise((ok, ko) => {
+    const r = indexedDB.open(PHOTOS_DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("photos", { keyPath: "id", autoIncrement: true });
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => { photosDb.p = null; ko(r.error); };
+  });
+}
+
+async function photosTx(mode, fn) {
+  const db = await photosDb();
+  return new Promise((ok, ko) => {
+    const t = db.transaction("photos", mode);
+    const r = fn(t.objectStore("photos"));
+    t.oncomplete = () => ok(r.result);
+    t.onerror = t.onabort = () => ko(t.error);
+  });
+}
+const photosTout = () => photosTx("readonly", s => s.getAll());
+const photoAjout = p => photosTx("readwrite", s => s.add(p));
+const photoSuppr = id => photosTx("readwrite", s => s.delete(id));
+
+async function photoReduite(file) {
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close?.();
+    return await new Promise(ok => c.toBlob(b => ok(b || file), "image/jpeg", 0.85));
+  } catch { return file; } // format que le navigateur ne sait pas redessiner : on garde l'original
+}
+
+const phDate = ms => new Date(ms).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+
+/* Pesée la plus proche de la photo, à 7 jours au plus. */
+function phPoids(ms) {
+  let best = null;
+  for (const w of loadJSON(STORAGE_KEYS.weights, [])) {
+    const d = Math.abs(w.date - ms);
+    if (d <= 7 * 864e5 && (!best || d < best.d)) best = { d, kg: w.kg };
+  }
+  return best?.kg ?? null;
+}
+
+let phUrls = [];
+const phState = { avant: null, apres: null };
+
+async function renderPhotos() {
+  const panel = document.getElementById("panel-photos");
+  let photos;
+  try { photos = (await photosTout()).sort((a, b) => a.date - b.date); }
+  catch { panel.innerHTML = `<p class="empty-suivi">Ce navigateur bloque le stockage des photos (navigation privée ?).</p>`; return; }
+
+  phUrls.forEach(URL.revokeObjectURL);
+  const url = new Map(photos.map(p => [p.id, URL.createObjectURL(p.blob)]));
+  phUrls = [...url.values()];
+  const ids = photos.map(p => p.id);
+  if (!ids.includes(phState.avant) || !ids.includes(phState.apres) || phState.avant === phState.apres) {
+    phState.avant = ids[0] ?? null; phState.apres = ids.at(-1) ?? null; // par défaut : la plus ancienne contre la plus récente
+  }
+  const parId = id => photos.find(p => p.id === id);
+  const options = sel => photos.map(p => `<option value="${p.id}" ${p.id === sel ? "selected" : ""}>${phDate(p.date)}</option>`).join("");
+
+  let compare = "";
+  if (photos.length >= 2) {
+    const a = parId(phState.avant), b = parId(phState.apres);
+    compare = `
+      <section class="ph-compare">
+        <div class="ph-choix">
+          <label>Avant <select id="ph-avant">${options(a.id)}</select></label>
+          <label>Après <select id="ph-apres">${options(b.id)}</select></label>
+        </div>
+        <div class="ph-scene" id="ph-scene" style="--cut:50%">
+          <img class="ph-img" id="ph-img-avant" src="${url.get(a.id)}" alt="Photo du ${phDate(a.date)}">
+          <img class="ph-img ph-img-apres" id="ph-img-apres" src="${url.get(b.id)}" alt="Photo du ${phDate(b.date)}">
+          <span class="ph-trait" aria-hidden="true"></span>
+        </div>
+        <input type="range" id="ph-cut" min="0" max="100" value="50" aria-label="Part de la photo d'après">
+        <p class="ph-ecart" id="ph-ecart">${phEcart(a, b)}</p>
+      </section>`;
+  }
+
+  panel.innerHTML = `
+    <div class="ph-tete">
+      <button class="btn btn-primary" id="ph-ajout">${icon("camera")} Ajouter une photo</button>
+      <input type="file" id="ph-file" accept="image/*" multiple class="visually-hidden" tabindex="-1" aria-hidden="true">
+    </div>
+    <p class="ph-note">Tes photos restent sur cet appareil. Elles ne sont envoyées nulle part et ne font pas partie de la sauvegarde.</p>
+    ${photos.length === 0 ? `<p class="empty-suivi">Pas encore de photo. Prends-la de face, au même endroit et sous la même lumière à chaque fois : c'est ce qui rend la comparaison lisible.</p>`
+      : photos.length === 1 ? `<p class="empty-suivi">Ajoute une deuxième photo pour comparer avant et après.</p>` : ""}
+    ${compare}
+    ${photos.length ? `<ul class="ph-grille">${photos.slice().reverse().map(p => `
+      <li><img src="${url.get(p.id)}" alt="Photo du ${phDate(p.date)}" loading="lazy">
+        <span class="ph-date">${phDate(p.date)}</span>
+        <button class="ph-suppr" data-id="${p.id}" aria-label="Supprimer la photo du ${phDate(p.date)}">${icon("trash")}</button></li>`).join("")}</ul>` : ""}`;
+
+  const file = document.getElementById("ph-file");
+  document.getElementById("ph-ajout").addEventListener("click", () => file.click());
+  file.addEventListener("change", async () => {
+    let n = 0;
+    for (const f of file.files) {
+      try { await photoAjout({ date: f.lastModified || Date.now(), blob: await photoReduite(f) }); n++; }
+      catch { toast("Photo non enregistrée : l'appareil manque peut-être de place."); }
+    }
+    if (n) { phState.avant = phState.apres = null; toast(n > 1 ? `${n} photos ajoutées.` : "Photo ajoutée."); }
+    renderPhotos();
+  });
+  panel.querySelectorAll(".ph-suppr").forEach(b => b.addEventListener("click", async () => {
+    if (!confirm("Supprimer cette photo ? Elle n'existe que sur cet appareil.")) return;
+    await photoSuppr(Number(b.dataset.id));
+    renderPhotos();
+  }));
+
+  if (photos.length < 2) return;
+  const scene = document.getElementById("ph-scene"), cut = document.getElementById("ph-cut");
+  const poser = v => { cut.value = v; scene.style.setProperty("--cut", v + "%"); };
+  cut.addEventListener("input", () => poser(cut.value));
+  const glisser = e => {
+    const r = scene.getBoundingClientRect();
+    poser(Math.round(Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100))));
+  };
+  scene.addEventListener("pointerdown", e => { scene.setPointerCapture(e.pointerId); scene.classList.add("tire"); glisser(e); });
+  scene.addEventListener("pointermove", e => { if (scene.hasPointerCapture(e.pointerId)) glisser(e); });
+  scene.addEventListener("pointerup", () => scene.classList.remove("tire"));
+  scene.addEventListener("pointercancel", () => scene.classList.remove("tire"));
+
+  /* Changer de date : l'image se fond, elle ne saute pas. */
+  const changer = (cote, id) => {
+    phState[cote] = id;
+    const img = document.getElementById("ph-img-" + cote), p = parId(id);
+    img.classList.add("ph-fond");
+    setTimeout(() => {
+      img.src = url.get(id); img.alt = "Photo du " + phDate(p.date);
+      img.decode().catch(() => {}).finally(() => img.classList.remove("ph-fond"));
+    }, 160);
+    document.getElementById("ph-ecart").textContent = phEcart(parId(phState.avant), parId(phState.apres));
+  };
+  document.getElementById("ph-avant").addEventListener("change", e => changer("avant", Number(e.target.value)));
+  document.getElementById("ph-apres").addEventListener("change", e => changer("apres", Number(e.target.value)));
+}
+
+function phEcart(a, b) {
+  const j = Math.round(Math.abs(b.date - a.date) / 864e5);
+  let t = j === 0 ? "Même jour." : `${j} jour${j > 1 ? "s" : ""} d'écart.`;
+  const pa = phPoids(a.date), pb = phPoids(b.date);
+  if (pa != null && pb != null) {
+    const d = pb - pa;
+    t += ` Poids : ${fmtPoids(pa)} puis ${fmtPoids(pb)} (${d > 0 ? "+" : d < 0 ? "−" : ""}${fmtPoids(Math.abs(d))}).`;
+  }
+  return t;
+}

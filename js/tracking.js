@@ -255,7 +255,7 @@ function badgeAvance(b) {
   }
   if (b.ico === "dumbbell" || b.ico === "stack") {
     const k = v => Math.round(v).toLocaleString("fr-FR");
-    return `${k(b.val)} kg sur ${k(b.cible)} kg`;
+    return `${k(versAff(b.val))} ${uPoids()} sur ${k(versAff(b.cible))} ${uPoids()}`;
   }
   return `${Math.round(b.val)} sur ${b.cible}`;
 }
@@ -290,6 +290,7 @@ function renderSuivi() {
   if (!document.getElementById("panel-dashboard").classList.contains("hidden")) renderDashboard();
   if (!document.getElementById("panel-seances").classList.contains("hidden")) renderSessionsPanel();
   if (!document.getElementById("panel-calendrier").classList.contains("hidden")) renderCalendar();
+  if (!document.getElementById("panel-photos").classList.contains("hidden")) renderPhotos();
 }
 
 /* ==================== TABLEAU DE BORD ==================== */
@@ -312,13 +313,13 @@ function renderDashboard() {
     <div class="card">
       ${disclosure("dash.weight", {
         summary: `<span class="disc-title">Poids de corps${statInfo("poidsCorps")}</span>
-          <span class="disc-meta">${lastW ? lastW.kg + " kg le " + new Date(lastW.date).toLocaleDateString("fr-FR") : "aucun relevé"}</span>`,
+          <span class="disc-meta">${lastW ? fmtPoids(lastW.kg) + " le " + new Date(lastW.date).toLocaleDateString("fr-FR") : "aucun relevé"}</span>`,
         label: "Relever",
         detail: `<div class="weight-row">
-            <input type="number" id="weight-input" min="20" max="300" step="0.1" placeholder="Ex : 74.5">
+            <input type="number" id="weight-input" min="${enLb() ? 44 : 20}" max="${enLb() ? 660 : 300}" step="0.1" placeholder="Ex : ${enLb() ? "164" : "74.5"}">
             <button class="btn btn-ghost" id="weight-add">Enregistrer</button>
           </div>
-          ${weights.length >= 2 ? evolutionChart(weights.map(w => ({ date: w.date, poids: w.kg })), { w: 340, unit: "kg" }) : ""}
+          ${weights.length >= 2 ? evolutionChart(weights.map(w => ({ date: w.date, poids: w.kg })), { w: 340 }) : ""}
           ${weights.length ? `<p class="video-hint">${weights.length} relevé${weights.length > 1 ? "s" : ""} enregistré${weights.length > 1 ? "s" : ""}.</p>` : ""}`
       })}
     </div>
@@ -346,7 +347,7 @@ function renderDashboard() {
     <div class="stat-tiles">
       ${[["seances", stats.total, "Séances"],
          ["temps", fmtClock(stats.tempsMs), "Temps total"],
-         ["volume", Math.round(stats.volume).toLocaleString("fr-FR") + " kg", "Volume"],
+         ["volume", fmtPoids(stats.volume, true), "Volume"],
          ["regularite", stats.regularite, "Moyenne / sem."],
          ["reps", stats.reps.toLocaleString("fr-FR"), "Répétitions"],
          ["series", stats.series.toLocaleString("fr-FR"), "Séries"]
@@ -366,13 +367,13 @@ function renderDashboard() {
     <div class="card">
       ${disclosure("dash.prs", {
         summary: `<span class="disc-title">Records personnels${statInfo("pr")}</span>
-          <span class="disc-meta">${prs.length} exercice${prs.length > 1 ? "s" : ""} · top ${prs[0].best.poids} kg</span>`,
+          <span class="disc-meta">${prs.length} exercice${prs.length > 1 ? "s" : ""} · top ${fmtPoids(prs[0].best.poids)}</span>`,
         detail: `<div class="pr-list">
           ${prs.slice(0, 10).map(p => `
             <div class="pr-row">
               <div class="pr-info">
                 <strong>${esc(p.nom)}</strong>
-                <span class="pr-best">${p.best.poids} kg × ${p.best.reps} · ${new Date(p.best.date).toLocaleDateString("fr-FR")}</span>
+                <span class="pr-best">${fmtPoids(p.best.poids)} × ${p.best.reps} · ${new Date(p.best.date).toLocaleDateString("fr-FR")}</span>
               </div>
               ${sparkline(p.points)}
             </div>`).join("")}
@@ -442,7 +443,7 @@ function renderDashboard() {
 
   // poids de corps
   document.getElementById("weight-add").addEventListener("click", () => {
-    const kg = parseFloat(document.getElementById("weight-input").value);
+    const kg = versKg(parseFloat(document.getElementById("weight-input").value));
     if (!kg || kg < 20 || kg > 300) return;
     const weights = loadJSON(STORAGE_KEYS.weights, []);
     weights.push({ date: Date.now(), kg });
@@ -543,7 +544,7 @@ function renderSessionsPanel() {
               <div>
                 <h3>${typeChip(sessionType(r))} ${esc(r.nom)}</h3>
                 <p class="day-focus">${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}
-                  · ${fmtClock(r.dureeMs)} · ${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""} · ${Math.round(r.volume)} kg${r.rpe ? ` · RPE ${r.rpe}` : ""}</p>
+                  · ${fmtClock(r.dureeMs)} · ${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""} · ${fmtPoids(r.volume, true)}${r.rpe ? ` · RPE ${r.rpe}` : ""}</p>
               </div>
             </div>
           </div>`).join("")}
@@ -568,7 +569,7 @@ function renderSessionsPanel() {
                 <td>${typeChip(sessionType(r))} <span class="sess-nom">${esc(r.nom)}</span></td>
                 <td class="num col-lo">${fmtClock(r.dureeMs)}</td>
                 <td class="num col-lo">${(r.exercises || []).length} / ${r.nbSeries}</td>
-                <td class="num">${Math.round(r.volume)} kg</td>
+                <td class="num">${fmtPoids(r.volume, true)}</td>
                 <td class="num col-lo">${r.rpe ? r.rpe + "/10" : "—"}</td>
               </tr>`).join("")}
           </tbody>
@@ -623,7 +624,7 @@ function openSessionModal(id, edit = false) {
       <p class="program-meta">${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
         à ${new Date(r.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
         · ${fmtClock(r.dureeMs)}${r.echauffementMs ? ` (dont ${fmtClock(r.echauffementMs)} d'échauffement)` : ""}
-        · repos ${fmtClock(r.reposMs)} · ${Math.round(r.volume)} kg
+        · repos ${fmtClock(r.reposMs)} · ${fmtPoids(r.volume, true)}
         ${r.objectifLabel ? " · Programme : " + esc(r.objectifLabel) : ""}</p>
       ${r.rpe ? `<p class="program-meta">Ressenti : <strong>RPE ${r.rpe}/10</strong></p>` : ""}
       ${r.notes ? `<p class="session-notes">« ${esc(r.notes)} »</p>` : ""}
@@ -683,7 +684,7 @@ function openSessionModal(id, edit = false) {
           ${ex.sets.map((s, j) => `
             <div class="edit-set">
               <span class="edit-set-n">Série ${j + 1}</span>
-              <input type="number" step="0.5" min="0" value="${s.poids ?? ""}" placeholder="kg" data-e="${i}" data-s="${j}" data-f="poids">
+              <input type="number" step="0.5" min="0" value="${versAff(s.poids) ?? ""}" placeholder="${uPoids()}" data-e="${i}" data-s="${j}" data-f="poids">
               ${s.secondes != null
                 ? `<input type="number" step="5" min="1" value="${s.secondes}" placeholder="secondes" data-e="${i}" data-s="${j}" data-f="secondes">`
                 : `<input type="number" step="1" min="1" value="${s.reps ?? ""}" placeholder="reps" data-e="${i}" data-s="${j}" data-f="reps">`}
@@ -712,7 +713,7 @@ function openSessionModal(id, edit = false) {
       rec.notes = document.getElementById("sm-notes").value.trim();
       sessionModalContent.querySelectorAll("input[data-f]").forEach(inp => {
         const set = rec.exercises[+inp.dataset.e].sets[+inp.dataset.s];
-        if (inp.dataset.f === "poids") set.poids = inp.value === "" ? null : parseFloat(inp.value);
+        if (inp.dataset.f === "poids") set.poids = inp.value === "" ? null : versKg(parseFloat(inp.value));
         else if (inp.dataset.f === "secondes") set.secondes = Math.max(1, parseInt(inp.value, 10) || set.secondes);
         else set.reps = Math.max(1, parseInt(inp.value, 10) || set.reps);
       });
@@ -862,7 +863,7 @@ function renderCalDayDetail(sessions) {
         <div class="history-head cal-session">
           <div>
             <strong>${typeChip(sessionType(r))} ${esc(r.nom)}</strong>
-            <p class="day-focus">${fmtClock(r.dureeMs)} · ${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""} · ${Math.round(r.volume)} kg${r.rpe ? " · RPE " + r.rpe : ""}</p>
+            <p class="day-focus">${fmtClock(r.dureeMs)} · ${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""} · ${fmtPoids(r.volume, true)}${r.rpe ? " · RPE " + r.rpe : ""}</p>
           </div>
           <button class="btn btn-ghost btn-sm session-open" data-id="${esc(r.id)}">Voir</button>
         </div>`).join("")}

@@ -43,7 +43,7 @@ function peValeur(i, champ, cleSerie) {
   if (inp.value === "") {
     const sets = live.exercises[i].sets;
     const s = sets[sets.length - 1];
-    if (s && s[cleSerie] != null) inp.value = String(s[cleSerie]);
+    if (s && s[cleSerie] != null) inp.value = String(cleSerie === "poids" ? versAff(s[cleSerie]) : s[cleSerie]);
   }
   return inp.value;
 }
@@ -64,9 +64,9 @@ function peLecture(i, champ, cleSerie, libelle, unite) {
   const v = peValeur(i, champ, cleSerie);
   const exo = live.exercises[i];
   const memo = Array.isArray(exo.memoDepart) ? exo.memoDepart[exo.sets.length] : null;
-  const ref = memo && memo[cleSerie] != null && memo[cleSerie] !== "" ? memo[cleSerie] : null;
+  const ref = memo && memo[cleSerie] != null && memo[cleSerie] !== "" ? (cleSerie === "poids" ? versAff(memo[cleSerie]) : memo[cleSerie]) : null;
   const ec = ref != null && v !== "" ? peEcartTexte(v, ref) : { texte: "", sens: "" };
-  const rec = champ === "poids" ? peRecord(exo) : null;
+  const rec = champ === "poids" ? versAff(peRecord(exo)) : null;
   /* Pas de boutons − et + : on tape pour saisir, on glisse pour changer, les
      flèches du clavier font le pas (voir l'écouteur « keydown »). */
   return `
@@ -83,9 +83,9 @@ function peLecture(i, champ, cleSerie, libelle, unite) {
    ou le temps d'un maintien. */
 function peSerieTexte(s, statique) {
   if (!s) return "";
-  if (statique) return [s.secondes ? fmtSec(s.secondes) : "", s.poids ? `+${peFr(s.poids)} kg` : ""].filter(Boolean).join(" ");
+  if (statique) return [s.secondes ? fmtSec(s.secondes) : "", s.poids ? `+${peFr(versAff(s.poids))} ${uPoids()}` : ""].filter(Boolean).join(" ");
   if (!s.reps) return "";
-  return s.poids ? `${peFr(s.poids)} × ${s.reps}` : `${s.reps} reps`;
+  return s.poids ? `${peFr(versAff(s.poids))} × ${s.reps}` : `${s.reps} reps`;
 }
 
 /* Les séries, en colonne à gauche et en lecture seule. Une série faite montre
@@ -118,10 +118,10 @@ function peSousTitre(i) {
 
 /* ---------- Aides : objectif du jour, record, montée en charge ---------- */
 
-/* Pas du champ (le même que celui de la liste), 2,5 kg à défaut. */
+/* Pas du champ (le même que celui de la liste), celui du matériel à défaut. */
 function pePasChamp(champ, i) {
   const plus = document.querySelector(`.step-btn[data-target="${champ}-${i}"][data-delta="1"]`);
-  return (plus && parseFloat(plus.closest(".stepper").dataset.step)) || 2.5;
+  return (plus && parseFloat(plus.closest(".stepper").dataset.step)) || materiel().pasDef;
 }
 
 /* Objectif du jour : double progression. Tant que le haut de la fourchette de
@@ -139,9 +139,9 @@ function peObjectif(i) {
   const bas = m ? +m[1] : null, haut = m ? +(m[2] || m[1]) : null;
   const lesté = avant.poids > 0;
   if (lesté && haut != null && avant.reps >= haut) {
-    return { poids: Math.round((avant.poids + pePasChamp("poids", i)) * 100) / 100, reps: bas != null && bas < haut ? bas : avant.reps };
+    return { poids: Math.round((versAff(avant.poids) + pePasChamp("poids", i)) * 100) / 100, reps: bas != null && bas < haut ? bas : avant.reps };
   }
-  return { poids: lesté ? avant.poids : null, reps: avant.reps + 1 };
+  return { poids: lesté ? versAff(avant.poids) : null, reps: avant.reps + 1 };
 }
 
 /* Le record de charge de cet exercice dans l'historique (séries à répétitions). */
@@ -155,13 +155,15 @@ function peRecord(ex) {
 }
 
 /* Montée vers une charge de travail à la barre : barre seule, puis 50, 70, 85 %
-   (et 93 % à partir de 100 kg), arrondis à 2,5 kg, jamais au-dessus de la charge. */
+   (et 93 % à partir de 100 kg ou 225 lb), arrondis au plus petit saut de disques,
+   jamais au-dessus de la charge. W est dans l'unité affichée. */
 function peMontee(W) {
-  if (!(W >= 40)) return [];
-  const lignes = [{ poids: 20, reps: 10 }];
-  const paliers = [[0.5, 5], [0.7, 3], [0.85, 2]].concat(W >= 100 ? [[0.93, 1]] : []);
+  const m = materiel();
+  if (!(W >= 2 * m.barre)) return [];
+  const lignes = [{ poids: m.barre, reps: 10 }];
+  const paliers = [[0.5, 5], [0.7, 3], [0.85, 2]].concat(W >= (enLb() ? 225 : 100) ? [[0.93, 1]] : []);
   for (const [f, reps] of paliers) {
-    const p = Math.round(W * f / 2.5) * 2.5;
+    const p = Math.round(W * f / m.arrondi) * m.arrondi;
     if (p > lignes[lignes.length - 1].poids && p < W) lignes.push({ poids: p, reps });
   }
   return lignes.length >= 2 ? lignes : [];
@@ -215,10 +217,10 @@ function peMonteOuvrir() {
     feuilleGlisser(f.querySelector(".pe-note-feuille"), peMonteFermer);
   }
   f.querySelector(".pe-note-feuille").innerHTML = `
-    <p class="pe-note-titre" id="pe-monte-titre">Montée vers ${esc(peFr(pv))} kg</p>
+    <p class="pe-note-titre" id="pe-monte-titre">Montée vers ${esc(peFr(pv))} ${uPoids()}</p>
     <ol class="pe-monte-liste">${lignes.map(l => {
-      const cote = l.poids <= 20 ? "barre seule" : "par côté " + disquesParCote(l.poids).pris.map(peFr).join(" + ");
-      return `<li><strong>${esc(peFr(l.poids))} kg</strong><span>× ${l.reps}</span><em>${esc(cote)}</em></li>`;
+      const cote = l.poids <= materiel().barre ? "barre seule" : "par côté " + disquesParCote(l.poids).pris.map(peFr).join(" + ");
+      return `<li><strong>${esc(peFr(l.poids))} ${uPoids()}</strong><span>× ${l.reps}</span><em>${esc(cote)}</em></li>`;
     }).join("")}</ol>
     <p class="pe-monte-pied">Un repère : rien n'est enregistré. Valide seulement tes séries de travail.</p>
     <button type="button" class="btn btn-primary pe-note-ok" data-monte="ok">OK</button>`;
@@ -292,8 +294,8 @@ function peHudHTML(i) {
     .filter(Boolean).join(", ");
   const avecRir = !statique && (ex.rir || peValeur(i, "rir", "rir") !== "");
   const lectures = statique
-    ? [peLecture(i, "temps", "secondes", "Temps", "s"), peLecture(i, "poids", "poids", "Lest", "kg")]
-    : [peLecture(i, "poids", "poids", "Poids", "kg"), peLecture(i, "reps", "reps", "Reps", ""),
+    ? [peLecture(i, "temps", "secondes", "Temps", "s"), peLecture(i, "poids", "poids", "Lest", uPoids())]
+    : [peLecture(i, "poids", "poids", "Poids", uPoids()), peLecture(i, "reps", "reps", "Reps", ""),
        avecRir ? peLecture(i, "rir", "rir", "RIR", "") : ""];
   const lire = lectures.filter(Boolean).join("");
   return `
@@ -361,9 +363,9 @@ function peFantome() {
 
 function peBarre() {
   const n = peN();
-  const f = peFantome(), d = f ? Math.round(f.moi - f.lui) : 0;
-  const fant = f ? `<span class="pe-fant ${d >= 0 ? "devant" : "derriere"}" title="Face à la dernière séance, au même point">${d === 0 ? "égal" : (d > 0 ? "+" : "−") + Math.abs(d) + " kg"}</span>` : "";
-  elPePos.innerHTML = `<span class="visually-hidden">Exercice ${pe.index + 1} sur ${n}${f ? `, ${d >= 0 ? "devant" : "derrière"} la dernière séance de ${Math.abs(d)} kilos` : ""}</span><span aria-hidden="true">${pe.index + 1} / ${n}</span>${fant ? `<span aria-hidden="true">${fant}</span>` : ""}`;
+  const f = peFantome(), d = f ? Math.round(versAff(f.moi - f.lui)) : 0;
+  const fant = f ? `<span class="pe-fant ${d >= 0 ? "devant" : "derriere"}" title="Face à la dernière séance, au même point">${d === 0 ? "égal" : (d > 0 ? "+" : "−") + Math.abs(d) + " " + uPoids()}</span>` : "";
+  elPePos.innerHTML = `<span class="visually-hidden">Exercice ${pe.index + 1} sur ${n}${f ? `, ${d >= 0 ? "devant" : "derrière"} la dernière séance de ${Math.abs(d)} ${enLb() ? "livres" : "kilos"}` : ""}</span><span aria-hidden="true">${pe.index + 1} / ${n}</span>${fant ? `<span aria-hidden="true">${fant}</span>` : ""}`;
   let piste = elPePos.closest(".pe-bar").querySelector(".pe-fant-piste");
   if (!piste) { piste = document.createElement("div"); piste.className = "pe-fant-piste"; piste.setAttribute("aria-hidden", "true"); piste.innerHTML = "<i></i><b></b>"; elPePos.closest(".pe-bar").appendChild(piste); }
   piste.hidden = !f;
@@ -498,7 +500,7 @@ function peEditer(j) {
   const sauve = {};
   PE_CHAMPS.forEach(c => { const f = document.getElementById(c + "-" + i); if (f) sauve[c] = f.value; });
   pe.edition = { i, j, sauve };
-  peEcrireChamp("poids", i, s.poids);
+  peEcrireChamp("poids", i, versAff(s.poids));
   if (estStatique(ex)) peEcrireChamp("temps", i, s.secondes);
   else { peEcrireChamp("reps", i, s.reps); peEcrireChamp("rir", i, s.rir); }
   if (typeof haptique === "function") haptique("leger");
@@ -518,8 +520,8 @@ function peEnregistrerEdition() {
   if (!set) { pe.edition = null; return; }
   const statique = estStatique(ex);
   const poidsRaw = (document.getElementById("poids-" + ed.i) || {}).value;
-  const pBrut = parseFloat(poidsRaw);
-  if (Number.isFinite(pBrut) && (pBrut < 0 || pBrut > 1000)) { if (typeof toast === "function") toast("Poids : entre 0 et 1 000 kg.", 2500); return; }
+  const pBrut = versKg(parseFloat(poidsRaw));
+  if (Number.isFinite(pBrut) && (pBrut < 0 || pBrut > 1000)) { if (typeof toast === "function") toast("Poids : entre 0 et " + fmtPoids(1000, true) + ".", 2500); return; }
   if (statique) {
     const sec = parseInt((document.getElementById("temps-" + ed.i) || {}).value, 10);
     if (!sec || sec < 1) { const f = document.getElementById("temps-" + ed.i); if (f) ouvrirPave(f); return; }
@@ -835,10 +837,13 @@ function peChiffres(el, txt, sens) {
 /* La barre : les disques à mettre de chaque côté (même calcul que l'outil de
    l'accueil). Un disque qui change entre en grossissant, un disque en trop
    s'efface. Hauteur et épaisseur imitent de vrais disques. */
-const PE_DISQUES = { 25: [56, 14], 20: [52, 14], 15: [44, 13], 10: [36, 12], 5: [28, 10], 2.5: [22, 8], 1.25: [18, 6] };
+const PE_DISQUES = {
+  kg: { 25: [56, 14], 20: [52, 14], 15: [44, 13], 10: [36, 12], 5: [28, 10], 2.5: [22, 8], 1.25: [18, 6] },
+  lb: { 45: [56, 14], 35: [50, 13], 25: [42, 12], 10: [32, 11], 5: [26, 9], 2.5: [20, 7] }
+};
 function peDisque(p) {
   const d = document.createElement("span");
-  const [h, w] = PE_DISQUES[p];
+  const [h, w] = PE_DISQUES[uPoids()][p];
   d.className = "pe-disque";
   d.dataset.p = p;
   d.style.cssText = `height:${h}px;width:${w}px`;
@@ -849,7 +854,7 @@ function peDisque(p) {
 function peBarreMaj(v) {
   const box = peBulle.querySelector(".pe-disques");
   const total = parseFloat(v);
-  const { pris, reste } = Number.isFinite(total) && total >= 20 ? disquesParCote(total) : { pris: [], reste: 0 };
+  const { pris, reste } = Number.isFinite(total) && total >= materiel().barre ? disquesParCote(total) : { pris: [], reste: 0 };
   const vivants = [...box.children].filter(e => !e.dataset.sort);
   pris.forEach((p, i) => {
     const el = vivants[i];
@@ -861,7 +866,7 @@ function peBarreMaj(v) {
     el.dataset.sort = "1";
     el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100 }).finished.catch(() => {}).then(() => el.remove());
   });
-  peBulle.querySelector(".pe-bulle-par").textContent = !Number.isFinite(total) || total < 20 ? "Moins que la barre (20 kg)"
+  peBulle.querySelector(".pe-bulle-par").textContent = !Number.isFinite(total) || total < materiel().barre ? `Moins que la barre (${fmtNb(materiel().barre)} ${uPoids()})`
     : pris.length ? `Par côté : ${pris.map(peFr).join(" + ")}${reste ? `, reste ${peFr(reste)}` : ""}` : "Barre seule";
 }
 

@@ -331,10 +331,10 @@ function repsPerWeightChart(parPoids, { max = 8 } = {}) {
   const rows = parPoids.slice(0, max);
   const maxReps = Math.max(...rows.map(r => r.reps));
   return `<figure class="rpw" role="img"
-      aria-label="Répétitions par charge : ${rows.map(r => `${r.poids} kg, ${r.reps} répétitions en ${r.sets} série(s)`).join(" ; ")}">
+      aria-label="Répétitions par charge : ${rows.map(r => `${fmtPoids(r.poids)}, ${r.reps} répétitions en ${r.sets} série(s)`).join(" ; ")}">
     ${rows.map(r => `
       <div class="rpw-row">
-        <span class="rpw-lab">${r.poids} kg</span>
+        <span class="rpw-lab">${fmtPoids(r.poids)}</span>
         <span class="rpw-track"><span class="rpw-bar" style="width:${Math.max(4, Math.round(r.reps / maxReps * 100))}%"></span></span>
         <span class="rpw-val"><strong>${r.reps}</strong> reps<span class="rpw-sets"> · ${r.sets} série${r.sets > 1 ? "s" : ""}</span></span>
       </div>`).join("")}
@@ -348,6 +348,7 @@ function repsPerWeightChart(parPoids, { max = 8 } = {}) {
    uniquement au dernier point, grille discrète, info-bulle par point. */
 function evolutionChart(points, { w = 320, h = 132, unit = "kg" } = {}) {
   if (points.length < 2) return "";
+  if (unit === "kg") { points = points.map(p => ({ ...p, poids: versAff(p.poids) })); unit = uPoids(); }   // stocké en kg, lu dans l'unité choisie
   const padL = 32, padR = 58, padT = 14, padB = 22;   // padR : place pour l'étiquette de valeur
   const xs = points.map(p => p.date), ys = points.map(p => p.poids);
   const minX = Math.min(...xs), maxX = Math.max(...xs);
@@ -387,22 +388,22 @@ function exerciseStatsBlock(ex) {
     </div>`;
   }
   const summary = `<span class="disc-title">Mes stats</span>
-    <span class="disc-meta">${s.best ? `record ${s.best.poids} kg × ${s.best.reps}` : s.series + " séries"}
+    <span class="disc-meta">${s.best ? `record ${fmtPoids(s.best.poids)} × ${s.best.reps}` : s.series + " séries"}
     · ${s.seances} séance${s.seances > 1 ? "s" : ""}</span>`;
   const detail = `
     ${s.points.length >= 2 ? `<p class="exs-cap">Poids maximum par séance</p>${evolutionChart(s.points)}` : ""}
     ${s.parPoids.length ? `<p class="exs-cap">Répétitions par charge</p>${repsPerWeightChart(s.parPoids)}` : ""}
     <div class="exs-grid">
-      <div class="exs-item"><span class="exs-val">${s.best ? s.best.poids + " kg × " + s.best.reps : "—"}</span>
+      <div class="exs-item"><span class="exs-val">${s.best ? fmtPoids(s.best.poids) + " × " + s.best.reps : "—"}</span>
         <span class="exs-lab">Meilleur set</span>
         <span class="exs-help">Ta série la plus lourde${s.best ? ", le " + new Date(s.best.date).toLocaleDateString("fr-FR") : ""} — le repère à battre.</span></div>
-      <div class="exs-item"><span class="exs-val">${s.rm ? s.rm + " kg" : "—"}</span>
+      <div class="exs-item"><span class="exs-val">${s.rm ? fmtPoids(s.rm) : "—"}</span>
         <span class="exs-lab">1RM estimé</span>
         <span class="exs-help">La charge que tu lèverais une seule fois (formule d'Epley, à partir de ton meilleur set). C'est une <em>estimation</em> : ne la teste pas à froid.</span></div>
       <div class="exs-item"><span class="exs-val">${s.reps ?? "—"}</span>
         <span class="exs-lab">Répétitions</span>
         <span class="exs-help">Total de reps accumulées sur cet exercice, en ${s.series} série${s.series > 1 ? "s" : ""} et ${s.seances} séance${s.seances > 1 ? "s" : ""}.</span></div>
-      <div class="exs-item"><span class="exs-val">${Math.round(s.volume).toLocaleString("fr-FR")} kg</span>
+      <div class="exs-item"><span class="exs-val">${fmtPoids(s.volume, true)}</span>
         <span class="exs-lab">Volume cumulé</span>
         <span class="exs-help">Poids × reps additionnés. C'est le meilleur indicateur du travail total fourni : le faire grimper mois après mois, c'est progresser.</span></div>
     </div>`;

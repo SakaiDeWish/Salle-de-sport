@@ -42,7 +42,7 @@ function seanceDeProgrammeDepuis(r, numero) {
         line.reps = Math.round(secs.reduce((a, b) => a + b, 0) / secs.length) + " s";
       }
       const poids = [...new Set(sets.map(s => s.poids).filter(v => v != null && v > 0))];
-      if (poids.length) line.note = "Dernières charges : " + poids.slice(0, 4).join(" / ") + " kg";
+      if (poids.length) line.note = "Dernières charges : " + poids.slice(0, 4).map(versAff).join(" / ") + " " + uPoids();
       return line;
     })
   };

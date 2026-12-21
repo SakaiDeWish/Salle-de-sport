@@ -112,11 +112,11 @@ function meilleureSerieTexte(ex) {
   if (!s.length) return "";
   if (!s.some(x => x.reps)) {
     const t = s.reduce((m, x) => (x.secondes > m.secondes ? x : m));
-    return `${t.secondes} s${t.poids ? ` + ${t.poids} kg` : ""}`;
+    return `${t.secondes} s${t.poids ? ` + ${fmtPoids(t.poids)}` : ""}`;
   }
   const b = s.filter(x => x.reps).reduce((m, x) => ((x.poids || 0) * x.reps > (m.poids || 0) * m.reps ? x : m));
   const fr = v => String(v).replace(".", ",");
-  return b.poids ? `${fr(b.poids)} kg × ${b.reps}` : `${b.reps} reps`;
+  return b.poids ? `${fmtPoids(b.poids)} × ${b.reps}` : `${b.reps} reps`;
 }
 
 async function carteSeanceBlob(r) {
@@ -135,7 +135,7 @@ async function carteSeanceBlob(r) {
   g.fillText(new Date(r.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }), 72, 130);
   g.fillStyle = txt; g.font = `110px ${disp}`;
   g.fillText(rogne((r.nom || "Séance").toUpperCase(), W - 144), 72, 270);
-  const stats = [[fmtClock(r.dureeMs), "durée"], [Math.round(r.volume || 0).toLocaleString("fr-FR") + " kg", "volume"], [String(r.nbSeries || 0), "séries"]];
+  const stats = [[fmtClock(r.dureeMs), "durée"], [fmtPoids(r.volume || 0, true), "volume"], [String(r.nbSeries || 0), "séries"]];
   stats.forEach(([v, l], i) => {
     const x = [72, 360, 790][i];
     g.fillStyle = i === 1 ? acc : txt; g.font = `96px ${disp}`; g.fillText(v, x, 470);
