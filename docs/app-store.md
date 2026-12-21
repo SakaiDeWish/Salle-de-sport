@@ -60,8 +60,19 @@ Aucun contenu sensible. Probablement 4+. Réponds « Non » à tout, sauf mentio
 ## Achats intégrés (à créer dans App Store Connect)
 | Référence | Type | Durée | Prix indicatif |
 |---|---|---|---|
-| `gymcoach.premium.mensuel` | Abonnement auto-renouvelable | 1 mois | à tester (4 à 6 €) |
-| `gymcoach.premium.annuel` | Abonnement auto-renouvelable | 1 an | à tester (30 à 45 €) |
+| `gymcoach.premium.mensuel` | Abonnement auto-renouvelable | 1 mois | 4,99 € (bienvenue : 2,99 € le 1er mois) |
+| `gymcoach.premium.annuel` | Abonnement auto-renouvelable | 1 an | 39,99 € (−33 % face au mensuel ; bienvenue : 23,99 € la 1re année) |
 | `gymcoach.premium.vie` | Non consommable | — | à tester |
+
+Ces prix sont ceux affichés par l'app (`PREMIUM_PLANS`, js/premium.js) tant que la boutique ne fournit pas les siens via `Facturation.catalogue`.
+
+### Essai gratuit et offre de bienvenue
+L'app propose : **7 jours gratuits**, puis la **1re période remisée d'environ 40 %** (offre de bienvenue, une seule fois), puis le prix normal. Un réabonnement se fait toujours au prix normal.
+- **Google Play** : une même offre peut enchaîner plusieurs phases (7 jours gratuits, puis 1re période remisée), réservée aux nouveaux abonnés.
+- **App Store** : une seule « offre de lancement » (introductory offer) par groupe d'abonnements et par client. Elle est soit un essai gratuit, soit un prix réduit, pas les deux à la suite. À trancher dans App Store Connect : soit l'essai de 7 jours comme offre de lancement et la remise de bienvenue par une offre promotionnelle ou un code d'offre, soit la remise seule (sans essai). Vérifier les règles en vigueur au moment de la configuration.
+- Le parcours de bienvenue montre l'offre (comparatif gratuit / premium, formules, essai), et la page Premium la reprend.
+
+### Réservé au premium
+Analyses avancées, programmes au-delà de 2, thèmes Studio / Mono / Opale, pierres exclusives, export CSV, mode vacances, voix du décompte, mensurations, accueil personnalisé.
 
 Chaque abonnement doit afficher dans l'app : le prix, la durée, le renouvellement automatique, les liens vers les conditions d'utilisation et la politique de confidentialité, et « Restaurer mon achat ».

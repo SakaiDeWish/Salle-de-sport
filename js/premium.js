@@ -22,10 +22,40 @@ const PREMIUM_AVANTAGES = [
   { ico: "gem",      titre: "Thèmes Studio, Mono, Opale",  txt: "Sombre et Clair restent gratuits.", dispo: true },
   { ico: "gem",      titre: "Pierres exclusives",          txt: "Aurore (taille trillion) et Titane (taille coussin), absentes de la collection gratuite.", dispo: true },
   { ico: "download", titre: "Export CSV",                  txt: "Toutes tes séries dans un tableur.", dispo: true },
+  { ico: "sun",      titre: "Mode vacances",               txt: "Ta série reste à l'abri pendant une pause, proposé dès 2 séances manquées.", dispo: true },
+  { ico: "bolt",     titre: "Voix du décompte",            txt: "« 3, 2, 1 » à voix haute avant la reprise, sans regarder l'écran.", dispo: true },
+  { ico: "scale",    titre: "Mensurations",                txt: "Tour de bras, taille, cuisses… avec leur courbe.", dispo: true },
+  { ico: "settings", titre: "Accueil personnalisé",        txt: "Choisis les cartes de l'accueil et leur ordre.", dispo: true },
   { ico: "refresh",  titre: "Sauvegarde multi-appareils",  txt: "Retrouve tes données sur un nouveau téléphone.", dispo: false },
   { ico: "target",   titre: "Apple Santé / Google Fit",    txt: "Séances et poids envoyés automatiquement.", dispo: false },
   { ico: "timer",    titre: "Chrono sur l'écran verrouillé", txt: "Le repos reste visible sans ouvrir l'app.", dispo: false }
 ];
+
+/* Options réservées au premium : la raison affichée en ouvrant la page Premium depuis chacune. */
+const PREMIUM_RAISONS = {
+  vacances: "Le mode vacances est réservé au premium : ta série reste à l'abri pendant tes pauses.",
+  voix: "La voix qui compte « 3, 2, 1 » avant la reprise est réservée au premium.",
+  mensurations: "Le suivi des mensurations (bras, taille, cuisses…) est réservé au premium.",
+  accueil: "La personnalisation de l'accueil est réservée au premium."
+};
+/* Vrai si premium ; sinon ouvre la page Premium avec la raison de l'option, et renvoie faux. */
+function premiumPour(option) {
+  if (estPremium()) return true;
+  ouvrirPremium(PREMIUM_RAISONS[option]);
+  return false;
+}
+/* Carte d'une option verrouillée : titre, ce qu'elle fait, bouton vers la page Premium. */
+function premiumVerrouCarte(option, titre, texte) {
+  return `<div class="card prem-verrou-carte">
+      <p class="chrono-label">${esc(titre)} <span class="prem-pastille">${icon("gem")} Premium</span></p>
+      <p class="prem-verrou-txt">${esc(texte)}</p>
+      <button class="btn btn-primary btn-sm" type="button" data-premium-pour="${option}">${icon("gem")} Débloquer</button>
+    </div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-premium-pour]");
+  if (b) premiumPour(b.dataset.premiumPour);
+});
 
 function premiumEtat() { try { return JSON.parse(localStorage.getItem(PREMIUM_CLE)) || null; } catch { return null; } }
 function estPremium() {
@@ -41,50 +71,168 @@ function premiumSet(etat) {
   if (typeof renderDashboard === "function" && document.getElementById("panel-dashboard")?.innerHTML) { try { renderDashboard(); } catch { /* vue non prête */ } }
 }
 
-/* Adaptateur de facturation : ici, l'essai local. À remplacer par le vrai paiement. */
+/* ---------- Formules et prix ----------
+   Prix de départ, à confirmer dans App Store Connect / Google Play : la vraie boutique fournit
+   ses prix (devise du pays) via `Facturation.catalogue`, qui remplace celui-ci.
+   Offre de bienvenue : la PREMIÈRE période du premier abonnement est remisée, ensuite prix normal. */
+const PREMIUM_PLANS = {
+  annuel:  { nom: "Annuel",  prix: 39.99, bienvenue: 23.99, periode: "an",   premiere: "la 1re année", jours: 365 },
+  mensuel: { nom: "Mensuel", prix: 4.99,  bienvenue: 2.99,  periode: "mois", premiere: "le 1er mois",  jours: 30 }
+};
+const PREMIUM_ESSAI_JOURS = 7;
+const ABONNE_CLE = "gymcoach.dejaAbonne";        // un abonnement a déjà été pris : plus d'offre de bienvenue
+const plansPremium = () => (window.Facturation && window.Facturation.catalogue) || PREMIUM_PLANS;
+const euros = n => n.toFixed(2).replace(".", ",") + " €";
+/* Remise de l'annuel par rapport à 12 mois au prix mensuel, et remise de bienvenue. */
+const remiseAnnuel = () => { const P = plansPremium(); return Math.round((1 - P.annuel.prix / (12 * P.mensuel.prix)) * 100); };
+const remiseBienvenue = plan => { const p = plansPremium()[plan]; return Math.round((1 - p.bienvenue / p.prix) * 100); };
+function bienvenueEligible() {
+  try { if (localStorage.getItem(ABONNE_CLE)) return false; } catch { /* stockage indisponible */ }
+  return !(window.Facturation && window.Facturation.bienvenueEligible && window.Facturation.bienvenueEligible() === false);
+}
+
+/* Adaptateur de facturation : ici, tout est local (essai et achat SIMULÉS, aucun paiement).
+   À remplacer par le vrai paiement, qui respecte la même interface :
+     essai(plan)                 Promise<{ ok, jusqua, raison? }>   un seul essai par appareil / compte
+     acheter(plan, { bienvenue }) Promise<{ ok, jusqua, source }>
+     restaurer()                 Promise<{ ok, jusqua? }>
+     catalogue (facultatif)      mêmes champs que PREMIUM_PLANS, prix de la boutique */
 const ESSAI_CLE = "gymcoach.essai";
 window.Facturation = window.Facturation || {
   disponible: false,
-  /* Un seul essai par appareil : on retient qu'il a été pris. */
-  async acheter() {
+  async essai() {
     if (localStorage.getItem(ESSAI_CLE)) return { ok: false, raison: "essai-utilise" };
     try { localStorage.setItem(ESSAI_CLE, "1"); } catch { /* stockage indisponible */ }
-    return { ok: true, jusqua: Date.now() + 7 * 86400000, source: "essai" };
+    return { ok: true, jusqua: Date.now() + PREMIUM_ESSAI_JOURS * 86400000, source: "essai" };
+  },
+  async acheter(plan) {
+    const p = PREMIUM_PLANS[plan] || PREMIUM_PLANS.annuel;
+    return { ok: true, jusqua: Date.now() + p.jours * 86400000, source: "simulation" };
   },
   /* Restaurer ne rend jamais plus que ce qui est valide : un essai échu ne se « restaure » pas. */
-  async restaurer() { const e = premiumEtat(); return estPremium() ? { ok: true, jusqua: e.jusqua || null } : { ok: false }; }
+  async restaurer() { const e = premiumEtat(); return estPremium() ? { ok: true, jusqua: e && e.jusqua || null } : { ok: false }; }
 };
+
+/* ---------- Offre : comparatif, formules, essai ----------
+   Partagée par la fenêtre Premium et l'étape « Premium » du parcours de bienvenue. */
+const PREMIUM_COMPARATIF = [
+  ["Séances, suivi et records", true, true],
+  ["Programmes", String(LIMITE_PROGRAMMES_GRATUITS), "Illimités"],
+  ["Thèmes", "2", "5"],
+  ["Analyses avancées (1RM, plateaux)", false, true],
+  ["Mode vacances", false, true],
+  ["Voix du décompte", false, true],
+  ["Mensurations", false, true],
+  ["Accueil personnalisé", false, true],
+  ["Export CSV", false, true],
+  ["Pierres exclusives", false, true]
+];
+let poPlan = "annuel";
+const cellule = v => v === true ? `<span class="po-oui" aria-label="inclus">${icon("tick")}</span>`
+  : v === false ? `<span class="po-non" aria-label="non inclus">—</span>` : `<span class="po-val">${esc(v)}</span>`;
+
+/* Phrase de prix d'une formule : « 23,99 € la 1re année, puis 39,99 €/an » ou « 39,99 €/an ». */
+function phrasePrix(plan, bienvenue) {
+  const p = plansPremium()[plan];
+  return bienvenue ? `${euros(p.bienvenue)} ${p.premiere}, puis ${euros(p.prix)}/${p.periode}` : `${euros(p.prix)}/${p.periode}`;
+}
+
+function premiumOffreHtml(ctx = "fenetre") {
+  const P = plansPremium(), bv = bienvenueEligible(), e = premiumEtat();
+  const essaiPris = (() => { try { return !!localStorage.getItem(ESSAI_CLE); } catch { return false; } })();
+  const actif = !!(e && e.actif && (!e.jusqua || e.jusqua > Date.now()));
+  const enEssai = actif && e.source === "essai";
+  const id = (nom) => ctx === "fenetre" ? ` id="${nom}"` : "";
+  const plan = k => {
+    const p = P[k];
+    const mois = k === "annuel" ? `soit ${euros((bv ? p.bienvenue : p.prix) / 12)} par mois` : "sans engagement";
+    return `
+      <label class="po-plan${poPlan === k ? " choisi" : ""}">
+        <input type="radio" name="po-plan-${ctx}" value="${k}" data-po-plan ${poPlan === k ? "checked" : ""}>
+        <span class="po-plan-nom">${p.nom}${k === "annuel" ? ` <em class="po-badge">−${remiseAnnuel()} %</em>` : ""}</span>
+        <span class="po-plan-prix">${bv ? `<s>${euros(p.prix)}</s> <strong>${euros(p.bienvenue)}</strong> ${p.premiere}` : `<strong>${euros(p.prix)}</strong> par ${p.periode}`}</span>
+        <span class="po-plan-aide">${mois}${bv ? `, puis ${euros(p.prix)}/${p.periode}` : ""}</span>
+      </label>`;
+  };
+  let action;
+  if (enEssai) action = `
+      <p class="po-etat">${icon("gem")} Essai gratuit actif jusqu'au ${new Date(e.jusqua).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.</p>
+      <button class="btn btn-primary btn-lg" type="button" data-po="achat"${id("prem-achat")}>S'abonner · ${phrasePrix(poPlan, bv)}</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-po="stop"${id("prem-stop")}>Arrêter l'essai</button>`;
+  else if (actif) action = `
+      <p class="po-etat">${icon("gem")} Premium actif${e.jusqua ? " jusqu'au " + new Date(e.jusqua).toLocaleDateString("fr-FR") : ""}${e.plan && P[e.plan] ? " · formule " + P[e.plan].nom.toLowerCase() : ""}. Merci ✦</p>
+      ${e.source === "simulation" || e.source === "dev" ? `<button class="btn btn-ghost btn-sm" type="button" data-po="stop"${id("prem-stop")}>Arrêter (test)</button>` : ""}`;
+  else if (!essaiPris) action = `
+      <button class="btn btn-primary btn-lg" type="button" data-po="essai"${id("prem-go")}>${icon("play")} Essayer ${PREMIUM_ESSAI_JOURS} jours gratuits</button>
+      <p class="po-apres">Puis ${phrasePrix(poPlan, bv)}. Rien à payer pendant l'essai, annulable à tout moment.</p>`;
+  else action = `
+      <button class="btn btn-primary btn-lg" type="button" data-po="achat"${id("prem-achat")}>S'abonner · ${phrasePrix(poPlan, bv)}</button>
+      <p class="po-apres">Ton essai gratuit a déjà été utilisé.</p>`;
+  return `
+    <div class="po" data-po-ctx="${ctx}">
+      ${bv && !actif ? `<p class="po-bienvenue">${icon("gem")} <span><strong>Offre de bienvenue</strong> : −${remiseBienvenue("annuel")} % sur ton 1er abonnement, puis prix normal.</span></p>` : ""}
+      <table class="po-comp">
+        <thead><tr><th scope="col"><span class="visually-hidden">Fonction</span></th><th scope="col">Gratuit</th><th scope="col" class="po-col-prem">Premium</th></tr></thead>
+        <tbody>${PREMIUM_COMPARATIF.map(([t, g, pr]) => `<tr><th scope="row">${esc(t)}</th><td>${cellule(g)}</td><td class="po-col-prem">${cellule(pr)}</td></tr>`).join("")}</tbody>
+      </table>
+      ${actif && !enEssai ? "" : `<div class="po-plans" role="radiogroup" aria-label="Formule">${plan("annuel")}${plan("mensuel")}</div>`}
+      <div class="po-action">${action}</div>
+      ${!PREMIUM_VERROUILLE ? `<p class="po-legal">Version de test : tout est déjà débloqué, l'essai et l'abonnement sont simulés (aucun paiement).</p>` : ""}
+      <p class="po-legal">Abonnement renouvelé automatiquement à la fin de chaque période, sauf résiliation au moins 24 h avant, depuis les réglages de ton compte.
+        <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a> ·
+        <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Conditions</a> ·
+        <button class="po-lien" type="button" data-po="restaurer"${id("prem-restaure")}>Restaurer mon achat</button></p>
+    </div>`;
+}
+
+/* Branche une offre affichée dans `racine`. `apres()` redessine l'endroit qui l'affiche. */
+function premiumOffreLier(racine, apres) {
+  const zone = racine.querySelector(".po");
+  if (!zone) return;
+  zone.addEventListener("change", ev => {
+    if (!ev.target.matches("[data-po-plan]")) return;
+    poPlan = ev.target.value;
+    apres();
+  });
+  zone.addEventListener("click", async ev => {
+    const b = ev.target.closest("[data-po]");
+    if (!b) return;
+    const a = b.dataset.po;
+    if (a === "essai") {
+      const r = await window.Facturation.essai(poPlan);
+      if (r && r.ok) { premiumSet({ actif: true, source: "essai", plan: poPlan, jusqua: r.jusqua }); if (typeof toast === "function") toast(`Essai gratuit de ${PREMIUM_ESSAI_JOURS} jours activé ✦`, 2500); }
+      else if (typeof toast === "function") toast("Ton essai gratuit a déjà été utilisé.", 2500);
+    } else if (a === "achat") {
+      const bv = bienvenueEligible();
+      const r = await window.Facturation.acheter(poPlan, { bienvenue: bv });
+      if (r && r.ok) {
+        try { localStorage.setItem(ABONNE_CLE, "1"); } catch { /* stockage indisponible */ }
+        premiumSet({ actif: true, source: r.source || "store", plan: poPlan, jusqua: r.jusqua || null, prix: bv ? plansPremium()[poPlan].bienvenue : plansPremium()[poPlan].prix });
+        if (typeof toast === "function") toast("Premium activé ✦ Merci !", 2500);
+      }
+    } else if (a === "restaurer") {
+      const r = await window.Facturation.restaurer();
+      if (r && r.ok) { const e = premiumEtat() || {}; premiumSet({ ...e, actif: true, jusqua: r.jusqua || null }); }
+      else if (typeof toast === "function") toast("Aucun achat à restaurer.", 2500);
+    } else if (a === "stop") { premiumSet(null); revenirAuThemeGratuit(); if (typeof vacancesEnCours === "function" && vacancesEnCours()) vacancesTerminer(); if (typeof renderHome === "function") renderHome(); }
+    apres();
+  });
+}
 
 function ouvrirPremium(raison) {
   const box = document.getElementById("modal-content");
   if (!box) return;
-  const e = premiumEtat();
-  const actif = estPremium();
   box.innerHTML = `
     <div class="modal-header"><div><h2>Premium</h2>
-      <p class="day-focus">${!PREMIUM_VERROUILLE ? "Version de test : tout est débloqué" : actif ? "Actif" + (e.jusqua ? " jusqu'au " + new Date(e.jusqua).toLocaleDateString("fr-FR") : "") : (raison ? esc(raison) : "Va plus loin dans ton suivi")}</p></div></div>
+      <p class="day-focus">${raison ? esc(raison) : !PREMIUM_VERROUILLE ? "Version de test : tout est débloqué" : "Va plus loin dans ton suivi"}</p></div></div>
+    ${premiumOffreHtml("fenetre")}
+    <details class="po-detail"><summary>Tout ce que contient Premium</summary>
     <ul class="prem-liste">
       ${PREMIUM_AVANTAGES.map(a => `<li class="${a.dispo ? "" : "prem-bientot"}">
         <span class="prem-ico">${icon(a.ico)}</span>
         <span><strong>${esc(a.titre)}</strong>${a.dispo ? "" : ' <em class="prem-tag">à venir</em>'}<small>${esc(a.txt)}</small></span></li>`).join("")}
-    </ul>
-    ${actif ? `<button class="btn btn-ghost btn-lg" id="prem-stop">Arrêter l'essai</button>`
-      : `${localStorage.getItem(ESSAI_CLE)
-          ? `<p class="video-hint">Ton essai gratuit est terminé. Le paiement n'est pas encore en place.</p>`
-          : `<button class="btn btn-primary btn-lg" id="prem-go">${icon("play")} Essayer 7 jours</button>
-             <p class="video-hint">Le paiement n'est pas encore en place : l'essai est gratuit et sans engagement.</p>`}
-         <button class="btn btn-ghost btn-sm" id="prem-restaure">Restaurer mon achat</button>`}`;
-  document.getElementById("prem-go")?.addEventListener("click", async () => {
-    const r = await window.Facturation.acheter("mensuel");
-    if (r && r.ok) { premiumSet({ actif: true, source: r.source || "store", jusqua: r.jusqua || null }); ouvrirPremium(); if (typeof toast === "function") toast("Premium activé ✦", 2500); }
-    else if (r && r.raison === "essai-utilise") ouvrirPremium("Ton essai gratuit a déjà été utilisé.");
-  });
-  document.getElementById("prem-restaure")?.addEventListener("click", async () => {
-    const r = await window.Facturation.restaurer();
-    if (r && r.ok) { premiumSet({ actif: true, source: "store", jusqua: r.jusqua || null }); ouvrirPremium(); }
-    else if (typeof toast === "function") toast("Aucun achat à restaurer.", 2500);
-  });
-  document.getElementById("prem-stop")?.addEventListener("click", () => { premiumSet(null); revenirAuThemeGratuit(); ouvrirPremium(); });
+    </ul></details>`;
+  premiumOffreLier(box, () => ouvrirPremium());
   openSheet();
 }
 
@@ -112,6 +260,11 @@ function revenirAuThemeGratuit() {
   if (THEMES_PREMIUM.includes(currentTheme()) && typeof applyTheme === "function") applyTheme("gamifie");
 }
 revenirAuThemeGratuit();
+/* Sans premium valide, des vacances en cours s'arrêtent (les semaines déjà couvertes restent protégées). */
+if (typeof vacancesEnCours === "function" && vacancesEnCours() && !estPremium()) {
+  vacancesTerminer();
+  if (typeof renderHome === "function") { try { renderHome(); } catch { /* accueil pas prêt */ } }
+}
 
 /* Mode développeur : 7 touchers sur le numéro de version, dans Réglages. À retirer avant la publication,
    quand le vrai paiement existe. */

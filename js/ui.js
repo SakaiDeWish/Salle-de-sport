@@ -503,6 +503,8 @@ function getHomeCards() {
       localStorage.removeItem(STORAGE_KEYS.homeCards); localStorage.setItem("gymcoach.homeEpure", "1");
     }
   } catch (e) { /* stockage indisponible */ }
+  /* Accueil personnalisé : premium. Sans lui, l'accueil par défaut ; le choix est gardé pour un retour au premium. */
+  if (typeof estPremium === "function" && !estPremium()) return HOME_CARDS_DEFAULT.slice();
   const saved = loadJSON(STORAGE_KEYS.homeCards, null);
   if (!Array.isArray(saved)) return HOME_CARDS_DEFAULT.slice();
   // fusion : les cartes ajoutées par une mise à jour apparaissent à la fin

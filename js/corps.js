@@ -33,6 +33,9 @@ function mensurationsResume(liste = getMensurations()) {
 }
 
 function mensurationsCarte() {
+  /* Premium : sans lui, la carte présente l'option (les relevés déjà faits sont gardés). */
+  if (typeof estPremium === "function" && !estPremium())
+    return premiumVerrouCarte("mensurations", "Mensurations", "Tour de bras, de taille, de cuisses… avec la courbe de chaque zone.");
   const liste = getMensurations(), res = mensurationsResume(liste);
   const n = Object.keys(res).length;
   const fr = v => String(v).replace(".", ",");
@@ -63,6 +66,7 @@ function mensurationsCarte() {
 document.addEventListener("submit", e => {
   if (e.target.id !== "mens-form") return;
   e.preventDefault();
+  if (typeof premiumPour === "function" && !premiumPour("mensurations")) return;
   const v = {};
   for (const [k] of MENSURATIONS) {
     const x = parseFloat(String(e.target.elements[k].value).replace(",", "."));
