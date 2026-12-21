@@ -333,7 +333,8 @@ function renderDashboard() {
       <button class="btn btn-primary" id="suivi-go" aria-label="Commencer une séance">${icon("play")} Commencer</button>
     </div>
     ${poidsHtml}
-    ${typeof mensurationsCarte === "function" ? mensurationsCarte() : ""}`;
+    ${typeof mensurationsCarte === "function" ? mensurationsCarte() : ""}
+    ${typeof analysesApercu === "function" && !estPremium() ? analysesApercu() : ""}`;
   document.getElementById("panel-dashboard").innerHTML = vide ? videHtml : `
     <!-- Objectif de la semaine + streak : le seul bloc ouvert d'office -->
     <div class="card goal-card">

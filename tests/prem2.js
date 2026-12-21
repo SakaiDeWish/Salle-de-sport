@@ -63,7 +63,7 @@ const { ouvrir } = require('./lib.js');
   await p.evaluate(() => { localStorage.setItem(STORAGE_KEYS.homeCards, JSON.stringify(HOME_CARDS_DEFAULT.map(c => ({ ...c, on: false })))); });
   verif(await p.evaluate(() => getHomeCards().some(c => c.on)), 'accueil : la personnalisation s\'applique sans premium');
   await p.evaluate(() => openSettings()); await p.waitForTimeout(300);
-  verif(await p.evaluate(() => !document.querySelector('.hc-list') && !!document.querySelector('[data-premium-pour="accueil"]')), 'accueil : panneau de personnalisation ouvert');
+  verif(await p.evaluate(() => ![...document.querySelectorAll('.hc-list')].some(l => !l.closest('[inert]')) && !!document.querySelector('[data-premium-pour="accueil"]')), 'accueil : panneau de personnalisation ouvert');
   await p.evaluate(() => closeSheet()); await p.waitForTimeout(300);
   // mensurations
   await p.evaluate(() => { activateView('suivi'); }); await p.waitForTimeout(500);

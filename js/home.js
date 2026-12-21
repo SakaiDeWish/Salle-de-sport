@@ -189,6 +189,19 @@ function homeCustomizePanel() {
   });
 }
 
+/* Même panneau sans premium : les deux premières cartes nettes, la suite bloquée. */
+function homeCustomizeApercu() {
+  const ligne = c => `<li class="hc-item"><label class="hc-check"><input type="checkbox" ${c.on ? "checked" : ""}><span>${esc(HOME_CARD_LABELS[c.key] || c.key)}</span></label>
+    <span class="hc-order"><span class="btn-ic">${icon("arrow-up")}</span><span class="btn-ic">${icon("arrow-down")}</span></span></li>`;
+  const l = getHomeCards().map(ligne);
+  return premiumApercu("accueil", {
+    reel: true,
+    vu: `<ul class="hc-list">${l.slice(0, 2).join("")}</ul>`,
+    cache: `<ul class="hc-list">${l.slice(2, 6).join("")}</ul>`,
+    texte: "Choisis les cartes de l'accueil et leur ordre."
+  });
+}
+
 /* Aperçu complet du programme : toutes les séances avec leurs exercices,
    et la possibilité de commencer par n'importe laquelle. */
 function apercuProgramme() {

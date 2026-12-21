@@ -56,16 +56,24 @@ function analysesMois(h) {
          ligne("Volume", sum(cur, "volume"), sum(prec, "volume"), v => fmtPoids(v, true));
 }
 
-function analysesCarte() {
-  if (!estPremium()) return `
+/* Sans premium : la vraie courbe du 1RM de l'exercice le plus suivi (un exemple s'il n'y en a pas), le reste est bloqué. */
+function analysesApercu() {
+  const reel = [...analysesDonnees().parEx.values()].filter(e => e.pts.length >= 2).sort((a, b) => b.pts.length - a.pts.length)[0];
+  const exemple = [72, 74, 73.5, 77, 79, 80, 83, 85].map((poids, i, a) => ({ date: Date.now() - (a.length - i) * 6048e5, poids }));
+  return `
     <div class="card an-carte an-verrou">
-      <p class="chrono-label">Analyses avancées</p>
-      <div class="an-apercu" aria-hidden="true">
-        <svg viewBox="0 0 320 90"><polyline points="4,70 50,62 95,58 140,44 190,40 240,24 316,16" fill="none" stroke="currentColor" stroke-width="3"/></svg>
-      </div>
-      <p>Courbe du 1RM, volume sur 12 semaines, plateaux détectés.</p>
-      <button class="btn btn-primary" id="an-debloquer" aria-label="Découvrir le premium">${icon("gem")} Premium</button>
+      <p class="chrono-label">Analyses avancées <span class="prem-pastille">${icon("gem")} Premium</span></p>
+      ${premiumApercu("analyses", {
+        reel: !!reel,
+        vu: `<h3 class="an-h">1RM estimé · ${esc(reel ? reel.nom : "Développé couché")}</h3>${evolutionChart(reel ? reel.pts : exemple, { w: 340 })}`,
+        cache: `<h3 class="an-h">Volume · 12 semaines</h3>${analysesBarres([3200, 4100, 0, 5200, 6100, 5800, 6900, 7400, 0, 7000, 8200, 9100].map(v => ({ v })))}<h3 class="an-h">Plateaux</h3>`,
+        texte: "Courbe du 1RM de chaque exercice, volume sur 12 semaines, plateaux détectés."
+      })}
     </div>`;
+}
+
+function analysesCarte() {
+  if (!estPremium()) return analysesApercu();
   const { h, parEx } = analysesDonnees();
   if (!h.length) return `<div class="card an-carte"><p class="chrono-label">Analyses avancées</p><p>Elles apparaîtront après quelques séances.</p></div>`;
   const options = [...parEx.entries()].filter(([, e]) => e.pts.length >= 2).sort((a, b) => b[1].pts.length - a[1].pts.length).slice(0, 20);
@@ -87,7 +95,6 @@ function analysesCarte() {
 }
 
 function analysesLier() {
-  document.getElementById("an-debloquer")?.addEventListener("click", () => ouvrirPremium("Analyses avancées"));
   const sel = document.getElementById("an-ex");
   if (!sel) return;
   const { parEx } = analysesDonnees();
