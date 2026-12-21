@@ -24,7 +24,7 @@ precision highp float;
 precision mediump float;
 #endif
 uniform vec3 u_c1; uniform vec3 u_c2; uniform vec3 u_c3; uniform vec3 u_core;
-uniform vec3 u_light; uniform float u_time; uniform float u_charge;
+uniform vec3 u_light; uniform float u_time; uniform float u_charge; uniform float u_fin; uniform float u_vit;
 varying vec3 v_n; varying vec3 v_bar; varying float v_face; varying vec3 v_p;
 
 float hash(float n) { return fract(sin(n * 91.345) * 47453.5453); }
@@ -59,10 +59,15 @@ void main() {
   /* Réfraction par canal : l'indice change un peu avec la couleur, d'où le feu de la pierre.
      La lumière rebondit ensuite sur une facette intérieure propre à chaque facette. */
   float f = floor(v_face + 0.5);   // l'interpolation bruite l'indice : on le ramène à l'entier
+  /* Finitions (0 poli, 1 prisme, 2 braise, 3 givre) : à 0, la pierre est exactement celle d'avant. */
+  float prisme = step(0.5, u_fin) - step(1.5, u_fin);
+  float braise = step(1.5, u_fin) - step(2.5, u_fin);
+  float givre = step(2.5, u_fin);
+  float tf = u_time * u_vit;
   vec3 n2 = normalize(vec3(sin(f * 2.399), -0.7 - 0.3 * hash(f), cos(f * 2.399)));
   vec3 fond = vec3(0.0);
   for (int i = 0; i < 3; i++) {
-    float ior = 1.62 + float(i) * -0.035;
+    float ior = 1.62 + float(i) * -(0.035 + 0.075 * prisme);
     vec3 t = refract(v, n, 1.0 / ior);
     t = reflect(t, n2);
     vec3 e = studio(t);
@@ -78,6 +83,21 @@ void main() {
   /* Éclats : une facette scintille quand elle regarde la lampe, un instant. */
   float tw = pow(max(sin(u_time * 1.7 + f * 5.1), 0.0), 18.0);
   col += vec3(1.0) * tw * 0.35 * smoothstep(0.55, 1.0, dot(reflect(v, n), u_light));
+
+  /* Prisme : le feu s'étale en arcs-en-ciel, les arêtes changent de teinte facette par facette. */
+  vec3 arc = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + f * 0.137 + tf * 0.04));
+  col = mix(col, col * (0.7 + 0.6 * arc), 0.55 * prisme);
+  col += arc * arete * 0.6 * prisme;
+  /* Braise : le cœur palpite, une onde lente passe d'une facette à l'autre. */
+  float pouls = 0.5 + 0.5 * sin(tf * 1.3 - f * 0.55);
+  vec3 brasier = mix(u_c1 * 0.55 + u_c3 * 0.3, vec3(1.0, 0.45, 0.10), 0.88);
+  float lum = dot(col, vec3(0.30, 0.59, 0.11));
+  float chaud = smoothstep(0.35, 0.95, pouls) * (0.55 + 0.45 * hash(f + 1.0));
+  col = mix(col, brasier * (0.55 + 1.6 * lum), 0.9 * chaud * braise);
+  /* Givre : la pierre se voile de blanc froid et des paillettes s'allument. */
+  col = mix(col, col * 0.62 + vec3(0.30, 0.36, 0.42), 0.4 * givre);
+  float g1 = pow(max(sin(tf * 2.1 + f * 7.7), 0.0), 5.0), g2 = pow(max(sin(tf * 1.3 + f * 3.1), 0.0), 7.0);
+  col += vec3(0.85, 0.95, 1.0) * (g1 * 0.7 + g2 * 0.55) * givre;
 
   /* L'objectif de la semaine allume la pierre. */
   col *= mix(0.56, 1.0, u_charge);
@@ -149,7 +169,7 @@ void main() {
   const BRILLANT = [[0.56, 0.42], [0.82, 0.25], [1, 0], [1, -0.07], [0.55, -0.55], [0, -1]];
   /* Triangle aux coins coupés : deux points par côté. */
   const TRILLION = [0, 1, 2].flatMap(i => { const a = [Math.cos(Math.PI / 2 + i * 2.0944), Math.sin(Math.PI / 2 + i * 2.0944)], b = [Math.cos(Math.PI / 2 + (i + 1) * 2.0944), Math.sin(Math.PI / 2 + (i + 1) * 2.0944)]; return [0.2, 0.8].map(t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); });
-  /* Les huit tailles, dans l'ordre de --gem-forme : brillant, ovale, navette, poire, émeraude, cristal, trillion, coussin. */
+  /* Les douze tailles, dans l'ordre de --gem-forme : brillant, ovale, navette, poire, émeraude, cristal, trillion, coussin, princesse, hexagone, rose, écusson. */
   const FORMES = [
     () => maillage(),
     () => taille(ronde(16, 1, 0.74), BRILLANT),
@@ -160,7 +180,16 @@ void main() {
       [[0.6, 0.4], [0.78, 0.28], [0.92, 0.14], [1, 0], [1, -0.06], [0.84, -0.3], [0.64, -0.55], [0.42, -0.78], [0.3, -0.9]]),
     () => taille(ronde(6, 0.62, 0.62), [[0.3, 0.98], [1, 0.5], [1, -0.5], [0.3, -0.98]]),
     () => taille(TRILLION, BRILLANT),
-    () => taille(Array.from({ length: 20 }, (_, i) => { const t = i * Math.PI / 10, c = Math.cos(t), s = Math.sin(t); return [Math.sign(c) * Math.abs(c) ** 0.57, Math.sign(s) * Math.abs(s) ** 0.57 * 0.92]; }), BRILLANT)
+    () => taille(Array.from({ length: 20 }, (_, i) => { const t = i * Math.PI / 10, c = Math.cos(t), s = Math.sin(t); return [Math.sign(c) * Math.abs(c) ** 0.57, Math.sign(s) * Math.abs(s) ** 0.57 * 0.92]; }), BRILLANT),
+    /* Princesse : carré aux coins à peine coupés, pavillon profond. */
+    () => taille([[1, 0.86], [0.86, 1], [-0.86, 1], [-1, 0.86], [-1, -0.86], [-0.86, -1], [0.86, -1], [1, -0.86]],
+      [[0.6, 0.42], [0.84, 0.28], [1, 0.06], [1, -0.05], [0.62, -0.5], [0.3, -0.82], [0, -1]]),
+    /* Hexagone : couronne en gradins, comme une taille d'escalier. */
+    () => taille(ronde(6, 1, 1), [[0.56, 0.4], [0.78, 0.27], [1, 0.1], [1, -0.04], [0.8, -0.28], [0.58, -0.54], [0.36, -0.78], [0.16, -0.94]]),
+    /* Rose : un dôme de facettes triangulaires sur un dessous plat. */
+    () => taille(ronde(10, 1, 1), [[0, 0.7], [0.4, 0.5], [0.76, 0.22], [1, -0.06], [1, -0.34]]),
+    /* Écusson : cinq côtés, la pointe en bas. */
+    () => taille([[0.18, -1], [0.9, -0.25], [0.62, 0.9], [-0.62, 0.9], [-0.9, -0.25], [-0.18, -1]], BRILLANT)
   ];
 
   /* ---------- Le moteur : un contexte pour toutes les pierres ---------- */
@@ -186,7 +215,7 @@ void main() {
       const formes = FORMES.map(f => { const d = f(), b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return { b, n: d.length / 10 }; });
       const attr = [["a_pos", 3, 0], ["a_nrm", 3, 12], ["a_bar", 3, 24], ["a_face", 1, 36]].map(([nom, n, off]) => { const loc = gl.getAttribLocation(pr, nom); gl.enableVertexAttribArray(loc); return [loc, n, off]; });
       const lie = i => { const f = formes[i] || formes[0]; gl.bindBuffer(gl.ARRAY_BUFFER, f.b); attr.forEach(([loc, n, off]) => gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 40, off)); return f.n; };
-      const U = {}; ["u_rot", "u_scale", "u_c1", "u_c2", "u_c3", "u_core", "u_light", "u_time", "u_charge"].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
+      const U = {}; ["u_rot", "u_scale", "u_c1", "u_c2", "u_c3", "u_core", "u_light", "u_time", "u_charge", "u_fin", "u_vit"].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
       gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0);
       cv.addEventListener("webglcontextlost", e => { e.preventDefault(); R = null; });
       R = { gl, cv, U, lie };
@@ -204,13 +233,14 @@ void main() {
     const cs = getComputedStyle(el), v = k => cs.getPropertyValue(k);
     return {
       c1: couleur(v("--gem-1"), [0.18, 0.77, 0.64]), c2: couleur(v("--gem-2"), [0.16, 0.44, 0.82]),
-      c3: couleur(v("--gem-3"), [0.91, 0.65, 0.3]), core: couleur(v("--gem-core"), [0.08, 0.25, 0.24]), forme: parseInt(v("--gem-forme"), 10) || 0
+      c3: couleur(v("--gem-3"), [0.91, 0.65, 0.3]), core: couleur(v("--gem-core"), [0.08, 0.25, 0.24]), forme: parseInt(v("--gem-forme"), 10) || 0, fin: parseInt(v("--gem-finition"), 10) || 0
     };
   }
 
   /* ---------- Une pierre par élément .op-gem ---------- */
   const pierres = new Set();
   window.relitPierres = () => pierres.forEach(p => { p.pal = palette(p.el); });   // appelé quand une teinte change
+  window.pierre3dOk = () => !!moteur();   // l'Atelier ne propose les finitions que si on peut les voir
   const calme = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const nombre = (el, k, defaut) => { const x = parseFloat(el.style.getPropertyValue(k)); return Number.isFinite(x) ? x : defaut; };
 
@@ -249,6 +279,7 @@ void main() {
     gl.uniform3fv(U.u_c1, p.pal.c1); gl.uniform3fv(U.u_c2, p.pal.c2); gl.uniform3fv(U.u_c3, p.pal.c3); gl.uniform3fv(U.u_core, p.pal.core);
     gl.uniform3f(U.u_light, L[0] / ll, L[1] / ll, L[2] / ll);
     gl.uniform1f(U.u_time, t);
+    gl.uniform1f(U.u_fin, p.pal.fin); gl.uniform1f(U.u_vit, calme() ? 0.35 : 1);   // mouvement réduit : les finitions battent plus lentement
     gl.uniform1f(U.u_charge, el.classList.contains("op-gem-hero") ? nombre(el, "--charge", 0.5) : 1);
     gl.drawArrays(gl.TRIANGLES, 0, r.lie(p.pal.forme));
     p.ctx.clearRect(0, 0, s, s);

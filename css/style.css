@@ -5314,8 +5314,17 @@ body.atelier-ouvert .sheet { z-index: 400; }
 .at-groupe { grid-column: 1 / -1; margin: 6px 0 0; font-size: 0.82rem; color: var(--text-soft); }
 .at-sw.excl .at-dot { box-shadow: inset -6px -8px 14px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(255, 255, 255, 0.5); }
 .at-sw.excl.verrou .at-prix { color: var(--accent); font-weight: 600; }
-.at-sw.excl-1 { grid-column: 2 / span 2; }
-.at-sw.excl-2 { grid-column: 4 / span 2; }
+.at-fins-zone { width: 100%; max-width: 380px; margin-bottom: 22px; }
+.at-fins { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.at-fin {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 11px 4px 9px; cursor: pointer; border-radius: 16px;
+  border: 1px solid rgba(168, 240, 220, 0.14); background: rgba(255, 255, 255, 0.025); color: var(--text);
+  transition: transform calc(0.5s * var(--vit, 1.45)) var(--ressort-doux, ease), border-color 0.3s ease, background 0.3s ease;
+}
+.at-fin:active { transform: scale(0.94); }
+.at-fin.sel { border-color: rgba(168, 240, 220, 0.65); background: rgba(168, 240, 220, 0.08); }
+.at-fin.sel .at-prix { color: var(--accent); }
+.at-fin.verrou .at-prix { color: var(--accent); font-weight: 600; }
 .at-nom { font-weight: 600; font-size: 0.85rem; }
 .at-prix { font-size: 0.74rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .at-sw.sel .at-prix { color: var(--accent); }
@@ -5489,6 +5498,8 @@ body.atelier-ouvert .sheet { z-index: 400; }
 :root:not(.theme-opale) .oj-fill { background: var(--accent-grad); opacity: 0.35; }
 :root:not(.theme-opale) .at-sw { border-color: var(--border); background: var(--op-fond); }
 :root:not(.theme-opale) .at-sw.sel { border-color: var(--accent); background: var(--accent-soft); }
+:root:not(.theme-opale) .at-fin { border-color: var(--border); background: var(--op-fond); }
+:root:not(.theme-opale) .at-fin.sel { border-color: var(--accent); background: var(--accent-soft); }
 :root:not(.theme-opale) .at-dot { background:
     radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.75), transparent 24%),
     radial-gradient(ellipse at 64% 36%, var(--d1, var(--gem-1)), transparent 58%), radial-gradient(ellipse at 26% 68%, var(--d2, var(--gem-2)), transparent 60%),
