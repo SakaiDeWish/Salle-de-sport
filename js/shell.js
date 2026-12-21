@@ -176,7 +176,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v146";
+const APP_VERSION = "v147";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -229,6 +229,10 @@ function settingsHtml() {
       <label class="set-row">
         <span class="set-lab">Repos après échauffement<span class="set-sub">secondes, 0 pour aucun</span></span>
         <input type="number" id="set-rest-w" class="set-num" min="0" max="600" step="5" value="${getReposEchauffement()}" inputmode="numeric">
+      </label>
+      <label class="set-row">
+        <span class="set-lab">Unité de poids<span class="set-sub">saisie et affichage, l'historique suit</span></span>
+        <select id="set-unite" class="set-num">${["kg", "lb"].map(u => `<option value="${u}"${u === uPoids() ? " selected" : ""}>${u}</option>`).join("")}</select>
       </label>
     </div>
 
@@ -399,6 +403,12 @@ function openSettings() {
   const reposW = document.getElementById("set-rest-w");
   reposW.addEventListener("change", () =>
   { const v = Math.max(0, Math.min(600, parseInt(reposW.value, 10) || 0)); reposW.value = v; saveJSON(STORAGE_KEYS.restEchauffement, v); });
+  document.getElementById("set-unite").addEventListener("change", e => {
+    saveJSON(STORAGE_KEYS.unite, e.target.value === "lb" ? "lb" : "kg");
+    /* Ce qui est déjà dessiné se redessine dans la nouvelle unité. */
+    for (const f of ["renderHome", "renderTools", "renderNutrition", "renderSuivi"]) if (typeof window[f] === "function") window[f]();
+    if (typeof live !== "undefined" && live && typeof renderLiveExercises === "function") renderLiveExercises();
+  });
   if (typeof homeCustomizeBind === "function") homeCustomizeBind();
   document.getElementById("set-diag")?.addEventListener("click", async () => {
     const txt = localStorage.getItem("gymcoach.diag") || "[]";

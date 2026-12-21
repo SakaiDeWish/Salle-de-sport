@@ -6,11 +6,13 @@
       gros chiffres, ± au pas de l'exercice, touche « Clavier » en secours.
    3. DISQUES pour les exercices à barre : on compose la charge avec les
       disques de chaque côté, la barre à vide étant réglable. */
-const PAS_CLE = "gymcoach.pas";            // { exId: pas du poids en kg }
-const BARRE_CLE = "gymcoach.barre";        // { exId: poids de la barre à vide }
-const PAS_POIDS = [1, 2, 2.5, 5, 10];
-const BARRES = [20, 15, 10];
-const DISQUES = [25, 20, 15, 10, 5, 2.5, 1.25];
+/* Pas, barres et disques dépendent de l'unité (js/unite.js) : chaque unité garde
+   ses propres choix par exercice, un pas de 2,5 kg ne devient pas 2,5 lb. */
+const PAS_CLE = () => "gymcoach.pas" + (enLb() ? ".lb" : "");       // { exId: pas du poids }
+const BARRE_CLE = () => "gymcoach.barre" + (enLb() ? ".lb" : "");   // { exId: poids de la barre à vide }
+const PAS_POIDS = () => materiel().pas;
+const BARRES = () => materiel().barres;
+const DISQUES = () => materiel().disques;
 
 function lireMap(cle) { try { return JSON.parse(localStorage.getItem(cle)) || {}; } catch { return {}; } }
 function ecrireMap(cle, exId, v) {
@@ -21,10 +23,10 @@ function ecrireMap(cle, exId, v) {
    la puce, lui, prime toujours. */
 function pasParDefaut(exId) {
   const def = typeof allExercisesForUI === "function" ? allExercisesForUI().find(e => e.id === exId) : null;
-  return def && def.materiel === "halteres" ? 2 : 2.5;
+  return def && def.materiel === "halteres" ? materiel().pasHalteres : materiel().pasDef;
 }
-function pasPoids(exId) { const v = lireMap(PAS_CLE)[exId]; return PAS_POIDS.includes(v) ? v : pasParDefaut(exId); }
-function poidsBarre(exId) { const v = lireMap(BARRE_CLE)[exId]; return BARRES.includes(v) ? v : 20; }
+function pasPoids(exId) { const v = lireMap(PAS_CLE())[exId]; return PAS_POIDS().includes(v) ? v : pasParDefaut(exId); }
+function poidsBarre(exId) { const v = lireMap(BARRE_CLE())[exId]; return BARRES().includes(v) ? v : materiel().barre; }
 const fmtNb = n => String(Math.round(n * 100) / 100).replace(".", ",");
 
 /* Décompose une charge en disques PAR CÔTÉ (glouton, du plus lourd au plus léger).
@@ -34,7 +36,7 @@ function disquesPourCharge(total, barre) {
   if (!(total >= barre)) return null;
   let reste = Math.round(((total - barre) / 2) * 100) / 100;
   const out = [];
-  for (const d of DISQUES) while (reste >= d - 1e-9) { out.push(d); reste = Math.round((reste - d) * 100) / 100; }
+  for (const d of DISQUES()) while (reste >= d - 1e-9) { out.push(d); reste = Math.round((reste - d) * 100) / 100; }
   return reste === 0 ? out : null;
 }
 
@@ -43,8 +45,8 @@ document.addEventListener("click", e => {
   const chip = e.target.closest(".step-pas");
   if (!chip) return;
   const exId = chip.dataset.exid;
-  const suiv = PAS_POIDS[(PAS_POIDS.indexOf(pasPoids(exId)) + 1) % PAS_POIDS.length];
-  ecrireMap(PAS_CLE, exId, suiv);
+  const liste = PAS_POIDS(), suiv = liste[(liste.indexOf(pasPoids(exId)) + 1) % liste.length];
+  ecrireMap(PAS_CLE(), exId, suiv);
   document.querySelectorAll(`.step-pas[data-exid="${exId}"]`).forEach(c => {
     c.textContent = "±" + fmtNb(suiv);
     const grp = c.closest(".stepper");
@@ -128,8 +130,8 @@ function construirePave() {
       pave.texte = String(v).replace(".", ","); pave.frais = false; return majPave();
     }
     if (a === "barre") {
-      const suiv = BARRES[(BARRES.indexOf(poidsBarre(pave.exId)) + 1) % BARRES.length];
-      ecrireMap(BARRE_CLE, pave.exId, suiv); return majPave();
+      const liste = BARRES(), suiv = liste[(liste.indexOf(poidsBarre(pave.exId)) + 1) % liste.length];
+      ecrireMap(BARRE_CLE(), pave.exId, suiv); return majPave();
     }
     if (a === "clavier") {
       const id = pave.id, mode = pave.kind === "poids" ? "decimal" : "numeric";
@@ -199,7 +201,7 @@ function majPave() {
   const champ = document.getElementById(pave.id);
   document.getElementById("pave-val").textContent = pave.texte === "" ? "0" : pave.texte;
   document.getElementById("pave-virg").disabled = pave.kind !== "poids";
-  const sens = pave.kind === "poids" ? "kg" : pave.kind === "temps" ? "s" : pave.kind === "rir" ? "en réserve" : "reps";
+  const sens = pave.kind === "poids" ? uPoids() : pave.kind === "temps" ? "s" : pave.kind === "rir" ? "en réserve" : "reps";
   document.getElementById("pave-unite").textContent = sens;
   const pm = paveEl.querySelectorAll(".pave-k-pm");
   pm[0].textContent = "− " + fmtNb(pave.pas); pm[1].textContent = "+ " + fmtNb(pave.pas);
@@ -213,9 +215,9 @@ function majPave() {
       ? "Sous la barre à vide"
       : dq === null ? "Pas faisable avec ces disques"
       : dq.length ? "Par côté : " + dq.map(fmtNb).join(" + ") : "Barre à vide";
-    bloc.querySelector("[data-pave=barre]").textContent = "Barre " + barre + " kg";
+    bloc.querySelector("[data-pave=barre]").textContent = "Barre " + fmtNb(barre) + " " + uPoids();
     document.getElementById("pave-rang").innerHTML =
-      DISQUES.map(d => `<button type="button" class="pave-disque" data-disque="${d}">${fmtNb(d)}</button>`).join("");
+      DISQUES().map(d => `<button type="button" class="pave-disque" data-disque="${d}">${fmtNb(d)}</button>`).join("");
   }
   const val = document.getElementById("pave-val");
   if (val && typeof rebond === "function") rebond(val, 0.9, 1.07, 220);

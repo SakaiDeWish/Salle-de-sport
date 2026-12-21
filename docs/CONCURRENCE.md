@@ -27,7 +27,7 @@ Déjà là, et souvent gratuit alors que les autres le font payer : calculateur 
 | Mensurations (tour de bras, taille…) | Hevy Pro, Fitbod | **Fait (v136)** : carte du Suivi, écart avec le relevé précédent, courbe |
 | Savoir quels muscles sont reposés | Fitbod seule | **Fait (v136)** : carte « Récupération », règle écrite à l'écran (36 h + 6 h par série, 48 à 96 h). Estimation, pas une mesure |
 | Types de série : échauffement, dégressive, échec | Hevy, Strong, Jefit | **Fait (v137).** Pastilles Normale, Échauffement, Dégressive, À l'échec dans la liste, bouton de type dans le plein écran, type modifiable sur une série validée. Décision d'Ethan le 12/12/2026 : l'échauffement ne compte ni dans le volume ni dans les records (ni séries prévues, ni progression). Il est rangé à part (`echauffements` de l'exercice), donc ignoré par tous les calculs. Dégressive et échec comptent comme des séries normales, avec une étiquette. L'import les reprend |
-| Unité livres | Toutes | Pas fait : touche chaque saisie et chaque affichage. Seul l'import convertit |
+| Unité livres | Toutes | **Fait (v147).** Réglage kg ou lb dans Réglages. Tout reste stocké en kg et se convertit à la saisie et à l'affichage : séance, plein écran, pavé, historique, stats, poids de corps. En lb, barre de 45 et disques de 45, 35, 25, 10, 5 et 2,5 |
 | Photos de progression | Hevy Pro, apps de transformation | Pas fait : trop lourd pour `localStorage`, demanderait IndexedDB |
 | Score de force global (1RM contre poids de corps) | Absent partout selon Boostcamp | Piste : calculable depuis l'historique, mais les barèmes de référence sont à sourcer avant |
 | Cardio (distance, durée) | Hevy, Jefit | Piste, hors du cœur « musculation » du produit |

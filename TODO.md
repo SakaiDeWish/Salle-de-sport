@@ -118,3 +118,17 @@ Fait, sans serveur ni compte développeur :
 - [x] Étape « Va plus loin » dans le parcours de bienvenue (avant « Ton programme est prêt ») : comparatif gratuit / premium, formules annuelle (−33 %) et mensuelle, essai de 7 jours, offre de bienvenue (−40 % sur la 1re période du 1er abonnement, puis prix normal). La page Premium reprend la même présentation.
 - [x] Réservés au premium en plus : mode vacances, voix du décompte, mensurations, accueil personnalisé. Sans premium, les données sont gardées et reviennent avec le premium ; des vacances en cours s'arrêtent (les semaines déjà couvertes restent protégées).
 - [ ] Au moment de brancher les boutiques : configurer l'essai et l'offre de bienvenue (voir `docs/app-store.md`, l'App Store n'enchaîne pas essai gratuit et prix réduit dans une même offre de lancement), et remplacer l'achat simulé de `Facturation` par le vrai paiement.
+
+## Unité kg ou lb : fait en v147
+
+- [x] Réglage « Unité de poids » dans Réglages (kg par défaut). Stockage toujours en kg : `versAff` à l'écriture dans la page, `versKg` à la lecture d'un champ (`js/unite.js`).
+- [x] Converti : saisie et résumés de séance, plein écran (objectif, montée en charge, fantôme, disques), pavé (pas, barres, disques), historique et son édition, stats d'exercice et graphiques, volume, analyses, poids de corps, nutrition, outils 1RM et disques.
+- [x] Matériel en lb : barre 45, disques 45, 35, 25, 10, 5 et 2,5, pas de 2,5 à 25. Pas et barre mémorisés à part pour chaque unité.
+- [x] Restent en kg : l'export CSV (`poids_kg`), les textes d'aide et le parcours de bienvenue (fait avant le choix de l'unité).
+- [x] Testé par `tests/un1.js`.
+
+## Score de force : à faire (v148)
+
+- [ ] Barème retenu : van den Hoek DJ et al., « Normative data for the squat, bench press and deadlift exercises in powerlifting: Data from 809,986 competition entries », J Sci Med Sport 2024;27:734-742, doi 10.1016/j.jsams.2024.07.005, licence CC BY. Force relative (1RM / poids de corps), percentiles 10 à 90, par sexe, âge et catégorie, powerlifters sans équipement et contrôlés.
+- [ ] Le résumé ne donne que le 90e percentile des 18-35 ans (squat H 2,83 / F 2,26 ; développé couché H 1,95 / F 1,35 ; soulevé de terre H 3,25 / F 2,66). Récupérer les tables complètes (article ou outil www.thestrengthinitiative.com) avant de coder. ExRx (Kilgore) refuse les robots (403).
+- [ ] Dire à l'écran que la référence, ce sont des compétiteurs : le 50e percentile est déjà un bon niveau en salle.
