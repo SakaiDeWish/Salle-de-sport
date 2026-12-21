@@ -2072,6 +2072,7 @@ body { max-width: 100%; }
 .theme-epure .exs-val { color: var(--text); font-weight: 600; }
 .exs-lab { font-size: var(--fs-label); font-weight: 800; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text); }
 .exs-help { font-size: var(--fs-label); color: var(--text-soft); line-height: 1.45; }
+.exs-force { grid-column: 1 / -1; }   /* le score porte sa source : pleine largeur */
 
 /* ---------- Divers ---------- */
 .lib-bar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
