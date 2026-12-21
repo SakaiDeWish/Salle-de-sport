@@ -73,6 +73,6 @@ L'app propose : **7 jours gratuits**, puis la **1re période remisée d'environ 
 - Le parcours de bienvenue montre l'offre (comparatif gratuit / premium, formules, essai), et la page Premium la reprend.
 
 ### Réservé au premium
-Analyses avancées, programmes au-delà de 2, thèmes Studio / Mono / Opale, pierres exclusives, export CSV, mode vacances, voix du décompte, mensurations, accueil personnalisé.
+Analyses avancées, programmes au-delà de 2, thèmes Studio / Mono / Opale, pierres exclusives, export CSV, mode vacances, voix du décompte, mensurations, photos de progression, accueil personnalisé.
 
 Chaque abonnement doit afficher dans l'app : le prix, la durée, le renouvellement automatique, les liens vers les conditions d'utilisation et la politique de confidentialité, et « Restaurer mon achat ».
