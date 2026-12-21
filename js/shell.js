@@ -176,7 +176,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v151";
+const APP_VERSION = "v152";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -197,7 +197,7 @@ function settingsHtml() {
     <div class="card set-card">
       <h3 class="set-h">Premium</h3>
       <div class="set-row">
-        <span class="set-lab">${!PREMIUM_VERROUILLE ? "Version de test" : estPremium() ? "Actif" : "Gratuit"}<span class="set-sub">${!PREMIUM_VERROUILLE ? "Toutes les options sont débloquées" : estPremium() ? "Merci ✦" : "Analyses, programmes illimités, thèmes, export CSV"}</span></span>
+        <span class="set-lab">${!PREMIUM_VERROUILLE ? "Version de test" : estPremium() ? "Actif" : "Gratuit"}<span class="set-sub">${!PREMIUM_VERROUILLE ? "Toutes les options sont débloquées" : estPremium() ? "Merci ✦" : "Analyses, photos, programmes illimités, thèmes, export CSV"}</span></span>
         <button class="btn ${estPremium() ? "btn-ghost" : "btn-primary"} btn-sm" id="set-premium" aria-label="Premium">${icon("gem")}</button>
       </div>
       ${window.Facturation && window.Facturation.disponible ? "" : `<label class="set-row set-check">

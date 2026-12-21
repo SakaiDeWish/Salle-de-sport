@@ -26,6 +26,7 @@ const PREMIUM_AVANTAGES = [
   { ico: "sun",      titre: "Mode vacances",               txt: "Ta série reste à l'abri pendant une pause, proposé dès 2 séances manquées.", dispo: true },
   { ico: "bolt",     titre: "Voix du décompte",            txt: "« 3, 2, 1 » à voix haute avant la reprise, sans regarder l'écran.", dispo: true },
   { ico: "scale",    titre: "Mensurations",                txt: "Tour de bras, taille, cuisses… avec leur courbe.", dispo: true },
+  { ico: "camera",   titre: "Photos de progression",       txt: "Compare ton avant et ton après avec un curseur, écart de poids entre les deux dates.", dispo: true },
   { ico: "settings", titre: "Accueil personnalisé",        txt: "Choisis les cartes de l'accueil et leur ordre.", dispo: true },
   { ico: "refresh",  titre: "Sauvegarde multi-appareils",  txt: "Retrouve tes données sur un nouveau téléphone.", dispo: false },
   { ico: "target",   titre: "Apple Santé / Google Fit",    txt: "Séances et poids envoyés automatiquement.", dispo: false },
@@ -37,6 +38,7 @@ const PREMIUM_RAISONS = {
   vacances: "Le mode vacances est réservé au premium : ta série reste à l'abri pendant tes pauses.",
   voix: "La voix qui compte « 3, 2, 1 » avant la reprise est réservée au premium.",
   mensurations: "Le suivi des mensurations (bras, taille, cuisses…) est réservé au premium.",
+  photos: "Les photos de progression sont réservées au premium : compare ton avant et ton après.",
   accueil: "La personnalisation de l'accueil est réservée au premium.",
   analyses: "Les analyses avancées sont réservées au premium : courbe du 1RM, volume, plateaux.",
   csv: "L'export CSV est réservé au premium : toutes tes séries dans un tableur."
@@ -78,7 +80,8 @@ const PREMIUM_APERCUS = {
   voix: () => ({
     vu: `<p class="prem-ap-chiffres"><strong>3</strong></p>`,
     cache: `<p class="prem-ap-chiffres"><strong>2</strong><strong>1</strong><strong>Go</strong></p>`
-  })
+  }),
+  photos: () => photosExemple()
 };
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-premium-pour]");
@@ -97,6 +100,7 @@ function premiumSet(etat) {
   document.documentElement.classList.toggle("est-premium", estPremium());
   if (typeof appliqueTeinte === "function") { appliqueTeinte(); window.majAtelier?.(); }   // une pierre exclusive redevient Classique si le premium s'arrête
   if (typeof renderDashboard === "function" && document.getElementById("panel-dashboard")?.innerHTML) { try { renderDashboard(); } catch { /* vue non prête */ } }
+  if (typeof renderPhotos === "function" && document.getElementById("panel-photos") && !document.getElementById("panel-photos").classList.contains("hidden")) renderPhotos();
 }
 
 /* ---------- Formules et prix ----------
@@ -151,6 +155,7 @@ const PREMIUM_COMPARATIF = [
   ["Mode vacances", false, true],
   ["Voix du décompte", false, true],
   ["Mensurations", false, true],
+  ["Photos de progression", false, true],
   ["Accueil personnalisé", false, true],
   ["Export CSV", false, true],
   ["Pierres de collection", "6", "12"],

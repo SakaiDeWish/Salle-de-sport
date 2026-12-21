@@ -56,8 +56,39 @@ function phPoids(ms) {
 let phUrls = [];
 const phState = { avant: null, apres: null };
 
+/* Exemple de l'onglet pour qui n'a pas le premium : mêmes classes que la vraie comparaison, rien d'actif, aucune photo. */
+const phFigure = (s, w) => `<svg class="ph-ex-fig" viewBox="0 0 60 80" preserveAspectRatio="xMidYMid meet"><circle cx="30" cy="14" r="8"/><rect x="26" y="21" width="8" height="7"/><path d="M${30 - s} 38Q${30 - s} 27 ${40 - s} 27H${20 + s}Q${30 + s} 27 ${30 + s} 38L${30 + w} 80H${30 - w}Z"/></svg>`;
+function photosExemple() {
+  const apres = Date.now(), avant = apres - 104 * 864e5;
+  return {
+    vu: `<section class="ph-compare ph-ex">
+        <div class="ph-choix">
+          <label>Avant <select><option>${phDate(avant)}</option></select></label>
+          <label>Après <select><option>${phDate(apres)}</option></select></label>
+        </div>
+        <div class="ph-scene" style="--cut:50%">
+          <div class="ph-img ph-ex-avant">${phFigure(22, 20)}</div>
+          <div class="ph-img ph-img-apres ph-ex-apres">${phFigure(24, 14)}</div>
+          <span class="ph-trait"></span>
+        </div>
+        <p class="ph-ecart">104 jours d'écart. Poids : 82 kg puis 78,5 kg (−3,5 kg).</p>
+      </section>`,
+    cache: `<ul class="ph-grille">${[0, 1, 2].map(i => `<li><div class="ph-ex-vignette">${phFigure(22 + i, 20 - i * 3)}</div><span class="ph-date">${phDate(avant + i * 52 * 864e5)}</span></li>`).join("")}</ul>`
+  };
+}
 async function renderPhotos() {
   const panel = document.getElementById("panel-photos");
+  if (!estPremium()) {
+    /* Les photos déjà rangées ne sont jamais effacées : elles reviennent avec le premium. */
+    const n = await photosTout().then(l => l.length, () => 0);
+    panel.innerHTML = `
+      <div class="card an-carte">
+        <p class="chrono-label">Photos de progression <span class="prem-pastille">${icon("gem")} Premium</span></p>
+        ${premiumApercu("photos", { ...photosExemple(), texte: "Compare ton avant et ton après avec un curseur, avec l'écart de poids entre les deux dates." })}
+        ${n ? `<p class="ph-note">Tes ${n} photo${n > 1 ? "s restent" : " reste"} sur cet appareil et reviennent avec le premium.</p>` : ""}
+      </div>`;
+    return;
+  }
   let photos;
   try { photos = (await photosTout()).sort((a, b) => a.date - b.date); }
   catch { panel.innerHTML = `<p class="empty-suivi">Ce navigateur bloque le stockage des photos (navigation privée ?).</p>`; return; }

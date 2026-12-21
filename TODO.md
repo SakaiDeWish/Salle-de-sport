@@ -134,6 +134,7 @@ Fait, sans serveur ni compte développeur :
 - [x] Écart en jours et en poids (pesée la plus proche, à 7 jours au plus)
 - [x] Suppression avec confirmation, photos gardées au rechargement
 - [x] Test `tests/ph1.js`
+- [x] Réservé au premium depuis v152 : sans premium, l'onglet montre un exemple de comparaison (début net, miniatures floutées, bouton Débloquer). Les photos déjà rangées ne sont jamais effacées, elles reviennent avec le premium. Test dans `tests/prem2.js`
 
 ## Score de force : fait en v149
 
