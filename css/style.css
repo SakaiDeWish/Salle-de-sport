@@ -6003,4 +6003,11 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 .ph-grille img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--radius-sm); display: block; }
 .ph-date { display: block; font-size: var(--fs-label); color: var(--text-soft); margin-top: 4px; }
 .ph-suppr { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff; cursor: pointer; }
+.ph-ex { margin-bottom: 8px; }
+.ph-ex .ph-scene { aspect-ratio: 16 / 10; cursor: default; }
+.ph-ex-avant, .ph-ex-vignette { background: var(--bg-soft); }
+.ph-ex-apres { background: var(--border); }
+.ph-ex-avant, .ph-ex-apres, .ph-ex-vignette { color: var(--text-soft); }
+.ph-ex-vignette { aspect-ratio: 3 / 4; border-radius: var(--radius-sm); }
+.ph-ex-fig { display: block; width: 100%; height: 100%; fill: currentColor; opacity: .4; }
 @media (prefers-reduced-motion: reduce) { .ph-img { transition-duration: 0.12s; } }

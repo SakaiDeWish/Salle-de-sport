@@ -68,6 +68,23 @@ const { ouvrir } = require('./lib.js');
   // mensurations
   await p.evaluate(() => { activateView('suivi'); }); await p.waitForTimeout(500);
   verif(await p.evaluate(() => !document.getElementById('mens-form') && !!document.querySelector('[data-premium-pour="mensurations"]')), 'mensurations : pas verrouillées');
+  // photos : aperçu verrouillé (rien d'actif, aucune photo ajoutable), la fenêtre Premium le remontre, les photos déjà rangées restent
+  await p.evaluate(() => document.querySelector('.seg[data-panel="photos"]').click()); await p.waitForTimeout(500);
+  const phz = () => p.evaluate(() => { const z = document.getElementById('panel-photos'); return { champ: !!z.querySelector('#ph-file, #ph-ajout, #ph-cut, .ph-suppr'), bouton: !!z.querySelector('[data-premium-pour="photos"]'),
+    inertes: [...z.querySelectorAll('.prem-ap-vu, .prem-ap-cache')].every(e => e.inert && e.getAttribute('aria-hidden') === 'true'), exemple: /Exemple/.test(z.textContent), note: /reste sur cet appareil/.test(z.textContent) }; });
+  const ph0 = await phz(); console.log('photos gratuites', JSON.stringify(ph0));
+  verif(!ph0.champ && ph0.bouton && ph0.inertes && ph0.exemple && !ph0.note, 'photos : pas verrouillées');
+  await p.evaluate(() => document.querySelector('#panel-photos [data-premium-pour="photos"]').click()); await p.waitForTimeout(300);
+  verif(await p.evaluate(() => !!document.querySelector('#modal-content .ph-ex') && /photos de progression/i.test(document.querySelector('#modal-content .day-focus')?.innerText || '')), 'photos : la fenêtre Premium ne remontre pas l\'aperçu');
+  await p.evaluate(() => closeSheet()); await p.waitForTimeout(300);
+  await p.evaluate(async () => { await photoAjout({ date: Date.now(), blob: new Blob(['x'], { type: 'image/jpeg' }) }); await renderPhotos(); });
+  const ph1 = await phz(); verif(ph1.note && !ph1.champ, 'photos : une photo déjà rangée disparaît ou rouvre l\'interface');
+  verif(await p.evaluate(async () => (await photosTout()).length) === 1, 'photos : la photo rangée a été effacée');
+  // à l'abonnement, l'onglet ouvert se rouvre tout seul avec la vraie interface ; la photo rangée est toujours là
+  await p.evaluate(() => premiumSet({ actif: true, plan: 'mensuel', jusqua: Date.now() + 864e5 })); await p.waitForTimeout(600);
+  verif(await p.evaluate(() => estPremium() && !!document.getElementById('ph-ajout') && document.querySelectorAll('#panel-photos .ph-grille li').length === 1 && !document.querySelector('#panel-photos [data-premium-pour="photos"]')), 'photos : l\'onglet ne s\'ouvre pas à l\'abonnement');
+  await p.evaluate(() => { premiumSet(null); }); await p.waitForTimeout(300);
+  verif(await p.evaluate(() => !estPremium()), 'photos : retour au gratuit');
   // vacances : proposition -> page premium, rien d'activé ; menu + et Réglages aussi
   await p.evaluate(() => { const h = []; for (let i = 0; i < 6; i++) h.push({ id: 'v' + i, nom: 'S', date: Date.now() - (9 + i * 2) * 86400000, dureeMs: 3e6, nbSeries: 10, volume: 3000, exercises: [] });
     localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(h)); localStorage.removeItem('gymcoach.vacancesRefus'); activateView('accueil'); renderHome(); });
