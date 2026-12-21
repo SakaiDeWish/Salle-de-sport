@@ -129,10 +129,10 @@ function progressionHint(ex) {
     // Haut de la fourchette atteint partout. On ne monte la charge que si
     // ce n'était pas fait à l'échec : sinon on consolide d'abord.
     if (rirs.length && Math.min(...rirs) <= 0) {
-      return `Dernière fois tu finissais à l'échec. Garde ${charge != null ? charge + " kg" : "la charge"} et refais ${hi} reps propres${rirCible ? ` en gardant ${rirCible} en réserve` : ""} avant de monter.`;
+      return `Dernière fois tu finissais à l'échec. Garde ${charge != null ? fmtPoids(charge) : "la charge"} et refais ${hi} reps propres${rirCible ? ` en gardant ${rirCible} en réserve` : ""} avant de monter.`;
     }
     if (charge != null) {
-      return `Haut de la fourchette atteint partout : passe à ${charge + inc} kg et repars de ${lo} reps${rirCible ? ` (${ex.rir} en réserve)` : ""}.`;
+      return `Haut de la fourchette atteint partout : passe à ${(versAff(charge) + (enLb() ? inc * 2 : inc)).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ${uPoids()} et repars de ${lo} reps${rirCible ? ` (${ex.rir} en réserve)` : ""}.`;
     }
     return `Haut de la fourchette atteint : rends l'exercice plus dur (lest, variante) et repars de ${lo} reps.`;
   }
@@ -140,7 +140,7 @@ function progressionHint(ex) {
   const cible = Math.min(minReps + 1, hi);
   const suffixe = rirCible ? `, en gardant ${rirCible} rep${rirCible > 1 ? "s" : ""} en réserve` : "";
   if (charge != null) {
-    return `Dernière fois ${charge} kg. Garde la charge, vise ${cible} reps sur chaque série${suffixe}.`;
+    return `Dernière fois ${fmtPoids(charge)}. Garde la charge, vise ${cible} reps sur chaque série${suffixe}.`;
   }
   return `Garde ta charge, vise ${cible} reps sur chaque série${suffixe}.`;
 }
@@ -189,8 +189,8 @@ function badgeTendance(ex, j, statique) {
   const t = tendanceSerie(ex.sets[j], avant, statique);
   if (t == null) return "";
   const ref = statique
-    ? `${avant.poids != null ? avant.poids + " kg, " : ""}${fmtSec(avant.secondes)}`
-    : `${avant.poids != null ? avant.poids + " kg × " : ""}${avant.reps} reps`;
+    ? `${avant.poids != null ? fmtPoids(avant.poids) + ", " : ""}${fmtSec(avant.secondes)}`
+    : `${avant.poids != null ? fmtPoids(avant.poids) + " × " : ""}${avant.reps} reps`;
   const [cls, glyphe, mot] = t > 0 ? ["up", icon("arrow-up"), "Mieux"] : t < 0 ? ["down", icon("arrow-down"), "Moins bien"] : ["eq", "=", "Pareil"];
   const texte = `${mot} que la dernière fois (${ref})`;
   return ` <span class="set-trend set-trend-${cls}" title="${esc(texte)}" aria-label="${esc(texte)}">${glyphe}</span>`;
@@ -1314,7 +1314,7 @@ function prefillSet(ex, i) {
   const n = ex.sets.length;
   const tape = champ => {
     const v = saisie[i + ":" + n + ":" + champ];
-    return v === undefined ? undefined : (v === "" ? null : parseFloat(v));
+    return v === undefined ? undefined : (v === "" ? null : champ === "poids" ? versKg(parseFloat(v)) : parseFloat(v));
   };
   const base = prefillBase(ex);
   const out = {};
@@ -1356,9 +1356,9 @@ function echauffementsTexte(ex, statique) {
   return (ex.echauffements || []).map(w => resumeSerie(statique, w.poids, w.reps, w.secondes, null)).join(", ");
 }
 function resumeSerie(statique, poids, reps, secondes, rir) {
-  const kg = poids != null ? poids + " kg" : (statique ? "" : "au poids du corps");
+  const kg = poids != null ? fmtPoids(poids) : (statique ? "" : "au poids du corps");
   if (statique) return [kg, secondes != null ? fmtSec(secondes) : "—"].filter(Boolean).join(" · ");
-  return [poids != null ? `${poids} kg × ${reps ?? "—"}` : `${reps ?? "—"} reps`, rir != null ? `${rir} en réserve` : ""]
+  return [poids != null ? `${fmtPoids(poids)} × ${reps ?? "—"}` : `${reps ?? "—"} reps`, rir != null ? `${rir} en réserve` : ""]
     .filter(Boolean).join(" · ");
 }
 function casesHtml(ex, i, statique, p, pre) {
@@ -1513,11 +1513,11 @@ function formulaireProchaine(ex, i, statique, pre) {
         if (statique) {
           return mem.secondes != null
             ? `<p class="last-hint">Dernière fois (série ${ex.sets.length + 1}) : <strong>${fmtSec(mem.secondes)}</strong>${
-                mem.poids != null ? ` · ${mem.poids} kg` : ""}</p>`
+                mem.poids != null ? ` · ${fmtPoids(mem.poids)}` : ""}</p>`
             : "";
         }
         const rir = mem.rir != null ? ` · ${mem.rir} en réserve` : "";
-        return `<p class="last-hint">Dernière fois (série ${ex.sets.length + 1}) : <strong>${mem.poids != null ? mem.poids + " kg" : "—"} × ${mem.reps}</strong>${rir}</p>`;
+        return `<p class="last-hint">Dernière fois (série ${ex.sets.length + 1}) : <strong>${mem.poids != null ? fmtPoids(mem.poids) : "—"} × ${mem.reps}</strong>${rir}</p>`;
       })()}
       <!-- PAS-À-PAS. Les <input> restent la source de vérité : validateSet
            les lit toujours par leur id, et recallSet les pré-remplit comme
@@ -1536,15 +1536,15 @@ function formulaireProchaine(ex, i, statique, pre) {
         </div>
         <div class="stepper" data-step="${pasPoids(ex.exId)}" data-min="0">
           <button type="button" class="step-btn" data-target="poids-${i}" data-delta="-1" aria-label="Retirer du lest">−</button>
-          <input type="number" inputmode="none" readonly min="0" step="0.5" placeholder="Lest (kg)" id="poids-${i}" class="set-input" aria-label="Lest en kilogrammes"
-            value="${pre.poids ?? ""}">
+          <input type="number" inputmode="none" readonly min="0" step="0.5" placeholder="Lest (${uPoids()})" id="poids-${i}" class="set-input" aria-label="Lest en ${enLb() ? "livres" : "kilogrammes"}"
+            value="${versAff(pre.poids) ?? ""}">
           <button type="button" class="step-btn" data-target="poids-${i}" data-delta="1" aria-label="Ajouter du lest">+</button>
           <button type="button" class="step-pas" data-exid="${ex.exId}" aria-label="Changer le pas du poids">±${fmtNb(pasPoids(ex.exId))}</button>
         </div>` : `
         <div class="stepper" data-step="${pasPoids(ex.exId)}" data-min="0">
           <button type="button" class="step-btn" data-target="poids-${i}" data-delta="-1" aria-label="Retirer du poids">−</button>
-          <input type="number" inputmode="none" readonly min="0" step="0.5" placeholder="Poids (kg)" id="poids-${i}" class="set-input" aria-label="Poids en kilogrammes"
-            value="${pre.poids ?? ""}">
+          <input type="number" inputmode="none" readonly min="0" step="0.5" placeholder="Poids (${uPoids()})" id="poids-${i}" class="set-input" aria-label="Poids en ${enLb() ? "livres" : "kilogrammes"}"
+            value="${versAff(pre.poids) ?? ""}">
           <button type="button" class="step-btn" data-target="poids-${i}" data-delta="1" aria-label="Ajouter du poids">+</button>
           <button type="button" class="step-pas" data-exid="${ex.exId}" aria-label="Changer le pas du poids">±${fmtNb(pasPoids(ex.exId))}</button>
         </div>
@@ -1571,7 +1571,7 @@ function editionSerie(ex, i, j, statique) {
                   ${typesChips("ed", s.type || "normal", ["normal", "degressive", "echec"])}
                   <div class="set-edit-row">
                     <span class="set-edit-n">Série ${j + 1}</span>
-                    <input type="number" inputmode="none" readonly min="0" step="0.5" id="ed-poids" value="${s.poids ?? ""}" placeholder="kg" aria-label="Poids en kilogrammes">
+                    <input type="number" inputmode="none" readonly min="0" step="0.5" id="ed-poids" value="${versAff(s.poids) ?? ""}" placeholder="${uPoids()}" aria-label="Poids en ${enLb() ? "livres" : "kilogrammes"}">
                     ${statique
                       ? `<input type="number" inputmode="none" readonly min="1" step="5" id="ed-temps" value="${s.secondes ?? ""}" placeholder="secondes" aria-label="Temps de maintien en secondes">`
                       : `<input type="number" inputmode="none" readonly min="1" step="1" id="ed-reps" value="${s.reps ?? ""}" placeholder="reps" aria-label="Répétitions">
@@ -1603,7 +1603,7 @@ function editionEchauffement(ex, i, k, statique) {
   return `
                   <div class="set-edit-row">
                     <span class="set-edit-n">Échauffement ${k + 1}</span>
-                    <input type="number" inputmode="none" readonly min="0" step="0.5" id="ed-poids" value="${w.poids ?? ""}" placeholder="kg" aria-label="Poids en kilogrammes">
+                    <input type="number" inputmode="none" readonly min="0" step="0.5" id="ed-poids" value="${versAff(w.poids) ?? ""}" placeholder="${uPoids()}" aria-label="Poids en ${enLb() ? "livres" : "kilogrammes"}">
                     ${statique
                       ? `<input type="number" inputmode="none" readonly min="1" step="5" id="ed-temps" value="${w.secondes ?? ""}" placeholder="secondes" aria-label="Temps de maintien en secondes">`
                       : `<input type="number" inputmode="none" readonly min="1" step="1" id="ed-reps" value="${w.reps ?? ""}" placeholder="reps" aria-label="Répétitions">`}
@@ -1680,7 +1680,7 @@ function renderLiveExercises() {
     const recap = !ex.sets.length ? "aucune série"
       : `${ex.sets.length} série${ex.sets.length > 1 ? "s" : ""}` + (statique
           ? (tempsTotal ? ` · ${fmtSec(tempsTotal)} tenu` : "")
-          : (poidsUtilises.length ? " · " + poidsUtilises.slice(0, 4).join(" / ") + " kg" : ""));
+          : (poidsUtilises.length ? " · " + poidsUtilises.slice(0, 4).map(versAff).join(" / ") + " " + uPoids() : ""));
     return `
     <div class="card live-ex ${choisi ? "reorder-sel" : ""} ${isCurrent ? "live-ex-current" : ""} ${open ? "live-ex-open" : "live-ex-collapsed"} ${p.fini ? "live-ex-done" : ""}" data-i="${i}">
       <button type="button" class="live-ex-head" data-toggle="${i}" aria-expanded="${open}">
@@ -1813,7 +1813,7 @@ function renderLiveExercises() {
     const st = estStatique(ex);
     const maj = () => {
       const g = id => { const el = document.getElementById(id + i); return el && el.value !== "" ? parseFloat(el.value) : null; };
-      out.textContent = resumeSerie(st, g("poids-"), g("reps-"), g("temps-"), g("rir-"));
+      out.textContent = resumeSerie(st, versKg(g("poids-")), g("reps-"), g("temps-"), g("rir-"));
     };
     ["poids-", "reps-", "temps-", "rir-"].forEach(id => {
       const el = document.getElementById(id + i); if (el) el.addEventListener("input", maj);
@@ -1938,7 +1938,7 @@ function saveSetEdit(i, j) {
     set.reps = reps;
     set.rir = rirRaw == null || rirRaw === "" ? null : Math.max(0, parseInt(rirRaw, 10));
   }
-  set.poids = poidsRaw === "" ? null : parseFloat(poidsRaw);
+  set.poids = poidsRaw === "" ? null : versKg(parseFloat(poidsRaw));
   const note = document.getElementById("ed-note");
   if (note) set.note = note.value.trim().slice(0, NOTE_MAX);
   const chip = elLiveExercises.querySelector('.type-chip[data-type-i="ed"].active');
@@ -1965,7 +1965,7 @@ function saveEchauffementEdit(i, k) {
     w.reps = reps;
   }
   const poidsRaw = document.getElementById("ed-poids").value;
-  w.poids = poidsRaw === "" ? null : parseFloat(poidsRaw);
+  w.poids = poidsRaw === "" ? null : versKg(parseFloat(poidsRaw));
   editingSet = null;
   saveLive();
   renderLiveExercises();
@@ -2338,8 +2338,8 @@ function validateSet(i) {
   if (instant - derniereValidation < 700) return;
   const champP = document.getElementById("poids-" + i);
   /* Garde-fous : des valeurs absurdes (poids négatif, 99 999 kg, 5 000 répétitions) fausseraient records et statistiques. */
-  const pBrut = champP ? parseFloat(champP.value) : NaN;
-  if (Number.isFinite(pBrut) && (pBrut < 0 || pBrut > 1000)) { if (typeof toast === "function") toast("Poids : entre 0 et 1 000 kg.", 2500); focusChamp(champP); return; }
+  const pBrut = champP ? versKg(parseFloat(champP.value)) : NaN;
+  if (Number.isFinite(pBrut) && (pBrut < 0 || pBrut > 1000)) { if (typeof toast === "function") toast("Poids : entre 0 et " + fmtPoids(1000, true) + ".", 2500); focusChamp(champP); return; }
   const rChamp = document.getElementById("reps-" + i);
   if (rChamp && rChamp.value !== "" && (parseInt(rChamp.value, 10) > 500)) { if (typeof toast === "function") toast("Répétitions : 500 au maximum.", 2500); focusChamp(rChamp); return; }
   /* Personne ne pense au bouton « échauffement terminé » une barre à
@@ -2347,7 +2347,7 @@ function validateSet(i) {
   if (warmupOn()) endWarmup();
   const ex = live.exercises[i];
   const statique = estStatique(ex);
-  const poids = parseFloat(document.getElementById("poids-" + i).value);
+  const poids = versKg(parseFloat(document.getElementById("poids-" + i).value));
   const rirRaw = (document.getElementById("rir-" + i) || {}).value;
   const rir = rirRaw == null || rirRaw === "" ? null : Math.max(0, parseInt(rirRaw, 10));
   let reps = null, secondes = null;
@@ -3279,7 +3279,7 @@ function showSummary(r) {
         <div class="chrono-block"><span class="chrono-label">Durée totale</span><span class="chrono-value" id="sum-duree">${fmtClock(r.dureeMs)}</span></div>
         <div class="chrono-block"><span class="chrono-label">Repos cumulé</span><span class="chrono-value">${fmtClock(r.reposMs)}</span></div>
         <div class="chrono-block"><span class="chrono-label">Séries</span><span class="chrono-value">${r.nbSeries}</span></div>
-        <div class="chrono-block"><span class="chrono-label">Volume total</span><span class="chrono-value">${Math.round(r.volume)} kg</span></div>
+        <div class="chrono-block"><span class="chrono-label">Volume total</span><span class="chrono-value">${fmtPoids(r.volume, true)}</span></div>
       </div>
       <!-- Rattrapage de l'échauffement : le chrono d'avant-séance sert à
            ceux qui y pensent, ce bloc à ceux qui n'y ont pas pensé. Sans
@@ -3436,8 +3436,8 @@ function renderSessionDetail(r) {
           : `<th>Poids</th><th>Reps</th><th>Réserve</th>`}<th>Repos</th></tr></thead>
         <tbody>${ex.sets.map((s, j) => `
           <tr class="${s.note ? "set-noted" : ""}"><td>${j + 1}${s.type ? ` <span class="cb-type">${typeNom(s.type)}</span>` : ""}</td>${stat
-            ? `<td>${s.secondes != null ? fmtSec(s.secondes) : "—"}</td><td>${s.poids != null ? s.poids + " kg" : "—"}</td>`
-            : `<td>${s.poids != null ? s.poids + " kg" : "—"}</td><td>${s.reps ?? "—"}</td><td>${s.rir != null ? s.rir : "—"}</td>`}
+            ? `<td>${s.secondes != null ? fmtSec(s.secondes) : "—"}</td><td>${s.poids != null ? fmtPoids(s.poids) : "—"}</td>`
+            : `<td>${s.poids != null ? fmtPoids(s.poids) : "—"}</td><td>${s.reps ?? "—"}</td><td>${s.rir != null ? s.rir : "—"}</td>`}
           <td>${s.restAfter != null ? fmtSec(s.restAfter) : "—"}</td></tr>
           ${s.note ? `<tr class="set-note-line"><td colspan="${stat ? 4 : 5}">${icon("message")} ${esc(s.note)}</td></tr>` : ""}`).join("")}
         </tbody>
@@ -3459,7 +3459,7 @@ function renderHistory() {
           <div>
             <h3>${esc(r.nom)}</h3>
             <p class="day-focus">${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-              · ${fmtClock(r.dureeMs)} · ${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""} · ${Math.round(r.volume)} kg de volume · repos ${fmtClock(r.reposMs)}</p>
+              · ${fmtClock(r.dureeMs)} · ${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""} · ${fmtPoids(r.volume, true)} de volume · repos ${fmtClock(r.reposMs)}</p>
           </div>
           <div class="history-actions">
             <button class="btn btn-ghost btn-sm toggle-detail">Détails</button>

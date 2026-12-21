@@ -137,7 +137,7 @@ function majItems(r, d) {
   const faitTxt = id => {
     const f = fait(id); if (!f) return "";
     const poids = f.sets.map(x => x.poids).filter(v => v > 0);
-    return `${f.sets.length} × ${majRepsDe(f.sets) || "?"}${poids.length ? " · " + Math.max(...poids) + " kg" : ""}`;
+    return `${f.sets.length} × ${majRepsDe(f.sets) || "?"}${poids.length ? " · " + fmtPoids(Math.max(...poids)) : ""}`;
   };
   const items = [];
   for (const { de, a } of d.remplacements) items.push({
