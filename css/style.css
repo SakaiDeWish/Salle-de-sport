@@ -5901,3 +5901,5 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 .goal-left svg { width: 14px; height: 14px; vertical-align: -2px; }
 .set-vac-choix { flex-wrap: wrap; gap: 8px; }
 .set-vac-btns { display: flex; gap: 8px; margin-left: auto; }
+/* Menu « + » : question du départ du mode vacances */
+.opale-menu .om-titre { margin: 6px 14px 4px; font-size: .78rem; font-weight: 600; letter-spacing: .02em; color: var(--text-soft, var(--text)); opacity: .8; }

@@ -197,26 +197,54 @@ if (localStorage.getItem(OPALE_TILT_CLE) === "1" && !(typeof DeviceOrientationEv
   menu.className = "opale-menu hidden";
   menu.setAttribute("role", "menu");
   const ITEMS = [["ajouter", "plus", "Ajouter un exercice"],
-                 ["bibliotheque", "book", "Bibliothèque"], ["nutrition", "apple", "Nutrition"], ["atelier", "gem", "Atelier de l'opale"]];
-  menu.innerHTML = ITEMS.map(([v, ic, lab]) =>
-    `<button type="button" role="menuitem" data-go-opale="${v}">${icon(ic)}<span>${lab}</span></button>`).join("");
+                 ["bibliotheque", "book", "Bibliothèque"], ["nutrition", "apple", "Nutrition"], ["atelier", "gem", "Atelier de l'opale"],
+                 ["vacances", "sun", "Mode vacances"]];
+  const item = (attr, ic, lab) => `<button type="button" role="menuitem" ${attr}>${icon(ic)}<span>${lab}</span></button>`;
+  /* Le libellé du mode vacances suit son état : on reconstruit le menu à chaque ouverture. */
+  const remplit = () => {
+    const enVac = typeof vacancesEnCours === "function" && !!vacancesEnCours();
+    menu.innerHTML = ITEMS.map(([v, ic, lab]) =>
+      item(`data-go-opale="${v}"`, ic, v === "vacances" && enVac ? "Terminer les vacances" : lab)).join("");
+  };
+  /* Dernière séance vieille de plusieurs jours : d'où partir ? (même choix que dans Réglages) */
+  const choixVacances = debut => {
+    menu.innerHTML = `<p class="om-titre">Mode vacances, à partir de quand ?</p>`
+      + item(`data-vac-menu="${debut}"`, "calendar", "Depuis le " + new Date(debut).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))
+      + item(`data-vac-menu="maintenant"`, "sun", "Aujourd'hui")
+      + item(`data-vac-menu="retour"`, "chevron-left", "Retour");
+    menu.querySelector("[data-vac-menu]").focus();
+  };
+  remplit();
   document.body.append(bouton, menu);
   const ferme = () => { menu.classList.add("hidden"); bouton.setAttribute("aria-expanded", "false"); bouton.classList.remove("ouvert"); };
   bouton.addEventListener("click", e => {
     e.stopPropagation();
     const ouvre = menu.classList.contains("hidden");
+    if (ouvre) remplit();
     menu.classList.toggle("hidden", !ouvre);
     bouton.setAttribute("aria-expanded", String(ouvre));
     bouton.classList.toggle("ouvert", ouvre);
   });
   menu.addEventListener("click", e => {
+    const v = e.target.closest("[data-vac-menu]");
+    if (v) {
+      if (v.dataset.vacMenu === "retour") { remplit(); return; }
+      ferme(); vacancesDemarrer(v.dataset.vacMenu === "maintenant" ? Date.now() : +v.dataset.vacMenu); return;
+    }
     const b = e.target.closest("[data-go-opale]");
     if (!b) return;
+    if (b.dataset.goOpale === "vacances") {
+      if (vacancesEnCours()) { ferme(); vacancesArreter(); return; }
+      const debut = vacancesDebutDepuisDerniere();
+      if (debut) { choixVacances(debut); return; }               // le menu reste ouvert
+      ferme(); vacancesDemarrer(Date.now()); return;
+    }
     ferme();
     if (b.dataset.goOpale === "atelier") { if (typeof ouvrirAtelier === "function") ouvrirAtelier(); return; }
     activateView(b.dataset.goOpale);
   });
-  document.addEventListener("click", e => { if (!menu.contains(e.target) && e.target !== bouton) ferme(); });
+  /* composedPath : un clic sur une entrée remplacée entre-temps (sous-menu) reste « dans » le menu. */
+  document.addEventListener("click", e => { if (!e.composedPath().includes(menu) && e.target !== bouton) ferme(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") ferme(); });
 })();
 

@@ -138,21 +138,24 @@ function vacancesRafraichir() {
   if (typeof renderHome === "function") renderHome();
   if (typeof renderDashboard === "function" && document.getElementById("view-suivi")?.classList.contains("active")) renderDashboard();
 }
+/* Marche / arrêt avec message et mise à jour des écrans (accueil, réglages, menu « + »). */
+function vacancesDemarrer(debut) {
+  vacancesActiver(debut);
+  toast("Mode vacances activé : ta série est conservée. Il s'arrête à ta prochaine séance.");
+  vacancesRafraichir();
+}
+function vacancesArreter() {
+  if (!vacancesTerminer()) return;
+  toast("Bon retour ! La série repart d'où tu l'avais laissée.");
+  vacancesRafraichir();
+}
 function vacancesLier(racine = document) {
-  racine.querySelector("#vac-oui")?.addEventListener("click", e => {
-    vacancesActiver(+e.currentTarget.dataset.debut);
-    toast("Mode vacances activé : ta série est conservée. Il s'arrête à ta prochaine séance.");
-    vacancesRafraichir();
-  });
+  racine.querySelector("#vac-oui")?.addEventListener("click", e => vacancesDemarrer(+e.currentTarget.dataset.debut));
   racine.querySelector("#vac-non")?.addEventListener("click", e => {
     vacancesRefuser(+e.currentTarget.dataset.repere);
     vacancesRafraichir();
   });
-  racine.querySelector("#vac-fin")?.addEventListener("click", () => {
-    vacancesTerminer();
-    toast("Bon retour ! La série repart d'où tu l'avais laissée.");
-    vacancesRafraichir();
-  });
+  racine.querySelector("#vac-fin")?.addEventListener("click", vacancesArreter);
 }
 /* Une séance qui démarre met fin aux vacances. */
 function vacancesRetour() {

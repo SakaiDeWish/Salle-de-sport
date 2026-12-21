@@ -381,18 +381,9 @@ function openSettings() {
   });
   /* Mode vacances à la main. Si la dernière séance date de plusieurs jours, on demande d'où partir :
      « depuis le … » couvre aussi les jours déjà manqués, comme la proposition de l'accueil. */
-  const vacActiver = debut => {
-    vacancesActiver(debut);
-    toast("Mode vacances activé : ta série est conservée. Il s'arrête à ta prochaine séance.");
-    openSettings();
-    if (typeof renderHome === "function") renderHome();
-  };
+  const vacActiver = debut => { vacancesDemarrer(debut); openSettings(); };
   document.getElementById("set-vacances")?.addEventListener("click", () => {
-    if (vacancesEnCours()) {
-      vacancesTerminer(); toast("Bon retour ! La série repart d'où tu l'avais laissée.");
-      openSettings(); if (typeof renderHome === "function") renderHome();
-      return;
-    }
+    if (vacancesEnCours()) { vacancesArreter(); openSettings(); return; }
     const choix = document.getElementById("set-vac-choix");
     if (choix) { choix.classList.toggle("hidden"); return; }
     vacActiver();
