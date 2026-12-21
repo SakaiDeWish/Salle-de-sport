@@ -112,3 +112,9 @@ Fait, sans serveur ni compte développeur :
 - [x] S'arrête tout seul à la séance suivante, ou par « Je reprends ». Marche/arrêt aussi dans Réglages › Entraînement.
 - [x] Semaines en pause marquées (soleil) dans le calendrier et dans la carte Série.
 - [x] Corrigé au passage : la série se cassait à chaque changement d'heure (semaines comptées en 7 × 24 h).
+
+## Premium : essai, offre de bienvenue, nouvelles options — v146
+
+- [x] Étape « Va plus loin » dans le parcours de bienvenue (avant « Ton programme est prêt ») : comparatif gratuit / premium, formules annuelle (−33 %) et mensuelle, essai de 7 jours, offre de bienvenue (−40 % sur la 1re période du 1er abonnement, puis prix normal). La page Premium reprend la même présentation.
+- [x] Réservés au premium en plus : mode vacances, voix du décompte, mensurations, accueil personnalisé. Sans premium, les données sont gardées et reviennent avec le premium ; des vacances en cours s'arrêtent (les semaines déjà couvertes restent protégées).
+- [ ] Au moment de brancher les boutiques : configurer l'essai et l'offre de bienvenue (voir `docs/app-store.md`, l'App Store n'enchaîne pas essai gratuit et prix réduit dans une même offre de lancement), et remplacer l'achat simulé de `Facturation` par le vrai paiement.

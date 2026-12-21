@@ -425,6 +425,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) voixR
 
 function annonce(n, forcer) {
   if (!forcer && localStorage.getItem(STORAGE_KEYS.restVoice) === "0") return;
+  if (!forcer && typeof estPremium === "function" && !estPremium()) return;       // voix : premium
   if (!forcer && localStorage.getItem(STORAGE_KEYS.restSound) === "0") return;
   const vol = restVolume() / 100;
   if (vol <= 0 || !("speechSynthesis" in window)) return;

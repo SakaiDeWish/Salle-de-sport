@@ -176,7 +176,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v145";
+const APP_VERSION = "v146";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -211,7 +211,7 @@ function settingsHtml() {
       <div class="set-row">
         <span class="set-lab">Mode vacances<span class="set-sub">${typeof vacancesEnCours === "function" && vacancesEnCours()
           ? "actif depuis le " + new Date(vacancesEnCours().debut).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + " · série conservée"
-          : "met la série en pause, sans rien perdre"}</span></span>
+          : "met la série en pause, sans rien perdre" + (estPremium() ? "" : " · Premium")}</span></span>
         <button class="btn ${typeof vacancesEnCours === "function" && vacancesEnCours() ? "btn-primary" : "btn-ghost"} btn-sm" id="set-vacances" type="button"
           aria-pressed="${typeof vacancesEnCours === "function" && !!vacancesEnCours()}" aria-label="Mode vacances">${icon("sun")}</button>
       </div>
@@ -234,7 +234,9 @@ function settingsHtml() {
 
     <div class="card set-card">
       <h3 class="set-h">Accueil</h3>
-      <div id="hc-mount">${homeCustomizePanel()}</div>
+      <div id="hc-mount">${estPremium() ? homeCustomizePanel()
+        : `<div class="set-row"><span class="set-lab">Personnaliser <span class="prem-pastille">${icon("gem")} Premium</span><span class="set-sub">Choisis les cartes de l'accueil et leur ordre</span></span>
+           <button class="btn btn-ghost btn-sm" type="button" data-premium-pour="accueil" aria-label="Personnaliser l'accueil (premium)">${icon("gem")}</button></div>`}</div>
     </div>
 
     <div class="card set-card">
@@ -308,11 +310,11 @@ function settingsHtml() {
         <input type="checkbox" id="set-vibrate" ${restVibrateOn() ? "checked" : ""}>
       </label>
       <label class="set-row set-check">
-        <span class="set-lab">Voix du décompte
+        <span class="set-lab">Voix du décompte${estPremium() ? "" : ` <span class="prem-pastille">${icon("gem")} Premium</span>`}
           <span class="set-sub">Dit « 3, 2, 1 » à voix haute avant la reprise. Suit le
             volume du bip et se tait si le son est coupé. L'app doit rester ouverte, écran allumé ;
             sur iPhone, l'interrupteur de sonnerie doit être sur « son ».</span></span>
-        <input type="checkbox" id="set-voice" ${localStorage.getItem("gymcoach.restVoice") !== "0" ? "checked" : ""}>
+        <input type="checkbox" id="set-voice" ${estPremium() && localStorage.getItem("gymcoach.restVoice") !== "0" ? "checked" : ""}>
       </label>
       <label class="set-row set-check">
         <span class="set-lab">Notification de reprise
@@ -384,6 +386,7 @@ function openSettings() {
   const vacActiver = debut => { vacancesDemarrer(debut); openSettings(); };
   document.getElementById("set-vacances")?.addEventListener("click", () => {
     if (vacancesEnCours()) { vacancesArreter(); openSettings(); return; }
+    if (!premiumPour("vacances")) return;
     const choix = document.getElementById("set-vac-choix");
     if (choix) { choix.classList.toggle("hidden"); return; }
     vacActiver();
@@ -476,8 +479,10 @@ function openSettings() {
     if (!ok) document.getElementById("set-notif-sub").textContent =
       "Notifications refusées ou indisponibles : autorise-les dans les réglages du navigateur.";
   });
-  document.getElementById("set-voice").addEventListener("change", e =>
-    localStorage.setItem("gymcoach.restVoice", e.target.checked ? "1" : "0"));
+  document.getElementById("set-voice").addEventListener("change", e => {
+    if (e.target.checked && !premiumPour("voix")) { e.target.checked = false; return; }
+    localStorage.setItem("gymcoach.restVoice", e.target.checked ? "1" : "0");
+  });
   v.addEventListener("change", () => localStorage.setItem(STORAGE_KEYS.restVibrate, v.checked ? "1" : "0"));
   const dbd = document.getElementById("set-debord");
   if (dbd) dbd.addEventListener("change", () =>

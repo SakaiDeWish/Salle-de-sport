@@ -192,6 +192,14 @@
               <input type="number" data-champ="poids" min="30" max="250" step="0.1" value="${esc(rep.poids)}" placeholder="74" inputmode="decimal"></label>
           </div>
         </div>` },
+    /* Ce que le premium ajoute, ce qui reste gratuit, les formules et l'essai. Se passe d'un geste. */
+    { id: "premium", titre: "Va plus loin avec Premium", facultatif: true,
+      html: () => `
+        <div class="of-texte of-premium">
+          <h2 class="of-titre display of-in" style="--d:0">Va plus loin<span class="accent">.</span></h2>
+          <p class="of-sous of-in" style="--d:1">L'essentiel reste gratuit. Premium, c'est le reste.</p>
+          <div class="of-in" style="--d:2" id="of-po"></div>
+        </div>` },
     { id: "pret", titre: "Ton programme est prêt", final: true,
       html: () => `<div class="of-texte of-centre" id="of-recap"></div>` }
   ];
@@ -305,6 +313,7 @@
     const e = ETAPES[i];
     if (e.final) construireRecap();
     if (e.id === "jours") majAideJours();
+    if (e.id === "premium") offrePremium();
 
     majProgres();
     majSuite();
@@ -312,7 +321,7 @@
     retour.style.visibility = i === 0 ? "hidden" : "visible";
     const passer = racine.querySelector(".of-passer");
     passer.textContent = e.intro ? "Passer la présentation" : "Plus tard";
-    passer.style.visibility = e.final ? "hidden" : "visible";
+    passer.style.visibility = e.final || e.id === "premium" ? "hidden" : "visible";   // « Plus tard » fermerait sans rien enregistrer
     racine.querySelector("#of-annonce").textContent = `Étape ${chemin().indexOf(i) + 1} sur ${chemin().length} : ${e.titre}`;
 
     /* Le focus suit la page, une fois qu'elle est arrivée : le déplacer
@@ -337,12 +346,26 @@
     barre.setAttribute("aria-valuenow", String(rang));
   }
 
+  /* Étape Premium : dessinée à l'arrivée (au premier lancement, js/premium.js se charge après
+     l'ouverture du parcours), puis redessinée à chaque choix (formule, essai lancé). */
+  function offrePremium() {
+    const zone = document.getElementById("of-po");
+    if (!zone || typeof premiumOffreHtml !== "function") return;
+    zone.innerHTML = premiumOffreHtml("parcours");
+    premiumOffreLier(zone, () => { offrePremium(); majSuite(); });
+  }
+  /* Essai ou abonnement réellement pris (en version de test, estPremium() est toujours vrai). */
+  const premiumActifIci = () => { const e = typeof premiumEtat === "function" ? premiumEtat() : null; return !!(e && e.actif && (!e.jusqua || e.jusqua > Date.now())); };
   /* Texte du bouton principal, selon la page et la voie choisie. */
   function majSuite() {
     const e = ETAPES[i], suite = racine.querySelector(".of-suite");
+    /* Sur l'étape Premium, le bouton du bas s'efface devant celui de l'essai. */
+    suite.classList.toggle("btn-ghost", e.id === "premium" && !premiumActifIci());
+    suite.classList.toggle("btn-primary", !(e.id === "premium" && !premiumActifIci()));
     suite.textContent = e.final ? (rep.voie === "construire" ? "Choisir mes exercices" : "Entrer dans GymCoach")
       : i === NB_INTRO - 1 ? "Commencer"
       : e.id === "importer" && !(importe && importe.nbOk) ? "Je le ferai plus tard"
+      : e.id === "premium" ? (premiumActifIci() ? "Continuer" : "Continuer sans premium")
       : e.facultatif ? "Continuer" : "Suivant";
   }
 

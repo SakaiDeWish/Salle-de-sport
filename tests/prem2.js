@@ -1,0 +1,89 @@
+/* Premium : étape du parcours de bienvenue, essai de 7 jours, formules (remise annuelle),
+   offre de bienvenue au 1er abonnement puis prix normal. Verrou actif pour tester les vrais états. */
+const { ouvrir } = require('./lib.js');
+(async () => {
+  const { b, p, err } = await ouvrir();
+  const pb = []; const verif = (c, m) => { if (!c) pb.push(m); };
+  /* Stockage vidé une seule fois, verrou posé avant chaque chargement (un simple setItem avant reload se perdait parfois). */
+  await p.addInitScript(() => { if (!sessionStorage.getItem('t-vide')) { localStorage.clear(); sessionStorage.setItem('t-vide', '1'); } localStorage.setItem('gymcoach.verrou', '1'); });
+  await p.reload(); await p.waitForTimeout(1300);
+  verif(await p.evaluate(() => PREMIUM_VERROUILLE), 'verrou non actif');
+  await p.evaluate(() => { if (document.getElementById('parcours').classList.contains('hidden')) ouvrirParcours(0); }); await p.waitForTimeout(700);
+  const page = () => p.evaluate(() => document.querySelector('.of-page.actif')?.getAttribute('aria-label'));
+  for (let k = 0; k < 20 && (await page()) !== 'Va plus loin avec Premium'; k++) { await p.evaluate(() => document.querySelector('.of-suite').click()); await p.waitForTimeout(650); }
+  verif((await page()) === 'Va plus loin avec Premium', 'étape premium absente du parcours');
+  const vue = () => p.evaluate(() => { const z = document.querySelector('.of-page.actif .po'); return z ? {
+    bienvenue: !!z.querySelector('.po-bienvenue'), barre: z.querySelectorAll('.po-plan-prix s').length, essai: !!z.querySelector('[data-po="essai"]'),
+    achat: z.querySelector('[data-po="achat"]')?.innerText || null, apres: z.querySelector('.po-apres')?.innerText || '', lignes: z.querySelectorAll('.po-comp tbody tr').length,
+    suite: document.querySelector('.of-suite').textContent } : null; });
+  const v1 = await vue(); console.log('étape premium', JSON.stringify(v1));
+  verif(v1 && v1.bienvenue && v1.barre === 2 && v1.essai && v1.lignes >= 5, 'offre incomplète (bienvenue, prix barrés, essai, comparatif)');
+  verif(/23,99 € la 1re année, puis 39,99 €\/an/.test(v1.apres), 'prix annuel de bienvenue absent : ' + v1.apres);
+  verif(v1.suite === 'Continuer sans premium', 'bouton du bas');
+  // formule mensuelle
+  await p.evaluate(() => { const r = document.querySelector('.of-page.actif [data-po-plan][value="mensuel"]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(200);
+  const v2 = await vue(); console.log('mensuel', v2.apres); verif(/2,99 € le 1er mois, puis 4,99 €\/mois/.test(v2.apres), 'prix mensuel de bienvenue');
+  // essai
+  await p.evaluate(() => document.querySelector('.of-page.actif [data-po="essai"]').click()); await p.waitForTimeout(300);
+  const v3 = await vue(); console.log('après essai', JSON.stringify(v3), 'premium :', await p.evaluate(() => estPremium()));
+  verif(await p.evaluate(() => estPremium() && premiumEtat().source === 'essai' && premiumEtat().plan === 'mensuel'), 'essai non activé');
+  verif(await p.evaluate(() => Math.round((premiumEtat().jusqua - Date.now()) / 86400000)) === 7, 'essai différent de 7 jours');
+  verif(v3.suite === 'Continuer' && /S'abonner/i.test(v3.achat || ''), 'après essai : bouton ou abonnement');
+  // fin du parcours : l'essai reste actif
+  for (let k = 0; k < 4 && !(await p.evaluate(() => document.getElementById('parcours').classList.contains('hidden'))); k++) { await p.evaluate(() => document.querySelector('.of-suite').click()); await p.waitForTimeout(800); }
+  verif(await p.evaluate(() => document.getElementById('parcours').classList.contains('hidden') && estPremium()), 'parcours non terminé ou essai perdu');
+  // essai échu -> plus premium ; l'essai ne se reprend pas ; on peut s'abonner au prix de bienvenue
+  await p.evaluate(() => { const e = premiumEtat(); e.jusqua = Date.now() - 1000; localStorage.setItem('gymcoach.premium', JSON.stringify(e)); ouvrirPremium(); }); await p.waitForTimeout(300);
+  const f = () => p.evaluate(() => ({ prem: estPremium(), essai: !!document.getElementById('prem-go'), achat: document.getElementById('prem-achat')?.innerText || null, barre: document.querySelectorAll('#modal-content .po-plan-prix s').length, bienvenue: !!document.querySelector('#modal-content .po-bienvenue') }));
+  const f1 = await f(); console.log('essai échu', JSON.stringify(f1));
+  verif(!f1.prem && !f1.essai && f1.achat && f1.bienvenue, 'essai échu : état');
+  await p.evaluate(() => document.getElementById('prem-achat').click()); await p.waitForTimeout(300);
+  const etat = await p.evaluate(() => premiumEtat()); console.log('abonné', JSON.stringify(etat));
+  verif(await p.evaluate(() => estPremium()) && etat.prix === 2.99, 'abonnement au prix de bienvenue');
+  // abonnement échu -> prix normal, sans offre de bienvenue
+  await p.evaluate(() => { const e = premiumEtat(); e.jusqua = Date.now() - 1000; localStorage.setItem('gymcoach.premium', JSON.stringify(e)); ouvrirPremium(); }); await p.waitForTimeout(300);
+  const f2 = await f(); console.log('réabonnement', JSON.stringify(f2));
+  verif(!f2.bienvenue && f2.barre === 0 && /4,99 €\/MOIS/i.test(f2.achat || ''), 'réabonnement : l\'offre de bienvenue revient');
+  // largeur : rien ne déborde
+  verif(!(await p.evaluate(() => [...document.querySelectorAll('#modal-content .po *')].some(e => e.getBoundingClientRect().right > innerWidth + 1))), 'débordement de la fenêtre premium');
+  // ---- options réservées au premium (compte gratuit à ce stade : abonnement échu) ----
+  await p.evaluate(() => closeSheet()); await p.waitForTimeout(300);
+  verif(!(await p.evaluate(() => estPremium())), 'devrait être gratuit ici');
+  const feuille = () => p.evaluate(() => !document.getElementById('modal').classList.contains('hidden') ? document.querySelector('#modal-content .day-focus')?.innerText || '' : null);
+  // voix
+  await p.evaluate(() => openSettings()); await p.waitForTimeout(300);
+  const voix = await p.evaluate(() => document.getElementById('set-voice').checked);
+  await p.evaluate(() => { const c = document.getElementById('set-voice'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(300);
+  const fv = await feuille(); console.log('voix gratuite : cochée', voix, '| page premium :', fv);
+  verif(!voix && /voix/i.test(fv || ''), 'voix : pas réservée au premium');
+  const parle = await p.evaluate(() => { let n = 0; const o = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = () => { n++; }; annonce(3); speechSynthesis.speak = o; return n; });
+  verif(parle === 0, 'voix : le décompte parle sans premium');
+  await p.evaluate(() => closeSheet()); await p.waitForTimeout(300);
+  // accueil personnalisé
+  await p.evaluate(() => { localStorage.setItem(STORAGE_KEYS.homeCards, JSON.stringify(HOME_CARDS_DEFAULT.map(c => ({ ...c, on: false })))); });
+  verif(await p.evaluate(() => getHomeCards().some(c => c.on)), 'accueil : la personnalisation s\'applique sans premium');
+  await p.evaluate(() => openSettings()); await p.waitForTimeout(300);
+  verif(await p.evaluate(() => !document.querySelector('.hc-list') && !!document.querySelector('[data-premium-pour="accueil"]')), 'accueil : panneau de personnalisation ouvert');
+  await p.evaluate(() => closeSheet()); await p.waitForTimeout(300);
+  // mensurations
+  await p.evaluate(() => { activateView('suivi'); }); await p.waitForTimeout(500);
+  verif(await p.evaluate(() => !document.getElementById('mens-form') && !!document.querySelector('[data-premium-pour="mensurations"]')), 'mensurations : pas verrouillées');
+  // vacances : proposition -> page premium, rien d'activé ; menu + et Réglages aussi
+  await p.evaluate(() => { const h = []; for (let i = 0; i < 6; i++) h.push({ id: 'v' + i, nom: 'S', date: Date.now() - (9 + i * 2) * 86400000, dureeMs: 3e6, nbSeries: 10, volume: 3000, exercises: [] });
+    localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(h)); localStorage.removeItem('gymcoach.vacancesRefus'); activateView('accueil'); renderHome(); });
+  await p.waitForTimeout(300);
+  await p.evaluate(() => document.getElementById('vac-oui').click()); await p.waitForTimeout(300);
+  const fva = await feuille(); console.log('vacances gratuites -> ', fva);
+  verif(/vacances/i.test(fva || '') && !(await p.evaluate(() => !!vacancesEnCours())), 'vacances : activées sans premium');
+  await p.evaluate(() => closeSheet()); await p.waitForTimeout(300);
+  await p.evaluate(() => { document.getElementById('opale-plus').click(); }); await p.waitForTimeout(200);
+  await p.evaluate(() => document.querySelector('[data-go-opale="vacances"]').click()); await p.waitForTimeout(300);
+  verif(/vacances/i.test((await feuille()) || '') && !(await p.evaluate(() => !!vacancesEnCours())), 'vacances (menu +) : activées sans premium');
+  await p.evaluate(() => closeSheet()); await p.waitForTimeout(300);
+  await p.evaluate(() => openSettings()); await p.waitForTimeout(300);
+  await p.evaluate(() => document.getElementById('set-vacances').click()); await p.waitForTimeout(300);
+  verif(/vacances/i.test((await feuille()) || '') && !(await p.evaluate(() => !!vacancesEnCours())), 'vacances (Réglages) : activées sans premium');
+  console.log('PROBLÈMES', pb.length, pb.join(' | '));
+  console.log('ERR', JSON.stringify(err));
+  await b.close();
+})();

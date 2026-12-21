@@ -204,7 +204,8 @@ if (localStorage.getItem(OPALE_TILT_CLE) === "1" && !(typeof DeviceOrientationEv
   const remplit = () => {
     const enVac = typeof vacancesEnCours === "function" && !!vacancesEnCours();
     menu.innerHTML = ITEMS.map(([v, ic, lab]) =>
-      item(`data-go-opale="${v}"`, ic, v === "vacances" && enVac ? "Terminer les vacances" : lab)).join("");
+      item(`data-go-opale="${v}"`, ic, v === "vacances" && enVac ? "Terminer les vacances"
+        : v === "vacances" && typeof estPremium === "function" && !estPremium() ? lab + ' <em class="om-prem">Premium</em>' : lab)).join("");
   };
   /* Dernière séance vieille de plusieurs jours : d'où partir ? (même choix que dans Réglages) */
   const choixVacances = debut => {
@@ -235,6 +236,7 @@ if (localStorage.getItem(OPALE_TILT_CLE) === "1" && !(typeof DeviceOrientationEv
     if (!b) return;
     if (b.dataset.goOpale === "vacances") {
       if (vacancesEnCours()) { ferme(); vacancesArreter(); return; }
+      if (typeof estPremium === "function" && !estPremium()) { ferme(); premiumPour("vacances"); return; }
       const debut = vacancesDebutDepuisDerniere();
       if (debut) { choixVacances(debut); return; }               // le menu reste ouvert
       ferme(); vacancesDemarrer(Date.now()); return;

@@ -129,7 +129,7 @@ function vacancesCarteHtml(gs) {
         <p class="vac-sous">Environ ${p.manquees} séances manquées. En pause ? ${promesse}</p>
       </div>
       <div class="vac-actions">
-        <button class="btn btn-primary btn-sm" id="vac-oui" type="button" data-debut="${p.debut}">Mode vacances</button>
+        <button class="btn btn-primary btn-sm" id="vac-oui" type="button" data-debut="${p.debut}">${vacPremium() ? "" : icon("gem") + " "}Mode vacances</button>
         <button class="btn btn-ghost btn-sm" id="vac-non" type="button" data-repere="${p.repere}" aria-label="Non merci, ne plus proposer pour cette absence">Non</button>
       </div>
     </div>`;
@@ -139,7 +139,9 @@ function vacancesRafraichir() {
   if (typeof renderDashboard === "function" && document.getElementById("view-suivi")?.classList.contains("active")) renderDashboard();
 }
 /* Marche / arrêt avec message et mise à jour des écrans (accueil, réglages, menu « + »). */
+const vacPremium = () => typeof estPremium !== "function" || estPremium();
 function vacancesDemarrer(debut) {
+  if (typeof premiumPour === "function" && !premiumPour("vacances")) return;     // réservé au premium
   vacancesActiver(debut);
   toast("Mode vacances activé : ta série est conservée. Il s'arrête à ta prochaine séance.");
   vacancesRafraichir();

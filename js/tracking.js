@@ -457,7 +457,7 @@ function exportData() {
   const data = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k && k.startsWith("gymcoach.") && k !== "gymcoach.premium" && k !== "gymcoach.essai") data[k] = localStorage.getItem(k);
+    if (k && k.startsWith("gymcoach.") && k !== "gymcoach.premium" && k !== "gymcoach.essai" && k !== "gymcoach.dejaAbonne") data[k] = localStorage.getItem(k);
   }
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
@@ -474,7 +474,7 @@ document.getElementById("import-file").addEventListener("change", e => {
   reader.onload = () => {
     try {
       const data = JSON.parse(reader.result);
-      const keys = Object.keys(data).filter(k => k.startsWith("gymcoach.") && k !== "gymcoach.premium" && k !== "gymcoach.essai");
+      const keys = Object.keys(data).filter(k => k.startsWith("gymcoach.") && k !== "gymcoach.premium" && k !== "gymcoach.essai" && k !== "gymcoach.dejaAbonne");
       if (!keys.length) { alert("Fichier invalide : aucune donnée GymCoach trouvée."); return; }
       if (!confirm(`Restaurer ${keys.length} clé(s) de données ? Les données actuelles seront remplacées.`)) return;
       keys.forEach(k => localStorage.setItem(k, data[k]));
