@@ -104,3 +104,11 @@ Fait, sans serveur ni compte développeur :
 - [x] v139 : un échauffement validé se modifie comme une série (poids, reps ou temps ; toucher sa ligne). L'historique affichait déjà les échauffements dans le détail de la séance, et il n'existe pas de modification d'une séance passée.
 - [x] Repos après un échauffement : 45 s par défaut, réglable dans Réglages (0 pour aucun). Testé par `ts1` et `ts2` (v140).
 - [ ] Pas de test possible sur téléphone ici : l'import n'a pas été essayé avec ton propre export.
+
+## Mode vacances — v145
+
+- [x] Pendant le mode vacances, une semaine où l'objectif n'est pas atteint ne casse plus la série (et ne l'allonge pas). Historique, records et volumes ne changent pas ; la moyenne de séances par semaine ne compte pas les jours de vacances.
+- [x] Proposé sur l'accueil dès que 2 séances prévues sont manquées (objectif 3/sem. → 5 jours sans séance ; 4/sem. → 4 ; 2/sem. → 7). Accepté, il couvre aussi les jours déjà manqués et annonce la série récupérée ; « Non » ne relance plus pour la même absence.
+- [x] S'arrête tout seul à la séance suivante, ou par « Je reprends ». Marche/arrêt aussi dans Réglages › Entraînement.
+- [x] Semaines en pause marquées (soleil) dans le calendrier et dans la carte Série.
+- [x] Corrigé au passage : la série se cassait à chaque changement d'heure (semaines comptées en 7 × 24 h).

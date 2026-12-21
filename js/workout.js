@@ -784,6 +784,7 @@ function autoStopSession() {
 }
 
 function startSession(nom, exercises) {
+  if (typeof vacancesRetour === "function") vacancesRetour();     // une séance qui démarre clôt les vacances
   live = {
     nom,
     startedAt: Date.now(),

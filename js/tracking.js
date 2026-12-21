@@ -55,6 +55,11 @@ function mondayOf(ts) {
   return d;
 }
 function weekKey(ts) { return mondayOf(ts).getTime(); }
+/* Semaine voisine. Jamais « ± 7 × 24 h » : au changement d'heure, une semaine dure 167 ou 169 h,
+   on tomberait à 23 h le dimanche (ou 1 h le lundi) et la clé ne correspondrait plus à rien —
+   la série se cassait ainsi deux fois par an. On vise le milieu de la semaine voisine. */
+function semainePrecedente(cle) { return weekKey(cle - 3 * 86400000); }
+function semaineSuivante(cle) { return weekKey(cle + 10 * 86400000); }
 
 function sessionsPerWeek() {
   const map = new Map();
@@ -66,7 +71,7 @@ function sessionsPerWeek() {
 }
 
 /* État de l'objectif : semaine courante, streak de semaines validées */
-function goalStatus() {
+function goalStatus(periodesForcees) {   // periodesForcees : simulation (« et si j'activais le mode vacances ? »)
   const goal = getWeeklyGoal();
   const perWeek = sessionsPerWeek();
   const thisWeek = weekKey(Date.now());
@@ -74,11 +79,16 @@ function goalStatus() {
 
   // streak : semaines consécutives validées en remontant depuis la semaine
   // précédente ; la semaine en cours compte si elle est déjà validée
+  /* MODE VACANCES (vacances.js) : une semaine en pause où l'objectif n'est pas atteint est
+     neutre — elle ne prolonge pas la série et ne la casse pas. */
+  const periodes = periodesForcees || (typeof vacancesPeriodes === "function" ? vacancesPeriodes() : []);
+  const enPause = cle => periodes.length > 0 && semaineEnPause(cle, periodes);
   let streak = 0;
-  let cursor = thisWeek;
   if (doneThisWeek >= goal) { streak = 1; }
-  cursor -= 7 * 86400000;
-  while ((perWeek.get(cursor) || 0) >= goal) { streak++; cursor -= 7 * 86400000; }
+  for (let cursor = semainePrecedente(thisWeek), n = 0; n < 2000; cursor = semainePrecedente(cursor), n++) {
+    if ((perWeek.get(cursor) || 0) >= goal) streak++;
+    else if (!enPause(cursor)) break;
+  }
 
   /* PLUS LONGUE SÉRIE et TOTAL : on ne les recalcule qu'une fois ici,
      pas à chaque affichage de carte — les deux lisent la même carte
@@ -94,16 +104,18 @@ function goalStatus() {
   const clefs = [...perWeek.keys()];
   if (clefs.length) {
     const debut = Math.min(...clefs);
-    for (let wk = debut; wk <= thisWeek; wk += 7 * 86400000) {
+    for (let wk = debut; wk <= thisWeek; wk = semaineSuivante(wk)) {
       if ((perWeek.get(wk) || 0) >= goal) {
         courante++; totalAtteintes++;
         longest = Math.max(longest, courante);
-      } else courante = 0;
+      } else if (!enPause(wk)) courante = 0;
     }
   }
   longest = Math.max(longest, streak);   // la série en cours peut être la plus longue
 
-  return { goal, doneThisWeek, achievedThisWeek: doneThisWeek >= goal, streak, longest, totalAtteintes, perWeek };
+  const vacances = typeof vacancesEnCours === "function" ? !!vacancesEnCours() : false;
+  return { goal, doneThisWeek, achievedThisWeek: doneThisWeek >= goal, streak, longest, totalAtteintes, perWeek,
+           enPause, vacances, semainePause: doneThisWeek < goal && enPause(thisWeek) };
 }
 
 /* ---------- Statistiques globales ---------- */
@@ -131,7 +143,13 @@ function globalStats() {
   // régularité : moyenne de séances/semaine depuis la première séance
   if (h.length) {
     const first = Math.min(...h.map(r => r.date));
-    const weeks = Math.max(1, (Date.now() - first) / (7 * 86400000));
+    /* Les jours en mode vacances sont retirés de la durée : une pause voulue ne fait pas baisser la moyenne. */
+    let absent = 0;
+    if (typeof vacancesPeriodes === "function") for (const p of vacancesPeriodes()) {
+      const a = Math.max(p.debut, first), b = Math.min(p.fin == null ? Date.now() : p.fin, Date.now());
+      if (b > a) absent += b - a;
+    }
+    const weeks = Math.max(1, (Date.now() - first - absent) / (7 * 86400000));
     stats.regularite = (h.length / weeks).toFixed(1);
   } else stats.regularite = "0";
   return stats;
@@ -795,9 +813,10 @@ function renderCalendar() {
               ${n ? `<span class="cal-type t-${t}">${tn.court}${n > 1 ? `<span class="cal-plus">+${n - 1}</span>` : ""}</span>` : ""}
             </button>`;
           }).join("")}
-          <span class="cal-week-status ${(gs.perWeek.get(w.key) || 0) >= gs.goal ? "goal-ok" : ""}">
-            ${(gs.perWeek.get(w.key) || 0) >= gs.goal ? icon("tick") : `${gs.perWeek.get(w.key) || 0}/${gs.goal}`}
-          </span>
+          ${(() => { const ok = (gs.perWeek.get(w.key) || 0) >= gs.goal, pause = !ok && w.key <= weekKey(Date.now()) && gs.enPause(w.key);
+            return `<span class="cal-week-status ${ok ? "goal-ok" : pause ? "goal-pause" : ""}"${pause ? ' title="Semaine en pause (mode vacances)" aria-label="Semaine en pause"' : ""}>
+            ${ok ? icon("tick") : pause ? icon("sun") : `${gs.perWeek.get(w.key) || 0}/${gs.goal}`}
+          </span>`; })()}
         </div>`).join("")}
 
       ${typeLegend()}

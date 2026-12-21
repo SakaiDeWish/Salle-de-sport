@@ -176,7 +176,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v144";
+const APP_VERSION = "v145";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -208,6 +208,13 @@ function settingsHtml() {
         <span class="set-lab">Objectif<span class="set-sub">séances par semaine</span></span>
         <input type="number" id="set-goal" class="set-num" min="1" max="14" value="${goalStatus().goal}" inputmode="numeric">
       </label>
+      <div class="set-row">
+        <span class="set-lab">Mode vacances<span class="set-sub">${typeof vacancesEnCours === "function" && vacancesEnCours()
+          ? "actif depuis le " + new Date(vacancesEnCours().debut).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + " · série conservée"
+          : "met la série en pause, sans rien perdre"}</span></span>
+        <button class="btn ${typeof vacancesEnCours === "function" && vacancesEnCours() ? "btn-primary" : "btn-ghost"} btn-sm" id="set-vacances" type="button"
+          aria-pressed="${typeof vacancesEnCours === "function" && !!vacancesEnCours()}" aria-label="Mode vacances">${icon("sun")}</button>
+      </div>
       <label class="set-row">
         <span class="set-lab">Repos par défaut<span class="set-sub">secondes, séances libres</span></span>
         <input type="number" id="set-rest" class="set-num" min="5" max="600" step="5" value="${getDefaultRest()}" inputmode="numeric">
@@ -364,6 +371,12 @@ function openSettings() {
     saveJSON(STORAGE_KEYS.weeklyGoal, g);
     if (typeof renderHome === "function") renderHome();
     if (typeof renderDashboard === "function") renderDashboard();
+  });
+  document.getElementById("set-vacances")?.addEventListener("click", () => {
+    if (vacancesEnCours()) { vacancesTerminer(); toast("Bon retour ! La série repart d'où tu l'avais laissée."); }
+    else { vacancesActiver(); toast("Mode vacances activé : ta série est conservée. Il s'arrête à ta prochaine séance."); }
+    openSettings();
+    if (typeof renderHome === "function") renderHome();
   });
   const reposDef = document.getElementById("set-rest");
   reposDef.addEventListener("change", () =>

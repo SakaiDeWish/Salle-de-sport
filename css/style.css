@@ -5883,3 +5883,19 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
   position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
   filter: drop-shadow(0 16px 22px color-mix(in srgb, var(--gem-1) 38%, transparent));
 }
+
+/* =========================================================
+   MODE VACANCES (js/vacances.js)
+   ========================================================= */
+.vac-carte { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; text-align: left; margin: 18px 0 4px; }
+.vac-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--bg-soft); color: var(--accent); flex: none; }
+.vac-ic svg { width: 22px; height: 22px; }
+.vac-txt { flex: 1 1 160px; min-width: 0; }
+.vac-titre { margin: 0; font-weight: 700; }
+.vac-sous { margin: 2px 0 0; font-size: .85rem; line-height: 1.4; color: var(--text-soft, var(--text)); }
+.vac-actions { display: flex; gap: 8px; margin-left: auto; }
+.vac-actif { border-color: var(--accent); }
+.serie-cell.pause { background: transparent; border: 1px dashed var(--accent); opacity: .7; }
+.cal-week-status.goal-pause { color: var(--accent); }
+.cal-week-status.goal-pause svg { width: 14px; height: 14px; }
+.goal-left svg { width: 14px; height: 14px; vertical-align: -2px; }
