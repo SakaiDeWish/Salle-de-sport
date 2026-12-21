@@ -61,10 +61,23 @@ const { chromium, EXE, URL } = require('./lib.js');
 
   // 6) réglages : marche / arrêt manuels ; une période de quelques minutes est oubliée
   await p.evaluate(() => openSettings()); await p.waitForTimeout(300);
+  // dernière séance il y a plus de 2 semaines : on demande d'où partir
   await p.evaluate(s => document.querySelector(s).click(), '#set-vacances'); await p.waitForTimeout(300);
-  const e7 = await etat(); verif(e7.vac, 'réglages : activation');
+  const choix = await p.evaluate(() => { const c = document.getElementById('set-vac-choix'); return c && !c.classList.contains('hidden') ? c.innerText.replace(/\s+/g, ' ') : null; });
+  console.log('choix du départ :', choix); verif(choix && !(await etat()).vac, 'réglages : pas de choix du départ');
+  await p.evaluate(() => document.querySelector('[data-vac-debut="maintenant"]').click()); await p.waitForTimeout(300);
+  const e7 = await etat(); verif(e7.vac && e7.streak === 0, 'réglages : activation « aujourd\'hui »');
   await p.evaluate(s => document.querySelector(s).click(), '#set-vacances'); await p.waitForTimeout(300);
   verif(!(await etat()).vac && (await p.evaluate(() => vacancesPeriodes().length)) === 0, 'réglages : arrêt ou période parasite');
+  await p.evaluate(s => document.querySelector(s).click(), '#set-vacances'); await p.waitForTimeout(200);
+  await p.evaluate(() => document.querySelector('[data-vac-debut]:not([data-vac-debut="maintenant"])').click()); await p.waitForTimeout(300);
+  const e8 = await etat(); console.log('réglages « depuis la dernière séance »', JSON.stringify(e8));
+  verif(e8.vac && e8.streak === 4, 'réglages : « depuis » ne récupère pas la série');
+  await p.evaluate(() => vacancesTerminer());
+  // dernière séance aujourd'hui : activation directe, sans question
+  await remplir(4, 1, 0); await p.evaluate(() => openSettings()); await p.waitForTimeout(300);
+  await p.evaluate(s => document.querySelector(s).click(), '#set-vacances'); await p.waitForTimeout(300);
+  verif((await etat()).vac, 'réglages : activation directe');
   await p.evaluate(() => closeSheet());
 
   // 7) calendrier : semaines en pause marquées, et stockage abîmé sans effet

@@ -5899,3 +5899,5 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 .cal-week-status.goal-pause { color: var(--accent); }
 .cal-week-status.goal-pause svg { width: 14px; height: 14px; }
 .goal-left svg { width: 14px; height: 14px; vertical-align: -2px; }
+.set-vac-choix { flex-wrap: wrap; gap: 8px; }
+.set-vac-btns { display: flex; gap: 8px; margin-left: auto; }

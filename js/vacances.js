@@ -87,6 +87,15 @@ function vacancesProposition() {
     debut: debutDuJour(repere) + VAC_JOUR                                   // lendemain de la dernière séance
   };
 }
+/* Départ possible « depuis ma dernière séance » (activation manuelle) : le lendemain de celle-ci,
+   ou null si elle date d'hier ou d'aujourd'hui (autant partir d'aujourd'hui). */
+function vacancesDebutDepuisDerniere() {
+  let dates = [];
+  try { dates = getHistory().map(r => r.date).filter(Number.isFinite); } catch { /* pas d'historique */ }
+  if (!dates.length) return null;
+  const debut = debutDuJour(Math.max(...dates)) + VAC_JOUR;
+  return debut < debutDuJour(Date.now()) ? debut : null;
+}
 function vacancesRefuser(repere) {
   try { localStorage.setItem(VAC_REFUS_CLE, String(repere)); } catch { /* stockage indisponible */ }
 }
