@@ -37,22 +37,49 @@ const PREMIUM_RAISONS = {
   vacances: "Le mode vacances est réservé au premium : ta série reste à l'abri pendant tes pauses.",
   voix: "La voix qui compte « 3, 2, 1 » avant la reprise est réservée au premium.",
   mensurations: "Le suivi des mensurations (bras, taille, cuisses…) est réservé au premium.",
-  accueil: "La personnalisation de l'accueil est réservée au premium."
+  accueil: "La personnalisation de l'accueil est réservée au premium.",
+  analyses: "Les analyses avancées sont réservées au premium : courbe du 1RM, volume, plateaux.",
+  csv: "L'export CSV est réservé au premium : toutes tes séries dans un tableur."
 };
-/* Vrai si premium ; sinon ouvre la page Premium avec la raison de l'option, et renvoie faux. */
+/* Vrai si premium ; sinon ouvre la page Premium avec la raison et l'aperçu de l'option, et renvoie faux. */
 function premiumPour(option) {
   if (estPremium()) return true;
-  ouvrirPremium(PREMIUM_RAISONS[option]);
+  ouvrirPremium(PREMIUM_RAISONS[option], option);
   return false;
 }
-/* Carte d'une option verrouillée : titre, ce qu'elle fait, bouton vers la page Premium. */
-function premiumVerrouCarte(option, titre, texte) {
-  return `<div class="card prem-verrou-carte">
-      <p class="chrono-label">${esc(titre)} <span class="prem-pastille">${icon("gem")} Premium</span></p>
-      <p class="prem-verrou-txt">${esc(texte)}</p>
-      <button class="btn btn-primary btn-sm" type="button" data-premium-pour="${option}">${icon("gem")} Débloquer</button>
+/* Aperçu verrouillé : `vu` reste net, `cache` est flouté et fondu, puis (si `texte`) le bouton pour débloquer.
+   Règle de l'app : une option premium montre toujours son interface réelle, début net, suite bloquée.
+   `reel` : les données sont celles de l'utilisateur ; sinon l'aperçu s'annonce « Exemple ». */
+function premiumApercu(option, { vu, cache, texte = "", reel = false }) {
+  return `<div class="prem-ap">
+      ${reel ? "" : `<p class="prem-ap-ex">Exemple</p>`}
+      <div class="prem-ap-vu" aria-hidden="true" inert>${vu}</div>
+      <div class="prem-ap-cache" aria-hidden="true" inert>${cache}</div>
+      ${texte ? `<div class="prem-ap-pied"><p class="prem-ap-txt">${esc(texte)}</p>
+        <button class="btn btn-primary btn-sm" type="button" data-premium-pour="${option}">${icon("gem")} Débloquer</button></div>` : ""}
     </div>`;
 }
+/* Aperçus montrés dans la fenêtre Premium quand une option sans carte à elle (réglage, bouton) est touchée. */
+const PREMIUM_APERCUS = {
+  csv: () => {
+    const l = (cls, ...c) => `<div class="prem-csv-l${cls}">${c.map(x => `<span>${x}</span>`).join("")}</div>`;
+    return {
+      vu: l(" prem-csv-t", "date", "exercice", "kg", "reps") + l("", "03/12", "Développé couché", "80", "8") + l("", "03/12", "Développé couché", "80", "7"),
+      cache: l("", "03/12", "Développé couché", "80", "6") + l("", "05/12", "Squat", "100", "5") + l("", "05/12", "Squat", "100", "5") + l("", "07/12", "Tractions", "0", "9")
+    };
+  },
+  vacances: () => ({
+    vu: `<div class="an-ligne"><span>Série</span><strong>14 semaines</strong><span class="an-delta haut">conservée</span></div>
+      <div class="an-ligne"><span>Pause</span><strong>du 4 au 18 août</strong><span class="an-delta"></span></div>`,
+    cache: `<div class="an-ligne"><span>Semaine du 4 août</span><strong>protégée</strong><span class="an-delta"></span></div>
+      <div class="an-ligne"><span>Semaine du 11 août</span><strong>protégée</strong><span class="an-delta"></span></div>
+      <div class="an-ligne"><span>Retour</span><strong>14 semaines</strong><span class="an-delta"></span></div>`
+  }),
+  voix: () => ({
+    vu: `<p class="prem-ap-chiffres"><strong>3</strong></p>`,
+    cache: `<p class="prem-ap-chiffres"><strong>2</strong><strong>1</strong><strong>Go</strong></p>`
+  })
+};
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-premium-pour]");
   if (b) premiumPour(b.dataset.premiumPour);
@@ -221,12 +248,13 @@ function premiumOffreLier(racine, apres) {
   });
 }
 
-function ouvrirPremium(raison) {
+function ouvrirPremium(raison, option) {
   const box = document.getElementById("modal-content");
   if (!box) return;
   box.innerHTML = `
     <div class="modal-header"><div><h2>Premium</h2>
       <p class="day-focus">${raison ? esc(raison) : !PREMIUM_VERROUILLE ? "Version de test : tout est débloqué" : "Va plus loin dans ton suivi"}</p></div></div>
+    ${PREMIUM_APERCUS[option] ? premiumApercu(option, PREMIUM_APERCUS[option]()) : ""}
     ${premiumOffreHtml("fenetre")}
     <details class="po-detail"><summary>Tout ce que contient Premium</summary>
     <ul class="prem-liste">
@@ -234,7 +262,7 @@ function ouvrirPremium(raison) {
         <span class="prem-ico">${icon(a.ico)}</span>
         <span><strong>${esc(a.titre)}</strong>${a.dispo ? "" : ' <em class="prem-tag">à venir</em>'}<small>${esc(a.txt)}</small></span></li>`).join("")}
     </ul></details>`;
-  premiumOffreLier(box, () => ouvrirPremium());
+  premiumOffreLier(box, () => ouvrirPremium(raison, option));
   openSheet();
 }
 

@@ -33,9 +33,19 @@ function mensurationsResume(liste = getMensurations()) {
 }
 
 function mensurationsCarte() {
-  /* Premium : sans lui, la carte présente l'option (les relevés déjà faits sont gardés). */
-  if (typeof estPremium === "function" && !estPremium())
-    return premiumVerrouCarte("mensurations", "Mensurations", "Tour de bras, de taille, de cuisses… avec la courbe de chaque zone.");
+  /* Premium : sans lui, la carte montre l'option avec un exemple (les relevés déjà faits sont gardés). */
+  if (typeof estPremium === "function" && !estPremium()) {
+    const ligne = (nom, v, d) => `<div class="mens-row"><span class="mens-nom">${nom}</span><span class="mens-val">${v} cm</span><span class="mens-delta">${d}</span></div>`;
+    const pts = [37, 37.4, 37.8, 38, 38.5].map((poids, i, a) => ({ date: Date.now() - (a.length - i) * 12096e5, poids }));
+    return `<div class="card">
+      <p class="chrono-label">Mensurations <span class="prem-pastille">${icon("gem")} Premium</span></p>
+      ${premiumApercu("mensurations", {
+        vu: `<div class="mens-liste">${ligne("Bras", "38,5", "+0,5 cm")}${ligne("Taille", "82", "−1 cm")}</div>`,
+        cache: `<div class="mens-liste">${ligne("Cuisse", "58", "+1 cm")}${ligne("Poitrine", "101", "stable")}</div>${evolutionChart(pts, { w: 340, unit: "cm" })}`,
+        texte: "Tour de bras, de taille, de cuisses… avec la courbe de chaque zone."
+      })}
+    </div>`;
+  }
   const liste = getMensurations(), res = mensurationsResume(liste);
   const n = Object.keys(res).length;
   const fr = v => String(v).replace(".", ",");

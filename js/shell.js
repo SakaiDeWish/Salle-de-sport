@@ -176,7 +176,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v150";
+const APP_VERSION = "v151";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -200,6 +200,9 @@ function settingsHtml() {
         <span class="set-lab">${!PREMIUM_VERROUILLE ? "Version de test" : estPremium() ? "Actif" : "Gratuit"}<span class="set-sub">${!PREMIUM_VERROUILLE ? "Toutes les options sont débloquées" : estPremium() ? "Merci ✦" : "Analyses, programmes illimités, thèmes, export CSV"}</span></span>
         <button class="btn ${estPremium() ? "btn-ghost" : "btn-primary"} btn-sm" id="set-premium" aria-label="Premium">${icon("gem")}</button>
       </div>
+      ${window.Facturation && window.Facturation.disponible ? "" : `<label class="set-row set-check">
+        <span class="set-lab">Voir comme un utilisateur gratuit<span class="set-sub">Version de test : montre les aperçus verrouillés</span></span>
+        <input type="checkbox" id="set-gratuit" ${PREMIUM_VERROUILLE ? "checked" : ""}></label>`}
     </div>
 
     <div class="card set-card">
@@ -238,9 +241,7 @@ function settingsHtml() {
 
     <div class="card set-card">
       <h3 class="set-h">Accueil</h3>
-      <div id="hc-mount">${estPremium() ? homeCustomizePanel()
-        : `<div class="set-row"><span class="set-lab">Personnaliser <span class="prem-pastille">${icon("gem")} Premium</span><span class="set-sub">Choisis les cartes de l'accueil et leur ordre</span></span>
-           <button class="btn btn-ghost btn-sm" type="button" data-premium-pour="accueil" aria-label="Personnaliser l'accueil (premium)">${icon("gem")}</button></div>`}</div>
+      <div id="hc-mount">${estPremium() ? homeCustomizePanel() : `<p class="set-sub">Personnaliser <span class="prem-pastille">${icon("gem")} Premium</span></p>${homeCustomizeApercu()}`}</div>
     </div>
 
     <div class="card set-card">
@@ -416,7 +417,11 @@ function openSettings() {
     catch { prompt("Copie ce relevé :", txt); }
   });
   document.getElementById("set-premium").addEventListener("click", () => ouvrirPremium());
-  document.getElementById("set-csv").addEventListener("click", () => exigePremium("L'export CSV est réservé au premium.", exporterCsv));
+  document.getElementById("set-csv").addEventListener("click", () => premiumPour("csv") && exporterCsv());
+  document.getElementById("set-gratuit")?.addEventListener("change", e => {   // version de test seulement
+    try { if (e.target.checked) { localStorage.setItem("gymcoach.verrou", "1"); localStorage.removeItem(PREMIUM_CLE); } else localStorage.removeItem("gymcoach.verrou"); } catch { /* stockage indisponible */ }
+    location.reload();
+  });
   document.getElementById("set-export").addEventListener("click", exportData);
   document.getElementById("set-import").addEventListener("click", () => document.getElementById("import-file").click());
   const s = document.getElementById("set-sound");
