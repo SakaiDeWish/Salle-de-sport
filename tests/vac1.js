@@ -87,6 +87,22 @@ const { chromium, EXE, URL } = require('./lib.js');
   for (const v of ['{{', 'null', '[{"debut":"x"}]', '[{"debut":5,"fin":2}]']) {
     await p.evaluate(v => { localStorage.setItem('gymcoach.vacances', v); renderHome(); goalStatus(); }, v);
   }
+  // 8) menu « + » : libellé selon l'état, choix du départ, arrêt
+  await p.evaluate(() => { localStorage.removeItem('gymcoach.vacances'); activateView('accueil'); });
+  await remplir(4, 2);
+  const menu = () => p.evaluate(() => [...document.querySelectorAll('#opale-menu button')].map(b => b.innerText.trim()));
+  await p.evaluate(() => document.getElementById('opale-plus').click()); await p.waitForTimeout(200);
+  const m1 = await menu(); console.log('menu +', JSON.stringify(m1)); verif(m1.includes('Mode vacances'), 'menu + : entrée absente');
+  await p.evaluate(() => document.querySelector('[data-go-opale="vacances"]').click()); await p.waitForTimeout(200);
+  const m2 = await menu(); console.log('menu + choix', JSON.stringify(m2));
+  verif(m2.some(t => /^Depuis le/.test(t)) && !(await p.evaluate(() => document.getElementById('opale-menu').classList.contains('hidden'))), 'menu + : pas de choix du départ');
+  await p.evaluate(() => document.querySelector('[data-vac-menu]:not([data-vac-menu="maintenant"]):not([data-vac-menu="retour"])').click()); await p.waitForTimeout(300);
+  const e9 = await etat(); verif(e9.vac && e9.streak === 4 && e9.actif, 'menu + : activation « depuis »');
+  verif(await p.evaluate(() => document.getElementById('opale-menu').classList.contains('hidden')), 'menu + : reste ouvert après le choix');
+  await p.evaluate(() => document.getElementById('opale-plus').click()); await p.waitForTimeout(200);
+  verif((await menu()).includes('Terminer les vacances'), 'menu + : libellé « Terminer » absent');
+  await p.evaluate(() => document.querySelector('[data-go-opale="vacances"]').click()); await p.waitForTimeout(300);
+  verif(!(await etat()).vac, 'menu + : arrêt');
   console.log('PROBLÈMES', pb.length, pb.join(' | '));
   console.log('ERR', JSON.stringify(err));
   await b.close();
