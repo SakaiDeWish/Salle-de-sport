@@ -20,7 +20,8 @@ const PREMIUM_AVANTAGES = [
   { ico: "chart",    titre: "Analyses avancées",           txt: "Courbe du 1RM par exercice, volume sur 12 semaines, plateaux détectés.", dispo: true },
   { ico: "stack",    titre: "Programmes illimités",        txt: "Gratuit : " + LIMITE_PROGRAMMES_GRATUITS + " programmes.", dispo: true },
   { ico: "gem",      titre: "Thèmes Studio, Mono, Opale",  txt: "Sombre et Clair restent gratuits.", dispo: true },
-  { ico: "gem",      titre: "Pierres exclusives",          txt: "Aurore (taille trillion) et Titane (taille coussin), absentes de la collection gratuite.", dispo: true },
+  { ico: "gem",      titre: "6 pierres exclusives",        txt: "Aurore, Titane, Diamant, Lagon, Nocturne et Tourmaline : six tailles absentes de la collection gratuite.", dispo: true },
+  { ico: "gem",      titre: "Finitions de pierre",         txt: "Prisme, Braise et Givre : le feu de la pierre s'étale, palpite ou se couvre de givre.", dispo: true },
   { ico: "download", titre: "Export CSV",                  txt: "Toutes tes séries dans un tableur.", dispo: true },
   { ico: "sun",      titre: "Mode vacances",               txt: "Ta série reste à l'abri pendant une pause, proposé dès 2 séances manquées.", dispo: true },
   { ico: "bolt",     titre: "Voix du décompte",            txt: "« 3, 2, 1 » à voix haute avant la reprise, sans regarder l'écran.", dispo: true },
@@ -125,7 +126,8 @@ const PREMIUM_COMPARATIF = [
   ["Mensurations", false, true],
   ["Accueil personnalisé", false, true],
   ["Export CSV", false, true],
-  ["Pierres exclusives", false, true]
+  ["Pierres de collection", "6", "12"],
+  ["Finitions de pierre", "1", "4"]
 ];
 let poPlan = "annuel";
 const cellule = v => v === true ? `<span class="po-oui" aria-label="inclus">${icon("tick")}</span>`

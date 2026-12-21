@@ -322,6 +322,83 @@ function exerciseStats(exId) {
   return out;
 }
 
+/* ==================== SCORE DE FORCE ==================== */
+/* Force relative (1RM / poids de corps) placée dans les déciles de
+   van den Hoek et al. 2024, J Sci Med Sport 27:734-742, tableaux 3 et 4
+   (doi:10.1016/j.jsams.2024.07.005, licence CC BY 4.0) : 809 986
+   participations en powerlifting sans équipement, contrôlé antidopage.
+   Valeurs recopiées telles quelles, du 90e au 10e percentile. */
+const FORCE_AGES = [[12, 17], [18, 35], [36, 59], [60, 79], [80, 200]];
+const FORCE_PCT = [90, 80, 70, 60, 50, 40, 30, 20, 10];
+const BAREME_FORCE = {
+  "squat-barre": {
+    f: [[1.95,1.77,1.65,1.55,1.45,1.36,1.26,1.15,1.01],[2.26,2.07,1.93,1.82,1.72,1.62,1.52,1.40,1.23],
+        [2.05,1.85,1.73,1.61,1.51,1.41,1.30,1.17,1.01],[1.65,1.48,1.36,1.26,1.17,1.08,0.99,0.87,0.72],
+        [1.01,0.96,0.90,0.78,0.67,0.55,0.49,0.32,0.29]],
+    h: [[2.50,2.30,2.16,2.04,1.92,1.80,1.67,1.52,1.32],[2.83,2.63,2.50,2.38,2.28,2.17,2.06,1.93,1.75],
+        [2.58,2.38,2.24,2.13,2.03,1.92,1.81,1.67,1.48],[2.16,1.98,1.85,1.74,1.62,1.50,1.38,1.23,1.04],
+        [1.72,1.52,1.37,1.22,1.11,0.99,0.89,0.79,0.52]]
+  },
+  "developpe-couche-barre": {
+    f: [[1.14,1.02,0.94,0.87,0.81,0.75,0.70,0.63,0.56],[1.35,1.20,1.10,1.03,0.96,0.90,0.84,0.77,0.67],
+        [1.28,1.14,1.04,0.97,0.90,0.84,0.77,0.70,0.62],[1.04,0.93,0.85,0.77,0.72,0.67,0.62,0.56,0.49],
+        [0.92,0.74,0.67,0.59,0.55,0.49,0.46,0.43,0.41]],
+    h: [[1.63,1.49,1.40,1.32,1.24,1.17,1.09,0.99,0.85],[1.96,1.81,1.71,1.63,1.56,1.48,1.40,1.31,1.19],
+        [1.92,1.77,1.67,1.59,1.51,1.44,1.36,1.26,1.13],[1.60,1.47,1.38,1.30,1.23,1.16,1.09,1.00,0.88],
+        [1.31,1.21,1.10,1.00,0.93,0.86,0.80,0.73,0.61]]
+  },
+  "souleve-de-terre": {
+    f: [[2.30,2.11,1.98,1.87,1.76,1.66,1.55,1.43,1.26],[2.66,2.45,2.30,2.17,2.06,1.94,1.82,1.68,1.49],
+        [2.51,2.28,2.13,2.00,1.88,1.76,1.64,1.50,1.32],[2.19,1.98,1.85,1.71,1.60,1.49,1.39,1.27,1.11],
+        [1.68,1.61,1.47,1.28,1.16,0.97,0.84,0.70,0.61]],
+    h: [[2.90,2.69,2.53,2.41,2.28,2.15,2.01,1.85,1.61],[3.25,3.03,2.87,2.75,2.63,2.51,2.40,2.24,2.03],
+        [2.98,2.75,2.59,2.46,2.34,2.22,2.09,1.95,1.75],[2.64,2.44,2.27,2.14,2.02,1.89,1.75,1.61,1.42],
+        [2.30,2.07,1.81,1.63,1.50,1.40,1.24,1.12,0.96]]
+  }
+};
+
+/* Score de force d'un exercice, ou la raison pour laquelle il manque.
+   Renvoie { ratio, rang, age } ou { manque: "..." }. */
+function scoreForce(exId, s) {
+  const bareme = BAREME_FORCE[exId];
+  if (!bareme) return null;
+  const n = loadJSON(STORAGE_KEYS.nutrition, null) || {};
+  const pesees = loadJSON(STORAGE_KEYS.weights, []);
+  const derniere = pesees.reduce((a, w) => (!a || w.date > a.date ? w : a), null);
+  const pdc = (derniere && derniere.kg) || +n.poids;
+  if (n.sexe !== "h" && n.sexe !== "f") return { manque: "ton sexe" };
+  if (!pdc) return { manque: "ton poids" };
+  if (!s.best) return { manque: "une série lourde" };
+  if (s.best.reps > 10) return { manque: "une série de 10 répétitions ou moins" };
+  const age = +n.age || null;
+  if (age && age < 12) return null;
+  const tranche = age ? FORCE_AGES.findIndex(([a, b]) => age >= a && age <= b) : 1;
+  const d = bareme[n.sexe][tranche];
+  const ratio = Math.round(s.rm / pdc * 100) / 100;
+  const k = d.findIndex(v => ratio >= v);   // premier décile atteint, du plus haut au plus bas
+  const rang = k === 0 ? "au-dessus du 90e percentile"
+    : k === -1 ? "sous le 10e percentile"
+    : `entre le ${FORCE_PCT[k]}e et le ${FORCE_PCT[k - 1]}e percentile`;
+  const [a, b] = FORCE_AGES[tranche];
+  return { ratio, rang, age: b > 100 ? `${a} ans et plus` : `${a} à ${b} ans`, ageDevine: !age, qui: n.sexe === "f" ? "compétitrices" : "compétiteurs" };
+}
+
+/* Case « Score de force » du bloc de stats, vide si l'exercice n'a pas de barème */
+function scoreForceItem(ex, s) {
+  const sf = scoreForce(ex.id, s);
+  if (!sf) return "";
+  const source = `Référence : van den Hoek et al. 2024, <cite>Journal of Science and Medicine in Sport</cite>
+    (licence CC BY), 809 986 participations de powerlifters sans équipement et contrôlés antidopage.
+    Ce sont des compétiteurs : le 50e percentile y est déjà un très bon niveau de salle.`;
+  if (sf.manque) return `<div class="exs-item exs-force"><span class="exs-val">—</span>
+      <span class="exs-lab">Score de force</span>
+      <span class="exs-help">Il me manque ${sf.manque} pour te situer${sf.manque.startsWith("ton") ? " (à remplir dans Nutrition)" : ""}. ${source}</span></div>`;
+  return `<div class="exs-item exs-force"><span class="exs-val">${sf.ratio.toLocaleString("fr-FR")} × ton poids</span>
+      <span class="exs-lab">Score de force</span>
+      <span class="exs-help">Ton 1RM estimé rapporté à ton poids de corps te place <strong>${sf.rang}</strong>
+      des ${sf.qui} de ${sf.age}${sf.ageDevine ? " (âge non renseigné)" : ""}. ${source}</span></div>`;
+}
+
 /* Répartition des répétitions par palier de charge.
    Barres HORIZONTALES : l'étiquette est du texte ("72,5 kg") qui se lit
    de gauche à droite, et la longueur est le canal le plus précis pour
@@ -406,6 +483,7 @@ function exerciseStatsBlock(ex) {
       <div class="exs-item"><span class="exs-val">${fmtPoids(s.volume, true)}</span>
         <span class="exs-lab">Volume cumulé</span>
         <span class="exs-help">Poids × reps additionnés. C'est le meilleur indicateur du travail total fourni : le faire grimper mois après mois, c'est progresser.</span></div>
+      ${scoreForceItem(ex, s)}
     </div>`;
   return disclosure("exstats." + ex.id, {
     summary, detail, label: "Détails",

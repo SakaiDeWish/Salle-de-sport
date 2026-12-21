@@ -96,15 +96,30 @@ const TEINTES = [
   { id: "emeraude", nom: "Émeraude",  cout: 8, forme: 4, taille: "Taille émeraude", c: ["#12c46f", "#5ef0a0", "#1aa59b", "#06301e"] },
   /* Pierres exclusives : pas d'étoiles, elles suivent l'abonnement (estPremium). */
   { id: "aurore",   nom: "Aurore",    premium: true, forme: 6, taille: "Taille trillion", c: ["#ff7ab8", "#ffd36b", "#6fe3ff", "#3a1030"] },
-  { id: "titane",    nom: "Titane",     premium: true, forme: 7, taille: "Taille coussin", c: ["#59617f", "#aab4d6", "#2e3555", "#020309"] }
+  { id: "titane",    nom: "Titane",     premium: true, forme: 7, taille: "Taille coussin", c: ["#59617f", "#aab4d6", "#2e3555", "#020309"] },
+  { id: "diamant",    nom: "Diamant",    premium: true, forme: 8, taille: "Taille princesse", c: ["#5d9bff", "#b9dcff", "#ff9fe6", "#081426"] },
+  { id: "lagon",      nom: "Lagon",      premium: true, forme: 9, taille: "Taille hexagone", c: ["#12d6c8", "#7cf5e6", "#2b8cff", "#032a30"] },
+  { id: "nocturne",   nom: "Nocturne",   premium: true, forme: 10, taille: "Taille rose", c: ["#4a3aa8", "#8f6bff", "#ffcf6b", "#07041a"] },
+  { id: "tourmaline", nom: "Tourmaline", premium: true, forme: 11, taille: "Taille écusson", c: ["#ff4f9a", "#2fe0a0", "#ffd0ea", "#1a0a20"] }
 ];
 const possedee = (t, ok) => t.premium ? estPremium() : ok.includes(t.id);
+
+/* Finitions de la pierre : le poli est offert, les trois autres suivent l'abonnement. `n` est lu par le shader (--gem-finition). */
+const FINITIONS = [
+  { id: "poli",   nom: "Poli",   n: 0, txt: "la pierre telle qu'elle sort de l'atelier" },
+  { id: "prisme", nom: "Prisme", n: 1, premium: true, txt: "le feu de la pierre s'étale en arcs-en-ciel" },
+  { id: "braise", nom: "Braise", n: 2, premium: true, txt: "le cœur de la pierre palpite doucement" },
+  { id: "givre",  nom: "Givre",  n: 3, premium: true, txt: "la pierre se voile de givre et de paillettes" }
+];
+const FIN_CLE = "gymcoach.finition";
+const finitionCourante = () => { const id = localStorage.getItem(FIN_CLE); return FINITIONS.find(f => f.id === id && (!f.premium || estPremium())) || FINITIONS[0]; };
 /* Chaque teinte a ses vraies couleurs (le reflet ne dépend plus du thème, donc l'aperçu dit vrai).
    Classique n'en a pas : la pierre garde celles du thème. */
-function colore(el, t) {
+function colore(el, t, f = finitionCourante()) {
   ["--gem-1", "--gem-2", "--gem-3", "--gem-core"].forEach((k, i) => t.c ? el.style.setProperty(k, t.c[i]) : el.style.removeProperty(k));
   el.style.setProperty("--gem-irise", t.c ? "0" : "1");
   el.style.setProperty("--gem-forme", t.forme);
+  el.style.setProperty("--gem-finition", f.n);
   if (window.relitPierres) window.relitPierres();
 }
 const TEINTE_CLE = "gymcoach.teinte", TEINTES_OK_CLE = "gymcoach.teintes";
@@ -113,7 +128,7 @@ const teinteCourante = () => { const id = localStorage.getItem(TEINTE_CLE); retu
 function appliqueTeinte() { colore(document.documentElement, teinteCourante()); }
 appliqueTeinte();
 
-let atelier = null, selection = null;
+let atelier = null, selection = null, selFin = null, dernier = "pierre";   // dernier : ce que le bouton du bas concerne
 function construitAtelier() {
   atelier = document.createElement("div");
   atelier.id = "opale-atelier"; atelier.className = "opale-atelier hidden";
@@ -125,15 +140,28 @@ function construitAtelier() {
     <div class="at-scene"><div class="op-gem op-gem-atelier" id="at-gem"></div><p class="at-taille" id="at-taille"></p></div>
     <div class="at-solde">Tes étoiles <b>★ <span class="at-solde-n">0</span></b><span class="at-coll">Collection <b id="at-coll"></b></span></div>
     <div class="at-nuancier" id="at-nuancier" role="listbox" aria-label="Teintes"></div>
+    <div class="at-fins-zone" id="at-fins-zone"></div>
     <button type="button" class="btn btn-primary at-action" id="at-action"></button>`;
   document.body.appendChild(atelier);
   atelier.querySelector(".at-close").addEventListener("click", fermeAtelier);
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !atelier.classList.contains("hidden")) fermeAtelier(); });
   atelier.querySelector("#at-nuancier").addEventListener("click", e => {
     const b = e.target.closest("[data-teinte]"); if (!b) return;
-    selection = b.dataset.teinte; haptique("selection"); sonDoux("choix"); rendAtelier();
+    selection = b.dataset.teinte; dernier = "pierre"; haptique("selection"); sonDoux("choix"); rendAtelier();
+  });
+  atelier.querySelector("#at-fins-zone").addEventListener("click", e => {
+    const b = e.target.closest("[data-fin]"); if (!b) return;
+    selFin = b.dataset.fin; dernier = "finition"; haptique("selection"); sonDoux("choix"); rendAtelier();
   });
   atelier.querySelector("#at-action").addEventListener("click", () => {
+    if (dernier === "finition") {
+      const f = FINITIONS.find(x => x.id === selFin); if (!f) return;
+      if (f.premium && !estPremium()) { haptique("selection"); ouvrirPremium(`${f.nom} est une finition réservée au premium : ${f.txt}.`); return; }
+      try { localStorage.setItem(FIN_CLE, f.id); } catch { /* stockage indisponible */ }
+      sonDoux("deblocage"); haptique("succes");
+      appliqueTeinte(); rendAtelier();
+      return;
+    }
     const t = TEINTES.find(x => x.id === selection); if (!t) return;
     const ok = teintesDebloquees();
     if (t.premium && !estPremium()) { haptique("selection"); ouvrirPremium(`${t.nom} est une pierre exclusive : ${t.taille.toLowerCase()}, absente de la collection gratuite.`); return; }
@@ -154,25 +182,41 @@ function rendAtelier() {
   const ok = teintesDebloquees(), cour = teinteCourante();
   if (!selection) selection = cour.id;
   const t = TEINTES.find(x => x.id === selection) || TEINTES[0];
-  colore(atelier.querySelector("#at-gem"), t);
+  const finCour = finitionCourante();
+  if (!selFin) selFin = finCour.id;
+  const fSel = FINITIONS.find(x => x.id === selFin) || finCour;
+  const voit3d = typeof window.pierre3dOk === "function" && window.pierre3dOk();   // sans WebGL, une finition ne se verrait pas : on ne la vend pas
+  colore(atelier.querySelector("#at-gem"), t, voit3d ? fSel : FINITIONS[0]);
   const verrouPrem = t.premium && !estPremium();
-  atelier.querySelector("#at-taille").textContent = t.taille + (t.premium ? ", pierre exclusive" : "");
+  atelier.querySelector("#at-taille").textContent = t.taille + (t.premium ? ", pierre exclusive" : "") + (voit3d && fSel.n ? `, finition ${fSel.nom.toLowerCase()}` : "");
   atelier.querySelector("#at-coll").textContent = `${TEINTES.filter(x => possedee(x, ok)).length} sur ${TEINTES.length}`;
   let nPrem = 0;
-  atelier.querySelector("#at-nuancier").innerHTML = TEINTES.map(x => `${x.premium && !nPrem ? '<p class="at-groupe" role="presentation">Pierres exclusives du premium</p>' : ""}
-    <button type="button" role="option" class="at-sw${x.id === selection ? " sel" : ""}${possedee(x, ok) ? "" : " verrou"}${x.premium ? " excl excl-" + (++nPrem) : ""}" data-teinte="${x.id}" aria-selected="${x.id === selection}" style="${(x.c || []).map((v, i) => `--d${i + 1}:${v}`).join(";")}">
+  atelier.querySelector("#at-nuancier").innerHTML = TEINTES.map(x => `${x.premium && !nPrem++ ? '<p class="at-groupe" role="presentation">Pierres exclusives du premium</p>' : ""}
+    <button type="button" role="option" class="at-sw${x.id === selection ? " sel" : ""}${possedee(x, ok) ? "" : " verrou"}${x.premium ? " excl" : ""}" data-teinte="${x.id}" aria-selected="${x.id === selection}" style="${(x.c || []).map((v, i) => `--d${i + 1}:${v}`).join(";")}">
       <span class="at-dot"></span><span class="at-nom">${x.nom}</span>
       <span class="at-prix">${x.id === cour.id ? "En cours" : possedee(x, ok) ? "Débloquée" : x.premium ? "Premium" : "★ " + x.cout}</span>
     </button>`).join("");
+  atelier.querySelector("#at-fins-zone").innerHTML = !voit3d ? "" : `<p class="at-groupe" role="presentation">Finition de la pierre</p>
+    <div class="at-fins" role="listbox" aria-label="Finitions">${FINITIONS.map(f => `
+      <button type="button" role="option" class="at-fin${f.id === selFin ? " sel" : ""}${f.premium && !estPremium() ? " verrou" : ""}" data-fin="${f.id}" aria-selected="${f.id === selFin}">
+        <span class="at-nom">${f.nom}</span>
+        <span class="at-prix">${f.id === finCour.id ? "En cours" : !f.premium ? "Offerte" : estPremium() ? "Débloquée" : "Premium"}</span>
+      </button>`).join("")}</div>`;
   const btn = atelier.querySelector("#at-action");
   const possede = possedee(t, ok);
-  btn.disabled = possede && t.id === cour.id;
-  btn.textContent = verrouPrem ? `Obtenir ${t.nom} avec Premium` : possede ? (t.id === cour.id ? "Teinte en cours" : `Choisir ${t.nom}`) : `Débloquer ${t.nom} · ★ ${t.cout}`;
+  if (dernier === "finition" && voit3d) {
+    const verrouFin = fSel.premium && !estPremium();
+    btn.disabled = !verrouFin && fSel.id === finCour.id;
+    btn.textContent = verrouFin ? `Obtenir la finition ${fSel.nom} avec Premium` : fSel.id === finCour.id ? "Finition en cours" : `Choisir la finition ${fSel.nom}`;
+  } else {
+    btn.disabled = possede && t.id === cour.id;
+    btn.textContent = verrouPrem ? `Obtenir ${t.nom} avec Premium` : possede ? (t.id === cour.id ? "Teinte en cours" : `Choisir ${t.nom}`) : `Débloquer ${t.nom} · ★ ${t.cout}`;
+  }
   majCompteursEtoiles();
 }
 function ouvrirAtelier() {
   if (!atelier) construitAtelier();
-  selection = teinteCourante().id;
+  selection = teinteCourante().id; selFin = finitionCourante().id; dernier = "pierre";
   rendAtelier();
   atelier.classList.remove("hidden");
   document.body.classList.add("atelier-ouvert");

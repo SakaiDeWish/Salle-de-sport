@@ -135,8 +135,11 @@ Fait, sans serveur ni compte développeur :
 - [x] Suppression avec confirmation, photos gardées au rechargement
 - [x] Test `tests/ph1.js`
 
-## Score de force : à faire (v149)
+## Score de force : fait en v149
 
-- [ ] Barème retenu : van den Hoek DJ et al., « Normative data for the squat, bench press and deadlift exercises in powerlifting: Data from 809,986 competition entries », J Sci Med Sport 2024;27:734-742, doi 10.1016/j.jsams.2024.07.005, licence CC BY. Force relative (1RM / poids de corps), percentiles 10 à 90, par sexe, âge et catégorie, powerlifters sans équipement et contrôlés.
-- [ ] Le résumé ne donne que le 90e percentile des 18-35 ans (squat H 2,83 / F 2,26 ; développé couché H 1,95 / F 1,35 ; soulevé de terre H 3,25 / F 2,66). Récupérer les tables complètes (article ou outil www.thestrengthinitiative.com) avant de coder. ExRx (Kilgore) refuse les robots (403), ScienceDirect et jsams.org aussi (403, essayé le 21/12) : il faut le PDF ouvert à la main dans un navigateur.
-- [ ] Dire à l'écran que la référence, ce sont des compétiteurs : le 50e percentile est déjà un bon niveau en salle.
+- [x] Barème : van den Hoek DJ et al., « Normative data for the squat, bench press and deadlift exercises in powerlifting: Data from 809,986 competition entries », J Sci Med Sport 2024;27:734-742, doi 10.1016/j.jsams.2024.07.005, licence CC BY. Tableaux 3 et 4 recopiés tels quels (déciles 90 à 10, par sexe et 5 tranches d'âge) dans `BAREME_FORCE` (js/ui.js). PDF lu à la main, les sites refusent les robots.
+- [x] Force relative = 1RM estimé (Epley) / poids de corps (dernière pesée, sinon poids du profil nutrition). Pas de score au-delà de 10 répétitions, Epley n'y tient plus.
+- [x] Case « Score de force » dans les stats du squat barre, du développé couché barre et du soulevé de terre : ratio, tranche de percentiles, source citée. Sans sexe ni poids, elle dit quoi remplir ; sans âge, elle prend 18-35 ans et le signale.
+- [x] Dit à l'écran que la référence, ce sont des compétiteurs : le 50e percentile y est déjà un très bon niveau de salle.
+- [x] Test `tests/sf1.js` (12 vérifications).
+- [ ] Plus tard, si demandé : tableaux 5 et 6 (par catégorie de poids), variantes (haltères, barre hexagonale), qui n'ont pas de barème publié.
