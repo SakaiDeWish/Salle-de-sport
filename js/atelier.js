@@ -255,7 +255,7 @@ function opaleRecordCheck(ex, set) {
   setTimeout(() => {
     aurore(); sonDoux("record"); haptique("succes");
     gagneEtoiles(1);
-    opaleToast(`Record ! ${set.poids} kg · ${ex.nom} (+1 ★)`);
+    opaleToast(`Record ! ${fmtPoids(set.poids)} · ${ex.nom} (+1 ★)`);
   }, 700);                                                         // après l'onde de validation
 }
 

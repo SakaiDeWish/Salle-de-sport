@@ -5975,3 +5975,24 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
   position: sticky; bottom: -24px; z-index: 2; margin: 0 -4px; padding: 12px 4px 26px;
   background: linear-gradient(to bottom, transparent, var(--bg) 18px);
 }
+
+/* ---------- Photos de progression ---------- */
+.ph-tete { display: flex; justify-content: flex-start; margin-bottom: 8px; }
+.ph-note { color: var(--text-soft); font-size: 0.875rem; margin: 0 0 16px; max-width: 46ch; }
+.ph-compare { margin-bottom: 24px; }
+.ph-choix { display: flex; gap: 12px; margin-bottom: 12px; }
+.ph-choix label { flex: 1; display: grid; gap: 4px; font-size: var(--fs-label); color: var(--text-soft); }
+.ph-scene { position: relative; aspect-ratio: 3 / 4; max-height: 70vh; margin: 0 auto; border-radius: var(--radius); overflow: hidden; background: var(--bg-soft); touch-action: none; cursor: ew-resize; user-select: none; }
+.ph-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.2s ease; pointer-events: none; }
+.ph-img-apres { clip-path: inset(0 0 0 var(--cut)); }
+.ph-fond { opacity: 0; }
+.ph-trait { position: absolute; top: 0; bottom: 0; left: var(--cut); width: 2px; margin-left: -1px; background: var(--accent); pointer-events: none; }
+.ph-scene.tire .ph-trait { width: 4px; margin-left: -2px; }
+#ph-cut { width: 100%; margin-top: 12px; accent-color: var(--accent); }
+.ph-ecart { margin: 8px 0 0; font-variant-numeric: tabular-nums; }
+.ph-grille { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.ph-grille li { position: relative; }
+.ph-grille img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--radius-sm); display: block; }
+.ph-date { display: block; font-size: var(--fs-label); color: var(--text-soft); margin-top: 4px; }
+.ph-suppr { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .ph-img { transition-duration: 0.12s; } }

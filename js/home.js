@@ -298,7 +298,7 @@ function renderHome() {
         <p class="chrono-label">${icon("trophy")} Dernier record</p>
         ${lastPR
           ? `<p class="home-pr">${esc(lastPR.nom)}</p>
-             <p class="goal-left"><strong>${lastPR.best.poids} kg × ${lastPR.best.reps}</strong> · ${new Date(lastPR.best.date).toLocaleDateString("fr-FR")}</p>`
+             <p class="goal-left"><strong>${fmtPoids(lastPR.best.poids)} × ${lastPR.best.reps}</strong> · ${new Date(lastPR.best.date).toLocaleDateString("fr-FR")}</p>`
           : `<p class="goal-left">Valide des séries chargées pour débloquer tes records.</p>`}
       </div>`,
 
@@ -306,7 +306,7 @@ function renderHome() {
       <div class="stat-tiles">
         ${[["seancesMois", thisMonth.length, "Séances ce mois", thisMonth.length, lastMonth.length],
            ["tempsMois", fmtClock(moisTemps), "Temps ce mois", moisTemps, precTemps],
-           ["volumeMois", Math.round(moisVolume).toLocaleString("fr-FR") + " kg", "Volume ce mois", moisVolume, precVolume]
+           ["volumeMois", fmtPoids(moisVolume, true), "Volume ce mois", moisVolume, precVolume]
           ].map(([k, v, lab, a, p]) => `
           <div class="card stat-tile">
             <span class="chrono-value">${v}</span>
@@ -322,7 +322,7 @@ function renderHome() {
       <div class="card home-tile">
         <p class="chrono-label">Poids de corps${statInfo("poidsCorps")}</p>
         ${weights.length
-          ? `<p class="goal-big">${weights[weights.length - 1].kg} <span class="goal-left">kg</span></p>
+          ? `<p class="goal-big">${versAff(weights[weights.length - 1].kg)} <span class="goal-left">${uPoids()}</span></p>
              ${/* LE SEUL ENDROIT OÙ LE SENS DÉPEND DE L'UTILISATEUR.
                   Monter est un progrès en prise de masse et un recul
                   en sèche : la couleur suit donc l'objectif du profil,
@@ -334,7 +334,7 @@ function renderHome() {
                  { bon: { masse: "haut", force: "haut", seche: "bas" }[profil?.objectif] || "neutre",
                    seuil: 1, contexte: "depuis le premier relevé" }) : ""}
              <p class="goal-left">Relevé du ${new Date(weights[weights.length - 1].date).toLocaleDateString("fr-FR")}${
-               weights.length >= 2 ? ` · ${(weights[weights.length - 1].kg - weights[0].kg >= 0 ? "+" : "")}${(weights[weights.length - 1].kg - weights[0].kg).toFixed(1)} kg depuis le début` : ""}</p>`
+               weights.length >= 2 ? ` · ${(weights[weights.length - 1].kg - weights[0].kg >= 0 ? "+" : "")}${versAff(weights[weights.length - 1].kg - weights[0].kg).toFixed(1)} ${uPoids()} depuis le début` : ""}</p>`
           : `<p class="goal-left">Aucun relevé — ajoute-le depuis l'onglet Suivi.</p>`}
       </div>`,
 
@@ -386,7 +386,7 @@ function renderHome() {
         <div class="op-stat"><span class="op-k">Séances</span>
           <span class="op-v"><span class="chrono-value">${thisMonth.length}</span>${thisMonth.length > lastMonth.length ? '<i class="op-up">▲</i>' : thisMonth.length < lastMonth.length ? '<i class="op-down">▼</i>' : ""}</span><span class="op-d">ce mois</span></div>
         <div class="op-stat"><span class="op-k">Volume</span>
-          <span class="op-v"><span class="chrono-value">${Math.round(moisVolume).toLocaleString("fr-FR")}</span>${moisVolume > precVolume ? '<i class="op-up">▲</i>' : moisVolume < precVolume ? '<i class="op-down">▼</i>' : ""}</span><span class="op-d">kg ce mois</span></div>
+          <span class="op-v"><span class="chrono-value">${Math.round(versAff(moisVolume)).toLocaleString("fr-FR")}</span>${moisVolume > precVolume ? '<i class="op-up">▲</i>' : moisVolume < precVolume ? '<i class="op-down">▼</i>' : ""}</span><span class="op-d">${uPoids()} ce mois</span></div>
       </div>
       ${/* juste sous les trois chiffres, avant la semaine et les défis ajoutés ensuite dans ce bloc */ vacCarte}
     </section>
@@ -536,8 +536,8 @@ function renderNutrition() {
           <input type="number" id="n-age" min="14" max="99" value="${esc(d.age)}" placeholder="Ex : 24" required></label>
         <label>Taille (cm)
           <input type="number" id="n-taille" min="120" max="230" value="${esc(d.taille)}" placeholder="Ex : 178" required></label>
-        <label>Poids (kg)
-          <input type="number" id="n-poids" min="30" max="250" step="0.1" value="${esc(d.poids)}" placeholder="Ex : 74" required></label>
+        <label>Poids (${uPoids()})
+          <input type="number" id="n-poids" min="${enLb() ? 66 : 30}" max="${enLb() ? 550 : 250}" step="0.1" value="${esc(versAff(d.poids))}" placeholder="Ex : 74" required></label>
         <label>Activité hors sport
           <select id="n-activite">
             <option value="1.2" ${d.activite === "1.2" ? "selected" : ""}>Sédentaire (bureau)</option>
@@ -559,7 +559,7 @@ function renderNutrition() {
     <div id="nutri-result"></div>
     ${calcule ? `<div class="card">${disclosure("nutri.form", {
       summary: `<span class="disc-title">Mes infos</span>
-        <span class="disc-meta">${d.sexe === "h" ? "Homme" : "Femme"} · ${d.age} ans · ${d.taille} cm · ${d.poids} kg</span>`,
+        <span class="disc-meta">${d.sexe === "h" ? "Homme" : "Femme"} · ${d.age} ans · ${d.taille} cm · ${fmtPoids(d.poids)}</span>`,
       label: "Modifier mes infos",
       what: `Tes besoins sont recalculés à partir de ces cinq données. Mets-les à jour quand ton
         poids bouge de 2-3 kg ou quand ton objectif change — les calories suivent.`,
@@ -573,7 +573,7 @@ function renderNutrition() {
       sexe: document.getElementById("n-sexe").value,
       age: parseInt(document.getElementById("n-age").value, 10),
       taille: parseInt(document.getElementById("n-taille").value, 10),
-      poids: parseFloat(document.getElementById("n-poids").value),
+      poids: versKg(parseFloat(document.getElementById("n-poids").value)),
       activite: document.getElementById("n-activite").value,
       objectif: document.getElementById("n-objectif").value
     };
@@ -685,15 +685,15 @@ function renderTools() {
         <div class="tool">
           <p class="chrono-label">Estimateur de 1RM (formule d'Epley)${statInfo("rm1")}</p>
           <div class="weight-row">
-            <input type="number" id="rm-poids" placeholder="Poids (kg)" min="1" step="0.5">
+            <input type="number" id="rm-poids" placeholder="Poids (${uPoids()})" min="1" step="0.5">
             <input type="number" id="rm-reps" placeholder="Reps" min="1" max="15" step="1">
           </div>
           <p class="tool-result" id="rm-result">—</p>
         </div>
         <div class="tool">
-          <p class="chrono-label">Disques par côté (barre olympique 20 kg)</p>
+          <p class="chrono-label">Disques par côté (barre olympique ${materiel().barre} ${uPoids()})</p>
           <div class="weight-row">
-            <input type="number" id="plate-target" placeholder="Total (kg)" min="20" step="0.5">
+            <input type="number" id="plate-target" placeholder="Total (${uPoids()})" min="${materiel().barre}" step="0.5">
           </div>
           <p class="tool-result" id="plate-result">—</p>
         </div>
@@ -704,7 +704,7 @@ function renderTools() {
     const p = parseFloat(document.getElementById("rm-poids").value);
     const r = parseInt(document.getElementById("rm-reps").value, 10);
     document.getElementById("rm-result").innerHTML = (p && r)
-      ? `1RM estimé : <strong>${Math.round(p * (1 + r / 30))} kg</strong> · 90 % = ${Math.round(p * (1 + r / 30) * 0.9)} kg · 80 % = ${Math.round(p * (1 + r / 30) * 0.8)} kg`
+      ? `1RM estimé : <strong>${Math.round(p * (1 + r / 30))} ${uPoids()}</strong> · 90 % = ${Math.round(p * (1 + r / 30) * 0.9)} ${uPoids()} · 80 % = ${Math.round(p * (1 + r / 30) * 0.8)} ${uPoids()}`
       : "—";
   };
   ["rm-poids", "rm-reps"].forEach(id =>
@@ -713,20 +713,23 @@ function renderTools() {
   document.getElementById("plate-target").addEventListener("input", e => {
     const target = parseFloat(e.target.value);
     const out = document.getElementById("plate-result");
-    if (!target || target < 20) { out.textContent = "—"; return; }
+    const u = uPoids(), barre = materiel().barre;
+    if (!target || target < barre) { out.textContent = "—"; return; }
     const { pris: used, reste: side } = disquesParCote(target);
     out.innerHTML = used.length
-      ? `Par côté : <strong>${used.join(" + ")} kg</strong>${side > 0.01 ? ` (reste ${side.toFixed(2)} kg non chargeable)` : ""}`
-      : "Barre seule (20 kg)";
+      ? `Par côté : <strong>${used.join(" + ")} ${u}</strong>${side > 0.01 ? ` (reste ${side.toFixed(2)} ${u} non chargeable)` : ""}`
+      : `Barre seule (${barre} ${u})`;
   });
 }
 
-/* Disques à mettre de chaque côté d'une barre de 20 kg pour atteindre `total`,
-   les plus lourds d'abord. Partagé avec le plein écran (js/plein-ecran.js). */
+/* Disques à mettre de chaque côté d'une barre olympique (20 kg ou 45 lb) pour
+   atteindre `total`, dans l'unité affichée, les plus lourds d'abord. Partagé
+   avec le plein écran (js/plein-ecran.js). */
 function disquesParCote(total) {
-  let reste = (total - 20) / 2;
+  const m = materiel();
+  let reste = (total - m.barre) / 2;
   const pris = [];
-  for (const pl of [25, 20, 15, 10, 5, 2.5, 1.25]) while (reste >= pl - 0.001) { pris.push(pl); reste -= pl; }
+  for (const pl of m.disques) while (reste >= pl - 0.001) { pris.push(pl); reste -= pl; }
   return { pris, reste: reste > 0.01 ? reste : 0 };
 }
 

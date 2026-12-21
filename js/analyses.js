@@ -39,7 +39,7 @@ function analysesVolume12(h) {
 
 function analysesBarres(sem) {
   const max = Math.max(1, ...sem.map(s => s.v)), W = 320, H = 110, bw = W / sem.length;
-  return `<svg class="an-barres" viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="Volume par semaine sur 12 semaines, maximum ${Math.round(max)} kg">
+  return `<svg class="an-barres" viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="Volume par semaine sur 12 semaines, maximum ${fmtPoids(max, true)}">
     ${sem.map((s, i) => { const hh = s.v ? Math.max(3, s.v / max * H) : 1;
       return `<rect x="${(i * bw + 4).toFixed(1)}" y="${(H - hh).toFixed(1)}" width="${(bw - 8).toFixed(1)}" height="${hh.toFixed(1)}" rx="3" class="${i === sem.length - 1 ? "an-cur" : ""}"></rect>`; }).join("")}
     <text x="0" y="${H + 14}" class="an-axe">il y a 12 sem.</text><text x="${W}" y="${H + 14}" text-anchor="end" class="an-axe">cette sem.</text></svg>`;
@@ -53,7 +53,7 @@ function analysesMois(h) {
   const ligne = (lab, a, b, fmt = v => v) => { const delta = b ? Math.round((a - b) / b * 100) : null;
     return `<div class="an-ligne"><span>${lab}</span><strong>${fmt(a)}</strong><span class="an-delta ${delta == null ? "" : delta >= 0 ? "haut" : "bas"}">${delta == null ? "—" : (delta >= 0 ? "+" : "") + delta + " %"}</span></div>`; };
   return ligne("Séances", cur.length, prec.length) + ligne("Séries", sum(cur, "nbSeries"), sum(prec, "nbSeries")) +
-         ligne("Volume", sum(cur, "volume"), sum(prec, "volume"), v => Math.round(v).toLocaleString("fr-FR") + " kg");
+         ligne("Volume", sum(cur, "volume"), sum(prec, "volume"), v => fmtPoids(v, true));
 }
 
 function analysesCarte() {
@@ -81,7 +81,7 @@ function analysesCarte() {
       <h3 class="an-h">Ce mois-ci</h3>
       <div class="an-mois">${analysesMois(h)}</div>
       <h3 class="an-h">Plateaux</h3>
-      ${plateaux.length ? `<ul class="an-plateaux">${plateaux.map(p => `<li><strong>${esc(p.nom)}</strong><span>stable depuis 3 séances (${Math.round(p.best)} kg estimés). Essaie une semaine allégée de 10 %, ou change le nombre de répétitions.</span></li>`).join("")}</ul>`
+      ${plateaux.length ? `<ul class="an-plateaux">${plateaux.map(p => `<li><strong>${esc(p.nom)}</strong><span>stable depuis 3 séances (${fmtPoids(p.best, true)} estimés). Essaie une semaine allégée de 10 %, ou change le nombre de répétitions.</span></li>`).join("")}</ul>`
         : `<p class="video-hint">Aucun plateau : tu progresses partout où il y a assez de données.</p>`}
     </div>`;
 }
@@ -93,7 +93,7 @@ function analysesLier() {
   const { parEx } = analysesDonnees();
   const dessine = () => {
     const e = parEx.get(sel.value);
-    document.getElementById("an-chart").innerHTML = e ? evolutionChart(e.pts, { w: 340, unit: "kg" }) : "";
+    document.getElementById("an-chart").innerHTML = e ? evolutionChart(e.pts, { w: 340 }) : "";
   };
   sel.addEventListener("change", dessine);
   dessine();
