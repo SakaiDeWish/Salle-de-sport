@@ -176,7 +176,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v144";
+const APP_VERSION = "v145";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -208,6 +208,20 @@ function settingsHtml() {
         <span class="set-lab">Objectif<span class="set-sub">séances par semaine</span></span>
         <input type="number" id="set-goal" class="set-num" min="1" max="14" value="${goalStatus().goal}" inputmode="numeric">
       </label>
+      <div class="set-row">
+        <span class="set-lab">Mode vacances<span class="set-sub">${typeof vacancesEnCours === "function" && vacancesEnCours()
+          ? "actif depuis le " + new Date(vacancesEnCours().debut).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + " · série conservée"
+          : "met la série en pause, sans rien perdre"}</span></span>
+        <button class="btn ${typeof vacancesEnCours === "function" && vacancesEnCours() ? "btn-primary" : "btn-ghost"} btn-sm" id="set-vacances" type="button"
+          aria-pressed="${typeof vacancesEnCours === "function" && !!vacancesEnCours()}" aria-label="Mode vacances">${icon("sun")}</button>
+      </div>
+      ${(() => { const d = typeof vacancesDebutDepuisDerniere === "function" && !vacancesEnCours() ? vacancesDebutDepuisDerniere() : null;
+        return d ? `<div class="set-row set-vac-choix hidden" id="set-vac-choix" role="group" aria-label="Début du mode vacances">
+          <span class="set-lab">À partir de quand ?</span>
+          <span class="set-vac-btns">
+            <button class="btn btn-ghost btn-sm" type="button" data-vac-debut="${d}">Depuis le ${new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</button>
+            <button class="btn btn-primary btn-sm" type="button" data-vac-debut="maintenant">Aujourd'hui</button>
+          </span></div>` : ""; })()}
       <label class="set-row">
         <span class="set-lab">Repos par défaut<span class="set-sub">secondes, séances libres</span></span>
         <input type="number" id="set-rest" class="set-num" min="5" max="600" step="5" value="${getDefaultRest()}" inputmode="numeric">
@@ -365,6 +379,26 @@ function openSettings() {
     if (typeof renderHome === "function") renderHome();
     if (typeof renderDashboard === "function") renderDashboard();
   });
+  /* Mode vacances à la main. Si la dernière séance date de plusieurs jours, on demande d'où partir :
+     « depuis le … » couvre aussi les jours déjà manqués, comme la proposition de l'accueil. */
+  const vacActiver = debut => {
+    vacancesActiver(debut);
+    toast("Mode vacances activé : ta série est conservée. Il s'arrête à ta prochaine séance.");
+    openSettings();
+    if (typeof renderHome === "function") renderHome();
+  };
+  document.getElementById("set-vacances")?.addEventListener("click", () => {
+    if (vacancesEnCours()) {
+      vacancesTerminer(); toast("Bon retour ! La série repart d'où tu l'avais laissée.");
+      openSettings(); if (typeof renderHome === "function") renderHome();
+      return;
+    }
+    const choix = document.getElementById("set-vac-choix");
+    if (choix) { choix.classList.toggle("hidden"); return; }
+    vacActiver();
+  });
+  document.querySelectorAll("[data-vac-debut]").forEach(b => b.addEventListener("click", () =>
+    vacActiver(b.dataset.vacDebut === "maintenant" ? Date.now() : +b.dataset.vacDebut)));
   const reposDef = document.getElementById("set-rest");
   reposDef.addEventListener("change", () =>
   { const v = Math.max(5, Math.min(600, parseInt(reposDef.value, 10) || 90)); reposDef.value = v; saveJSON(STORAGE_KEYS.restDefault, v); });

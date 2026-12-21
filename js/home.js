@@ -116,18 +116,20 @@ function serieCardHtml(gs) {
   const thisWeek = weekKey(Date.now());
   const debutSuivi = gs.perWeek.size ? Math.min(...gs.perWeek.keys()) : thisWeek;
   const semaines = [];
-  for (let i = N - 1; i >= 0; i--) semaines.push(thisWeek - i * 7 * 86400000);
+  for (let i = 0, k = thisWeek; i < N; i++, k = semainePrecedente(k)) semaines.unshift(k);
 
   const bande = semaines.map(wk => {
     const avant = wk < debutSuivi;
     const atteinte = (gs.perWeek.get(wk) || 0) >= gs.goal;
+    const pause = !avant && !atteinte && gs.enPause && gs.enPause(wk);
     const courante = wk === thisWeek;
     const cls = ["serie-cell"];
     if (avant) cls.push("before");
     else if (atteinte) cls.push("on");
+    else if (pause) cls.push("pause");
     if (courante) cls.push("now");
     const dateLab = new Date(wk).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
-    const etat = avant ? "hors période de suivi" : atteinte ? "objectif atteint" : "objectif manqué";
+    const etat = avant ? "hors période de suivi" : atteinte ? "objectif atteint" : pause ? "en pause (vacances)" : courante ? "en cours" : "objectif manqué";
     return `<span class="${cls.join(" ")}" title="Semaine du ${dateLab} — ${etat}"></span>`;
   }).join("");
 
@@ -155,6 +157,7 @@ function serieCardHtml(gs) {
             <p><strong>${icon("check")}</strong> Valide ton objectif hebdo (${gs.goal} séance${gs.goal > 1 ? "s" : ""}) au moins une fois pour commencer la série.</p>
             <p><strong>${icon("flame")}</strong> Chaque semaine où l'objectif est de nouveau atteint prolonge la série d'un cran.</p>
             <p><strong>${icon("rotate")}</strong> Une semaine ratée la ramène à zéro — mais elle n'efface ni ta plus longue série, ni le total déjà validé.</p>
+            <p><strong>${icon("sun")}</strong> En mode vacances, les semaines de pause ne comptent pas : la série ne bouge pas jusqu'à ton retour.</p>
           </div>`
       })}
     </div>`;
@@ -285,6 +288,7 @@ function renderHome() {
           <p class="goal-big">${gs.doneThisWeek}<span class="goal-sep">/</span>${gs.goal}
           ${gs.achievedThisWeek
             ? '<span class="goal-ok">Objectif atteint</span>'
+            : gs.semainePause ? `<span class="goal-left">${icon("sun")} semaine en pause</span>`
             : `<span class="goal-left">encore ${gs.goal - gs.doneThisWeek} disque${gs.goal - gs.doneThisWeek > 1 ? "s" : ""}</span>`}</p>
         </div>
       </div>`,
@@ -359,6 +363,7 @@ function renderHome() {
     if (BLOCKS[c.key]) rendered.push(BLOCKS[c.key]());
   }
 
+  const vacCarte = typeof vacancesCarteHtml === "function" ? vacancesCarteHtml(gs) : "";
   document.getElementById("home-content").innerHTML = `
     <section class="hero home-hero">
       <div class="home-hero-text">
@@ -383,6 +388,7 @@ function renderHome() {
         <div class="op-stat"><span class="op-k">Volume</span>
           <span class="op-v"><span class="chrono-value">${Math.round(moisVolume).toLocaleString("fr-FR")}</span>${moisVolume > precVolume ? '<i class="op-up">▲</i>' : moisVolume < precVolume ? '<i class="op-down">▼</i>' : ""}</span><span class="op-d">kg ce mois</span></div>
       </div>
+      ${/* juste sous les trois chiffres, avant la semaine et les défis ajoutés ensuite dans ce bloc */ vacCarte}
     </section>
     ${rendered.join("")}
     <div class="home-maj">
@@ -391,6 +397,7 @@ function renderHome() {
       <button class="btn-ic" id="home-maj" type="button" title="Mettre à jour" aria-label="Mettre à jour">${icon("refresh")}</button>
     </div>
   `;
+  if (vacCarte) vacancesLier(document.getElementById("home-content"));
   const majBtn = document.getElementById("home-maj");
   if (majBtn) majBtn.addEventListener("click", () => rechargerApp(majBtn));
   /* Dit si la page tourne sur l'ancien code : le service worker actif
