@@ -39,7 +39,7 @@ applyTheme(currentTheme());
 
 /* ---------- Accès aux données ---------- */
 function getHistory() { return loadJSON(STORAGE_KEYS.history, []); }
-function setHistory(h) { saveJSON(STORAGE_KEYS.history, h); }
+function setHistory(h) { saveJSON(STORAGE_KEYS.history, h); setTimeout(() => encaisseBadges(), 0); }   // un badge obtenu rapporte ses étoiles
 
 function getWeeklyGoal() {
   const saved = loadJSON(STORAGE_KEYS.weeklyGoal, null);
@@ -226,24 +226,75 @@ function computeBadges() {
      intermédiaire — on progresse sur sa charge ou non. Leur afficher
      un anneau à 0 % serait inventer une progression qui n'existe
      pas ; ils gardent donc la simple tuile verrouillée. */
-  const B = (ico, nom, desc, val, cible, opts = {}) =>
-    ({ ico, nom, desc, val, cible, ok: val >= cible, ...opts });
+  /* `id` est stable (il sert à ne payer un badge qu'une fois), `etoiles` est la récompense :
+     de 2 pour un premier pas à 20 pour un badge qui se mérite sur des mois. */
+  const B = (id, etoiles, ico, nom, desc, val, cible, opts = {}) =>
+    ({ id, etoiles, ico, nom, desc, val, cible, ok: val >= cible, ...opts });
+  const enProgres = prs.filter(p => p.points.length >= 2 && p.best.poids > p.points[0].poids).length;
+  const groupes = Object.values(stats.parGroupe).filter(n => n > 0).length;
+  const H = 3600000;
 
+  /* Regroupés par thème, l'ordre reste fixe. Les 5 premiers gardent leur rang (les tests et le jalon les visent). */
   return [
-    B("party", "Première séance", "Terminer ta première séance", h.length, 1, { binaire: true }),
-    B("flame", "Lancé", "5 séances terminées", h.length, 5),
-    B("medal", "Habitué", "10 séances terminées", h.length, 10),
-    B("trophy", "Machine", "25 séances terminées", h.length, 25),
-    B("crown", "Légende", "50 séances terminées", h.length, 50),
-    B("check", "Semaine parfaite", "Objectif hebdo atteint une fois", weeksOK, 1, { binaire: true }),
-    B("calendar", "Régulier", "Objectif hebdo atteint 3 fois", weeksOK, 3),
-    B("bolt", "Inarrêtable", "Streak de 4 semaines validées", gs.streak, 4),
-    B("trend", "Premier PR", "Progresser sur la charge d'un exercice", hasProgress ? 1 : 0, 1, { binaire: true }),
-    B("dumbbell", "10 tonnes", "10 000 kg de volume cumulé", stats.volume, 10000),
-    B("stack", "100 tonnes", "100 000 kg de volume cumulé", stats.volume, 100000),
-    B("clock", "Marathonien", "10 h d'entraînement cumulées", stats.tempsMs, 10 * 3600000)
+    B("premiere", 2, "party", "Première séance", "Terminer ta première séance", h.length, 1, { binaire: true }),
+    B("lance", 2, "flame", "Lancé", "5 séances terminées", h.length, 5),
+    B("habitue", 3, "medal", "Habitué", "10 séances terminées", h.length, 10),
+    B("machine", 5, "trophy", "Machine", "25 séances terminées", h.length, 25),
+    B("legende", 8, "crown", "Légende", "50 séances terminées", h.length, 50),
+    B("centurion", 12, "crown", "Centurion", "100 séances terminées", h.length, 100),
+    B("increvable", 20, "trophy", "Increvable", "200 séances terminées", h.length, 200),
+
+    B("semaine-parfaite", 2, "check", "Semaine parfaite", "Objectif hebdo atteint une fois", weeksOK, 1, { binaire: true }),
+    B("regulier", 3, "calendar", "Régulier", "Objectif hebdo atteint 3 fois", weeksOK, 3),
+    B("assidu", 8, "calendar", "Assidu", "Objectif hebdo atteint 10 fois", weeksOK, 10),
+    B("pilier", 15, "calendar", "Pilier", "Objectif hebdo atteint 25 fois", weeksOK, 25),
+    B("inarretable", 4, "bolt", "Inarrêtable", "Streak de 4 semaines validées", gs.streak, 4),
+    B("imparable", 8, "bolt", "Imparable", "Streak de 8 semaines validées", gs.streak, 8),
+    B("indestructible", 12, "flame", "Indestructible", "Streak de 12 semaines validées", gs.streak, 12),
+
+    B("premier-pr", 2, "trend", "Premier PR", "Progresser sur la charge d'un exercice", hasProgress ? 1 : 0, 1, { binaire: true }),
+    B("cinq-progres", 4, "trend", "En progrès", "Avoir progressé sur 5 exercices", enProgres, 5),
+    B("quinze-progres", 10, "trend", "Bâtisseur", "Avoir progressé sur 15 exercices", enProgres, 15),
+
+    B("10t", 3, "dumbbell", "10 tonnes", "10 000 kg de volume cumulé", stats.volume, 10000),
+    B("100t", 6, "stack", "100 tonnes", "100 000 kg de volume cumulé", stats.volume, 100000),
+    B("250t", 10, "stack", "250 tonnes", "250 000 kg de volume cumulé", stats.volume, 250000),
+    B("500t", 15, "dumbbell", "500 tonnes", "500 000 kg de volume cumulé", stats.volume, 500000),
+
+    B("marathonien", 3, "clock", "Marathonien", "10 h d'entraînement cumulées", stats.tempsMs, 10 * H),
+    B("25h", 6, "clock", "Endurant", "25 h d'entraînement cumulées", stats.tempsMs, 25 * H),
+    B("50h", 10, "clock", "Infatigable", "50 h d'entraînement cumulées", stats.tempsMs, 50 * H),
+    B("100h", 18, "clock", "Centenaire", "100 h d'entraînement cumulées", stats.tempsMs, 100 * H),
+
+    B("100-series", 3, "target", "100 séries", "100 séries validées", stats.series, 100),
+    B("500-series", 6, "target", "500 séries", "500 séries validées", stats.series, 500),
+    B("1000-series", 12, "target", "1 000 séries", "1 000 séries validées", stats.series, 1000),
+
+    B("tour-du-corps", 5, "star", "Tour du corps", "Travailler 8 groupes musculaires différents", groupes, 8),
+    B("explorateur", 6, "book", "Explorateur", "Faire 20 exercices différents", prs.length, 20)
   ];
 }
+
+/* ---------- Récompense des badges ----------
+   Chaque badge obtenu rapporte ses étoiles une seule fois (`gymcoach.badgesPayes`, repris par l'export).
+   À la première exécution, les badges déjà obtenus sont payés d'un coup. */
+const BADGES_PAYES_CLE = "gymcoach.badgesPayes";
+function encaisseBadges() {
+  if (typeof gagneEtoiles !== "function") return;
+  let payes = null;
+  try { payes = JSON.parse(localStorage.getItem(BADGES_PAYES_CLE)); } catch { /* clé abîmée : on repart de zéro */ }
+  const rattrapage = !Array.isArray(payes);
+  if (rattrapage) payes = [];
+  const dus = computeBadges().filter(b => b.ok && !payes.includes(b.id));
+  if (!dus.length) { if (rattrapage) try { localStorage.setItem(BADGES_PAYES_CLE, "[]"); } catch { /* stockage indisponible */ } return; }
+  try { localStorage.setItem(BADGES_PAYES_CLE, JSON.stringify([...payes, ...dus.map(b => b.id)])); } catch { return; }   // sans stockage, pas d'étoiles
+  const total = dus.reduce((s, b) => s + b.etoiles, 0);
+  gagneEtoiles(total);
+  toast(dus.length === 1
+    ? `Badge « ${dus[0].nom} » : +${total} étoile${total > 1 ? "s" : ""}. Dépense-les dans l'Atelier.`
+    : `${dus.length} badges rapportent ${total} étoiles. Dépense-les dans l'Atelier.`, 7000);
+}
+window.addEventListener("load", () => setTimeout(encaisseBadges, 1200));
 
 /* Formate l'avancement d'un badge dans son unité d'origine.
    Un badge de volume se lit en kg, un badge de temps en heures : dire
@@ -421,6 +472,7 @@ function renderDashboard() {
               <span class="badge-ico">${icon(b.ico)}</span>
               <span class="badge-nom">${esc(b.nom)}</span>
               <span class="badge-desc">${esc(b.desc)}</span>
+              <span class="badge-gain">${icon("star")}${b.ok ? "" : "+"}${b.etoiles}</span>
               ${b.ok ? `<span class="badge-check">${icon("tick")}</span>`
                      : (b.binaire ? "" : `<span class="badge-prog" role="img"
                           aria-label="Avancement : ${esc(badgeAvance(b))}">${badgeRing(b)}</span>`)}
