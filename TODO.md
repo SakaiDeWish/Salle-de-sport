@@ -144,3 +144,9 @@ Fait, sans serveur ni compte développeur :
 - [x] Dit à l'écran que la référence, ce sont des compétiteurs : le 50e percentile y est déjà un très bon niveau de salle.
 - [x] Test `tests/sf1.js` (12 vérifications).
 - [ ] Plus tard, si demandé : tableaux 5 et 6 (par catégorie de poids), variantes (haltères, barre hexagonale), qui n'ont pas de barème publié.
+
+## Plein écran réservé au premium : fait en v154
+
+- [x] Sans premium, le bouton plein écran d'un exercice porte un diamant. Le toucher ouvre la page Premium avec la raison et un aperçu (nom de l'exercice net, charge et repos floutés)
+- [x] Ligne « Mode plein écran » dans le comparatif gratuit / premium et dans la liste des avantages
+- [x] Test dans `tests/prem2.js` (diamant, page premium, plein écran resté fermé)

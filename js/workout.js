@@ -1708,7 +1708,7 @@ function renderLiveExercises() {
       ${open ? apercuHtml(ex) : ""}
       <div class="live-ex-tools">
         <button class="btn btn-ghost btn-sm ex-fiche" data-exid="${esc(ex.exId)}" title="Fiche" aria-label="Fiche de l'exercice">${icon("book")}</button>
-        ${isCurrent ? `<button class="btn btn-ghost btn-sm ex-plein" data-i="${i}" title="Plein écran" aria-label="Plein écran">${icon("expand")}</button>` : ""}
+        ${isCurrent ? `<button class="btn btn-ghost btn-sm ex-plein" data-i="${i}" title="Plein écran" aria-label="Plein écran${typeof estPremium === "function" && !estPremium() ? " (premium)" : ""}">${icon("expand")}${typeof estPremium === "function" && !estPremium() ? `<span class="ex-plein-gem" aria-hidden="true">${icon("gem")}</span>` : ""}</button>` : ""}
         ${live.exercises.length > 1 ? `<button class="btn btn-ghost btn-sm ex-move" type="button" title="Ordre" aria-label="Changer l'ordre">${icon("arrows-v")}</button>` : ""}
         <button class="btn btn-ghost btn-sm swap-ex" data-i="${i}" title="Remplacer par une alternative" aria-label="Remplacer par une alternative">${icon("swap")}</button>
         <button class="btn btn-danger-ghost btn-sm remove-ex" data-i="${i}" title="Retirer l'exercice" aria-label="Retirer l'exercice">${icon("trash")}</button>

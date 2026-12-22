@@ -440,6 +440,7 @@ function peAller(cible, sens, dx = 0) {
 
 function peOuvrir(i) {
   if (!live || !peN()) return;
+  if (typeof premiumPour === "function" && !premiumPour("pleinEcran")) return;
   pe.index = Math.min(Math.max(i, 0), peN() - 1);
   pe.open = true;
   pe.foot = "";
