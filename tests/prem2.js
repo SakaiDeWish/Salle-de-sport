@@ -85,6 +85,15 @@ const { ouvrir } = require('./lib.js');
   verif(await p.evaluate(() => estPremium() && !!document.getElementById('ph-ajout') && document.querySelectorAll('#panel-photos .ph-grille li').length === 1 && !document.querySelector('#panel-photos [data-premium-pour="photos"]')), 'photos : l\'onglet ne s\'ouvre pas à l\'abonnement');
   await p.evaluate(() => { premiumSet(null); }); await p.waitForTimeout(300);
   verif(await p.evaluate(() => !estPremium()), 'photos : retour au gratuit');
+  // plein écran : le bouton porte le diamant, l'ouverture mène à la page premium avec son aperçu
+  await p.evaluate(() => { const d = loadJSON(STORAGE_KEYS.program).days[0]; startSession('S — ' + d.titre, exercicesDuJour(d)); activateView('seance'); expandedIndex = 0; renderLiveExercises(); });
+  await p.waitForTimeout(400);
+  verif(await p.evaluate(() => !!document.querySelector('.ex-plein .ex-plein-gem')), 'plein écran : pas de diamant sur le bouton');
+  await p.evaluate(() => document.querySelector('.ex-plein').click()); await p.waitForTimeout(400);
+  const fpe = await feuille(); console.log('plein écran gratuit -> ', fpe);
+  verif(/plein écran/i.test(fpe || '') && !!(await p.evaluate(() => document.querySelector('#modal-content .prem-ap-pe'))), 'plein écran : page premium ou aperçu absent');
+  verif(await p.evaluate(() => !pe.open && document.getElementById('plein-ecran').classList.contains('hidden')), 'plein écran : ouvert sans premium');
+  await p.evaluate(() => { closeSheet(); clearLive(); activateView('accueil'); }); await p.waitForTimeout(300);
   // vacances : proposition -> page premium, rien d'activé ; menu + et Réglages aussi
   await p.evaluate(() => { const h = []; for (let i = 0; i < 6; i++) h.push({ id: 'v' + i, nom: 'S', date: Date.now() - (9 + i * 2) * 86400000, dureeMs: 3e6, nbSeries: 10, volume: 3000, exercises: [] });
     localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(h)); localStorage.removeItem('gymcoach.vacancesRefus'); activateView('accueil'); renderHome(); });
