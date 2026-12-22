@@ -265,6 +265,7 @@ if (localStorage.getItem(OPALE_TILT_CLE) === "1" && !(typeof DeviceOrientationEv
       <h2 class="oj-titre" id="oj-titre"></h2>
       <span class="oj-pill" id="oj-pill"></span>
       <p class="oj-desc" id="oj-desc"></p>
+      <p class="oj-gain" id="oj-gain"></p>
       <div class="oj-barre" id="oj-barre"><span class="oj-fill" id="oj-fill"></span><span class="oj-val" id="oj-val"></span></div>
       <div class="oj-nav">
         <button type="button" class="oj-fleche" data-oj="-1" aria-label="Jalon précédent">${icon("chevron-left")}</button>
@@ -297,6 +298,7 @@ if (localStorage.getItem(OPALE_TILT_CLE) === "1" && !(typeof DeviceOrientationEv
     pill.textContent = b.ok ? "Obtenu" : "À débloquer";
     pill.classList.toggle("ok", b.ok);
     jalon.querySelector("#oj-desc").textContent = b.desc;
+    jalon.querySelector("#oj-gain").innerHTML = `${icon("star")} ${b.ok ? `${b.etoiles} étoile${b.etoiles > 1 ? "s" : ""} gagnée${b.etoiles > 1 ? "s" : ""}` : `+${b.etoiles} étoile${b.etoiles > 1 ? "s" : ""} à l'obtention`}`;
     const part = b.ok ? 1 : (b.binaire ? 0 : Math.max(0, Math.min(1, b.val / b.cible)));
     jalon.querySelector("#oj-barre").classList.toggle("sans", !b.ok && b.binaire);
     jalon.querySelector("#oj-fill").style.width = Math.round(part * 100) + "%";
