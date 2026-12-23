@@ -5,14 +5,18 @@ Les phases, durées et amplitudes sont celles des schémas 2D (js/motion-ex.js).
 Une pose = rotation globale de chaque os + position du bassin ; les mains et les pieds sont résolus
 par cinématique inverse, donc la barre reste dans les mains et les pieds ne glissent pas.
 """
+import json, os
 import numpy as np
 import corps as C
-from corps import OS, NOMS_OS, L_BRAS, L_AVB, L_PRISE
+from corps import OS, NOMS_OS
 
 A = lambda *a: np.array(a, dtype=float)
-REPOS = {n: p.astype(float) for n, (_, p) in OS.items()}
-L_CUISSE = float(np.linalg.norm(C.GENOU.astype(float) - C.HANCHE))
-L_TIBIA = float(np.linalg.norm(C.CHEVILLE.astype(float) - C.GENOU))
+_S = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "squelette.json")))     # écrit par humain.py
+REPOS = {n: np.array(p, float) for n, p in _S["os"].items()}
+PRISE = np.array(_S["prise"], float)                              # du poignet gauche à l'axe de la barre, au repos
+_l = lambda a, b: float(np.linalg.norm(REPOS[a] - REPOS[b]))
+CHEV_Z = REPOS["piedG"][2]
+L_BRAS, L_AVB, L_CUISSE, L_TIBIA = _l("brasG", "avbG"), _l("avbG", "mainG"), _l("cuisseG", "tibiaG"), _l("tibiaG", "piedG")
 u = lambda v: v / np.linalg.norm(v)
 rad = np.radians
 
@@ -49,8 +53,7 @@ class Pose:
         """pointe : direction du pied à plat."""
         k = 1 if c == "G" else -1
         h = s.pos["cuisse" + c]; g = ik(h, cheville, L_CUISSE, L_TIBIA, pole)
-        for nom, d, r in (("cuisse", g - h, C.GENOU - C.HANCHE), ("tibia", cheville - g, C.CHEVILLE - C.GENOU)):
-            r = r.astype(float) * A(k, 1, 1)
+        for nom, d, r in (("cuisse", g - h, REPOS["tibia" + c] - REPOS["cuisse" + c]), ("tibia", cheville - g, REPOS["pied" + c] - REPOS["tibia" + c])):
             s.R[nom + c] = base(d, pole) @ base(r, A(0, -1, 0)).T
         s.pos["tibia" + c] = g; s.pos["pied" + c] = s.pos["tibia" + c] + s.R["tibia" + c] @ (REPOS["pied" + c] - REPOS["tibia" + c])
         s.R["pied" + c] = base(A(0, 0, 1), pointe) @ base(A(0, 0, 1), A(0, -1, 0)).T
@@ -73,9 +76,9 @@ class Pose:
         s.pos["main" + c] = s.pos["avb" + c] + s.R["avb" + c] @ (REPOS["main" + c] - REPOS["avb" + c])
     def bras_ik(s, c, prise, pole, pouce):
         """Amène l'axe de la barre dans le poing à la position `prise`."""
-        e = s.pos["bras" + c]; w = prise - L_PRISE * u(prise - e)
-        for _ in range(6):
-            cd = ik(e, w, L_BRAS, L_AVB, pole); t = w - cd; th = u(t - (t @ pouce) * pouce); w = prise - L_PRISE * th
+        e = s.pos["bras" + c]; w = prise - .11 * u(prise - e); m = A(1 if c == "G" else -1, 1, 1); B0 = base(C.D45.astype(float) * m, A(0, -1, 0)).T
+        for _ in range(10):
+            cd = ik(e, w, L_BRAS, L_AVB, pole); t = w - cd; th = u(t - (t @ pouce) * pouce); w = prise - base(th, pouce) @ B0 @ (PRISE * m)
         s.bras(c, cd, w - cd, pouce); return cd
 
 def lisse(t): return t * t * (3 - 2 * t)
@@ -90,29 +93,29 @@ def developpe_couche(s):
     P.R["lombes"] = rot((1, 0, 0), rad(-84)); P.R["thorax"] = rot((1, 0, 0), rad(-93)); P.R["cou"] = rot((1, 0, 0), rad(-88)); P.R["tete"] = rot((1, 0, 0), rad(-86))
     P.axe()
     for c, k in (("G", 1), ("D", -1)):
-        P.jambe(c, A(k * .235, -.585, .085), A(k * .35, -.45, 1), A(k * .30, -1, 0))
+        P.jambe(c, A(k * .235, -.585, CHEV_Z), A(k * .35, -.45, 1), A(k * .30, -1, 0))
     ep = P.pos["brasG"]
-    haut = A(0, ep[1] - .015, ep[2] + .600); bas = A(0, ep[1] - .155, HAUT_POITRINE + .016)
+    haut = A(0, ep[1] - .015, ep[2] + .642); bas = A(0, ep[1] - .128, HAUT_POITRINE + .016)
     y = lerp(haut[1], bas[1], s ** .85); z = lerp(haut[2], bas[2], s)       # trajectoire en léger arc, comme une vraie barre
     b = A(0, y, z)
     for c, k in (("G", 1), ("D", -1)):
         P.bras_ik(c, b + A(k * .405, 0, 0), A(k * 1.0, -.62, -.9), A(-k, 0, 0))
     return P, {"barre": (b, np.eye(3))}
-HAUT_POITRINE = .668   # dessus de la poitrine, mesuré sur le maillage
+HAUT_POITRINE = .757   # dessus de la poitrine, mesuré sur le maillage
 
 # ---------------------------------------------------------------- Soulevé de terre
 R_DISQUE = .225
 def souleve_de_terre(s):
     """s : 0 barre au sol → 1 debout."""
-    chev = A(.115, .015, .085); L_bras = (L_BRAS + L_AVB) * .9985 + L_PRISE
-    g = lerp(91, 176, 1 - (1 - s) ** 1.55)                          # genou : il s'ouvre surtout au décollage
-    tib = lerp(19, 1.0, 1 - (1 - s) ** 1.8)
+    chev = A(.130, .015, CHEV_Z); L_bras = np.hypot((L_BRAS + L_AVB) * .9992 + PRISE @ C.D45, PRISE @ C.O45) - .0005
+    g = lerp(91, 176, 1 - (1 - s) ** 1.35)                          # genou : il s'ouvre surtout au décollage
+    tib = lerp(19, 1.0, 1 - (1 - s) ** 1.6)
     # buste : cherché pour que les bras, tendus, tiennent la barre à la bonne hauteur
     zb = lerp(R_DISQUE, HAUT_BARRE_FIN, s)
     gen = A(0, chev[1] - L_TIBIA * np.sin(rad(tib)), chev[2] + L_TIBIA * np.cos(rad(tib)))
     a = 180 - g - tib
     han = gen + L_CUISSE * A(0, np.sin(rad(a)), np.cos(rad(a)))
-    yb = -.093 - .010 * np.sin(np.pi * s) - .004 * lisse(np.clip((s - .55) / .45, 0, 1))
+    yb = -.093 - .010 * np.sin(np.pi * s) - .034 * lisse(np.clip((s - .40) / .50, 0, 1))
     def pose(pen):
         R = PENCHE(pen); ax = A(0, REPOS["cuisseG"][1], REPOS["cuisseG"][2]) - REPOS["bassin"]
         P = Pose(han - R @ ax, R); P.R["lombes"] = PENCHE(pen); P.R["thorax"] = PENCHE(pen + 2 * (1 - s))
@@ -134,20 +137,20 @@ def souleve_de_terre(s):
         P.bras_ik(c, b + A(k * PRISE_SDT, 0, 0), A(k * .5, 1, 0), A(-k, 0, 0))
     P.info = dict(penche=pen, genou=g)
     return P, {"barre": (b, np.eye(3))}
-PRISE_SDT = .285; HAUT_BARRE_FIN = .835
+PRISE_SDT = .300; HAUT_BARRE_FIN = .783
 
 # ---------------------------------------------------------------- Curl barre
 def curl_barre(s):
     """s : 0 bras tendus → 1 barre aux épaules. Seul le coude bouge."""
     P = Pose(A(0, 0, .957), np.eye(3)); P.R["thorax"] = PENCHE(-2); P.R["lombes"] = PENCHE(-1); P.R["tete"] = PENCHE(1); P.axe()
-    flex = lerp(10, 134, s); av = 9.
+    flex = lerp(10, 130, s); av = 9.
     for c, k in (("G", 1), ("D", -1)):
-        P.jambe(c, A(k * .125, .015, .085), A(k * .14, -1, 0), A(k * .16, -1, 0))
+        P.jambe(c, A(k * .135, .015, CHEV_Z), A(k * .14, -1, 0), A(k * .16, -1, 0))
         e = P.pos["bras" + c]
         t1 = u(A(k * np.tan(rad(10)), -np.tan(rad(av)), -1)); cd = e + L_BRAS * t1
         an = rad(av + flex); t2 = A(0, -np.sin(an), -np.cos(an))
         P.bras(c, cd, t2, A(k, 0, 0))
-    m = P.pos["mainG"] + P.R["mainG"] @ (L_PRISE * C.D45.astype(float))
+    m = P.pos["mainG"] + P.R["mainG"] @ PRISE
     P.info = dict(prise=m[0])
     return P, {"barre": (A(0, m[1], m[2]), np.eye(3))}
 
@@ -158,7 +161,7 @@ EXERCICES = {
     "souleve-de-terre": dict(f=souleve_de_terre, dur=4.2, cles=[(0, 0), (36, 1), (46, 1), (90, 0), (100, 0)], con=(0, 36),
         muscles={"ischios": 1, "fessiers": 1, "lombaires": .8}, decor=["barre-olympique"], camera=dict(azimut=128, haut=.30, centre=(0, 0, .86), dist=2.25, serre=.93)),
     "curl-barre": dict(f=curl_barre, dur=3.6, cles=[(0, 0), (32, 1), (40, 1), (88, 0), (100, 0)], con=(0, 32),
-        muscles={"biceps": 1}, decor=["barre-curl"], camera=dict(azimut=-38, haut=.16, centre=(0, 0, .95), dist=2.15, serre=.90)),
+        muscles={"biceps": 1}, decor=["barre-curl"], camera=dict(azimut=-38, haut=.16, centre=(0, 0, .93), dist=2.15, serre=.96)),
 }
 def avancement(ex, pct):
     k = EXERCICES[ex]["cles"]
@@ -168,8 +171,8 @@ def avancement(ex, pct):
 def intensite(ex, pct):
     """Éclat du muscle : doux au retour, fort quand il tire (même courbe que le schéma 2D)."""
     c0, c1 = EXERCICES[ex]["con"]
-    pts = [(0, .42), (max(0, c0 - 6), .42), (c0, .85), ((c0 + c1) / 2, 1), (c1, .7), (min(100, c1 + 10), .42), (100, .42)]
-    if c0 == 0: pts = [(0, .6)] + pts[3:]; pts[-1] = (100, .6); pts.insert(-1, (94, .42))
+    pts = [(0, .64), (max(0, c0 - 6), .64), (c0, .85), ((c0 + c1) / 2, 1), (c1, .7), (min(100, c1 + 10), .64), (100, .64)]
+    if c0 == 0: pts = [(0, .6)] + pts[3:]; pts[-1] = (100, .6); pts.insert(-1, (94, .64))
     return float(np.interp(pct, *zip(*pts)))
 def deforme(P, v, n, W):
     vo = np.zeros_like(v, dtype=float); no = np.zeros_like(vo)

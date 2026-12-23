@@ -28,7 +28,7 @@ def scene(npz, ex, taille, ech):
     for k, c, r in (("short", (.018, .020, .026), .72), ("chaussure", (.030, .032, .038), .55), ("semelle", (.75, .75, .74), .6)):
         col[hab == C.Z[k]] = c; rg[hab == C.Z[k]] = r
     act = np.where((hab == C.Z["chaussure"]) | (hab == C.Z["semelle"]), 0, act)
-    corps = objet("corps", v, None, f, mat("peau", (1, 1, 1), .5)); me = corps.data
+    corps = objet("corps", v, None, f, mat("peau", (1, 1, 1), .5)); me = corps.data; corps.cycles.shadow_terminator_geometry_offset = .15
     a = me.color_attributes.new("Coul", "FLOAT_COLOR", "POINT"); a.data.foreach_set("color", np.c_[col, rg].ravel())
     a = me.attributes.new("Act", "FLOAT", "POINT"); a.data.foreach_set("value", act)
     nt = me.materials[0].node_tree; b = nt.nodes["Principled BSDF"]

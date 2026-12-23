@@ -1,19 +1,23 @@
 # Mannequin 3D des exercices
 
 Un seul mannequin et un seul jeu de mouvements, deux rendus : en direct dans l'app (three.js) et en vidéo (Blender).
-Tout est fabriqué par ces scripts : aucun modèle acheté ou téléchargé, donc aucune licence de modèle à gérer.
+
+Le corps part du modèle humain libre de MakeHuman / MPFB, sous licence **CC0** (domaine public) : usage commercial permis, sans mention obligatoire.
+Morphologie, poings, relief des muscles, short, chaussures, zones et mouvements sont ajoutés par ces scripts. Le matériel est entièrement maison.
 
 | Fichier | Rôle |
 |---|---|
-| `corps.py` | Forme du corps (os et muscles), zones musculaires, squelette, poids de peau |
+| `humain.py` | Le corps : modèle de base, morphologie (`MORPHO`, `K` = masse), poings, relief, tenue. Écrit `corps.npz` et `squelette.json` |
+| `corps.py` | Atlas des muscles : dit à quel muscle appartient chaque point du corps |
 | `mouvements.py` | Un exercice = une fonction de l'avancement (0 → 1) + durée, phases, muscles, caméra |
 | `materiel.py` | Barres, disques, banc |
 | `exporter.py` | Écrit `3d/mannequin.glb` (option 3D en direct) |
 | `rendu.py` | Calcule les images des vidéos (option vidéo) |
 | `visionneuse.src.js` | Source du moteur ; le fichier servi est `js/vue3d-moteur.js` |
-| `construire.sh` | `moteur`, `modele` ou `videos [exercice]` |
+| `construire.sh` | `moteur`, `corps`, `modele` ou `videos [exercice]` |
 
 Python : `pip install bpy numpy scipy scikit-image fast-simplification`. Passer son chemin dans `PY`.
+Corps de base : décompresser le paquet pip `anny` (`pip download --no-deps anny`) et passer son dossier `anny/data/mpfb2` dans `MPFB`.
 
 ## Ajouter un exercice
 
