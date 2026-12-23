@@ -6045,3 +6045,6 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 
 /* Tablette en portrait : les sept onglets prennent toute la barre du haut ; le thème se change dans Réglages. */
 @media (max-width: 900px) { .topbar .theme-toggle { display: none; } }
+
+/* App native : iOS n'imprime pas une page ; le programme s'exporte par le menu de partage. */
+[data-natif] #btn-print { display: none; }

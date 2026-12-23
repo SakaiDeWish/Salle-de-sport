@@ -52,9 +52,32 @@ const { ouvrir, servir } = require('./lib.js'); const fs = require('fs'), path =
   for (const k of donnees()) disque.set(k, '{'); await vider(); await p.goto(await servir()); await p.waitForTimeout(1500); verif(await visible(), 'copies illisibles : app cachée');
   panne = 'writeFile'; await p.evaluate(() => { saveJSON(STORAGE_KEYS.weights, [{ date: 1, kg: 60 }]); }); await p.waitForTimeout(2500); panne = null;
   await p.evaluate(async () => { saveJSON(STORAGE_KEYS.weights, [{ date: 1, kg: 61 }]); await Coffre.ecrire(); }); verif(donnees().some(k => /61/.test(disque.get(k).slice(0, 1e6)) && JSON.parse(disque.get(k)).donnees['gymcoach.weights'].includes('61')), 'pas de reprise après un disque plein');
+  // exports : le fichier est écrit puis confié au menu de partage ; annuler ne dit rien, une vraie panne prévient
+  const partages = []; let refus = null; await p.context().exposeFunction('__share', o => { partages.push(o); return refus; });
+  await p.evaluate(() => { const F = Capacitor.Plugins.Filesystem, w = F.writeFile; F.rmdir = async () => { throw new Error('absent'); }; F.writeFile = async o => { await w(o); return { uri: 'file:///cache/' + o.path }; };
+    Capacitor.Plugins.Share = { share: async o => { const r = await window.__share(o); if (r) throw new Error(r); return {}; } };
+    saveJSON(STORAGE_KEYS.history, [{ id: 'h1', nom: 'Poussée', date: Date.now(), dureeMs: 3e6, nbSeries: 1, volume: 640, exercises: [{ exId: 'squat-barre', nom: 'Squat à la barre', groupe: 'quadriceps', sets: [{ poids: 80, reps: 8, rir: 2 }] }] }]);
+    registerGeneratedProgram(generateProgram({ prenom: 'T', objectif: 'masse', niveau: 'debutant', jours: 3, materiel: 'salle', priorite: null, split: 'fullbody' })); renderProgramsPanel(); });
+  const lu = nom => { const k = [...disque.keys()].find(k => k.startsWith('partage/') && nom.test(k)); return k && Buffer.from(disque.get(k), 'base64').toString('utf8'); };
+  await p.evaluate(() => exportData()); await p.waitForTimeout(300); const sauv = lu(/sauvegarde-.*json$/); verif(sauv && JSON.parse(sauv)['gymcoach.history'].includes('Poussée'), 'export : sauvegarde');
+  await p.evaluate(() => exporterCsv()); await p.waitForTimeout(300); const csv = lu(/seances-.*csv$/); verif(csv && csv.charCodeAt(0) === 0xFEFF && /Poussée;Squat à la barre;1;80;8/.test(csv), 'export : CSV ' + csv);
+  verif(await p.evaluate(() => { const x = document.querySelector('.p-share'); x && x.click(); return !!x; }), 'bouton de partage du programme absent'); await p.waitForTimeout(300); const prog = lu(/programme-.*json$/); verif(prog && JSON.parse(prog).gymcoachProgram === 1, 'export : programme');
+  await p.evaluate(() => partagerSeance(getHistory()[0])); await p.waitForTimeout(300); verif(/^.PNG/.test(lu(/seance-gymcoach\.png$/) || ''), 'export : carte de séance');
+  console.log('partages', JSON.stringify(partages.map(x => x.files[0]))); verif(partages.length === 4 && partages.every(x => /^file:/.test(x.files[0])), 'menu de partage non ouvert');
+  const dit = () => p.evaluate(() => document.body.innerText.includes("L'export n'a pas pu se faire"));
+  refus = 'Share canceled'; await p.evaluate(() => exportData()); await p.waitForTimeout(300); verif(!(await dit()), 'export annulé : message d\'erreur');
+  refus = 'panne'; await p.evaluate(() => exportData()); await p.waitForTimeout(300); verif(await dit(), 'export raté sans message');
+  // lien de confidentialité et impression
+  await p.evaluate(() => { applyTheme('epure'); openSettings(); }); await p.waitForTimeout(300);
+  verif(await p.evaluate(() => { const l = document.querySelector('a[href="confidentialite.html"]'); l.addEventListener('click', e => e.preventDefault()); l.click(); return /^https:/.test(l.href); }), 'lien de confidentialité local dans l\'app native');
+  verif(await p.evaluate(() => { const x = document.createElement('button'); x.id = 'btn-print'; document.body.append(x); return getComputedStyle(x).display === 'none'; }), 'bouton Imprimer visible dans l\'app native');
   await b.close();
+  // navigateur : les exports restent des téléchargements
+  const w = await ouvrir(); for (const [f, nom] of [['exportData', /^gymcoach-sauvegarde-.*json$/], ['exporterCsv', /^gymcoach-seances-.*csv$/]]) {
+    const [d] = await Promise.all([w.p.waitForEvent('download', { timeout: 5000 }).catch(() => null), w.p.evaluate(f => window[f](), f)]); verif(d && nom.test(d.suggestedFilename()) && fs.statSync(await d.path()).size > 2, 'navigateur : ' + f + ' ne télécharge plus'); }
+  err.push(...w.err); await w.b.close();
   // paquet natif : fabriqué par le vrai script, qui s'arrête s'il manque un fichier
   const R = path.resolve(__dirname, '..'); let paquet = ''; try { paquet = execSync('bash native/scripts/build-web.sh', { cwd: R, stdio: 'pipe' }).toString(); } catch (e) { pb.push('paquet natif incomplet : ' + String(e.stderr).slice(0, 200)); } console.log(paquet.trim());
-  const plist = fs.readFileSync(`${R}/native/ios/App/App/Info.plist`, 'utf8'); verif(/NSCameraUsageDescription/.test(plist), 'autorisation de l\'appareil photo absente');
+  const plist = fs.readFileSync(`${R}/native/ios/App/App/Info.plist`, 'utf8'); verif(!/~ipad/.test(plist) && !/1,2/.test(fs.readFileSync(`${R}/native/ios/App/App.xcodeproj/project.pbxproj`, 'utf8')), 'projet iOS encore ouvert à l\'iPad'); verif(/NSCameraUsageDescription/.test(plist), 'autorisation de l\'appareil photo absente');
   console.log('PROBLÈMES', pb.length, pb.join(' | ')); console.log('ERR', JSON.stringify(err));
 })();

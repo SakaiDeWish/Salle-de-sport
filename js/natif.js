@@ -51,13 +51,44 @@ const Natif = (function () {
     try { await N.cancel({ notifications: [{ id: ID_REPOS }] }); } catch { /* rien à annuler */ }
   }
 
+  /* Exports (sauvegarde, CSV, programme, carte de séance). Une app native n'a pas de téléchargement : le fichier est
+     préparé dans son dossier temporaire, puis le menu de partage du téléphone s'ouvre (Fichiers, Mail, AirDrop…).
+     Dans le navigateur, c'est un téléchargement ordinaire. */
+  async function partagerFichier(nom, blob) {
+    const F = plugin("Filesystem"), P = plugin("Share");
+    try {
+      if (!F || !P) throw new Error("plugins absents");
+      const data = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => ko(r.error); r.readAsDataURL(blob); });
+      try { await F.rmdir({ path: "partage", directory: "CACHE", recursive: true }); } catch { /* premier export */ }
+      const { uri } = await F.writeFile({ path: "partage/" + nom, directory: "CACHE", recursive: true, data });
+      await P.share({ files: [uri], dialogTitle: "Enregistrer ou envoyer" });
+      return true;
+    } catch (e) {
+      if (!/cancel|in progress/i.test(String(e && e.message)) && typeof toast === "function") toast("L'export n'a pas pu se faire. Réessaie.", 3500);
+      return false;                                                  // annulé par la personne : rien à dire
+    }
+  }
+  function exporterFichier(nom, blob) {
+    if (estNatif()) return partagerFichier(nom, blob);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = nom;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    return Promise.resolve(true);
+  }
+
   /* Barre d'état et écran de démarrage : sobres, aux couleurs de l'app. */
   function demarrer() {
     if (!estNatif()) return;
-    document.documentElement.classList.add("natif");
+    document.documentElement.setAttribute("data-natif", "");         // attribut : changer de thème réécrit les classes
+    /* Une page de l'app ne s'ouvre pas dans Safari : le lien mène à la version en ligne. */
+    document.addEventListener("click", e => {
+      const l = e.target.closest && e.target.closest('a[href="confidentialite.html"]');
+      if (l) l.href = "https://sakaidewish.github.io/Salle-de-sport/confidentialite.html";
+    }, true);
     const S = plugin("StatusBar");
     try { if (S) { S.setStyle({ style: "DARK" }); } } catch { /* facultatif */ }
   }
-  return { estNatif, haptique, notifPermission, notifProgrammer, notifAnnuler, demarrer };
+  return { estNatif, haptique, notifPermission, notifProgrammer, notifAnnuler, exporterFichier, demarrer };
 })();
 Natif.demarrer();
