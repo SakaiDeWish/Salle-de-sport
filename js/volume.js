@@ -154,7 +154,13 @@ async function carteSeanceBlob(r) {
     g.fillText(`et ${(r.exercises || []).length - lignes.length} autre${(r.exercises || []).length - lignes.length > 1 ? "s" : ""}`, 72, 650 + lignes.length * 78);
   }
   g.fillStyle = soft; g.font = `600 36px ${corps}`; g.textAlign = "left";
-  g.fillText("Carat", 72, H - 72);
+  const p = maPierre();
+  FACETTES.forEach(([pts, o], i) => {                               // la mini-pierre, à ton état du moment
+    const f = new Path2D(); pts.split(" ").map(q => q.split(",").map(Number)).forEach(([x, y], k) => f[k ? "lineTo" : "moveTo"](W - 72 - 88 + x * 4, H - 146 + y * 4)); f.closePath();
+    g.globalAlpha = i <= p.etape ? o : 0.14; g.fillStyle = i <= p.etape ? acc : soft; g.fill(f);
+  });
+  g.globalAlpha = 1; g.fillStyle = soft;
+  g.fillText(`Carat · pierre ${p.nom.toLowerCase()}, ${enCarats(p.carats)}`, 72, H - 72);
   return new Promise(ok => c.toBlob(ok, "image/png"));
 }
 

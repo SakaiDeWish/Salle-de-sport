@@ -1,7 +1,7 @@
 /* =========================================================
    Carat — Suivi, gamification & thèmes
    - Bascule de thème Épuré / Gamifié (mémorisée)
-   - Tableau de bord : stats, XP/niveau, badges, PR + graphes
+   - Tableau de bord : stats, ta pierre (js/polissage.js), badges, PR + graphes
    - Mes séances : liste/tableau, recherche, éditer/dupliquer
    - Calendrier mensuel + objectif hebdo vérifié + streak
    - Export / import JSON, suivi du poids de corps
@@ -193,23 +193,7 @@ function sparkline(points, w = 220, h = 48) {
   </svg>`;
 }
 
-/* ---------- XP, niveau, badges ---------- */
-function computeXP() {
-  const h = getHistory();
-  let xp = 0;
-  for (const r of h) xp += 50 + 2 * (r.nbSeries || 0) + (r.rpe ? 5 : 0);
-  // +100 par semaine où l'objectif a été atteint
-  const goal = getWeeklyGoal();
-  for (const count of sessionsPerWeek().values()) if (count >= goal) xp += 100;
-  return xp;
-}
-
-function levelFromXP(xp) {
-  let lvl = 1, need = 150, rest = xp;
-  while (rest >= need) { rest -= need; lvl++; need = 150 * lvl; }
-  return { lvl, into: rest, need };
-}
-
+/* ---------- Badges ---------- */
 function computeBadges() {
   const h = getHistory();
   const stats = globalStats();
@@ -348,8 +332,7 @@ function renderSuivi() {
 function renderDashboard() {
   const stats = globalStats();
   const gs = goalStatus();
-  const xp = computeXP();
-  const level = levelFromXP(xp);
+  const pierre = maPierre();
   const badges = computeBadges();
   const prs = computePRs();
   const weights = loadJSON(STORAGE_KEYS.weights, []);
@@ -449,11 +432,11 @@ function renderDashboard() {
       })}
     </div>` : ""}
 
-    <!-- Niveau / XP -->
+    <!-- Ta pierre et les badges -->
     <div class="card xp-card">
       ${disclosure("dash.xp", {
-        summary: `<span class="xp-level">NIV. ${level.lvl}${statInfo("xp")}</span>
-          <span class="disc-meta">${xp} XP · ${level.need - level.into} avant le niveau ${level.lvl + 1}</span>`,
+        summary: `<span class="xp-level">${miniPierre(pierre.etape)} ${pierre.nom}${statInfo("carats")}</span>
+          <span class="disc-meta">${enCarats(pierre.carats)} · ${suitePierre(pierre).toLowerCase()}</span>`,
         detail: `${(() => {
           /* Le badge le plus proche, nommé en tête. L'ordre de la
              grille reste FIXE — le trier par avancement ferait sauter
@@ -482,7 +465,7 @@ function renderDashboard() {
         <p class="video-hint">${badgesOK} badge${badgesOK > 1 ? "s" : ""} sur ${badges.length} débloqué${badgesOK > 1 ? "s" : ""}.</p>`,
         label: `Badges ${badgesOK}/${badges.length}`
       })}
-      <div class="progress-track"><div class="progress-bar" style="width:${Math.round(level.into / level.need * 100)}%"></div></div>
+      ${pierreFriseHtml(pierre)}
     </div>
 
     ${poidsHtml}
@@ -565,6 +548,7 @@ function renderSessionsPanel() {
     return (va - vb) * sessionsState.sortDir;
   });
 
+  const gains = caratsParSeance();
   const arrow = k => sessionsState.sortBy === k ? (" " + icon(sessionsState.sortDir === 1 ? "arrow-up" : "arrow-down")) : "";
 
   panel.innerHTML = `
@@ -591,7 +575,7 @@ function renderSessionsPanel() {
           <div class="card history-item session-open" data-id="${esc(r.id)}" tabindex="0" role="button">
             <div class="history-head">
               <div>
-                <h3>${typeChip(sessionType(r))} ${esc(r.nom)}</h3>
+                <h3>${typeChip(sessionType(r))} ${esc(r.nom)} ${marqueProgres(gains.get(r.id ?? r.date))}</h3>
                 <p class="day-focus">${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}
                   · ${fmtClock(r.dureeMs)} · ${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""} · ${fmtPoids(r.volume, true)}${r.rpe ? ` · RPE ${r.rpe}` : ""}</p>
               </div>
@@ -615,7 +599,7 @@ function renderSessionsPanel() {
             ${sorted.map(r => `
               <tr class="session-open" data-id="${esc(r.id)}" tabindex="0" role="button">
                 <td>${new Date(r.date).toLocaleDateString("fr-FR")}</td>
-                <td>${typeChip(sessionType(r))} <span class="sess-nom">${esc(r.nom)}</span></td>
+                <td>${typeChip(sessionType(r))} <span class="sess-nom">${esc(r.nom)}</span> ${marqueProgres(gains.get(r.id ?? r.date))}</td>
                 <td class="num col-lo">${fmtClock(r.dureeMs)}</td>
                 <td class="num col-lo">${(r.exercises || []).length} / ${r.nbSeries}</td>
                 <td class="num">${fmtPoids(r.volume, true)}</td>
@@ -675,6 +659,7 @@ function openSessionModal(id, edit = false) {
         · ${fmtClock(r.dureeMs)}${r.echauffementMs ? ` (dont ${fmtClock(r.echauffementMs)} d'échauffement)` : ""}
         · repos ${fmtClock(r.reposMs)} · ${fmtPoids(r.volume, true)}
         ${r.objectifLabel ? " · Programme : " + esc(r.objectifLabel) : ""}</p>
+      ${(g => g ? `<p class="program-meta">+${enCarats(g.carats)}${g.progres ? ` · tu as progressé ${marqueProgres(g)}` : ""}</p>` : "")(caratsParSeance().get(r.id ?? r.date))}
       ${r.rpe ? `<p class="program-meta">Ressenti : <strong>RPE ${r.rpe}/10</strong></p>` : ""}
       ${r.notes ? `<p class="session-notes">« ${esc(r.notes)} »</p>` : ""}
       ${/* Le récap d'abord, les chiffres ensuite : on relit une séance
@@ -833,6 +818,7 @@ function renderCalendar() {
   }
 
   const today = new Date(); today.setHours(0, 0, 0, 0);
+  const gains = caratsParSeance();
   const monthOK = weeks.filter(w => (gs.perWeek.get(w.key) || 0) >= gs.goal).length;
 
   panel.innerHTML = `
@@ -860,6 +846,7 @@ function renderCalendar() {
               ${inMonth && n ? `data-day="${d.getDate()}"` : "disabled"}
               aria-label="${d.toLocaleDateString("fr-FR")}${n ? `, ${n} séance(s), type ${tn.nom}` : ""}">
               <span class="cal-num">${inMonth ? d.getDate() : ""}</span>
+              ${marqueProgres(list.map(r => gains.get(r.id ?? r.date)).find(g => g && g.progres))}
               ${n ? `<span class="cal-type t-${t}">${tn.court}${n > 1 ? `<span class="cal-plus">+${n - 1}</span>` : ""}</span>` : ""}
             </button>`;
           }).join("")}

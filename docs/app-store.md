@@ -4,16 +4,20 @@
 
 ## Identité
 - **Nom** (30 car. max) : `Carat : Carnet de muscu` (« Carat » seul est déjà porté par une app d'images par IA ; sous l'icône, le nom affiché reste « Carat »)
-- **Sous-titre** (30 car.) : `Séances, repos et progression`
+- **Sous-titre** (30 car.) : `Polis ta force à chaque séance`
 - **Catégorie principale** : Forme et santé · **secondaire** : Sports
 - **Langue** : français (France)
 - **Identifiant de l'app** : `fr.gymcoach.app` (ancien nom de l'app ; invisible sur l'App Store mais définitif une fois l'app créée : à choisir juste avant, dans `native/capacitor.config.json` et les projets iOS et Android)
 
 ## Texte promotionnel (170 car.)
-Ton programme, un chrono de repos précis, les charges de la dernière fois et 182 exercices, dont la vue 3D tourne au doigt. Tout reste sur ton téléphone.
+Tu es ta propre pierre. Brute au départ, elle se polit facette par facette à chaque séance. Programme, repos à la seconde, 182 exercices en 3D : à toi de briller.
 
 ## Description
-Carat t'accompagne pendant toute ta séance de musculation.
+Tu es ta propre pierre. À toi de la polir.
+
+Au premier jour, la pierre de ton accueil est brute. Chaque séance terminée lui donne un carat, chaque progrès un de plus. Facette après facette, elle devient taillée, polie, éclatante… et elle ne perd jamais son éclat, même pendant une pause. Il ne s'achète pas : il se gagne à l'entraînement.
+
+Pour y arriver, Carat t'accompagne pendant toute ta séance de musculation.
 
 SÉANCE EN DIRECT
 • Chrono de séance, repos calculé par exercice
@@ -49,6 +53,9 @@ Carat est un outil de suivi, pas un avis médical. Consulte un professionnel de 
 Prêtes dans `docs/captures/` : 7 pour iPhone 6,9 pouces (1320 × 2868). Les tailles demandées changent parfois : à confirmer dans App Store Connect.
 Pour les refaire après un changement de l'app : `node outils/captures-store.js` (données d'exemple, aucune donnée réelle).
 Lancement sur iPhone seul (décidé en v180). Pour ajouter l'iPad plus tard : `TARGETED_DEVICE_FAMILY = "1,2"` dans le projet Xcode, puis `node outils/captures-store.js ipad`.
+
+## Le message
+« Tu es ta propre pierre. » Les six états : brute, dégrossie (5 carats), taillée (20), polie (50), éclatante (100), parfaite (200). Règle : 1 carat par séance, 1 de plus si on a progressé sur au moins un exercice (`js/polissage.js`).
 
 ## Mots-clés (100 car., séparés par des virgules, sans espaces inutiles)
 `musculation,salle,programme,3D,chrono,fitness,entraînement,suivi,haltères,force,exercices,muscles`

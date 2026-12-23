@@ -9,10 +9,13 @@
 (function () {
   const VERT = `
 attribute vec3 a_pos; attribute vec3 a_nrm; attribute vec3 a_bar; attribute float a_face;
-uniform mat3 u_rot; uniform float u_scale;
-varying vec3 v_n; varying vec3 v_bar; varying float v_face; varying vec3 v_p;
+uniform mat3 u_rot; uniform float u_scale; uniform highp float u_poli;
+varying vec3 v_n; varying vec3 v_bar; varying float v_face; varying vec3 v_p; varying vec3 v_o;
 void main() {
-  vec3 p = u_rot * a_pos;
+  /* Brute, la pierre est cabossée : chaque sommet rentre plus ou moins. Polie (1), la taille est exacte. */
+  float creux = fract(sin(dot(a_pos, vec3(12.99, 78.23, 37.72))) * 43758.5);
+  vec3 o = a_pos * (1.0 - 0.22 * creux * (1.0 - u_poli) * (1.0 - u_poli));
+  vec3 p = u_rot * o; v_o = o;
   v_n = u_rot * a_nrm; v_bar = a_bar; v_face = a_face; v_p = p;
   gl_Position = vec4(p.xy * u_scale, -p.z * 0.4, 1.0);
 }`;
@@ -24,10 +27,18 @@ precision highp float;
 precision mediump float;
 #endif
 uniform vec3 u_c1; uniform vec3 u_c2; uniform vec3 u_c3; uniform vec3 u_core;
-uniform vec3 u_light; uniform float u_time; uniform float u_charge; uniform float u_fin; uniform float u_vit;
-varying vec3 v_n; varying vec3 v_bar; varying float v_face; varying vec3 v_p;
+uniform vec3 u_light; uniform float u_time; uniform float u_charge; uniform float u_fin; uniform float u_vit; uniform highp float u_poli;
+varying vec3 v_n; varying vec3 v_bar; varying float v_face; varying vec3 v_p; varying vec3 v_o;
 
 float hash(float n) { return fract(sin(n * 91.345) * 47453.5453); }
+
+/* Grain de la roche, pour les facettes pas encore polies. */
+float h3(vec3 p) { return fract(sin(dot(p, vec3(17.1, 113.5, 71.7))) * 4375.85); }
+float bruit(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
 
 /* Le studio : une base sombre teintée par le cœur de la pierre, trois boîtes à lumière
    colorées et la lampe qui suit le doigt. */
@@ -98,6 +109,19 @@ void main() {
   col = mix(col, col * 0.62 + vec3(0.30, 0.36, 0.42), 0.4 * givre);
   float g1 = pow(max(sin(tf * 2.1 + f * 7.7), 0.0), 5.0), g2 = pow(max(sin(tf * 1.3 + f * 3.1), 0.0), 7.0);
   col += vec3(0.85, 0.95, 1.0) * (g1 * 0.7 + g2 * 0.55) * givre;
+
+  /* Polissage : chaque facette a son tour. Avant, c'est de la roche mate où la couleur affleure en veines. */
+  if (u_poli < 0.999) {
+    float tour = hash(f + 11.0), fait = smoothstep(tour - 0.10, tour + 0.10, u_poli * 1.2 - 0.10);
+    vec3 q = v_o * 5.0;
+    vec3 nb = normalize(n + 1.3 * (vec3(bruit(q), bruit(q + 17.0), bruit(q + 31.0)) - 0.5));
+    float grain = 0.65 * bruit(v_o * 9.0) + 0.35 * bruit(v_o * 26.0);
+    float jour = 0.30 + 0.95 * max(dot(nb, u_light), 0.0);
+    float veine = pow(1.0 - abs(2.0 * bruit(v_o * 3.1 + 5.0) - 1.0), 9.0);
+    vec3 roche = mix(vec3(0.34, 0.33, 0.33), mix(u_c2, u_core, 0.6), 0.32) * jour * (0.55 + 0.75 * grain);
+    roche += mix(u_c1, u_c2, 0.3) * veine * (0.22 + 0.5 * u_poli);
+    col = mix(roche, col, fait);
+  }
 
   /* L'objectif de la semaine allume la pierre. */
   col *= mix(0.56, 1.0, u_charge);
@@ -215,7 +239,7 @@ void main() {
       const formes = FORMES.map(f => { const d = f(), b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return { b, n: d.length / 10 }; });
       const attr = [["a_pos", 3, 0], ["a_nrm", 3, 12], ["a_bar", 3, 24], ["a_face", 1, 36]].map(([nom, n, off]) => { const loc = gl.getAttribLocation(pr, nom); gl.enableVertexAttribArray(loc); return [loc, n, off]; });
       const lie = i => { const f = formes[i] || formes[0]; gl.bindBuffer(gl.ARRAY_BUFFER, f.b); attr.forEach(([loc, n, off]) => gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 40, off)); return f.n; };
-      const U = {}; ["u_rot", "u_scale", "u_c1", "u_c2", "u_c3", "u_core", "u_light", "u_time", "u_charge", "u_fin", "u_vit"].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
+      const U = {}; ["u_rot", "u_scale", "u_c1", "u_c2", "u_c3", "u_core", "u_light", "u_time", "u_charge", "u_fin", "u_vit", "u_poli"].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
       gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0);
       cv.addEventListener("webglcontextlost", e => { e.preventDefault(); R = null; });
       R = { gl, cv, U, lie };
@@ -281,6 +305,11 @@ void main() {
     gl.uniform1f(U.u_time, t);
     gl.uniform1f(U.u_fin, p.pal.fin); gl.uniform1f(U.u_vit, calme() ? 0.35 : 1);   // mouvement réduit : les finitions battent plus lentement
     gl.uniform1f(U.u_charge, el.classList.contains("op-gem-hero") ? nombre(el, "--charge", 0.5) : 1);
+    /* --poli : éclat à atteindre (1 par défaut) ; --poli-de : d'où partir, pour voir la pierre se polir. */
+    const but = nombre(el, "--poli", 1);
+    if (p.poli === undefined) { p.poli = nombre(el, "--poli-de", but); p.depuis = t + nombre(el, "--poli-attente", 0.9); }
+    if (t > p.depuis || p.poli === but) p.poli += Math.sign(but - p.poli) * Math.min(Math.abs(but - p.poli), Math.max(0.0015, Math.abs(but - p.poli) * 0.025));
+    gl.uniform1f(U.u_poli, p.poli);
     gl.drawArrays(gl.TRIANGLES, 0, r.lie(p.pal.forme));
     p.ctx.clearRect(0, 0, s, s);
     p.ctx.drawImage(r.cv, 0, TAILLE - s, s, s, 0, 0, s, s);

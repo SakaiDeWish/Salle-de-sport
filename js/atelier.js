@@ -136,7 +136,7 @@ function construitAtelier() {
   atelier.innerHTML = `
     <button type="button" class="oj-close at-close" aria-label="Fermer">${icon("x")}</button>
     <h2 class="oj-titre">Atelier</h2>
-    <p class="at-sous">Choisis ta pierre : chaque teinte a sa propre taille. Les étoiles se gagnent en attrapant les étoiles filantes, en relevant les défis, en battant des records et en obtenant des badges.</p>
+    <p class="at-sous">Choisis la teinte et la taille de ta pierre. Son éclat, lui, ne se gagne qu'à l'entraînement. Les étoiles se gagnent en attrapant les étoiles filantes, en relevant les défis, en battant des records et en obtenant des badges.</p>
     <div class="at-scene"><div class="op-gem op-gem-atelier" id="at-gem"></div><p class="at-taille" id="at-taille"></p></div>
     <div class="at-solde">Tes étoiles <b>★ <span class="at-solde-n">0</span></b><span class="at-coll">Collection <b id="at-coll"></b></span></div>
     <div class="at-nuancier" id="at-nuancier" role="listbox" aria-label="Teintes"></div>
@@ -247,15 +247,20 @@ function aurore() {
   setTimeout(() => a.remove(), 2300);
 }
 function opaleRecordCheck(ex, set) {
-  if (!vivantOk() || !ex || !set || !set.reps || set.poids == null) return;
-  const avant = meilleurHistorique(ex.exId);
-  if (avant == null || set.poids <= avant) return;                 // une première fois n'est pas un record
-  if (ex.__recordPoids != null && set.poids <= ex.__recordPoids) return;
+  if (!vivantOk() || !ex || !set) return;
+  /* Premier progrès de la séance : le carat est annoncé tout de suite, une seule fois. */
+  const carat = typeof live !== "undefined" && live && !live.carat && serieEnProgres(ex, set);
+  if (carat) { live.carat = true; saveLive(); majCaratSeance(true); }
+  const avant = set.reps && set.poids != null ? meilleurHistorique(ex.exId) : null;
+  if (avant == null || set.poids <= avant || (ex.__recordPoids != null && set.poids <= ex.__recordPoids)) {   // une première fois n'est pas un record
+    if (carat) setTimeout(() => { sonDoux("choix"); haptique("leger"); opaleToast("Mieux que jamais · +1 carat"); }, 700);
+    return;
+  }
   ex.__recordPoids = set.poids;
   setTimeout(() => {
     aurore(); sonDoux("record"); haptique("succes");
     gagneEtoiles(1);
-    opaleToast(`Record ! ${fmtPoids(set.poids)} · ${ex.nom} (+1 ★)`);
+    opaleToast(`Record ! ${fmtPoids(set.poids)} · ${ex.nom} (+1 ★${carat ? ", +1 carat" : ""})`);
   }, 700);                                                         // après l'onde de validation
 }
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0a0a0b">
-  <title>Carat — Entraîne-toi comme un athlète</title>
+  <title>Carat — Tu es ta propre pierre</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -400,6 +400,7 @@
         <div class="live-hdr-full"><div class="live-hdr-inner">
         <div class="live-title-row">
           <h2 id="live-title" class="display-sm">Séance en cours</h2>
+          <span id="live-carat" class="live-carat hidden" title="Tu as progressé : +1 carat" role="img" aria-label="Tu as progressé : un carat de plus"></span>
           <div class="live-title-actions">
             <button class="btn-ic" id="live-compact-toggle" title="Affichage réduit des exercices" aria-label="Basculer l'affichage réduit"><svg class="icon" aria-hidden="true"><use href="#ic-stack"/></svg></button>
             <button class="btn-ic" id="live-pause" title="Pause" aria-label="Mettre la séance en pause"><svg class="icon" aria-hidden="true"><use href="#ic-pause"/></svg></button>
@@ -721,6 +722,7 @@
        statInfo() dès leur premier rendu, au chargement -->
   <script src="js/stats-info.js"></script>
   <script src="js/pave.js"></script>
+  <script src="js/polissage.js"></script>
   <script src="js/workout.js"></script>
   <script src="js/plein-ecran.js"></script>
   <script src="js/vacances.js"></script>

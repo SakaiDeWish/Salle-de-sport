@@ -62,15 +62,15 @@
       html: () => `
         <div class="of-texte">
           <h2 class="of-titre display of-in" style="--d:0">Carat<span class="accent">.</span></h2>
-          <p class="of-sous of-in" style="--d:1">Ta séance de musculation, chronométrée à la seconde, avec le repos que tu prends vraiment.</p>
+          <p class="of-sous of-in" style="--d:1">Tu es une pierre brute. Chaque séance te taille, chaque progrès te fait briller.</p>
           <ul class="of-faits of-in" style="--d:2">
             <li>Gratuit, sans compte.</li>
-            <li>Tes données restent dans ton navigateur.</li>
+            <li>Tes données restent sur ton appareil.</li>
             <li>Les séances fonctionnent sans réseau.</li>
           </ul>
         </div>
         <div class="of-visuel of-in" style="--d:2" aria-hidden="true">
-          <div class="of-chrono"><span id="of-chrono">00:00</span></div>
+          <div class="op-gem op-gem-parcours" style="--poli-de:0;--poli:1;--poli-attente:3"></div>
         </div>` },
     { id: "programme", intro: true, titre: "Un programme pour toi",
       html: () => `
@@ -206,7 +206,7 @@
   const NB_INTRO = ETAPES.filter(e => e.intro).length;
   const N = ETAPES.length;
 
-  let racine, piste, pages, i, rep, programme, horloge, inertes = [], retourFocus, debutDemo, importe, analyseT;
+  let racine, piste, pages, i, rep, programme, inertes = [], retourFocus, importe, analyseT;
 
   function nouvelleReponse() {
     return { prenom: "", objectif: "masse", niveau: "debutant", materiel: "salle", jours: "3", sexe: "h", age: "", taille: "", poids: "",
@@ -284,12 +284,6 @@
     /* Un cadre plus tard : la classe « entree » déclenche le fondu d'arrivée. */
     requestAnimationFrame(() => requestAnimationFrame(() => racine.classList.add("entree")));
 
-    debutDemo = Date.now();
-    horloge = setInterval(() => {
-      const s = Math.floor((Date.now() - debutDemo) / 1000);
-      const el = document.getElementById("of-chrono");
-      if (el) el.textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
-    }, 250);
   };
 
   /* ---------- Navigation ---------- */
@@ -539,7 +533,6 @@
   function fermer(applique) {
     localStorage.setItem(STORAGE_KEYS.onboarded, "1");
     if (applique && typeof activateView === "function") activateView("accueil");
-    clearInterval(horloge);
     racine.classList.add("sortie");
     inertes.forEach(e => { e.inert = false; });
     inertes = [];

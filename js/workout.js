@@ -1031,6 +1031,15 @@ function currentProgressText(court = false) {
   return court ? `${etat} · ${cur.nom}` : `${cur.nom} · ${etat}`;
 }
 
+/* La mini-pierre à côté du titre : elle s'allume quand la séance a déjà gagné son carat de progrès. */
+function majCaratSeance(neuf = false) {
+  const el = document.getElementById("live-carat"); if (!el) return;
+  const on = !!(live && live.carat);
+  if (on && el.classList.contains("hidden")) el.innerHTML = miniPierre(5);
+  el.classList.toggle("hidden", !on);
+  if (neuf) { el.classList.remove("neuf"); void el.offsetWidth; el.classList.add("neuf"); }
+}
+
 /* Progression : exercice courant + barre d'avancement de la séance */
 function updateProgress() {
   const label = document.getElementById("live-progress-label");
@@ -1054,6 +1063,7 @@ function updateProgress() {
   label.innerHTML = `<strong class="prog-strong">${esc(currentProgressText(true))}</strong>
     <span class="prog-dim">Exercice ${current}/${total}</span>`;
   bar.style.width = (t ? Math.min(100, Math.round(d / t * 100)) : 0) + "%";
+  majCaratSeance();
 
   const pillLeft = document.getElementById("hdr-pill-left");
   if (pillLeft) pillLeft.textContent = currentProgressText(true);
@@ -3269,9 +3279,20 @@ function showSummary(r) {
   elLive.classList.add("hidden");
   elSetup.classList.add("hidden");
   elSummary.classList.remove("hidden");
+  const pierre = pierreSeance(r);
+  if (pierre) majEclat(pierre.apres);
+  /* Nouvel état : le seul moment où l'app fait vraiment la fête. Après le polissage, pour qu'on le voie arriver. */
+  if (pierre && pierre.monte) setTimeout(() => {
+    const gem = elSummary.querySelector(".op-gem-recompense"); if (!gem || !gem.offsetParent) return;
+    if (typeof aurore === "function") aurore();
+    if (typeof sonDoux === "function") sonDoux("deblocage");
+    if (typeof haptique === "function") haptique("succes");
+    if (typeof jaillit === "function" && !reduitMouvement()) { const g = gem.getBoundingClientRect(); jaillit(document.body, g.left + g.width / 2, g.top + g.height / 2, 24, g.width * 0.9, true); }
+  }, 2200);
   elSummary.innerHTML = `
     <div class="card summary-card">
-      <div class="op-gem op-gem-recompense" aria-hidden="true"></div>
+      <div class="op-gem op-gem-recompense" ${pierre ? `style="--poli-de:${pierre.avant.poli.toFixed(4)};--poli:${pierre.apres.poli.toFixed(4)}"` : ""} aria-hidden="true"></div>
+      ${pierreGainHtml(pierre)}
       <p class="kicker">Séance terminée</p>
       <h2>Bien joué ${icon("party")}</h2>
       <p class="program-meta">${esc(r.nom)} · ${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</p>

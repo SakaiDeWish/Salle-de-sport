@@ -376,6 +376,7 @@ function renderHome() {
     if (BLOCKS[c.key]) rendered.push(BLOCKS[c.key]());
   }
 
+  const pierre = majEclat(maPierre());
   const vacCarte = typeof vacancesCarteHtml === "function" ? vacancesCarteHtml(gs) : "";
   document.getElementById("home-content").innerHTML = `
     <section class="hero home-hero">
@@ -392,7 +393,8 @@ function renderHome() {
     </section>
     <!-- Hero du thème Opale : joyau + trois colonnes. Invisible dans les autres thèmes. -->
     <section class="op-hero" aria-label="Résumé de ton entraînement">
-      <div class="op-gem op-gem-hero" aria-hidden="true"></div>
+      <div class="op-gem op-gem-hero" style="--poli:${pierre.poli.toFixed(4)}" aria-hidden="true"></div>
+      ${pierreLigneHtml(pierre)}
       <div class="op-stats">
         <div class="op-stat"><span class="op-k">Semaines</span>
           <span class="op-v"><span class="chrono-value">${gs.streak}</span></span><span class="op-d">d'affilée</span></div>
