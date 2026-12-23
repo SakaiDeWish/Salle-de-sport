@@ -17,7 +17,13 @@ const srv = http.createServer((q, r) => { const f = path.join(R, decodeURICompon
   await p.evaluate(() => openExercise('curl-barre')); await p.waitForTimeout(400);
   verif(await p.evaluate(() => !!document.querySelector('.v3-schema .motion-dedie') && document.querySelector('.v3-scene').classList.contains('hidden')), 'le schéma 2D doit rester la vue par défaut');
   verif(demandes.length === 0, 'téléchargement 3D avant d\'ouvrir l\'onglet : ' + demandes);
-  for (const id of await p.evaluate(() => VUE3D_EXERCICES)) {
+  // tous les exercices : geste, durée du schéma, matériel et muscles présents dans le modèle
+  const g = fs.readFileSync(`${R}/3d/mannequin.glb`), modele = JSON.parse(g.subarray(20, 20 + g.readUInt32LE(12)).toString()), scenes = modele.scenes[0].extras.exercices, noms = new Set(modele.nodes.map(n => n.name));
+  const liste = await p.evaluate(() => VUE3D_EXERCICES.map(id => [id, EXERCISE_MOTIONS[id]?.dur, !!allExercisesForUI().find(x => x.id === id)])); console.log('exercices 3D', liste.length);
+  verif(new Set(liste.map(x => x[0])).size === liste.length && liste.length === Object.keys(scenes).length, 'liste des exercices 3D différente du modèle');
+  for (const [id, dur, connu] of liste) { const e = scenes[id], an = modele.animations.find(x => x.name === id), fin = an && Math.max(...an.samplers.map(x => modele.accessors[x.input].max[0]));
+    verif(connu && e && an && Math.abs(e.duree - dur) < .01 && Math.abs(fin - dur) < .01 && Object.keys(e.muscles).length && e.decor.every(d => noms.has(d)), id + ' : modèle 3D incomplet ou durée différente du schéma'); }
+  for (const id of ['curl-barre', 'souleve-de-terre', 'developpe-couche-barre', 'tirage-vertical', 'ecarte-poulie-vis-a-vis', 'curl-poulie-incline', 'crunch-poulie']) {
     await p.evaluate(id => { localStorage.setItem('gymcoach.vueExercice', '3d'); openExercise(id); }, id); await pret();
     const e = await p.evaluate(() => vue3dActive.etat()); console.log(id, JSON.stringify(e)); verif(e.triangles > 56000, id + ' : mannequin ou matériel incomplet, ' + e.triangles);   // corps seul, avec son ombre : 54 072
     verif(await p.evaluate(() => { const c = document.querySelector('.v3-toile'); return c.getBoundingClientRect().height > 200 && document.querySelector('.v3-etat').classList.contains('hidden'); }), id + ' : toile absente');

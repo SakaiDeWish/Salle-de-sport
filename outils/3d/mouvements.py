@@ -184,23 +184,34 @@ def tirage_serre(s):
 def tangente(a, c, r, sens):
     """Point où le câble qui vient de `a` touche le galet de centre c."""
     v = a - c; g = np.arctan2(v[2], v[1]) + sens * np.arccos(r / np.hypot(v[1], v[2])); return c + r * A(0, np.cos(g), np.sin(g))
-def colonne(geste, y, z, sens=1):
-    """geste(s) → pose, anneau, pièces. La colonne est en y, son galet à la hauteur z ; sens : le câble passe sur (+1) ou sous (-1) le galet."""
-    g = A(0, y, z); bout = lambda an: tangente(an, g, K.R_GALET, sens); an0 = geste(0)[1]; L0 = np.linalg.norm(bout(an0) - an0)
+def colonnes(geste, cols):
+    """geste(s) → pose, anneaux (un par colonne), pièces. cols : (place au sol sous le galet, angle, hauteur du galet, sens). À 0° la colonne regarde vers +y ;
+    sens : le câble passe sur (+1) ou sous (-1) le galet."""
+    C_ = [(np.asarray(o, float), rot((0, 0, 1), rad(g)), z, sens) for o, g, z, sens in cols]
+    def bout(an, o, R, z, sens):
+        a = R.T @ (an - o); t = tangente(A(0, a[1], a[2]), A(0, 0, z), K.R_GALET, sens); return o + R @ t
+    L0 = [np.linalg.norm(bout(an, *c) - an) for an, c in zip(geste(0)[1], C_)]
     def f(s):
-        P, an, pieces = geste(s); d = bout(an) - an; L = np.linalg.norm(d); h = HAUT_PILE + L - L0; I = np.eye(3)
-        return P, {**pieces, "cable-avant": (an, vers(d), L), "machine-colonne": (A(0, y, 0), I), "machine-chariot": (g, I), "charge-colonne": (A(0, y, L - L0), I), "cable-arriere": (A(0, y + K.Y_PILE, h), I, K.H_COLONNE - h)}
-    f.galet = g; return f
+        P, ans, pieces = geste(s); pieces = dict(pieces)
+        for i, (an, c) in enumerate(zip(ans, C_)):
+            o, R, z, sens = c; d = bout(an, *c) - an; L = np.linalg.norm(d); h = HAUT_PILE + L - L0[i]; x = "-2" if i else ""
+            pieces |= {"cable-avant" + x: (an, aligne(d / L), L), "machine-colonne" + x: (o, R), "machine-chariot" + x: (o + A(0, 0, z), R), "charge-colonne" + x: (o + A(0, 0, L - L0[i]), R), "cable-arriere" + x: (o + R @ A(0, K.Y_PILE, h), np.eye(3), K.H_COLONNE - h)}
+        return P, pieces
+    return f
+def colonne(geste, y, z, sens=1):
+    def g(s): P, an, pieces = geste(s); return P, [an], pieces
+    return colonnes(g, [(A(0, y, 0), 0, z, sens)])
 DECOR_COLONNE = ["machine-colonne", "machine-chariot", "charge-colonne", "cable-avant", "cable-arriere"]; CORDE = ["brin-G", "brin-D", "embout-G", "embout-D", "anneau"]
 def debout(pen=2., recul=0., ecart=.135, genoux=.957):
     """Debout, genoux souples, buste penché de `pen` degrés depuis la hanche."""
     R = PENCHE(pen); han = A(0, recul, genoux - .030); P = Pose(han - R @ (A(0, REPOS["cuisseG"][1], REPOS["cuisseG"][2]) - REPOS["bassin"]), R); P.R["cou"] = PENCHE(pen * .6); P.R["tete"] = PENCHE(pen * .4); P.axe()
     for c, k in (("G", 1), ("D", -1)): P.jambe(c, A(k * ecart, .015, CHEV_Z), A(k * .14, -1, 0), A(k * .16, -1, 0))
     return P
-def avant_bras(P, av, ouvre, flex, rentre, pouce):
+def avant_bras(P, av, ouvre, flex, rentre, pouce, cotes="GD"):
     """Coude fixe : bras avancé de `av`°, écarté de `ouvre`° ; avant-bras plié de `flex`°, dévié de `rentre` vers le milieu. pouce(k, t) → direction du pouce."""
     H = {}
     for c, k in (("G", 1), ("D", -1)):
+        if c not in cotes: continue
         cd = P.pos["bras" + c] + L_BRAS * u(A(k * np.tan(rad(ouvre)), -np.tan(rad(av)), -1)); an = rad(av + flex); t = u(A(-k * rentre, -np.sin(an), -np.cos(an)))
         q = u(pouce(k, t)); P.bras(c, cd, t, q); H[k] = (P.pos["main" + c] + P.R["main" + c] @ (PRISE * A(k, 1, 1)), q)
     return H
@@ -246,9 +257,132 @@ def tirage_horizontal(s):
     for c, k in (("G", 1), ("D", -1)): P.bras_ik(c, b + A(k * .072, 0, 0), A(k * .45, .5, -.9), R @ A(0, 1, 0))
     return P, b + R @ A(0, 0, .150), {"triangle": (b, R)}
 
+# ---------------------------------------------------------------- Une poignée par main, sangle de cheville, postures
+def angle_entre(a, b, t):
+    """Direction qui va de a à b en arc de cercle."""
+    a, b = u(np.asarray(a, float)), u(np.asarray(b, float)); w = np.arccos(np.clip(a @ b, -1, 1)); return (np.sin((1 - t) * w) * a + np.sin(t * w) * b) / np.sin(w)
+def tenir(h, pouce, vers_):
+    """Poignée simple dans le poing : prise le long du pouce, anneau tourné vers le câble. Rend (pièce, anneau)."""
+    x = u(np.asarray(pouce, float)); z = u(vers_ - h - ((vers_ - h) @ x) * x); R = np.stack([x, np.cross(z, x), z], 1); return (h, R), h + R @ A(0, 0, .138)
+def main_en(P, c, h, pole, pouce):
+    """Amène le poing en h ; rend (centre de la prise, axe réel du poing)."""
+    k = 1 if c == "G" else -1; P.bras_ik(c, h, pole, u(np.asarray(pouce, float))); return P.pos["main" + c] + P.R["main" + c] @ (PRISE * A(k, 1, 1)), u(np.asarray(pouce, float))
+def pendant(P, c, av=4, ouvre=11, flex=16):
+    k = 1 if c == "G" else -1; cd = P.pos["bras" + c] + L_BRAS * u(A(k * np.tan(rad(ouvre)), -np.tan(rad(av)), -1)); an = rad(av + flex); P.bras(c, cd, u(A(k * .02, -np.sin(an), -np.cos(an))), A(0, -1, 0))
+def patte(P, c, phi, psi, ecarte=0.):
+    """Jambe libre : cuisse levée de phi° vers l'avant, genou plié de psi°, écartée de `ecarte`°. Rend la place de la sangle."""
+    k = 1 if c == "G" else -1; E = rot((0, 1, 0), rad(-k * ecarte)); d1 = E @ A(0, -np.sin(rad(phi)), -np.cos(rad(phi))); d2 = E @ A(0, -np.sin(rad(phi - psi)), -np.cos(rad(phi - psi)))
+    pied = rad((phi - psi) * .45)                                    # la cheville rattrape une partie de l'angle
+    ch = P.pos["cuisse" + c] + L_CUISSE * d1 + L_TIBIA * d2; P.jambe(c, ch, E @ A(0, -1, 0) if abs(phi) < 60 else E @ A(0, -.3, 1), E @ A(0, -np.cos(pied), np.sin(pied)), E @ A(0, np.sin(pied), np.cos(pied))); t = -d2
+    return ch + .062 * t, t
+def sangler(ch, t, vers_):
+    d = vers_ - ch; d = u(d - (d @ t) * t); return ch + .064 * d, {"sangle": (ch, aligne(t))}
+def appui_fente(P, av=.22, ar=.20, ecart=.115):
+    """Fente courte : un pied devant (gauche), un derrière, talon levé."""
+    P.jambe("G", A(ecart, -av, CHEV_Z), A(.10, -1, 0), A(.12, -1, 0)); P.jambe("D", A(-ecart, ar, CHEV_Z + .070), A(-.10, -1, 0), A(-.12, -1, -.42), A(0, -.42, 1))
+def buste(pen, han, dos=0., tete=.4):
+    """Pose tenue par la hanche ; dos : enroulement supplémentaire du rachis."""
+    R = PENCHE(pen); P = Pose(han - R @ (A(0, REPOS["cuisseG"][1], REPOS["cuisseG"][2]) - REPOS["bassin"]), R); P.R["lombes"] = PENCHE(pen + dos * .45); P.R["thorax"] = PENCHE(pen + dos); P.R["cou"] = PENCHE((pen + dos) * (.5 + .5 * tete)); P.R["tete"] = PENCHE((pen + dos) * tete); return P.axe()
+
+COL_VV = [(A(1.12, .10, 0), 90, 1.95, 1), (A(-1.12, .10, 0), -90, 1.95, 1)]; COL_VB = [(A(1.05, .42, 0), 90, .24, -1), (A(-1.05, .42, 0), -90, .24, -1)]
+def _ecarte(cols, pen, d0, d1, pole0, pole1, p0, p1, r=.602):
+    def f(s):
+        P = buste(pen, A(0, 0, .912), tete=.3); appui_fente(P); pieces, ans = {}, []
+        for i, (c, k) in enumerate((("G", 1), ("D", -1))):
+            m = A(k, 1, 1); h, q = main_en(P, c, P.pos["bras" + c] + r * angle_entre(A(*d0) * m, A(*d1) * m, s), lerp(A(*pole0), A(*pole1), s) * m, lerp(A(*p0), A(*p1), s) * m); o, _, z, _ = cols[i]; pieces["poignee-" + c], an = tenir(h, q, o + A(0, 0, z)); ans.append(an)
+        return P, ans, pieces
+    return f
+ecarte_vv = _ecarte(COL_VV, 14, (.95, -.10, .28), (-.205, -.62, -.72), (0, 1, -.35), (1, .5, .25), (0, -.1, 1), (0, -.72, .62))
+ecarte_bas = _ecarte(COL_VB, 6, (.62, .22, -.78), (-.215, -.93, .24), (.2, 1, 0), (.8, .1, -.8), (.75, -.6, 0), (.35, -.1, .9))
+COL_LAT = [(A(-.98, -.30, 0), -90, .22, -1)]
+def elevation(s):
+    """La main part devant la cuisse opposée et monte sur le côté."""
+    P = debout(2, 0., .135); pendant(P, "D"); h, q = main_en(P, "G", P.pos["brasG"] + .615 * angle_entre(A(-.30, -.36, -.88), A(.96, -.24, .02), s), lerp(A(.8, .6, 0), A(0, .7, -.5), s), A(0, -1, lerp(.25, 0, s))); po, an = tenir(h, q, COL_LAT[0][0] + A(0, 0, .22)); return P, [an], {"poignee-G": po}
+G_UN = [(A(.235, -.56, 0), 0, 1.95, 1)]
+def triceps_un_bras(s):
+    P = debout(8, .03); pendant(P, "D"); H = avant_bras(P, 13, 5, lerp(102, 6, s), .04, lambda k, t: A(-k, 0, 0), "G"); po, an = tenir(*H[1], G_UN[0][0] + A(0, 0, 1.95)); return P, [an], {"poignee-G": po}
+G_NUQUE = A(0, .92, .26)
+def nuque(s):
+    """Dos à la poulie, coudes vers le ciel : les avant-bras se déplient depuis la nuque."""
+    P = buste(17, A(0, 0, .912), tete=.7); appui_fente(P); H = {}
+    for c, k in (("G", 1), ("D", -1)):
+        t1 = u(A(k * .16, -.22, 1)); th = rad(lerp(-112, 6, s)); t2 = u(A(-k * lerp(.30, .06, s), -np.sin(th), np.cos(th))); q = poing(t2, 14); P.bras(c, P.pos["bras" + c] + L_BRAS * t1, t2, q); H[k] = (P.pos["main" + c] + P.R["main" + c] @ (PRISE * A(k, 1, 1)), q)
+    P, an, pi = corde(P, H, G_NUQUE, 1); return P, [an], pi
+C_KICK = [(A(.10, -.86, 0), 0, .20, -1)]
+def tenir_appui(P, o, ang, mains, h=.13):
+    R = rot((0, 0, 1), rad(ang))
+    for c, x in mains: main_en(P, c, o + R @ A(x, K.APPUI_Y, K.APPUI_Z), A((1 if c == "G" else -1) * .7, .5, -.9), R @ A(-1 if x > 0 else 1, 0, 0))
+    return {"appui-colonne": (o, R)}
+def kickback(s):
+    """Une jambe part en arrière, le bassin ne bouge pas."""
+    P = buste(18, A(0, .02, .962), tete=.5); P.jambe("D", A(-.105, .02, CHEV_Z), A(-.08, -1, 0), A(-.10, -1, 0)); ch, t = patte(P, "G", lerp(24, -22, s), lerp(38, 5, s) + 20 * np.sin(np.pi * s)); an, pi = sangler(ch, t, C_KICK[0][0] + A(0, 0, .20)); o = C_KICK[0][0]
+    return P, [an], {**pi, **tenir_appui(P, o, 0, (("G", .13), ("D", -.19)))}
+G_CRUNCH = A(0, -.86, 1.95)
+def crunch(s):
+    """À genoux, corde aux oreilles : le rachis s'enroule, la hanche reste immobile."""
+    han = A(0, .13, .47); P = buste(16, han); P.R["lombes"] = PENCHE(lerp(17, 40, s)); P.R["thorax"] = PENCHE(lerp(19, 70, s)); P.R["cou"] = PENCHE(lerp(24, 82, s)); P.R["tete"] = PENCHE(lerp(26, 90, s)); P.axe(); H = {}
+    for c, k in (("G", 1), ("D", -1)):
+        P.jambe(c, A(k * .135, .505, .115), A(0, -1, -.4), A(0, .88, -.47), A(0, -.47, -.88)); R = P.R["tete"]; H[k] = main_en(P, c, P.pos["tete"] + R @ A(k * .135, -.150, .110), A(k * .55, -.7, -.7), R @ A(-k * .10, .35, .93))
+    P, an, pi = corde(P, H, G_CRUNCH, 1); return P, [an], pi
+COL_PAL = [(A(-1.05, -.40, 0), -90, 1.25, 1)]
+def pallof(s):
+    P = debout(2, 0., .17); y = lerp(-.235, -.640, s); m = A(0, y, 1.255)
+    for c, k in (("G", 1), ("D", -1)): main_en(P, c, m + A(0, 0, -k * .046), A(k * 1., .3, -.75), A(0, 0, 1))
+    po, an = tenir(m, A(0, 0, 1), COL_PAL[0][0] + A(0, 0, 1.25)); return P, [an], {"poignee-double": po}
+G_PULL = A(0, 1.05, .30)
+def pull_through(s):
+    """s : 0 debout → 1 hanches reculées, buste à 50°."""
+    chev = A(.225, .015, CHEV_Z); g, tib, pen = lerp(170, 138, s), lerp(3, 1, s), lerp(3, 54, s); gen = A(0, chev[1] - L_TIBIA * np.sin(rad(tib)), chev[2] + L_TIBIA * np.cos(rad(tib))); a = 180 - g - tib; dx = chev[0] - REPOS["cuisseG"][0]
+    P = buste(pen, gen + L_CUISSE * A(0, np.sin(rad(a)), np.cos(rad(a))) - A(0, 0, dx * dx * .6), tete=.55); H = {}
+    for c, k in (("G", 1), ("D", -1)):
+        P.jambe(c, chev * A(k, 1, 1), A(k * .30, -1, 0), A(k * .32, -1, 0)); e = P.pos["bras" + c]; h = lerp(A(k * .060, -.185, .800), A(k * .060, .020, .560), s); H[k] = main_en(P, c, h, A(k * 1., .3, 0), poing(u(h - e), lerp(26, 10, s)))
+    P, an, pi = corde(P, H, G_PULL, -1); return P, [an], pi
+COL_ABD, COL_ADD = [(A(-.86, -.26, 0), -90, .17, -1)], [(A(1.02, -.10, 0), 90, .17, -1)]
+def abduction(s):
+    P = buste(0, A(-.035, 0, .966)); P.jambe("D", A(-.120, .015, CHEV_Z), A(-.06, -1, 0), A(-.10, -1, 0)); ch, t = patte(P, "G", lerp(9, 2, s), 4, lerp(-3, 40, s)); an, pi = sangler(ch, t, COL_ABD[0][0] + A(0, 0, .17)); pendant(P, "G", ouvre=16)
+    return P, [an], {**pi, **tenir_appui(P, COL_ABD[0][0], -90, (("D", -.10),))}
+def adduction(s):
+    P = buste(0, A(-.035, 0, .966)); P.jambe("D", A(-.120, .015, CHEV_Z), A(-.06, -1, 0), A(-.10, -1, 0)); ch, t = patte(P, "G", lerp(4, 17, s), 4, lerp(32, -13, s)); an, pi = sangler(ch, t, COL_ADD[0][0] + A(0, 0, .17)); pendant(P, "D", ouvre=16)
+    return P, [an], {**pi, **tenir_appui(P, COL_ADD[0][0], 90, (("G", -.06),))}
+COL_FLEX = [(A(.125, .90, 0), 180, .20, -1)]
+def flexion(s):
+    P = buste(0, A(0, 0, .966)); P.jambe("D", A(-.120, .015, CHEV_Z), A(-.06, -1, 0), A(-.10, -1, 0)); ch, t = patte(P, "G", lerp(-7, 102, s), lerp(12, 98, s)); an, pi = sangler(ch, t, COL_FLEX[0][0] + A(0, 0, .20)); pendant(P, "G", ouvre=20)
+    o = A(-.52, -.12, 0); main_en(P, "D", o + A(0, 0, 1.04), A(-.6, .7, -.6), A(0, -1, 0)); return P, [an], {**pi, "appui-sol": (o, np.eye(3))}
+COL_INC, SOL_INC = [(A(.350, 1.20, 0), 180, .085, -1)], A(.350, .34, 0)
+def curl_incline(s):
+    """Allongé à 40°, bras pendant derrière le corps ; la poulie est au sol, sous l'épaule."""
+    P = buste(-40, A(0, 0, .535), tete=.7); P.R["cou"] = PENCHE(-36); P.R["tete"] = PENCHE(-26); P.axe()
+    for c, k in (("G", 1), ("D", -1)): P.jambe(c, A(k * .20, -.42, CHEV_Z), A(k * .22, -1, .9), A(k * .26, -1, 0))
+    H = avant_bras(P, -5, 17, lerp(10, 122, s), -.10, lambda k, t: A(k, 0, 0), "G"); g = SOL_INC + A(0, 0, .085); po, an = tenir(*H[1], g); b = g + tangente(A(0, an[1] - g[1], an[2] - g[2]), A(0, 0, 0), K.R_GALET, 1); main_en(P, "D", A(-.165, -.155, .690), A(-1, .3, -.3), A(.9, -.4, 0))
+    d = b - an; L = np.linalg.norm(d); return P, an, {"poignee-G": po, "cable-avant": (an, aligne(d / L), L), "poulie-sol": (SOL_INC, np.eye(3))}
+def _incline():
+    """Deux longueurs de câble : poignée → poulie au sol → colonne derrière le banc."""
+    L0 = curl_incline(0)[2]["cable-avant"][2]; o, g, z, _ = COL_INC[0]; R = rot((0, 0, 1), rad(g)); a, b = SOL_INC + A(0, 0, .085 - K.R_GALET), o + A(0, 0, z - K.R_GALET); I = np.eye(3)
+    def f(s):
+        P, an, pi = curl_incline(s); l = pi["cable-avant"][2] - L0; h = HAUT_PILE + l
+        return P, {**pi, "cable-sol": (a, aligne(u(b - a)), np.linalg.norm(b - a)), "machine-colonne": (o, R), "machine-chariot": (o + A(0, 0, z), R), "charge-colonne": (o + A(0, 0, l), R), "cable-arriere": (o + R @ A(0, K.Y_PILE, h), I, K.H_COLONNE - h)}
+    return f
+
 def _col(g, galet, sens, dur, c1, c2, c3, muscles, piece, cam, plus=()):
     return dict(f=colonne(g, galet[1], galet[2], sens), dur=dur, cles=[(0, 0), (c1, 1), (c2, 1), (c3, 0), (100, 0)], con=(0, c1), muscles=muscles, decor=DECOR_COLONNE + piece + list(plus), camera=cam)
+def _cols(f, dur, cles, con, muscles, piece, cam, n=1):
+    return dict(f=f, dur=dur, cles=cles, con=con, muscles=muscles, decor=DECOR_COLONNE + [x + "-2" for x in DECOR_COLONNE] * (n - 1) + piece, camera=cam)
+def _k(a, b, c): return [(0, 0), (a, 1), (b, 1), (c, 0), (100, 0)]
+def _cam(az, haut, y, z, dist, x=0.): return dict(azimut=az, haut=haut, centre=(x, y, z), dist=dist)
 EXERCICES = {
+    "ecarte-poulie-vis-a-vis": _cols(colonnes(ecarte_vv, COL_VV), 4, _k(35, 45, 90), (0, 35), {"pectoraux": 1, "deltoide-ant": .6}, ["poignee-G", "poignee-D"], _cam(-16, .14, 0, 1.04, 2.74), 2),
+    "ecarte-poulie-basse": _cols(colonnes(ecarte_bas, COL_VB), 4, _k(38, 46, 90), (0, 38), {"pectoraux": 1, "deltoide-ant": .8}, ["poignee-G", "poignee-D"], _cam(-20, .14, .05, 1.04, 2.72), 2),
+    "elevations-laterales-poulie": _cols(colonnes(elevation, COL_LAT), 3.8, _k(32, 40, 88), (0, 32), {"deltoide-lat": 1}, ["poignee-G"], _cam(14, .14, -.05, 1.02, 2.4, -.22)),
+    "extension-un-bras-poulie": _cols(colonnes(triceps_un_bras, G_UN), 3.6, _k(34, 46, 90), (0, 34), {"triceps": 1}, ["poignee-G"], _cam(108, .14, -.30, 1.04, 2.26)),
+    "extension-corde-nuque-poulie": _cols(colonnes(nuque, [(G_NUQUE * A(1, 1, 0), 180, G_NUQUE[2], -1)]), 3.8, _k(34, 42, 90), (0, 34), {"triceps": 1}, CORDE, _cam(68, .14, .26, 1.06, 2.40)),
+    "curl-poulie-incline": _cols(_incline(), 3.8, _k(32, 40, 88), (0, 32), {"biceps": 1}, ["poignee-G", "banc-incline", "poulie-sol", "cable-sol"], _cam(58, .20, .34, .86, 2.40, .1)),
+    "kickback-fessier-poulie": _cols(colonnes(kickback, C_KICK), 3.8, _k(42, 52, 84), (0, 42), {"fessiers": 1}, ["sangle", "appui-colonne"], _cam(118, .14, -.26, 1.04, 2.34)),
+    "crunch-poulie": _cols(colonnes(crunch, [(G_CRUNCH * A(1, 1, 0), 0, G_CRUNCH[2], 1)]), 3.6, _k(36, 46, 88), (0, 36), {"abdos": 1}, CORDE, _cam(82, .12, -.24, 1.02, 2.30)),
+    "pallof-press": _cols(colonnes(pallof, COL_PAL), 5, _k(30, 70, 94), (0, 30), {"obliques": 1}, ["poignee-double"], _cam(28, .18, -.12, 1.04, 2.40, -.30)),
+    "pull-through-poulie": _cols(colonnes(pull_through, [(G_PULL * A(1, 1, 0), 180, G_PULL[2], -1)]), 4, _k(42, 52, 84), (52, 84), {"fessiers": 1, "ischios": 1, "lombaires": .7}, CORDE, _cam(62, .16, .30, 1.0, 2.40)),
+    "abduction-hanche-poulie": _cols(colonnes(abduction, COL_ABD), 3.8, _k(42, 52, 84), (0, 42), {"fessiers": 1}, ["sangle", "appui-colonne"], _cam(152, .14, 0, 1.02, 2.36, -.12)),
+    "adduction-hanche-poulie": _cols(colonnes(adduction, COL_ADD), 4, _k(38, 46, 88), (0, 38), {"adducteurs": 1}, ["sangle", "appui-colonne"], _cam(-14, .14, 0, 1.02, 2.40, .28)),
+    "flexion-hanche-poulie": _cols(colonnes(flexion, COL_FLEX), 4.2, _k(42, 50, 82), (0, 42), {"quadriceps": 1}, ["sangle", "appui-sol"], _cam(56, .14, .20, 1.02, 2.36)),
     "tirage-vertical-prise-serree": dict(f=tirage_serre, dur=4.0, cles=[(0, 0), (34, 1), (42, 1), (88, 0), (100, 0)], con=(0, 34),
         muscles={"dorsaux": 1, "biceps": .6}, decor=["machine-poulie-haute", "triangle", "cable-avant", "cable-arriere", "charge-poulie-haute"], camera=dict(azimut=128, haut=.18, centre=(0, -.42, 1.07), dist=2.34)),
     "tirage-horizontal-poulie": _col(tirage_horizontal, G_ROW, -1, 3.8, 36, 44, 88, {"dorsaux": 1, "trapezes": .7, "biceps": .6}, ["triangle"], dict(azimut=132, haut=.26, centre=(0, -.56, .76), dist=2.20), ["banc-tirage"]),
@@ -268,6 +402,9 @@ EXERCICES = {
     "curl-barre": dict(f=curl_barre, dur=3.6, cles=[(0, 0), (32, 1), (40, 1), (88, 0), (100, 0)], con=(0, 32),
         muscles={"biceps": 1}, decor=["barre-curl"], camera=dict(azimut=-38, haut=.16, centre=(0, 0, .93), dist=2.15, serre=.96)),
 }
+def nom_decor(E, k):
+    """Nom complet d'une pièce mobile : exact, sinon par son début (« barre »)."""
+    return k if k in E["decor"] else next(z for z in E["decor"] if z.startswith(k))
 def avancement(ex, pct):
     k = EXERCICES[ex]["cles"]
     for (a, x), (b, y) in zip(k, k[1:]):

@@ -67,17 +67,20 @@ async function monter(canvas, { exercice, url, enLecture = true, balance = true,
   corps.material = m;
   if (sombre) { const vus = new Set(); gltf.scene.traverse(o => { if (o.isMesh && o !== corps && !vus.has(o.material)) { vus.add(o.material); o.material.color.lerp(new Color(.30, .32, .35), .55); } }); }   // le matériel noir se perdrait sur le fond foncé
   for (const nom of new Set(Object.values(exercices).flatMap(x => x.decor))) if (noeuds[nom]) noeuds[nom].visible = E.decor.includes(nom);
-  /* La machine s'efface quand elle passe devant le mannequin (vue de face). */
-  const machine = []; for (const nom of E.decor) if (/^(machine|charge|cable-arriere)/.test(nom)) noeuds[nom].traverse(o => { if (o.isMesh) { o.material = o.material.clone(); machine.push(o); } });
-  const effacer = a => { const c = Math.cos(a), x = Math.min(1, Math.max(0, (c - .35) / .35)), op = 1 - .86 * x * x * (3 - 2 * x); for (const o of machine) { const tr = op < .99; if (o.material.transparent !== tr) { o.material.transparent = tr; o.material.depthWrite = !tr; o.material.needsUpdate = true; } o.material.opacity = op; o.receiveShadow = !tr; } };
+  /* Une machine s'efface quand elle passe entre la caméra et le mannequin. */
+  const machine = []; for (const nom of E.decor) if (/^(machine|charge|cable-arriere)/.test(nom)) noeuds[nom].traverse(o => { if (o.isMesh) { o.material = o.material.clone(); machine.push({ o, n: noeuds[nom], ref: noeuds["machine-colonne" + (/-2$/.test(nom) ? "-2" : "")] }); } });
+  const effacer = a => { for (const { o, n, ref } of machine) {
+    const p = (E.decor.includes(ref?.name) ? ref : n).position, l = Math.hypot(p.x, p.z), c = l < .25 ? 0 : (p.x * Math.sin(a) + p.z * Math.cos(a)) / l;
+    const x = Math.min(1, Math.max(0, (c - .35) / .35)), op = 1 - .86 * x * x * (3 - 2 * x), tr = op < .99;
+    if (o.material.transparent !== tr) { o.material.transparent = tr; o.material.depthWrite = !tr; o.material.needsUpdate = true; } o.material.opacity = op; o.receiveShadow = !tr; } };
   scene.add(gltf.scene);
 
   /* --- Lumières et sol --- */
   const c0 = new Vector3(...E.camera.centre);
   const lampe = (az, h, d, i, coulr) => { const l = new DirectionalLight(coulr, i); l.position.set(c0.x + Math.sin(az) * d, h, c0.z + Math.cos(az) * d); l.target.position.copy(c0); scene.add(l, l.target); return l; };
   const az0 = E.camera.azimut * Math.PI / 180;
-  const cle = lampe(az0 - .8, 3.9, 1.9, 1.9, 0xfffaf4); cle.castShadow = true; cle.shadow.mapSize.set(1024, 1024); cle.shadow.radius = 6; cle.shadow.bias = -.0004; cle.shadow.normalBias = .014;
-  Object.assign(cle.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: .5, far: 7 });
+  const omb = E.camera.dist > 2.7 ? 2 : 1.5, cle = lampe(az0 - .8, 3.9, 1.9, 1.9, 0xfffaf4); cle.castShadow = true; cle.shadow.mapSize.set(1024, 1024); cle.shadow.radius = 6; cle.shadow.bias = -.0004; cle.shadow.normalBias = .014;
+  Object.assign(cle.shadow.camera, { left: -omb, right: omb, top: omb, bottom: -omb, near: .5, far: 7 });
   lampe(az0 + 1.0, 1.8, 2.4, .5, 0xf4f8ff); lampe(az0 + 2.5, 2.4, 2.2, sombre ? 1.6 : .7, sombre ? 0xdfe8ff : 0xffffff); scene.add(new HemisphereLight(0xffffff, sombre ? 0x6a7482 : 0xd8d8d8, sombre ? .85 : 1.25)); if (sombre) scene.environmentIntensity = .34;
   const sol = new Mesh(new CircleGeometry(3, 48), new ShadowMaterial({ opacity: sombre ? .42 : .20 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
 
