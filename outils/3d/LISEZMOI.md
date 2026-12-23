@@ -36,3 +36,7 @@ three.js est sous licence MIT (mention gardée dans le fichier). Blender n'impos
 ## Variantes de tête et de corps
 
 `humain.py` lit `TETE` (`oeuf` par défaut, voir `TETES`) et `CORPS` (`enrobe-2` par défaut, voir `CORPS`). Avec `SORTIE3D=<dossier>` et `SQUELETTE=<fichier.json>`, on fabrique une variante à part, sans toucher à l'app.
+
+## Ajouter une machine
+
+Les pièces fixes et mobiles sont dans `materiel.py` (`DECORS`), le geste dans `mouvements.py`. Un geste rend, pour chaque pièce mobile, sa position, sa rotation et, pour un câble, sa longueur. Une pièce dont le nom commence par `machine`, `charge` ou `cable-arriere` s'efface quand elle passe devant le mannequin (vue de face). Le fond est foncé dans les thèmes sombres, blanc dans les autres (`sombre` dans `Vue3D.monter`).
