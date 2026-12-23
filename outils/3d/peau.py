@@ -84,7 +84,7 @@ def visage(v, oe, sans=False):
         h = np.clip(((q - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1); d = np.minimum(d, np.linalg.norm(q - a - h[:, None] * (b - a), axis=1))
     d = np.where(z > np.interp(y, CHEVEUX[:, 0], CHEVEUX[:, 1]), d, -d) + .007 * marche(.050, .0, x) * (y < .05) - .003 + .004 * (g - .5)
     oreille = marche(.0755, .079, x) * (y > .055) * (y < .125) * (z < .03)                          # l'oreille reste nue
-    ch = marche(-.005, .008, d) * (.45 + .55 * marche(0, .030, d)) * (1 - oreille) * haut; t = t - ch * (.54 + .07 * (g - .5))
+    ch = marche(-.005, .008, d) * (.45 + .55 * marche(0, .030, d)) * (1 - oreille) * haut * (not sans); t = t - ch * (.54 + .07 * (g - .5))
     if not sans:
         # sourcils : presque droits, épais côté nez, sommet aux deux tiers
         s = (x - .0125) / .041; arc = .0168 + .0030 * np.sin(np.clip(s, 0, 1) ** 1.25 * np.pi * .80); ep = .0040 * (1.10 - .50 * np.clip(s, 0, 1))
