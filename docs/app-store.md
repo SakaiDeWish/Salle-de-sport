@@ -46,9 +46,9 @@ PREMIUM (optionnel)
 GymCoach est un outil de suivi, pas un avis médical. Consulte un professionnel de santé en cas de doute.
 
 ## Captures d'écran
-Prêtes dans `docs/captures/` : 7 pour iPhone 6,9 pouces (1320 × 2868) et 7 pour iPad 13 pouces (2064 × 2752). Les tailles demandées changent parfois : à confirmer dans App Store Connect.
-Pour les refaire après un changement de l'app : `node outils/captures-store.js iphone` et `node outils/captures-store.js ipad` (données d'exemple, aucune donnée réelle).
-Les captures iPad ne servent que si l'app accepte l'iPad (c'est le cas du projet Xcode actuel).
+Prêtes dans `docs/captures/` : 7 pour iPhone 6,9 pouces (1320 × 2868). Les tailles demandées changent parfois : à confirmer dans App Store Connect.
+Pour les refaire après un changement de l'app : `node outils/captures-store.js` (données d'exemple, aucune donnée réelle).
+Lancement sur iPhone seul (décidé en v180). Pour ajouter l'iPad plus tard : `TARGETED_DEVICE_FAMILY = "1,2"` dans le projet Xcode, puis `node outils/captures-store.js ipad`.
 
 ## Mots-clés (100 car., séparés par des virgules, sans espaces inutiles)
 `musculation,salle,programme,3D,chrono,fitness,entraînement,suivi,haltères,force,exercices,muscles`

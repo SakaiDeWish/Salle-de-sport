@@ -207,11 +207,7 @@ function renderProgramsPanel() {
     b.addEventListener("click", () => {
       const p = getPrograms().find(x => x.id === b.dataset.id);
       const blob = new Blob([JSON.stringify({ gymcoachProgram: 1, program: p }, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "programme-" + p.nom.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".json";
-      a.click();
-      URL.revokeObjectURL(a.href);
+      Natif.exporterFichier("programme-" + p.nom.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".json", blob);
     }));
   panel.querySelectorAll(".p-del").forEach(b =>
     b.addEventListener("click", () => supprimerProgramme(b.dataset.id)));

@@ -164,15 +164,9 @@ async function partagerSeance(r, bouton) {
     const blob = await carteSeanceBlob(r);
     if (!blob) return;
     const fichier = new File([blob], "seance-gymcoach.png", { type: "image/png" });
-    if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
+    if (!Natif.estNatif() && navigator.canShare && navigator.canShare({ files: [fichier] })) {
       await navigator.share({ files: [fichier], title: r.nom || "Séance" });
-    } else {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "seance-gymcoach.png";
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    }
+    } else await Natif.exporterFichier("seance-gymcoach.png", blob);
   } catch (e) {
     if (!e || e.name !== "AbortError") console.info("GymCoach : partage impossible", e && e.name);   // annulé par la personne : rien à dire
   } finally {

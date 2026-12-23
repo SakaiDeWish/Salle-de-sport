@@ -83,7 +83,8 @@ Fait, sans serveur ni compte développeur :
 - [x] Fiche App Store à jour, captures iPhone et iPad (`docs/captures`, `outils/captures-store.js`)
 - [x] Copie de secours native des données et des photos (`js/coffre.js`, test `tests/nat1.js`)
 - [x] Tablette en portrait : la barre du haut ne dépasse plus
-- [ ] **Exports dans l'app native** : sauvegarde JSON, CSV et programme passent par un lien de téléchargement, que l'app iOS n'ouvre pas ; à passer par le partage du téléphone
+- [x] v180 : dans l'app native, les exports (sauvegarde, CSV, programme, carte de séance) ouvrent le menu de partage du téléphone ; « Imprimer » y est masqué, et le lien de confidentialité mène à la version en ligne
+- [x] v180 : lancement sur iPhone seul, l'iPad viendra dans une mise à jour
 - [ ] À essayer sur un vrai iPhone (TestFlight) : appareil photo, copie de secours, 3D
 
 ## Finitions avant publication — v126
