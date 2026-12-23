@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Vues 3D d'un exercice (PROTOTYPE, 47 exercices)
+   GymCoach — Vues 3D d'un exercice (PROTOTYPE, 85 exercices)
    Deux rendus du même mannequin et du même mouvement, à comparer :
    - « 3D »    : en direct (three.js), on tourne autour au doigt ;
    - « Vidéo » : images calculées dans Blender, angle fixe.
@@ -9,17 +9,24 @@
    viennent à la demande.
    Fabrication : outils/3d (voir outils/3d/LISEZMOI.md).
    ========================================================= */
-const VUE3D_EXERCICES = ["developpe-couche-barre", "souleve-de-terre", "curl-barre",
-  "tirage-vertical", "tirage-vertical-prise-serree", "tirage-horizontal-poulie", "tirage-bras-tendus", "face-pull",
-  "extension-poulie", "extension-corde-poulie-haute", "curl-poulie-basse", "curl-marteau-corde",
-  "ecarte-poulie-vis-a-vis", "ecarte-poulie-basse", "elevations-laterales-poulie", "extension-un-bras-poulie", "extension-corde-nuque-poulie",
-  "curl-poulie-incline", "kickback-fessier-poulie", "crunch-poulie", "pallof-press", "pull-through-poulie",
-  "abduction-hanche-poulie", "adduction-hanche-poulie", "flexion-hanche-poulie",
+const VUE3D_EXERCICES = [
+  "developpe-couche-barre", "souleve-de-terre", "curl-barre", "tirage-vertical", "tirage-vertical-prise-serree",
+  "tirage-horizontal-poulie", "tirage-bras-tendus", "face-pull", "extension-poulie", "extension-corde-poulie-haute",
+  "curl-poulie-basse", "curl-marteau-corde", "ecarte-poulie-vis-a-vis", "ecarte-poulie-basse", "elevations-laterales-poulie",
+  "extension-un-bras-poulie", "extension-corde-nuque-poulie", "curl-poulie-incline", "kickback-fessier-poulie", "crunch-poulie",
+  "pallof-press", "pull-through-poulie", "abduction-hanche-poulie", "adduction-hanche-poulie", "flexion-hanche-poulie",
   "squat-barre", "front-squat", "squat-sumo", "good-morning", "mollets-debout-barre",
   "souleve-terre-roumain", "rack-pull", "souleve-terre-sumo", "souleve-de-terre-barre-hexagonale", "shrugs-barre",
   "rowing-menton", "rowing-barre", "rowing-pendlay", "developpe-militaire", "clean-and-press",
   "developpe-couche-prise-serree", "developpe-incline-barre", "developpe-decline-barre", "barre-au-front", "barre-au-front-incline",
-  "hip-thrust", "curl-inverse"];
+  "hip-thrust", "curl-inverse", "developpe-incline-halteres", "developpe-couche-halteres", "developpe-semi-incline-halteres",
+  "developpe-halteres-assis", "developpe-arnold", "rowing-haltere", "kickback-triceps", "elevations-laterales",
+  "elevations-frontales", "oiseau-halteres", "elevation-laterale-egyptienne", "elevation-y-incline-halteres", "ecarte-halteres",
+  "ecarte-incline-halteres", "pull-over", "curl-incline", "curl-incline-marteau", "curl-incline-bas",
+  "curl-marteau", "curl-marteau-triche", "curl-halteres-alterne", "curl-concentration", "curl-spider",
+  "extension-nuque-haltere", "extension-triceps-allongee-halteres", "fentes-marchees", "fentes-bulgares", "fentes-arriere",
+  "fente-croisee", "step-ups", "squat-gobelet", "souleve-terre-jambes-tendues", "souleve-terre-unijambiste",
+  "kettlebell-swing", "hip-thrust-unilateral", "shrugs-halteres", "farmer-walk", "mollets-debout-halteres"];
 const VUE3D_VIDEOS = [];                                            // option écartée (la 3D est préférée) ; y remettre un exercice si sa vidéo est dans 3d/
 const VUE3D_CLE = "gymcoach.vueExercice";                           // schema | 3d | video : le dernier choix est gardé
 const VUE3D_ANGLES = [["depart", "3/4"], ["profil", "Profil"], ["face", "Face"], ["dos", "Dos"]];
