@@ -191,6 +191,9 @@ def construire(rep, niveaux=2):
     bas = np.clip((taille - vs[:, 2]) / (taille - ourlet), 0, 1); nl = lisser(fs, len(us), normales(vs, fs), 12); nl /= np.linalg.norm(nl, axis=1, keepdims=True)
     epais = .0075 + .015 * bas ** 1.6; vs = np.where((np.sum((vs - v[us]) * n[us], 1) < 0)[:, None], v[us] * .6 + vs * .4, vs) + epais[:, None] * nl
     ar = np.sort(np.concatenate([fs[:, [0, 1]], fs[:, [1, 2]], fs[:, [2, 0]]]), 1); ar, nb = np.unique(ar, axis=0, return_counts=True); ar = ar[nb == 1]; bord = np.unique(ar)
+    # entrejambe : l'épaisseur du tissu se croiserait entre les cuisses ; on le détend, forme et poids de peau
+    pli = np.clip((.085 - np.abs(vs[:, 0])) / .04, 0, 1) * np.clip((O["cuisseG"][2] + .02 - vs[:, 2]) / .05, 0, 1); pli = pli[:, None]; Ws = W[us].copy()
+    for _ in range(70): vs = vs + pli * (lisser(fs, len(vs), vs, 1, 1.) - vs) * .6; Ws = Ws + pli * (lisser(fs, len(vs), Ws, 1, 1.) - Ws) * .6
     haut_ = vs[bord, 2] > (taille + ourlet) / 2; vs[bord, 2] = np.where(haut_, taille, ourlet)      # bords nets, puis lissés le long du contour
     vois = np.zeros((len(vs), 3)); nv = np.zeros(len(vs))
     for _ in range(12):
@@ -208,7 +211,7 @@ def construire(rep, niveaux=2):
     f = f[~((mince[f]).all(1) & (v[f][:, :, 2] < taille - .03).all(1) & (v[f][:, :, 2] > ourlet + .05).all(1))]
     Wp = np.zeros((len(vc), W.shape[1])); Wg = Wp.copy(); Wg[:, I("piedG")] = 1; Wd = Wp.copy(); Wd[:, I("piedD")] = 1
     N = len(v); M = len(vs); vf = np.concatenate([v, vs, vc, vc * A(-1, 1, 1)]); ff = np.concatenate([f, fs + N, fc + N + M, fc[:, ::-1] + N + M + len(vc)])
-    W = np.concatenate([W, W[us], Wg, Wd]); zone = np.concatenate([zone, zone[us], np.zeros(2 * len(vc), int)]); net = np.concatenate([net, net[us], np.zeros(2 * len(vc))]); z2 = np.concatenate([z2, z2[us], np.zeros(2 * len(vc), int)]); marge = np.concatenate([marge, marge[us], np.zeros(2 * len(vc))])
+    W = np.concatenate([W, Ws, Wg, Wd]); zone = np.concatenate([zone, zone[us], np.zeros(2 * len(vc), int)]); net = np.concatenate([net, net[us], np.zeros(2 * len(vc))]); z2 = np.concatenate([z2, z2[us], np.zeros(2 * len(vc), int)]); marge = np.concatenate([marge, marge[us], np.zeros(2 * len(vc))])
     hab = np.concatenate([hab, np.full(M, C.Z["short"]), hc, hc])
     ut = np.unique(ff); re = np.full(len(vf), -1); re[ut] = np.arange(len(ut)); ff = re[ff]; vf, W, zone, net, hab, z2, marge = vf[ut], W[ut], zone[ut], net[ut], hab[ut], z2[ut], marge[ut]
     s = np.sort(W, 1)[:, -4][:, None]; W = np.where(W >= s, W, 0); W /= W.sum(1, keepdims=True)
