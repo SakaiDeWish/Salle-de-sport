@@ -278,7 +278,7 @@ def patte(P, c, phi, psi, ecarte=0.):
     """Jambe libre : cuisse levée de phi° vers l'avant, genou plié de psi°, écartée de `ecarte`°. Rend la place de la sangle."""
     k = 1 if c == "G" else -1; E = rot((0, 1, 0), rad(-k * ecarte)); d1 = E @ A(0, -np.sin(rad(phi)), -np.cos(rad(phi))); d2 = E @ A(0, -np.sin(rad(phi - psi)), -np.cos(rad(phi - psi)))
     pied = rad((phi - psi) * .45)                                    # la cheville rattrape une partie de l'angle
-    ch = P.pos["cuisse" + c] + L_CUISSE * d1 + L_TIBIA * d2; P.jambe(c, ch, E @ A(0, -1, 0) if abs(phi) < 60 else E @ A(0, -.3, 1), E @ A(0, -np.cos(pied), np.sin(pied)), E @ A(0, np.sin(pied), np.cos(pied))); t = -d2
+    ch = P.pos["cuisse" + c] + L_CUISSE * d1 + L_TIBIA * d2; P.jambe(c, ch, E @ A(0, -1, 0) if abs(phi) < 60 else E @ A(0, -.3, 1 if phi > 0 else -1), E @ A(0, -np.cos(pied), np.sin(pied)), E @ A(0, np.sin(pied), np.cos(pied))); t = -d2
     return ch + .062 * t, t
 def sangler(ch, t, vers_):
     d = vers_ - ch; d = u(d - (d @ t) * t); return ch + .064 * d, {"sangle": (ch, aligne(t))}
@@ -599,6 +599,187 @@ def marche(s):
 def mollets_h(s): return avec(pendre(mollets_barre(s)[0]))
 def shrugs_h(s): P = droit(); hausser(P, .052 * s, .006 * s); return avec(pendre(P))
 
+# ---------------------------------------------------------------- Machines
+FIXE = (A(0, 0, 0), np.eye(3))
+def tige(a, b): a, b = np.asarray(a, float), np.asarray(b, float); L = np.linalg.norm(b - a); return a, aligne((b - a) / L), L
+def charge(y, l, x=0., deg=0): R = rot((0, 0, 1), rad(deg)); return {"tour": (A(x, y, 0), R), "tour-levee": (A(x, y, max(0, l)), R)}
+def ici(P, *noms, **plus): return P, {**{n: FIXE for n in noms}, **{k.replace("_", "-"): v for k, v in plus.items()}}
+def saisir(P, y, z, x=.262, pole=(.6, .8, -.2)):
+    """Mains sur les poignées latérales du siège."""
+    for c, k in (("G", 1), ("D", -1)): P.bras_ik(c, A(k * x, y, z), np.asarray(pole, float) * A(k, 1, 1), A(0, -1, 0))
+def presse(th, lean, z, sled, haut=0., x=.125, ouvre=8, une=False, tete=16):
+    a = rad(th); d, n = A(0, -np.cos(a), np.sin(a)), A(0, np.sin(a), np.cos(a)); R = np.stack([A(1, 0, 0), n, d], 1); han = A(0, 0, z); cadre = {45: "cadre-presse", 0: "cadre-presse-0", 90: "cadre-presse-90"}[th]
+    def f(s):
+        P = allonge(lean, han, tete, None); dx = (0 if une else x) - .113 * (not une); L = lerp(.866, .632, s); t = np.sqrt(L * L - haut * haut - dx * dx)
+        for c, k in (("G", 1), ("D", -1)):
+            if une and c == "D": P.jambe(c, A(-.200, -.470, CHEV_Z), A(-.4, -.5, 1), A(-.25, -1, 0)); continue
+            P.jambe(c, han + A(k * (.060 if une else x), 0, 0) + n * haut + d * t, n + A(k * (.10 if une else 1.9 * x), 0, 0), n + A(k * np.tan(rad(ouvre)), 0, 0), -d)
+        saisir(P, *((-.05, z - .075) if th < 80 else (-.06, z)), x=.262 if th < 80 else .285); return ici(P, cadre, **{sled: (han + d * (t + CHEV_Z) + n * .04, R)}, **(charge(.80, .36 * (1 - s)) if th == 0 else {}))
+    return f
+P45 = lambda **k: presse(45, 45, .50, "sled_45", **k)
+def mollets_presse(s):
+    """Jambes tendues, avant-pieds en bas du plateau : seule la cheville bouge."""
+    a = rad(45); d, n = A(0, -np.cos(a), np.sin(a)), A(0, np.sin(a), np.cos(a)); han = A(0, 0, .50); P = allonge(45, han, 16, None); b = rad(lerp(-25, 33, s)); L = lerp(.125, .165, s); an = -.150 - (L * np.cos(b) - .07 * np.sin(b)); ad = np.sqrt(.884 ** 2 - an * an); q = d * np.cos(b) - n * np.sin(b)
+    for c, k in (("G", 1), ("D", -1)): P.jambe(c, han + A(k * .115, 0, 0) + n * an + d * ad, n, n * np.cos(b) + d * np.sin(b), -q)
+    saisir(P, -.05, .425); return ici(P, "cadre-presse", sled_45=(han + d * (ad + .07 * np.cos(b) + L * np.sin(b) + .006) + n * .04, np.stack([A(1, 0, 0), n, d], 1)))
+def hack(s):
+    """Le dos glisse sur le rail à 45°, les pieds restent sur le plateau."""
+    L = lerp(.881, .608, s); han = K.HACK_F - A(0, -.7071, .7071) * .20 + K.RH * np.sqrt(L * L - .04); P = allonge(45, han, 10, None); P.R["lombes"] = P.R["thorax"] = PENCHE(-45); P.axe()
+    for c, k in (("G", 1), ("D", -1)): P.jambe(c, K.HACK_F + A(k * .130, 0, 0), A(k * .28, -.9, .5), A(k * .16, -.866, .5), K.N_HACK); P.bras_ik(c, han + PENCHE(-45) @ A(k * .285, -.13, .535), PENCHE(-45) @ A(k * .7, -.2, -1), PENCHE(-45) @ A(0, 0, 1))
+    return ici(P, "cadre-hack", sled_hack=(han, np.eye(3)))
+def levier(P, r=.385, dos=False, cotes="GD", x=.250, piece="rouleau"):
+    """Boudin contre les tibias (devant) ou derrière les chevilles ; ses bras pivotent dans l'axe des genoux."""
+    c = cotes[0]; g, h = P.pos["tibia" + c], P.pos["pied" + c]; t = u((h - g) * A(0, 1, 1)); f = np.cross(t, A(1, 0, 0)) * (-1 if dos else 1); m = g * A(0, 1, 1) + t * r + f * (.098 if dos else .100); D = {piece: (m if len(cotes) > 1 else m + A(g[0], 0, 0), np.eye(3))}
+    for c in cotes: k = 1 if c == "G" else -1; D["tige-" + c] = tige(g * A(0, 1, 1) + A(k * x, 0, 0), m + A(k * x, 0, 0))
+    return D
+def _jambes(psi0, psi1, dos):
+    def f(s):
+        P = allonge(12, A(0, 0, .60), 6, None)
+        for c in "GD": patte(P, c, 89, lerp(psi0, psi1, s), 1)
+        saisir(P, -.02, .545, .255); return ici(P, "siege-jambes", **levier(P, dos=dos), **charge(.62, .30 * s), **({"cale-cuisses": (A(0, -.315, .735), np.eye(3))} if dos else {}))
+    return f
+def leg_curl(s):
+    P = buste(89, A(0, 0, .68), tete=.80)
+    for c, k in (("G", 1), ("D", -1)): patte(P, c, -86, lerp(4, 116, s), 1); P.bras_ik(c, A(k * .235, -.84, .42), A(k, .1, .2), A(-k, 0, 0))
+    return ici(P, "cadre-allonge", **levier(P, dos=True), **charge(-1.25, .30 * s))
+def leg_curl_debout(s):
+    P = buste(9, A(0, .02, .962), tete=.5); P.jambe("D", A(-.115, .02, CHEV_Z), A(-.08, -1, 0), A(-.10, -1, 0)); patte(P, "G", lerp(9, -2, s), lerp(26, 108, s), 1)
+    for c, k in (("G", 1), ("D", -1)): P.bras_ik(c, A(k * .20, -.42, 1.16), A(k * .8, .5, -.8), A(-k, 0, 0))
+    return ici(P, "cadre-debout", **levier(P, dos=True, cotes="G", x=.255, piece="rouleau-court"))
+def pointes(s, tourne_=0., une=False, pen=1.5, x=.125, bas=-17, haut_=30, y=0.):
+    """Avant-pieds sur la cale ; tourne_ > 0 : pointes ouvertes. Rend la pose, jambes tendues."""
+    a = lerp(bas, haut_, s); py = lerp(-.110, -.150, s); H = {}
+    for c, k in (("G", 1), ("D", -1)):
+        Rz = rot((0, 0, 1), rad(k * tourne_)); piv = A(k * (.062 if une else x) + k * np.sin(rad(tourne_)) * .125, y - .110 + .125 * (1 - np.cos(rad(tourne_))) * 0, .106); R = Rz @ PENCHE(a); H[c] = (piv + Rz @ A(0, py + .110, 0) + R @ (A(0, .015, CHEV_Z) - A(0, py, 0)), R)
+    ch = H["G"][0]; dx = abs(ch[0]) - (.062 if une else .113) if une else abs(ch[0]) - .113; P = buste(pen, A(-.051 if une else 0, ch[1] - .012, ch[2] + np.sqrt(((L_CUISSE + L_TIBIA) * .9985) ** 2 - dx * dx * (not une))), tete=.5)
+    for c, k in (("G", 1), ("D", -1)):
+        if une and c == "D": patte(P, "D", 4, 62, 2); continue
+        q, R = H[c]; P.jambe(c, q, R @ A(0, -1, 0) * A(1, 1, 0), R @ A(0, -1, 0), R @ A(0, 0, 1))
+    return P
+def mollets_machine(**o):
+    def f(s):
+        P = pointes(s, **o); d = P.pos["thorax"] - REPOS["thorax"]
+        for c, k in (("G", 1), ("D", -1)): P.bras_ik(c, d + A(k * .235, -.360, 1.425), A(k * .7, .1, -1), A(0, 0, 1))
+        return ici(P, "cadre-mollets", "cale", epauliere=(d * A(0, 0, 1) + A(d[0], 0, 0), np.eye(3)), **charge(-.80, .10 * s))
+    return f
+def mollets_smith(s): P, d = mollets_barre(s); return P, {**d, "cale": FIXE, "cadre-smith": (A(0, SMITH_Y, 0), np.eye(3))}
+SMITH_Y = float(mollets_barre(.5)[1]["barre"][0][1])
+def mollets_assis(s):
+    y = -.318; a = rad(lerp(-17, 28, s)); py = lerp(-.110, -.150, s); R = PENCHE(np.degrees(a)); ch = A(0, y + py, .106) + R @ (A(0, .015, CHEV_Z) - A(0, py, 0)); P = allonge(-4, A(0, .06, .595), 0, None)
+    for c, k in (("G", 1), ("D", -1)): P.jambe(c, ch + A(k * .125, 0, 0), A(0, -.4, 1), R @ A(k * .06, -1, 0), R @ A(0, 0, 1))
+    g, h = P.pos["tibiaG"], P.pos["cuisseG"]; m = lerp(g, h, .17) * A(0, 1, 1) + A(0, 0, .130); t = np.arctan2(g[2] - h[2], h[1] - g[1])
+    for c, k in (("G", 1), ("D", -1)): P.bras_ik(c, m + A(k * .270, 0, .052), A(k, .8, -.3), A(-k, 0, 0))
+    return ici(P, "tabouret", cale=(A(0, y, 0), np.eye(3)), genouillere=(m, PENCHE(np.degrees(t))), tige_G=tige(A(.28, -.80, .56), m + A(.28, 0, .052)), tige_D=tige(A(-.28, -.80, .56), m + A(-.28, 0, .052)))
+def mollets_ane(s):
+    P = pointes(s, pen=80); P.R["cou"] = PENCHE(66); P.R["tete"] = PENCHE(56); P.axe()
+    for c, k in (("G", 1), ("D", -1)): P.bras_ik(c, A(k * .215, -.560, .60), A(k * .5, .6, 0), A(-k, 0, 0))
+    return ici(P, "cale", appui_bas=(A(0, -.560, 0), np.eye(3)), lest_dos=(sur(P, "bassin", A(0, .118, 1.060)), PENCHE(80)))
+def bras_croises(P):
+    R = P.R["thorax"]
+    for c, k in (("G", 1), ("D", -1)): P.bras_ik(c, sur(P, "thorax", A(-k * .105, -.222 - (.050 if k < 0 else 0), 1.335 + k * .02)), R @ A(k * .8, -.35, -1), R @ A(-k * .25, 0, 1))
+def _lombaire(mains):
+    han = A(0, 0, .86); e, f_ = A(0, .7071, -.7071), A(0, -.7071, -.7071)
+    def f(s):
+        P = buste(lerp(45, 124, s), han, 0, .8)
+        for c, k in (("G", 1), ("D", -1)): P.jambe(c, han + A(k * .115, 0, 0) + e * .884, f_, f_ + A(k * .1, 0, 0), -e)
+        R = P.R["thorax"]; plus = {}
+        if mains == "croises": bras_croises(P)
+        elif mains == "nuque":
+            for c, k in (("G", 1), ("D", -1)): P.bras_ik(c, P.pos["tete"] + P.R["tete"] @ A(k * .062, .118, .075), R @ A(k, .25, .35), R @ A(k * .15, 0, -1))
+        else:
+            for c, k in (("G", 1), ("D", -1)): P.bras_ik(c, sur(P, "thorax", A(k * .168, -.228, 1.27)), R @ A(k * .8, .1, -1), R @ A(0, -.1, 1))
+            plus = {"lest-disque": (sur(P, "thorax", A(0, -.212, 1.27)), R)}
+        return ici(P, "cadre-lombaire", **plus)
+    return f
+def hyper_inverse(s):
+    P = buste(89, A(0, 0, 1.02), tete=.85)
+    for c, k in (("G", 1), ("D", -1)): patte(P, c, lerp(3, -88, s), 4, -1); P.bras_ik(c, A(k * .235, -.70, .555), A(k, .3, .3), A(0, -1, 0))
+    return ici(P, "cadre-inverse")
+Z_POT = 1.62
+def pec_deck(s):
+    P = fauteuil(); b = rad(lerp(-6, 76, s)); D = {}
+    for c, k in (("G", 1), ("D", -1)):
+        e = P.pos["bras" + c]; d = A(k * np.cos(b), -np.sin(b), -.06); v = A(-k * np.sin(b), -np.cos(b), 0); cd = e + L_BRAS * u(d); P.bras(c, cd, u(A(0, 0, 1) + .06 * v), -d); m = cd + A(0, 0, .150) + v * .078; D["coussin-bras-" + c] = (m, rot((0, 0, 1), -k * b)); p = m + v * .022; h = A(p[0], p[1], Z_POT); D["tige-2" + c] = tige(p, h); D["tige-" + c] = tige(A(k * .19, 0, Z_POT), h)
+    return ici(P, "cadre-pec", "banc-incline-10", **D, **charge(.66, .30 * s))
+def face_machine(x=.235):
+    P = buste(3, A(0, .02, .535), tete=.2)
+    for c, k in (("G", 1), ("D", -1)): P.jambe(c, A(k * x, -.36, CHEV_Z), A(k * .5, -.5, 1), A(k * .30, -1, 0))
+    return P
+def pec_inverse(s):
+    P = face_machine(); b = rad(lerp(86, -14, s)); D = {}
+    for c, k in (("G", 1), ("D", -1)):
+        P.bras_ik(c, P.pos["bras" + c] + .642 * A(k * np.cos(b), -np.sin(b), .0), A(k * np.sin(b) + k * .2, .3 * np.cos(b) + .1, -1), A(0, 0, 1)); h, R = haltere(P, c); D["manette-" + c] = (h, R); q = A(h[0], h[1], Z_POT); D["tige-2" + c] = tige(h + A(0, 0, .07), q); D["tige-" + c] = tige(A(k * .19, 0, Z_POT), q)
+    return ici(P, "cadre-pec-inverse", **D, **charge(-.80, .30 * s))
+def _manettes(P, piv):
+    D = {}
+    for c, k in (("G", 1), ("D", -1)): h, R = haltere(P, c); x = h + R[:, 0] * -.075; D["manette-" + c] = (h, R); D["tige-" + c] = tige(A(*piv) * A(k, 1, 1), x)
+    return D
+def convergente(s):
+    P = fauteuil()
+    for c, k in (("G", 1), ("D", -1)): e = P.pos["bras" + c]; a = sur(P, "thorax", A(k * .375, -.180, 1.300)); b = A(k * .150, e[1] - .640, a[2] + .03); P.bras_ik(c, lerp(a, b, s) + A(k * .025, 0, 0) * np.sin(np.pi * s), A(k, .35, -.35), A(-k, .10, 0))
+    return ici(P, "banc-incline-10", "cadre-convergent", **_manettes(P, (.55, -.58, .25)), **charge(.68, .30 * s))
+def rowing_assis(s):
+    P = face_machine()
+    for c, k in (("G", 1), ("D", -1)): e = P.pos["bras" + c]; a, b = e + A(k * .02, -.625, -.13), A(k * .285, -.115, e[2] - .22); P.bras_ik(c, lerp(a, b, s), A(k * .45, .8, -.5), A(0, 0, 1))
+    D = {}
+    for c, k in (("G", 1), ("D", -1)): h, R = haltere(P, c); D["manette-" + c] = (h, R); D["tige-" + c] = tige(A(k * .34, -.40, .22), h - A(0, 0, .075))
+    return ici(P, "appui-poitrine", **D, **charge(-.86, .30 * s))
+def _epaules(x0, x1):
+    def f(s):
+        P = fauteuil(); hausser(P, .022 * s)
+        for c, k in (("G", 1), ("D", -1)): e = P.pos["bras" + c]; b = A(k * x0, e[1] - .060, e[2] + .165); t = A(k * x1, e[1] - .030, e[2] + np.sqrt((L_TENDU - .012) ** 2 - (x1 - .19) ** 2)); P.bras_ik(c, lerp(b, t, s), A(k, -.2, -.7), A(-k, 0, 0))
+        D = {}
+        for c, k in (("G", 1), ("D", -1)): h, R = haltere(P, c); D["manette-" + c] = (h, R); D["tige-" + c] = tige(A(k * .42, .60, 1.38), h + A(k * .078, 0, 0))
+        return ici(P, "banc-incline-10", "cadre-epaules", **D, **charge(.78, .30 * s))
+    return f
+def militaire_guide(s):
+    P = fauteuil(); hausser(P, .022 * s); e = P.pos["brasG"]; y = sur(P, "tete", A(0, -.153, 1.64))[1] - .040; b0 = sur(P, "tete", A(0, -.15, 1.590))[2]; x = .300; b = A(0, y, lerp(b0, e[2] + np.sqrt((L_TENDU - .004) ** 2 - (x - e[0]) ** 2 - (y - e[1]) ** 2), s)); deux_mains(P, b, x, (.8, -.35, -.7)); return ici(P, "banc-incline-10", barre=(b, np.eye(3)), cadre_smith=(A(0, y, 0), np.eye(3)))
+def laterales_machine(s):
+    P = fauteuil(); a = rad(lerp(16, 88, s)); D = {}
+    for c, k in (("G", 1), ("D", -1)):
+        e = P.pos["bras" + c]; d = A(k * np.sin(a), -.05, -np.cos(a)); o = A(k * np.cos(a), 0, np.sin(a)); P.bras(c, e + L_BRAS * u(d), A(0, -1, 0), -d); m = e + d * .205 + o * .078; D["coussin-lat-" + c] = (m, np.stack([k * o, A(0, 1, 0), np.cross(k * o, A(0, 1, 0))], 1)); q = m + o * .022; D["tige-2" + c] = tige(q, A(q[0], .30, q[2])); D["tige-" + c] = tige(A(k * .19, .30, 1.02), A(q[0], .30, q[2]))
+    return ici(P, "banc-incline-10", "cadre-lateral", **D, **charge(.66, .30 * s))
+def au_pupitre():
+    """Assis, buste penché, arrière des bras sur le coussin."""
+    P = buste(24, A(0, .10, .535), tete=.6)
+    for c, k in (("G", 1), ("D", -1)): P.jambe(c, A(k * .250, -.24, CHEV_Z), A(k * .55, -.5, 1), A(k * .30, -1, 0))
+    return P
+def curl_pupitre(s): P = au_pupitre(); H = avant_bras(P, K.PUPITRE_DEG, 0, lerp(12, 119, s), .0, lambda k, t: A(k, 0, 0)); return ici(P, "pupitre", barre=((H[1][0] + H[-1][0]) / 2, np.eye(3)))
+def curl_machine(s):
+    P = au_pupitre(); avant_bras(P, K.PUPITRE_DEG, 0, lerp(10, 120, s), .0, lambda k, t: A(k, 0, 0)); D = {}
+    for c, k in (("G", 1), ("D", -1)): h, R = haltere(P, c); cd = P.pos["avb" + c]; D["manette-" + c] = (h, R); D["tige-" + c] = tige(A(k * .315, cd[1], cd[2]), h + A(k * (.315 - abs(h[0])), 0, 0))
+    return ici(P, "pupitre", **D, axe_coude=(A(0, P.pos["avbG"][1], P.pos["avbG"][2]), np.eye(3)), **charge(-.92, .30 * s))
+def dips_machine(s):
+    """À genoux sur la plateforme : elle monte et descend avec le corps."""
+    e0 = lerp(1.16 + .628, 1.16 + .345, s); pen = lerp(3, 14, s); P0 = buste(pen, A(0, 0, 0), tete=.4); han = A(0, .02 + lerp(0, .06, s), e0 - P0.pos["brasG"][2]); P = buste(pen, han, tete=.4)
+    for c, k in (("G", 1), ("D", -1)): g = P.pos["cuisse" + c] + L_CUISSE * u(A(0, -.12, -1)); P.jambe(c, g + A(0, L_TIBIA * .985, .035), A(0, -1, -.35), A(0, .92, -.38), A(0, -.38, -.92)); P.bras_ik(c, A(k * .290, -.115, 1.16), A(k * .35, 1, .15), A(0, -1, 0))
+    g = P.pos["tibiaG"]; return ici(P, "cadre-dips", agenouilloir=(A(0, 0, g[2] - .058), np.eye(3)), **charge(-.80, .36 * (1 - s)))
+def _cuisses(b0, b1, dehors):
+    def f(s):
+        P = allonge(12, A(0, 0, .535), 6, None); b = rad(lerp(b0, b1, s)); D = {}
+        for c, k in (("G", 1), ("D", -1)):
+            h = P.pos["cuisse" + c]; d = A(k * np.sin(b), -np.cos(b), 0); o = A(k * np.cos(b), np.sin(b), 0); g = h + L_CUISSE * d; P.jambe(c, g + d * .03 - A(0, 0, L_TIBIA * .996), d + A(0, 0, .6), d); m = g - d * .055 + o * (.092 if dehors else -.086) + A(0, 0, .005); D["coussin-cuisse-" + c] = (m, rot((0, 0, 1), k * b)); q = m - A(0, 0, .055) + o * (.012 if dehors else -.012); p = A(k * .113, 0, .30); D["tige-2" + c] = tige(q, A(q[0], q[1], .30)); D["tige-" + c] = tige(p, A(q[0], q[1], .30))
+        saisir(P, -.03, .52); return ici(P, "banc-incline-10", "cadre-cuisses", **D, **charge(.66, .30 * s))
+    return f
+def hip_thrust_machine(s):
+    P, d = hip_thrust(s); b = d["barre"][0] + A(0, -.010, .014); deux_mains(P, b, .330, (.8, .5, -.4)); return ici(P, "banc-travers", "cadre-thrust", rouleau_hanche=(b, np.eye(3)), tige_G=tige(A(.36, .42, .34), b + A(.36, 0, 0)), tige_D=tige(A(-.36, .42, .34), b + A(-.36, 0, 0)))
+def kick_machine(s):
+    P = buste(48, A(0, 0, .935), tete=.7); P.jambe("D", A(-.110, .0, CHEV_Z + .062), A(-.08, -1, 0), A(-.08, -1, 0)); patte(P, "G", lerp(66, -48, s), lerp(104, 8, s), 1); R = P.R["piedG"]; q = P.pos["piedG"] + R @ A(0, -.050, -CHEV_Z - .002)
+    for c, k in (("G", 1), ("D", -1)): P.bras_ik(c, A(k * .20, -.72, .92), A(k, .3, -.5), A(-k, 0, 0))
+    return ici(P, "cadre-kick", plateau_pied=(q, R), tige_G=tige(A(.300, .30, 1.56), q + R @ A(.19, 0, -.02)))
+def crunch_machine(s):
+    P = buste(-6, A(0, 0, .535), 0, 1); P.R["lombes"] = PENCHE(lerp(-6, 16, s)); P.R["thorax"] = PENCHE(lerp(-6, 40, s)); P.R["cou"] = PENCHE(lerp(-2, 52, s)); P.R["tete"] = PENCHE(lerp(2, 62, s)); P.axe(); R = P.R["thorax"]
+    for c, k in (("G", 1), ("D", -1)): P.jambe(c, A(k * .13, -.260, .165), A(k * .1, -.5, 1), A(k * .1, -1, .15), A(0, .15, 1)); P.bras_ik(c, sur(P, "thorax", A(k * .235, -.245, 1.390)), R @ A(k * .8, .2, -1), R @ A(0, 0, 1))
+    m = sur(P, "thorax", A(0, -.212, 1.345)); D = {}
+    for c, k in (("G", 1), ("D", -1)): h, Rm = haltere(P, c); D["manette-" + c] = (h, Rm); D["tige-" + c] = tige(A(k * .29, .02, .72), m + R @ A(k * .29, 0, 0)); D["tige-2" + c] = tige(m + R @ A(k * .20, 0, 0), m + R @ A(k * .29, 0, 0))
+    return ici(P, "dossier-bas", "cadre-crunch", coussin_poitrine=(m, R), **D, **charge(.60, .26 * s))
+def rowing_t(s):
+    """Barre ancrée derrière soi, disques devant : la charge décrit un arc autour de l'ancrage."""
+    P = buste(47, hanche(154, 4), tete=.6); pieds(P, .215, 14); e = P.pos["brasG"]; piv = A(0, 1.50, .06); g = lambda a: piv + 1.80 * A(0, -np.cos(a), np.sin(a)); dx = .092 - e[0]
+    a0 = moitie(lambda a: np.linalg.norm(g(a) + A(.092, 0, 0) - e) - (L_TENDU - .004), .05, .9); a = lerp(a0, a0 + rad(10.8), s); R = PENCHE(-np.degrees(a)); b = g(a)
+    for c, k in (("G", 1), ("D", -1)): P.bras_ik(c, b + A(k * .092, 0, 0), A(k * .55, .7, .8), R @ A(0, -1, 0))
+    return ici(P, t_bar=(piv, R), ancrage=(A(0, 1.50, 0), np.eye(3)))
+
 def _col(g, galet, sens, dur, c1, c2, c3, muscles, piece, cam, plus=()):
     return dict(f=colonne(g, galet[1], galet[2], sens), dur=dur, cles=[(0, 0), (c1, 1), (c2, 1), (c3, 0), (100, 0)], con=(0, c1), muscles=muscles, decor=DECOR_COLONNE + piece + list(plus), camera=cam)
 def _cols(f, dur, cles, con, muscles, piece, cam, n=1):
@@ -607,6 +788,45 @@ def _k(a, b, c): return [(0, 0), (a, 1), (b, 1), (c, 0), (100, 0)]
 def _cam(az, haut, y, z, dist, x=0.): return dict(azimut=az, haut=haut, centre=(x, y, z), dist=dist)
 def _b(f, dur, cles, con, muscles, decor, cam): return dict(f=f, dur=dur, cles=cles, con=con, muscles=muscles, decor=decor, camera=cam)
 OLY = ["barre-olympique"]; Q3 = {"quadriceps": 1, "fessiers": .9, "lombaires": .5}; H3 = {"ischios": 1, "fessiers": .9, "lombaires": .6}
+TR = ["tour", "tour-levee"]; TG = ["tige-G", "tige-D"]; TG2 = TG + ["tige-2G", "tige-2D"]; MAN = ["manette-G", "manette-D"]; BI = ["banc-incline-10"]; EP = {"deltoide-ant": 1, "deltoide-lat": .9, "triceps": .7}; DP = {"deltoide-post": 1, "trapezes": .8}
+def _presse3d(f, sled, cadre="cadre-presse", plus=(), cam=None): return _b(f, 4, _k(45, 52, 80), (52, 80), {"quadriceps": 1, "fessiers": .9}, [cadre, sled, *plus], cam or _cam(62, .24, -.18, .72, 2.35))
+def _mol(cam=None, **o): return _b(mollets_machine(**o), 3.4, _k(32, 40, 88), (0, 32), {"mollets": 1}, ["cadre-mollets", "epauliere", "cale"] + TR, cam or _cam(136, .14, -.10, 1.0, 2.45))
+def _lom(m, plus=()): return _b(_lombaire(m), 4.2 if m == "nuque" else 4, _k(45, 52, 80), (52, 80), {"fessiers": 1, "ischios": .9, "lombaires": .8}, ["cadre-lombaire", *plus], _cam(108, .16, -.04, .74, 2.25))
+MACHINES = {
+    "presse-a-cuisses": _presse3d(P45(), "sled-45"), "presse-cuisses-pieds-hauts": _presse3d(P45(haut=.125), "sled-45"), "presse-cuisses-pieds-bas": _presse3d(P45(haut=-.120), "sled-45"),
+    "presse-cuisses-pieds-ecartes": _presse3d(P45(x=.265, ouvre=26, haut=.03), "sled-45", cam=_cam(112, .62, -.20, .70, 2.35)), "presse-cuisses-pieds-serres": _presse3d(P45(x=.062, ouvre=0), "sled-45", cam=_cam(112, .62, -.20, .70, 2.35)),
+    "presse-unilaterale": {**_presse3d(P45(une=True), "sled-45"), "dur": 4.2, "cles": _k(42, 50, 82), "con": (50, 82)},
+    "presse-cuisses-horizontale": _presse3d(presse(0, 22, .52, "sled_0", haut=.03), "sled-0", "cadre-presse-0", TR, _cam(66, .20, -.10, .70, 2.35)), "presse-cuisses-verticale": _presse3d(presse(90, 90, .26, "sled_90", haut=.02, tete=8), "sled-90", "cadre-presse-90", cam=_cam(68, .20, .18, .72, 2.40)),
+    "mollets-presse": _b(mollets_presse, 3.4, _k(36, 48, 88), (0, 36), {"mollets": 1}, ["cadre-presse", "sled-45"], _cam(76, .20, -.24, .80, 2.30)),
+    "hack-squat": _b(hack, 4.4, _k(42, 50, 82), (50, 82), {"quadriceps": 1, "fessiers": .9}, ["cadre-hack", "sled-hack"], _cam(58, .20, .10, .80, 2.50)),
+    "leg-extension": _b(_jambes(98, 4, False), 3.6, _k(32, 40, 88), (0, 32), {"quadriceps": 1}, ["siege-jambes", "rouleau"] + TG + TR, _cam(58, .18, -.12, .68, 2.20)),
+    "leg-curl-assis": _b(_jambes(6, 106, True), 3.8, _k(34, 42, 90), (0, 34), {"ischios": 1}, ["siege-jambes", "rouleau", "cale-cuisses"] + TG + TR, _cam(72, .06, -.14, .66, 2.20)),
+    "leg-curl": _b(leg_curl, 3.6, _k(32, 40, 88), (0, 32), {"ischios": 1, "mollets": .6}, ["cadre-allonge", "rouleau"] + TG + TR, _cam(112, .34, -.04, .62, 2.45)),
+    "leg-curl-debout": _b(leg_curl_debout, 3.6, _k(32, 40, 88), (0, 32), {"ischios": 1}, ["cadre-debout", "rouleau-court", "tige-G"], _cam(122, .16, 0, .90, 2.20)),
+    "mollets-debout": _mol(), "mollets-debout-machine-unilateral": _mol(une=True), "mollets-debout-pointes-ecartees": _mol(tourne_=32), "mollets-debout-pointes-rentrees": _mol(tourne_=-16, x=.150),
+    "mollets-smith": _b(mollets_smith, 3.4, _k(32, 40, 88), (0, 32), {"mollets": 1}, OLY + ["cale", "cadre-smith"], _cam(142, .14, 0, 1.0, 2.45)),
+    "mollets-assis": _b(mollets_assis, 3.4, _k(32, 40, 88), (0, 32), {"mollets": 1}, ["tabouret", "cale", "genouillere"] + TG, _cam(66, .18, -.16, .62, 2.05)),
+    "mollets-ane": _b(mollets_ane, 3.4, _k(32, 40, 88), (0, 32), {"mollets": 1}, ["cale", "appui-bas", "lest-dos"], _cam(118, .20, -.14, .74, 2.15)),
+    "extension-lombaire-banc": _lom("croises"), "extension-lombaire-prisonnier": _lom("nuque"), "extension-lombaire-lestee": _lom("disque", ["lest-disque"]),
+    "hyperextension-inversee": _b(hyper_inverse, 4.2, _k(30, 54, 92), (0, 30), {"lombaires": 1, "fessiers": 1, "ischios": .9}, ["cadre-inverse"], _cam(112, .24, .05, .80, 2.40)),
+    "pec-deck": _b(pec_deck, 3.6, _k(40, 48, 88), (0, 40), {"pectoraux": 1}, ["cadre-pec"] + BI + ["coussin-bras-G", "coussin-bras-D"] + TG2 + TR, _cam(26, .22, 0, .92, 2.35)),
+    "pec-deck-inverse": _b(pec_inverse, 3.8, _k(38, 46, 88), (0, 38), DP, ["cadre-pec-inverse"] + MAN + TG2 + TR, _cam(152, .26, 0, .92, 2.35)),
+    "developpe-machine-convergente": _b(convergente, 3.8, _k(40, 48, 88), (0, 40), {"pectoraux": 1, "deltoide-ant": .8}, BI + ["cadre-convergent"] + MAN + TG + TR, _cam(34, .26, -.06, .78, 2.30)),
+    "rowing-machine-assis": _b(rowing_assis, 3.6, _k(36, 44, 88), (0, 36), {"trapezes": 1, "deltoide-post": .6}, ["appui-poitrine"] + MAN + TG + TR, _cam(138, .24, -.08, .78, 2.30)),
+    "developpe-epaules-machine": _b(_epaules(.405, .405), 3.6, _k(32, 40, 88), (0, 32), EP, BI + ["cadre-epaules"] + MAN + TG + TR, _cam(28, .16, 0, .92, 2.45)),
+    "developpe-epaules-convergent": _b(_epaules(.430, .310), 3.6, _k(32, 40, 88), (0, 32), EP, BI + ["cadre-epaules"] + MAN + TG + TR, _cam(20, .16, 0, .92, 2.45)),
+    "developpe-militaire-guide": _b(militaire_guide, 3.8, _k(36, 44, 90), (0, 36), EP, BI + OLY + ["cadre-smith"], _cam(40, .16, 0, .98, 2.55)),
+    "elevations-laterales-machine": _b(laterales_machine, 3.4, _k(32, 40, 88), (0, 32), {"deltoide-lat": 1}, BI + ["cadre-lateral", "coussin-lat-G", "coussin-lat-D"] + TG2 + TR, _cam(26, .20, 0, .82, 2.25)),
+    "curl-pupitre": _b(curl_pupitre, 3.7, _k(32, 40, 88), (0, 32), {"biceps": 1}, ["pupitre", "barre-curl"], _cam(56, .24, -.10, .74, 2.05)),
+    "curl-machine": _b(curl_machine, 3.6, _k(32, 40, 88), (0, 32), {"biceps": 1}, ["pupitre", "axe-coude"] + MAN + TG + TR, _cam(64, .22, -.14, .72, 2.15)),
+    "dips-machine": _b(dips_machine, 3.6, _k(44, 52, 84), (52, 84), {"triceps": 1, "deltoide-ant": .7}, ["cadre-dips", "agenouilloir"] + TR, _cam(118, .14, -.06, 1.06, 2.60)),
+    "abduction-machine": _b(_cuisses(5, 45, True), 3.6, _k(36, 46, 90), (0, 36), {"fessiers": 1}, BI + ["cadre-cuisses", "coussin-cuisse-G", "coussin-cuisse-D"] + TG2 + TR, _cam(26, .36, -.12, .66, 2.15)),
+    "adduction-machine": _b(_cuisses(45, 3, False), 3.6, _k(36, 46, 90), (0, 36), {"adducteurs": 1}, BI + ["cadre-cuisses", "coussin-cuisse-G", "coussin-cuisse-D"] + TG2 + TR, _cam(18, .36, -.12, .66, 2.15)),
+    "hip-thrust-machine": _b(hip_thrust_machine, 4, _k(36, 46, 90), (0, 36), {"fessiers": 1, "ischios": .8}, ["banc-travers", "cadre-thrust", "rouleau-hanche"] + TG, _cam(66, .24, -.22, .46, 1.95)),
+    "kickback-fessier-machine": _b(kick_machine, 4.4, _k(34, 57, 93), (0, 34), {"fessiers": 1, "ischios": .8}, ["cadre-kick", "plateau-pied", "tige-G"], _cam(104, .18, -.06, .82, 2.30)),
+    "crunch-machine": _b(crunch_machine, 3.4, _k(32, 40, 88), (0, 32), {"abdos": 1}, ["dossier-bas", "cadre-crunch", "coussin-poitrine"] + MAN + TG2 + TR, _cam(56, .18, -.08, .74, 2.10)),
+    "rowing-t-bar": _b(rowing_t, 3.8, _k(34, 42, 88), (0, 34), {"trapezes": 1, "deltoide-post": .8, "biceps": .6}, ["t-bar", "ancrage"], _cam(112, .28, .30, .74, 2.75)),
+}
 HAL = ["haltere-G", "haltere-D"]; JF = {"quadriceps": 1, "fessiers": .9}; PDT = {"pectoraux": 1, "deltoide-ant": .7, "triceps": .7}; LOU = ["haltere-lourd"]; BRF = {"biceps": 1, "avant-bras": .8}
 EXERCICES = {
     "developpe-incline-halteres": _b(h_incline, 3.8, _k(46, 54, 82), (54, 82), {**PDT, "deltoide-ant": .9}, HAL + ["banc-incline-60"], _cam(-30, .42, .10, .78, 2.20)),
@@ -701,6 +921,7 @@ EXERCICES = {
     "curl-barre": dict(f=curl_barre, dur=3.6, cles=[(0, 0), (32, 1), (40, 1), (88, 0), (100, 0)], con=(0, 32),
         muscles={"biceps": 1}, decor=["barre-curl"], camera=dict(azimut=-38, haut=.16, centre=(0, 0, .93), dist=2.15, serre=.96)),
 }
+EXERCICES |= MACHINES
 def nom_decor(E, k):
     """Nom complet d'une pièce mobile : exact, sinon par son début (« barre »)."""
     return k if k in E["decor"] else next(z for z in E["decor"] if z.startswith(k))

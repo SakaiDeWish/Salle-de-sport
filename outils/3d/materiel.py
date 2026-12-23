@@ -184,7 +184,135 @@ MANCHON = [tour([(-.20, .0135), (-.20, .038), (-.194, .044), (.194, .044), (.20,
 POULIE_SOL = [bloc((0, 0, .010), (.055, .085, .010), .005, "chassis", 3), place(tour([(-.012, 0), (-.012, R_GALET + .006), (-.004, R_GALET - .003), (.004, R_GALET - .003), (.012, R_GALET + .006), (.012, 0)], n=30, matiere="caoutchouc"), (0, 0, .085))] + [bloc((x, 0, .055), (.004, .018, .045), .003, "acier", 3) for x in (-.019, .019)]
 CABLE = tube([(0, 0, 0), (0, 0, 1)], .0035, "caoutchouc", 8)          # un mètre de câble : étiré à la bonne longueur par le mouvement
 
+# ---------------------------------------------------------------- Machines guidées
+def poutre(*pts, r=.024): return tube(pts, r, "chassis", 14)
+def coussin(c, h, deg=0, axe="x"): return tourne(bloc((0, 0, 0), h, min(.024, min(h) * .8), "sellerie", 5), axe, deg, c)
+def rouleau(l=.21, r=.046): return tour([(-l, .012), (-l, r - .010), (-l + .010, r), (l - .010, r), (l, r - .010), (l, .012)], n=30, matiere="sellerie")
+def pieds_sol(*ys, x=.26, x0=0.): return [bloc((x0, y, .024), (x, .028, .023), .008, "chassis", 3) for y in ys]
+def sol(y0, y1, x=0.): return bloc((x, (y0 + y1) / 2, .024), (.026, abs(y1 - y0) / 2, .023), .008, "chassis", 3)
+def dossier(deg, z, y=0., long=1.):
+    """Dossier incliné seul : la hanche du mannequin est en (0, y, z)."""
+    a = np.radians(deg); m = np.array([0, y + .40 * np.sin(a) + .137 * np.cos(a), z + .40 * np.cos(a) - .137 * np.sin(a)]); return [coussin(m, (.150, .035, .40 * long), -deg)], m + np.array([0, .04 * np.cos(a), -.04 * np.sin(a)])
+H_TOUR = 1.50
+TOUR = [bloc((x, 0, H_TOUR / 2), (.022, .040, H_TOUR / 2), .008, "chassis", 3) for x in (-.175, .175)] + [bloc((0, 0, H_TOUR), (.197, .044, .026), .008, "chassis", 3), bloc((0, 0, .030), (.22, .13, .029), .010, "chassis", 3)] + [tube([(x, 0, .05), (x, 0, H_TOUR)], .009, n=12) for x in (-.095, .095)] + [plaque(i, 0) for i in range(N_PLAQUES - N_LEVEES)]
+TOUR_LEVEE = [plaque(i, 0) for i in range(N_PLAQUES - N_LEVEES, N_PLAQUES)] + [tube([(0, 0, Z_PILE + N_PLAQUES * E_PLAQUE), (0, 0, Z_PILE + N_PLAQUES * E_PLAQUE + .16)], .010, n=10)]
+TIGE = [tube([(0, 0, 0), (0, 0, 1)], .019, "chassis", 14)]
+MANETTE = [tube([(-.068, 0, 0), (.068, 0, 0)], .0165, "caoutchouc", 16), tube([(-.082, 0, 0), (-.066, 0, 0)], .020, n=14), tube([(.066, 0, 0), (.082, 0, 0)], .020, n=14)]
+def reperes(th, z):
+    """Repère d'une presse : d = axe du rail, n = vers le haut du plateau ; q(x, n, d) part de la hanche (0, 0, z)."""
+    a = np.radians(th); d, n = np.array([0, -np.cos(a), np.sin(a)]), np.array([0, np.sin(a), np.cos(a)]); return lambda x, nn, dd: tuple(np.array([x, 0, z]) + n * nn + d * dd)
+def cadre_presse(th, lean, z):
+    q = reperes(th, z); P, m = dossier(lean, z); P = list(P)
+    if lean < 80: P += [coussin((0, -.055, z - .128), (.160, .155, .035), 12), poutre((0, -.02, .05), (0, -.02, z - .16)), poutre((0, m[1] - .02, .05), tuple(m))]
+    else: P += [coussin((0, -.02, z - .137), (.160, .13, .035))] + [bloc((0, y, (z - .17) / 2), (.10, .05, (z - .17) / 2), .008, "chassis", 3) for y in (-.05, .62)]
+    if th > 80:
+        for x in (-.42, .42): P += [poutre((x, 0, .03), (x, 0, 1.62)), bloc((x, .10, .024), (.028, .42, .023), .008, "chassis", 3)]
+        return P + [poutre((-.42, 0, 1.62), (.42, 0, 1.62)), sol(-.10, .66)] + pieds_sol(-.10, x=.42) + [tube([(x, -.14, z), (x, .02, z)], .0165, "caoutchouc", 14) for x in (-.285, .285)] + [poutre((x, -.10, .04), (x, -.10, z), r=.014) for x in (-.285, .285)]
+    for x in (-.35, .35):
+        a, b = q(x, -.20, .30), q(x, -.20, 1.20); P += [tube([a, b], .018, n=16), poutre((x, a[1], .04), a), poutre((x, b[1], .04), b), sol(b[1], m[1], x)]
+    yb = q(0, -.20, 1.20)[1]; P += pieds_sol(yb, m[1], -.02, x=.35) + ([poutre(q(-.35, -.20, 1.20), q(.35, -.20, 1.20))] if th else [])
+    return P + [tube([(x, -.13, z - .075), (x, .03, z - .075)], .0165, "caoutchouc", 14) for x in (-.262, .262)] + [poutre((x, -.05, z - .075), (x, -.05, z - .20), (x * .4, -.05, z - .20), r=.012) for x in (-.262, .262)]
+def chariot_presse(th):
+    """Repère local : x, n (haut du plateau), d ; les pieds poussent la face z = 0."""
+    P = [bloc((0, 0, .018), (.340 if th < 80 else .30, .265, .018), .008, "chassis", 3), bloc((0, 0, -.001), (.325 if th < 80 else .285, .250, .002), .001, "caoutchouc", 3)]; x0 = .35 if th < 80 else .42; y0 = -.24 if th < 80 else -.04
+    for x in (-x0, x0): P += [tube([(x, y0, -.05), (x, y0, .13)], .032, "chassis", 18), poutre((x * .8, y0 + .04, .04), (x, y0, .04))]
+    if th == 0: return P + [poutre((-.2, -.18, .036), (-.2, -.18, .10), (.2, -.18, .10), (.2, -.18, .036), r=.014)]
+    c = [tube([(.20, .02, .09), (.62, .02, .09)], .020, n=16)] + [place(p, (0, .02, .09)) for p in disque(.200, .042, .43) + disque(.150, .032, .476)]; return P + c + [miroir(p) for p in c] + [poutre((x, .02, .03), (x, .02, .09), r=.018) for x in (-.24, .24)]
+def cadre_hack(bas, haut_, pied, normale):
+    """bas, haut_ : hanche en fin et en début de descente ; pied : milieu du plateau, normale : vers la semelle."""
+    u_, nf = np.array([0, .7071, .7071]), np.array([0, -.7071, .7071]); P = []
+    for x in (-.33, .33):
+        a, b = bas + u_ * -.12 - nf * .20 + [x, 0, 0], haut_ + u_ * .62 - nf * .20 + [x, 0, 0]; P += [tube([a, b], .018, n=16), poutre((x, b[1], .04), b), poutre((x, a[1], .04), a), sol(pied[1] - .10, b[1], x)]
+    P += pieds_sol(a[1], b[1], pied[1] - .10, x=.33) + [poutre((-.33, *b[1:]), (.33, *b[1:]))]; g = np.degrees(np.arctan2(-normale[1], normale[2])); return P + [tourne(bloc((0, 0, -.018), (.33, .24, .018), .008, "chassis", 3), "x", g, pied), tourne(bloc((0, 0, .000), (.31, .22, .002), .001, "caoutchouc", 3), "x", g, pied), poutre((0, pied[1] - .08, .04), (0, pied[1] - .08, pied[2] - .05)), poutre((0, pied[1] + .10, .04), (0, pied[1] + .10, pied[2] - .02))]
+def chariot_hack():
+    """Origine à la hanche, buste à 45°."""
+    P, _ = dossier(45, 0.); a = np.radians(45); R = lambda p: np.array([p[0], p[1] * np.cos(a) + p[2] * np.sin(a), -p[1] * np.sin(a) + p[2] * np.cos(a)]); P = list(P)
+    for x in (-1, 1):
+        P += [coussin(R((x * .135, -.03, .612)), (.050, .10, .030), -45), poutre(R((x * .135, .07, .640)), R((x * .135, .20, .640)), R((x * .10, .20, .50)), r=.016), poutre(R((x * .175, -.10, .62)), R((x * .285, -.13, .60)), r=.013), tube([R((x * .285, -.13, .605)), R((x * .285, -.13, .465))], .0165, "caoutchouc", 14)]
+        c = R((0, .20, .28)); P += [tube([R((x * .33, .20, y0)) for y0 in (.02, .16)], .032, "chassis", 18), poutre(R((-.33, .20, .09)), R((.33, .20, .09)), r=.018), tube([c + [x * .10, 0, 0], c + [x * .60, 0, 0]], .020, n=16)]
+        d = [place(p, c) for p in disque(.180, .042, .42) + disque(.150, .032, .466)]; P += d if x > 0 else [miroir(p) for p in d]
+    return P
+def siege_jambes(z):
+    """Siège long : la hanche est en (0, 0, z), le genou au bord."""
+    P, m = dossier(12, z, long=.85); P = list(P); return P + [coussin((0, -.175, z - .130), (.170, .235, .035)), bloc((0, -.17, z - .175), (.10, .20, .012), .006, "chassis", 3), poutre((0, -.22, .04), (0, -.22, z - .17)), poutre((0, .24, .04), (0, .24, z - .02), tuple(m)), poutre((0, -.10, z - .185), (0, .24, z - .185)), sol(-.24, .60)] + pieds_sol(-.24, .34, x=.27) + \
+        [tube([(x, -.09, z - .055), (x, .05, z - .055)], .0165, "caoutchouc", 14) for x in (-.255, .255)] + [poutre((x, -.02, z - .055), (x, -.02, z - .185), (0, -.02, z - .185), r=.012) for x in (-.255, .255)] + [poutre((-.250, -.425, z), (-.250, -.425, z - .185), (.250, -.425, z - .185), (.250, -.425, z), r=.016), poutre((0, -.425, z - .185), (0, -.10, z - .185))]
+def cadre_allonge(z):
+    """Banc de leg curl : ventre sur le coussin, genoux juste après le bord. Hanche en (0, 0, z)."""
+    h = z - .165; return [coussin((0, -.25, h - .035), (.170, .40, .035)), coussin((0, .245, h - .058), (.170, .115, .035), 9), poutre((0, -.56, h - .08), (0, .30, h - .09)), poutre((0, -.42, .04), (0, -.42, h - .08)), poutre((0, .24, .04), (0, .24, h - .09)), sol(-.80, .60)] + pieds_sol(-.42, .55, x=.28) + \
+        [poutre((-.25, .432, z - .04), (-.25, .432, h - .10), (.25, .432, h - .10), (.25, .432, z - .04), r=.016), poutre((0, .30, h - .10), (0, .432, h - .10)), poutre((0, -.56, h - .08), (0, -.84, .40), r=.020), tube([(-.30, -.84, .42), (.30, -.84, .42)], .0165, "caoutchouc", 14)]
+def cadre_debout():
+    """Leg curl debout : coussin de cuisse et poignées devant."""
+    return [coussin((0, -.195, .74), (.20, .035, .13)), poutre((0, -.23, .74), (0, -.42, .74)), poutre((0, -.42, .04), (0, -.42, 1.16)), tube([(-.27, -.42, 1.16), (.27, -.42, 1.16)], .0165, "caoutchouc", 14), sol(-.62, .10, 0), poutre((.29, .03, .04), (.29, .03, .51)), sol(-.42, .10, .29)] + pieds_sol(-.42, .10, x=.31)
+def cadre_mollets():
+    return [poutre((x, -.60, .04), (x, -.60, 2.10)) for x in (-.14, .14)] + [poutre((-.14, -.60, 2.10), (.14, -.60, 2.10)), sol(-.80, .12)] + pieds_sol(-.60, x=.32)
+def epauliere():
+    """Coordonnées du mannequin debout : coussins sur les épaules, bras vers la colonne placée devant, poignées dessous."""
+    P = [bloc((0, -.60, 1.62), (.175, .030, .060), .008, "chassis", 3)]
+    for x in (-1, 1): P += [tourne(bloc((0, 0, 0), (.052, .105, .028), .022, "sellerie", 5), "y", x * 22, (x * .150, .0, 1.572)), poutre((x * .150, .10, 1.625), (x * .150, -.60, 1.625), r=.016), poutre((x * .150, .0, 1.625), (x * .150, .0, 1.595), r=.014), poutre((x * .150, -.36, 1.625), (x * .235, -.36, 1.50), r=.013), tube([(x * .235, -.36, 1.505), (x * .235, -.36, 1.345)], .0165, "caoutchouc", 14)]
+    return P
+def cadre_smith(y):
+    P = []
+    for x in (-.585, .585): P += [bloc((x, y + .075, 1.06), (.028, .034, 1.06), .008, "chassis", 3), tube([(x, y, .05), (x, y, 2.06)], .012, n=14), bloc((x, y + .03, 2.06), (.020, .060, .020), .006, "chassis", 3), bloc((x, y, .024), (.030, .42, .023), .008, "chassis", 3), bloc((x, y + .03, .066), (.020, .060, .020), .006, "chassis", 3)]
+    return P + [bloc((0, y + .075, 2.10), (.61, .030, .026), .008, "chassis", 3)]
+def cadre_lombaire(z):
+    """Banc à 45° : cuisses calées, chevilles sous les boudins. Hanche en (0, 0, z)."""
+    e, f = np.array([0, .7071, -.7071]), np.array([0, -.7071, -.7071]); h = np.array([0, 0, z]); c = h + e * .175 + f * .162; ch = h + e * .885; P = []
+    for x in (-.095, .095): P += [place(coussin((0, 0, 0), (.080, .115, .040), -45), c + [x, 0, 0])]
+    m = c + f * .055; s = ch - e * -.082 + f * .06; P += [poutre((-.12, *m[1:]), (.12, *m[1:])), poutre(m, m + e * .55), poutre(m, (0, m[1], .04)), poutre(m + e * .55, (0, (m + e * .55)[1], .04)), sol(-.42, .85)] + pieds_sol(-.42, .85, x=.28)
+    P += [place(tourne(bloc((0, 0, 0), (.21, .150, .012), .005, "chassis", 3), "x", 45), s)]; r = ch - e * .075 - f * .098; P += [place(rouleau(.20, .044), r), tube([(-.225, *r[1:]), (.225, *r[1:])], .011, n=12)]
+    for x in (-.225, .225): P += [poutre((x, *r[1:]), (x, *(r + f * .20)[1:]), (0, *(r + f * .20)[1:]), r=.013), poutre((x * .55, *m[1:]), (x * 1.05, *(m + f * .02 - e * .10)[1:]), r=.013)]
+    return P
+def cadre_inverse(z):
+    """Banc haut : ventre à plat, hanches au bord. Hanche en (0, 0, z)."""
+    h = z - .165; P = [coussin((0, -.40, h - .035), (.170, .275, .035)), bloc((0, -.40, h - .082), (.13, .24, .012), .006, "chassis", 3)]
+    for y in (-.62, -.24): P += [poutre((-.24, y, .04), (-.12, y, h - .09)), poutre((.24, y, .04), (.12, y, h - .09))]
+    return P + [poutre((x, -.62, h - .30), (x, -.74, h - .30), r=.014) for x in (-.235, .235)] + [tube([(x, -.78, h - .30), (x, -.64, h - .30)], .0165, "caoutchouc", 14) for x in (-.235, .235)] + [poutre((-.235, -.62, h - .30), (.235, -.62, h - .30), r=.014)] + [bloc((x, -.43, .024), (.026, .28, .023), .008, "chassis", 3) for x in (-.24, .24)]
+def portique(y, z=1.66):
+    """Colonne et potence au-dessus des épaules : les deux bras de la machine y pivotent."""
+    return [poutre((0, y, .04), (0, y, z), (0, 0, z)), poutre((-.21, 0, z), (.21, 0, z))] + [tube([(x, 0, z - .05), (x, 0, z + .04)], .028, "chassis", 18) for x in (-.19, .19)]
+CADRE_PEC = portique(.44) + [sol(.30, .62)] + pieds_sol(.44, x=.25)
+def appui_poitrine(z=.535):
+    """Siège et coussin de poitrine, face à la machine."""
+    return [coussin((0, .015, z - .130), (.150, .150, .035)), poutre((0, .02, .04), (0, .02, z - .16)), coussin((0, -.232, z + .40), (.130, .035, .19)), poutre((0, -.27, z + .40), (0, -.44, z + .40)), sol(-.60, .20)] + pieds_sol(.18, x=.22)
+CADRE_CONV = [poutre((0, .24, .10), (0, -.58, .10)), poutre((-.55, -.58, .24), (-.55, -.58, .10), (.55, -.58, .10), (.55, -.58, .24))] + [tube([(x - .03, -.58, .25), (x + .03, -.58, .25)], .030, "chassis", 18) for x in (-.55, .55)] + pieds_sol(-.58, x=.58)
+CADRE_ROW = [poutre((0, -.44, .04), (0, -.44, .96)), poutre((-.34, -.40, .22), (.34, -.40, .22))] + pieds_sol(-.44, x=.36)
+CADRE_EPAULES = [poutre((x, .60, .04), (x, .60, 1.45)) for x in (-.42, .42)] + [poutre((-.42, .60, 1.45), (.42, .60, 1.45)), sol(.05, .62)] + pieds_sol(.60, x=.45)
+CADRE_LAT = [poutre((0, .36, .04), (0, .36, 1.02)), poutre((-.19, .36, 1.02), (.19, .36, 1.02))] + [tube([(x, .28, 1.02), (x, .40, 1.02)], .028, "chassis", 18) for x in (-.19, .19)] + pieds_sol(.36, x=.24)
+def pupitre(coude, deg):
+    """Pupitre : la face du coussin suit l'arrière des bras ; coude = (y, z), deg = pente du bras depuis la verticale."""
+    a = np.radians(deg); t, b = np.array([0, -np.sin(a), -np.cos(a)]), np.array([0, np.cos(a), -np.sin(a)]); c = np.array([0, *coude]) - t * .010 + b * .086; m = c + b * .04
+    return [coussin(c, (.290, .035, .125), -deg), poutre(m, (0, m[1], .04)), coussin((0, .03, .405), (.150, .150, .035)), poutre((0, .03, .04), (0, .03, .37)), sol(m[1] - .12, .30)] + pieds_sol(m[1], .22, x=.26)
+def cadre_dips():
+    P = []
+    for x in (-.29, .29): P += [tube([(x, -.30, 1.16), (x, .02, 1.16)], .0165, "caoutchouc", 16), poutre((x, .0, 1.16), (x, -.50, 1.16)), poutre((x, -.50, 1.16), (x, -.50, .04)), bloc((x, -.16, .024), (.026, .50, .023), .008, "chassis", 3)]
+    return P + [poutre((-.29, -.50, 1.16), (.29, -.50, 1.16))] + pieds_sol(-.50, .34, x=.31) + [poutre((x, -.44, .04), (x, -.44, 1.40), r=.016) for x in (-.08, .08)]
+AGENOUILLOIR = [coussin((0, .16, -.030), (.210, .260, .030)), bloc((0, .10, -.070), (.19, .30, .010), .005, "chassis", 3), poutre((0, .10, -.085), (0, -.44, -.085)), bloc((0, -.44, -.085), (.12, .035, .05), .008, "chassis", 3)]
+CADRE_CUISSES = [poutre((0, .02, .10), (0, -.40, .10))] + pieds_sol(-.40, x=.24) + [tube([(x, -.10, .52), (x, .04, .52)], .0165, "caoutchouc", 14) for x in (-.262, .262)] + [poutre((x, -.02, .52), (x, .05, .33), (0, .05, .33), r=.012) for x in (-.262, .262)]
+def cadre_kick(poitrine, deg, mains):
+    """poitrine : milieu du coussin ; mains : (y, z) de la barre tenue."""
+    y0 = mains[0] - .16; return [coussin(poitrine, (.150, .035, .17), deg), poutre(poitrine, (0, y0, poitrine[2] - .08)), poutre((0, y0, .04), (0, y0, 1.56)), tube([(-.26, *mains), (.26, *mains)], .0165, "caoutchouc", 14), poutre((0, *mains), (0, y0, mains[1])), poutre((0, y0, 1.56), (.300, y0, 1.56), (.300, .30, 1.56)), tube([(.27, .30, 1.56), (.33, .30, 1.56)], .030, "chassis", 18), sol(y0 - .10, .42), bloc((-.11, .0, .052), (.10, .20, .010), .005, "chassis", 3)] + pieds_sol(y0, .38, x=.30)
+PLATEAU_PIED = [bloc((0, 0, -.010), (.075, .150, .010), .006, "chassis", 3), poutre((0, 0, -.02), (.19, 0, -.02), r=.016)]
+CADRE_CRUNCH = [poutre((-.29, .02, .72), (-.29, .02, .33), (.29, .02, .33), (.29, .02, .72)), poutre((0, -.42, .05), (0, .02, .33)), place(rouleau(.20, .044), (0, -.335, .165)), poutre((0, -.42, .05), (0, -.42, .165), (0, -.335, .165), r=.016)] + pieds_sol(-.42, x=.22)
+CADRE_THRUST = [poutre((x, .42, .04), (x, .42, .34)) for x in (-.36, .36)] + [bloc((x, -.12, .024), (.026, .58, .023), .008, "chassis", 3) for x in (-.36, .36)] + pieds_sol(-.66, .42, x=.38) + [bloc((0, -.80, .012), (.30, .20, .011), .006, "chassis", 3)]
+def t_bar():
+    """Barre ancrée au sol : pivot à l'origine, la barre part vers -y ; poignées en U à 1,80 m."""
+    c = [tube([(0, 0, 0), (0, -2.20, 0)], .0145, n=16)]; q = lambda p: tourne(p, "z", -90); return c + [q(p) for p in disque(.170, .045, 2.02) + disque(.170, .045, 2.068) + disque(.140, .032, 2.116)] + [tube([(-.092, -1.70, 0), (-.092, -1.86, 0), (-.05, -1.885, -.022), (.05, -1.885, -.022), (.092, -1.86, 0), (.092, -1.70, 0)], .0115, n=12)] + [tube([(x, -1.855, 0), (x, -1.745, 0)], .0160, "caoutchouc", 14) for x in (-.092, .092)]
+ANCRAGE = [bloc((0, .02, .020), (.16, .16, .019), .008, "chassis", 3), tube([(-.05, 0, .06), (.05, 0, .06)], .030, "chassis", 18), bloc((0, 0, .045), (.05, .03, .03), .006, "chassis", 3)]
+BARRE_GENOUX = [coussin((0, 0, 0), (.235, .058, .034)), tube([(-.40, 0, .052), (.40, 0, .052)], .014, n=16), poutre((-.12, 0, .03), (-.12, 0, .052), r=.012), poutre((.12, 0, .03), (.12, 0, .052), r=.012)] + [place(p, (0, 0, .052)) for d_ in (disque(.125, .032, .315),) for p in d_ + [miroir(z) for z in d_]]
+TABOURET = [coussin((0, .02, .465), (.170, .165, .035)), poutre((0, .02, .04), (0, .02, .44)), sol(-.80, .12)] + pieds_sol(.10, x=.22) + [poutre((-.28, -.80, .04), (-.28, -.80, .56), (.28, -.80, .56), (.28, -.80, .04))] + pieds_sol(-.80, x=.30)
+BARRE_APPUI = [tube([(-.34, 0, .60), (.34, 0, .60)], .0165, "caoutchouc", 16)] + [poutre((x, 0, .60), (x, 0, .04)) for x in (-.34, .34)] + [bloc((x, 0, .024), (.026, .22, .023), .008, "chassis", 3) for x in (-.34, .34)]
+LEST_DOS = [bloc((0, .026, 0), (.125, .026, .085), .020, "sellerie", 5)] + [place(tourne(p, "z", 90), (0, .054, 0)) for p in disque(.170, .045, 0) + [z for z in disque(.150, .032, .047)]]
+LEST_DISQUE = [tourne(p, "z", 90, (0, -.018, 0)) for p in disque(.160, .036, 0)]
+RH = np.array([0, .7071, .7071]); PIED_HACK, N_HACK = np.array([0, -.50, .20]), np.array([0, .5, .866])
+HACK_F = PIED_HACK + N_HACK * .078; HACK = [HACK_F - np.array([0, -.7071, .7071]) * .20 + RH * a for a in (.858, .570)]      # hanche debout, puis en bas
+PUPITRE_COUDE, PUPITRE_DEG = (-.302, .790), 52
 DECORS = {
+    "axe-coude": [tube([(-.335, 0, 0), (-.295, 0, 0)], .030, "chassis", 18), tube([(.295, 0, 0), (.335, 0, 0)], .030, "chassis", 18), poutre((-.315, 0, 0), (-.315, .16, -.16), (.315, .16, -.16), (.315, 0, 0), r=.016)], "dossier-bas": [coussin((0, -.055, .405), (.160, .155, .035)), coussin((0, .185, .74), (.150, .035, .14)), poutre((0, .22, .74), (0, .30, .74), (0, .30, .04)), poutre((0, -.02, .04), (0, -.02, .37)), sol(-.42, .36)] + pieds_sol(.30, x=.24),
+    "tour": TOUR, "tour-levee": TOUR_LEVEE, "tige-G": TIGE, "tige-D": TIGE, "tige-2G": TIGE, "tige-2D": TIGE, "manette-G": MANETTE, "manette-D": MANETTE, "rouleau": [rouleau(.215), tube([(-.25, 0, 0), (.25, 0, 0)], .012, n=12)], "rouleau-court": [rouleau(.085), tube([(-.10, 0, 0), (.145, 0, 0)], .012, n=12)], "rouleau-hanche": [rouleau(.21, .058), tube([(-.46, 0, 0), (.46, 0, 0)], .0135, n=16)], "cale-cuisses": [rouleau(.215, .050), tube([(-.25, 0, 0), (.25, 0, 0)], .012, n=12)],
+    "coussin-bras-G": [coussin((0, 0, 0), (.060, .024, .115))], "coussin-bras-D": [coussin((0, 0, 0), (.060, .024, .115))], "coussin-lat-G": [coussin((0, 0, 0), (.024, .058, .075))], "coussin-lat-D": [coussin((0, 0, 0), (.024, .058, .075))], "coussin-cuisse-G": [coussin((0, 0, 0), (.020, .085, .060))], "coussin-cuisse-D": [coussin((0, 0, 0), (.020, .085, .060))], "coussin-poitrine": [coussin((0, 0, 0), (.225, .034, .055))],
+    "cadre-presse": cadre_presse(45, 45, .50), "cadre-presse-0": cadre_presse(0, 22, .52), "cadre-presse-90": cadre_presse(90, 90, .26), "sled-45": chariot_presse(45), "sled-0": chariot_presse(0), "sled-90": chariot_presse(90), "cadre-hack": cadre_hack(HACK[1], HACK[0], PIED_HACK, N_HACK), "sled-hack": chariot_hack(),
+    "siege-jambes": siege_jambes(.60), "cadre-allonge": cadre_allonge(.68), "cadre-debout": cadre_debout(), "cadre-mollets": cadre_mollets(), "epauliere": epauliere(), "cadre-smith": cadre_smith(0), "cadre-lombaire": cadre_lombaire(.86), "cadre-inverse": cadre_inverse(1.02), "cadre-pec": CADRE_PEC, "cadre-pec-inverse": [tourne(p, "z", 180) for p in portique(.44)] + appui_poitrine() + pieds_sol(-.44, x=.25), "appui-poitrine": appui_poitrine() + CADRE_ROW, "cadre-convergent": CADRE_CONV, "cadre-epaules": CADRE_EPAULES, "cadre-lateral": CADRE_LAT,
+    "pupitre": pupitre(PUPITRE_COUDE, PUPITRE_DEG), "cadre-dips": cadre_dips(), "agenouilloir": AGENOUILLOIR, "cadre-cuisses": CADRE_CUISSES, "cadre-kick": cadre_kick((0, -.47, 1.04), 48, (-.72, .92)), "plateau-pied": PLATEAU_PIED, "cadre-crunch": CADRE_CRUNCH, "cadre-thrust": CADRE_THRUST, "t-bar": t_bar(), "ancrage": ANCRAGE, "genouillere": BARRE_GENOUX, "tabouret": TABOURET, "appui-bas": BARRE_APPUI, "lest-dos": LEST_DOS, "lest-disque": LEST_DISQUE,
     "machine-poulie-haute": poulie_haute(), "barre-tirage": barre_tirage(), "cable-avant": [CABLE], "cable-arriere": [CABLE],
     "machine-colonne": colonne(), "machine-chariot": chariot(), "charge-colonne": [plaque(i, Y_PILE) for i in range(N_PLAQUES - N_LEVEES, N_PLAQUES)] + [tige_pile(Y_PILE)],
     "barre-poulie": barre_poulie(), "triangle": triangle(), "brin-G": [tube([(0, 0, 0), (0, 0, 1)], .0125, "sellerie", 14)], "brin-D": [tube([(0, 0, 0), (0, 0, 1)], .0125, "sellerie", 14)], "embout-G": EMBOUT, "embout-D": EMBOUT,
