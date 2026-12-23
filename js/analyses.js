@@ -1,4 +1,4 @@
-/* GymCoach — analyses avancées (premium).
+/* Carat — analyses avancées (premium).
    Calculées sur l'historique local : courbe du 1RM estimé par exercice, volume des 12 dernières
    semaines, comparaison avec le mois précédent, plateaux détectés. */
 

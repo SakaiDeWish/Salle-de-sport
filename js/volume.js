@@ -154,7 +154,7 @@ async function carteSeanceBlob(r) {
     g.fillText(`et ${(r.exercises || []).length - lignes.length} autre${(r.exercises || []).length - lignes.length > 1 ? "s" : ""}`, 72, 650 + lignes.length * 78);
   }
   g.fillStyle = soft; g.font = `600 36px ${corps}`; g.textAlign = "left";
-  g.fillText("GymCoach", 72, H - 72);
+  g.fillText("Carat", 72, H - 72);
   return new Promise(ok => c.toBlob(ok, "image/png"));
 }
 
@@ -163,12 +163,12 @@ async function partagerSeance(r, bouton) {
   try {
     const blob = await carteSeanceBlob(r);
     if (!blob) return;
-    const fichier = new File([blob], "seance-gymcoach.png", { type: "image/png" });
+    const fichier = new File([blob], "seance-carat.png", { type: "image/png" });
     if (!Natif.estNatif() && navigator.canShare && navigator.canShare({ files: [fichier] })) {
       await navigator.share({ files: [fichier], title: r.nom || "Séance" });
-    } else await Natif.exporterFichier("seance-gymcoach.png", blob);
+    } else await Natif.exporterFichier("seance-carat.png", blob);
   } catch (e) {
-    if (!e || e.name !== "AbortError") console.info("GymCoach : partage impossible", e && e.name);   // annulé par la personne : rien à dire
+    if (!e || e.name !== "AbortError") console.info("Carat : partage impossible", e && e.name);   // annulé par la personne : rien à dire
   } finally {
     if (bouton) bouton.disabled = false;
   }

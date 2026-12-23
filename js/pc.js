@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — coque PC
+   Carat — coque PC
    Au-delà de 1100 px de large, <body> reçoit la classe « pc » et
    css/pc.css prend la main : menu latéral, pages en colonnes.
    Les DONNÉES et le code de rendu sont les mêmes que sur téléphone,

@@ -1,4 +1,4 @@
-/* GymCoach — garde la barre du bas collée au bas de l'écran.
+/* Carat — garde la barre du bas collée au bas de l'écran.
    Sur iPhone, après un changement de barre d'outils, un clavier, un retour d'arrière-plan ou un défilement
    brusque, la barre (position: fixed) peut se retrouver à mi-hauteur, avec du vide dessous.
    Plutôt que de deviner la cause, on MESURE : où est réellement le bas de la barre, et où devrait-il être

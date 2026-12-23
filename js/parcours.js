@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — parcours de bienvenue
+   Carat — parcours de bienvenue
    Plein écran, une étape par page, les pages glissent de côté.
    Quatre pages de présentation (qu'on peut passer d'un geste), puis
    les questions une par une, puis le programme construit avec les
@@ -29,7 +29,7 @@
   const VOIES = [
     ["importer", "J'ai déjà un programme", "Fait dans une autre appli, une note ou un fichier : tu l'importes."],
     ["construire", "J'ai mon idée", "Tu pars d'une semaine vide et tu choisis toi-même tes exercices."],
-    ["generer", "Génère-le pour moi", "GymCoach le construit d'après tes réponses. Le plus simple pour commencer."],
+    ["generer", "Génère-le pour moi", "Carat le construit d'après tes réponses. Le plus simple pour commencer."],
     ["aucun", "Plus tard", "Tu ajouteras un programme depuis l'onglet Programme."]
   ];
   /* Les noms de séances d'un programme à construire, répétés sur la semaine. */
@@ -58,10 +58,10 @@
 
   /* ---------- Les pages ---------- */
   const ETAPES = [
-    { id: "accueil", intro: true, titre: "Bienvenue sur GymCoach",
+    { id: "accueil", intro: true, titre: "Bienvenue sur Carat",
       html: () => `
         <div class="of-texte">
-          <h2 class="of-titre display of-in" style="--d:0">GymCoach<span class="accent">.</span></h2>
+          <h2 class="of-titre display of-in" style="--d:0">Carat<span class="accent">.</span></h2>
           <p class="of-sous of-in" style="--d:1">Ta séance de musculation, chronométrée à la seconde, avec le repos que tu prends vraiment.</p>
           <ul class="of-faits of-in" style="--d:2">
             <li>Gratuit, sans compte.</li>
@@ -76,7 +76,7 @@
       html: () => `
         <div class="of-texte">
           <h2 class="of-titre display of-in" style="--d:0">Un programme pour toi</h2>
-          <p class="of-sous of-in" style="--d:1">Tu réponds à quelques questions et GymCoach construit ta semaine. Dans l'onglet Séance, tu vois toujours où tu en es : la dernière faite, celle à reprendre, la suivante.</p>
+          <p class="of-sous of-in" style="--d:1">Tu réponds à quelques questions et Carat construit ta semaine. Dans l'onglet Séance, tu vois toujours où tu en es : la dernière faite, celle à reprendre, la suivante.</p>
           <p class="of-sous of-in" style="--d:2">La bibliothèque compte ${typeof getAllExercises === "function" ? getAllExercises().length : "plus de 180"} exercices avec fiche.</p>
         </div>
         <div class="of-visuel of-in" style="--d:2" aria-hidden="true">
@@ -141,7 +141,7 @@
       html: rep => `
         <div class="of-texte of-centre">
           <h2 class="of-titre display of-in" style="--d:0">Importe ton programme</h2>
-          <p class="of-sous of-in" style="--d:1">Colle le texte de ton programme, ou choisis un fichier. GymCoach retrouve les jours et rapproche chaque nom de sa bibliothèque.</p>
+          <p class="of-sous of-in" style="--d:1">Colle le texte de ton programme, ou choisis un fichier. Carat retrouve les jours et rapproche chaque nom de sa bibliothèque.</p>
           <div class="of-import of-in" style="--d:2">
             <textarea id="of-imp-txt" data-champ="texteImport" rows="7" aria-label="Texte de ton programme" placeholder="Jour 1, Push&#10;Développé couché 4x8&#10;Développé incliné haltères 3x10&#10;Élévations latérales 3x15">${esc(rep.texteImport)}</textarea>
             <div class="of-import-actions">
@@ -151,7 +151,7 @@
             </div>
             <p class="of-imp-etat" id="of-imp-etat" aria-live="polite"></p>
           </div>
-          <p class="of-aide of-in" style="--d:3">Fichiers lus : texte (.txt, .md, .csv) et programme exporté par GymCoach (.json). Pour une photo, copie son texte avec Live Text sur iPhone ou Google Lens sur Android, puis colle-le ici.</p>
+          <p class="of-aide of-in" style="--d:3">Fichiers lus : texte (.txt, .md, .csv) et programme exporté par Carat (.json). Pour une photo, copie son texte avec Live Text sur iPhone ou Google Lens sur Android, puis colle-le ici.</p>
         </div>` },
     { id: "materiel", titre: "Avec quel matériel t'entraînes-tu ?", si: rep => rep.voie === "generer",
       html: rep => `
@@ -362,7 +362,7 @@
     /* Sur l'étape Premium, le bouton du bas s'efface devant celui de l'essai. */
     suite.classList.toggle("btn-ghost", e.id === "premium" && !premiumActifIci());
     suite.classList.toggle("btn-primary", !(e.id === "premium" && !premiumActifIci()));
-    suite.textContent = e.final ? (rep.voie === "construire" ? "Choisir mes exercices" : "Entrer dans GymCoach")
+    suite.textContent = e.final ? (rep.voie === "construire" ? "Choisir mes exercices" : "Entrer dans Carat")
       : i === NB_INTRO - 1 ? "Commencer"
       : e.id === "importer" && !(importe && importe.nbOk) ? "Je le ferai plus tard"
       : e.id === "premium" ? (premiumActifIci() ? "Continuer" : "Continuer sans premium")
@@ -437,9 +437,9 @@
           const nbOk = p.days.reduce((n, d) => n + (d.exercices || []).length, 0);
           zone.value = ""; rep.texteImport = "";
           importe = { programme: p, nbOk, nbLignes: nbOk, nbFlous: 0, nbSansSeries: 0 };
-          el.textContent = `Programme GymCoach « ${p.nom || "sans nom"} » : ${pluriel(p.days.length, "jour")}, ${pluriel(nbOk, "exercice")}.`;
+          el.textContent = `Programme Carat « ${p.nom || "sans nom"} » : ${pluriel(p.days.length, "jour")}, ${pluriel(nbOk, "exercice")}.`;
           majSuite();
-        } catch { importe = null; el.textContent = "Ce fichier n'est pas un programme GymCoach."; majSuite(); }
+        } catch { importe = null; el.textContent = "Ce fichier n'est pas un programme Carat."; majSuite(); }
         return;
       }
       zone.value = brut; rep.texteImport = brut;

@@ -2,7 +2,7 @@
   "name": "gymcoach-native",
   "version": "1.0.0",
   "private": true,
-  "description": "Enveloppe native (iOS / Android) de GymCoach avec Capacitor",
+  "description": "Enveloppe native (iOS / Android) de Carat avec Capacitor",
   "scripts": {
     "web": "bash scripts/build-web.sh",
     "init:ios": "npm run web && npx cap add ios && npx cap sync ios",

@@ -87,6 +87,13 @@ Fait, sans serveur ni compte développeur :
 - [x] v180 : lancement sur iPhone seul, l'iPad viendra dans une mise à jour
 - [ ] À essayer sur un vrai iPhone (TestFlight) : appareil photo, copie de secours, 3D
 
+## Nouveau nom : Carat — v181
+
+- [x] « GymCoach » est déjà pris sur l'App Store ; l'app s'appelle Carat partout où le nom se voit (app, icône, exports, politique de confidentialité, fiche, projets natifs)
+- [x] Les clés de stockage gardent le préfixe `gymcoach.` et les anciens fichiers de sauvegarde ou de programme s'importent toujours : ne pas les renommer
+- [ ] Vérifier « Carat » dans l'App Store sur iPhone, et sur data.inpi.fr et EUIPO en classes 9 (logiciels) et 41 (sport)
+- [ ] Choisir l'identifiant définitif de l'app juste avant de la créer chez Apple
+
 ## Finitions avant publication — v126
 
 - [x] Relecture de code : 10 points corrigés (semaines de volume décalées par le changement d'heure, essai gratuit renouvelable à l'infini, drapeau du pavé resté armé, export CSV et formules de tableur, thèmes premium conservés après l'essai, politique de confidentialité absente du paquet natif, état vide du Suivi sans poids de corps, rendu du Suivi en double, super sets sur un exercice répété, Régénérer qui créait un programme de plus).

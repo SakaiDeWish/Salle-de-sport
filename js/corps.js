@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Le corps : mensurations et récupération par muscle
+   Carat — Le corps : mensurations et récupération par muscle
 
    Deux manques relevés chez la concurrence (docs/CONCURRENCE.md) :
    - Hevy et Fitbod suivent les mensurations (tour de bras, de taille…),

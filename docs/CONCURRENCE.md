@@ -15,7 +15,7 @@ Relevé du 12/12/2026. Complète `docs/INSPIRATIONS.md` (écran de séance, 15/1
 
 Sources : [Jefit, Fitbod vs Strong vs Jefit vs Hevy](https://www.jefit.com/blog/fitbod-vs-strong-vs-jefit-vs-hevy), [Alpha Progression vs Hevy](https://alphaprogression.com/en/blog/alpha-progression-vs-hevy), [Boostcamp, meilleures apps](https://www.boostcamp.app/best/workout-apps), [Hevy, mises à jour](https://www.hevyapp.com/community-updates/july-26/), [Hevy Trainer](https://www.hevyapp.com/announcing-hevy-trainer/), [Hevy 3.0.15](https://www.apkmirror.com/apk/hevy-gym-workout-tracker/hevy-gym-log-workout-tracker/hevy-gym-log-workout-tracker-3-0-15-release/), avis App Store et [Capterra](https://www.capterra.com/p/10015732/Hevy-Coach/reviews/?page=3).
 
-## Où se situe GymCoach
+## Où se situe Carat
 
 Déjà là, et souvent gratuit alors que les autres le font payer : calculateur de disques et montée en charge, RIR, super sets, double progression (« Viser »), volume par muscle contre repères MEV/MAV/MRV avec mannequin, fantôme de la séance d'avant, carte de séance à partager, schémas animés calculés pour 180 exercices, repos réellement pris à la seconde, hors ligne, sans compte, 5 thèmes, export JSON, notification de fin de repos.
 

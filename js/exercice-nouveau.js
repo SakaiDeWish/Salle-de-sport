@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Créer un exercice avec une fiche COMPLÈTE
+   Carat — Créer un exercice avec une fiche COMPLÈTE
 
    Jusqu'ici, un exercice ajouté à la main sortait diminué :
    `type` figé sur « iso » même pour un squat, `muscles` réduit au nom

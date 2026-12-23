@@ -1,6 +1,6 @@
 {
   "appId": "fr.gymcoach.app",
-  "appName": "GymCoach",
+  "appName": "Carat",
   "webDir": "www",
   "backgroundColor": "#0a0a0b",
   "ios": { "contentInset": "always", "scrollEnabled": true },

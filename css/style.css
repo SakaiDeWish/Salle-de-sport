@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Design system « Nike Training Club »
+   Carat — Design system « Nike Training Club »
    Fond quasi-noir, accent orange volt, typographie display
    condensée (Anton) + Inter pour le corps. Mobile-first.
    ========================================================= */
@@ -2924,7 +2924,7 @@ body.live-on .settings-fab { bottom: calc(158px + env(safe-area-inset-bottom)); 
    place.
 
    LE PROBLÈME DU COMPOSANT D'ORIGINE, et ce qui est corrigé ici :
-   tout l'effet repose sur :hover. Or GymCoach s'utilise au téléphone,
+   tout l'effet repose sur :hover. Or Carat s'utilise au téléphone,
    où le survol n'existe pas — l'animation ne se serait jamais jouée
    pour la grande majorité des séances. Pire, sur tactile :hover
    « colle » après un tap et laisse le bouton allumé.

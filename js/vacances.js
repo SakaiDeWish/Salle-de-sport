@@ -1,4 +1,4 @@
-/* GymCoach — mode vacances.
+/* Carat — mode vacances.
 
    Une pause voulue (vacances, déplacement, blessure légère) ne doit pas effacer des semaines de
    régularité. Pendant le mode vacances, les semaines où l'objectif n'est pas atteint sont NEUTRES :

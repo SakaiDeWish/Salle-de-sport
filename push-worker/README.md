@@ -1,4 +1,4 @@
-# GymCoach — notification de fin de repos (Web Push)
+# Carat — notification de fin de repos (Web Push)
 
 Un Cloudflare Worker envoie la notification à l'heure exacte, même app
 fermée ou écran verrouillé. L'app ne sait rien de plus que : « dans N secondes,

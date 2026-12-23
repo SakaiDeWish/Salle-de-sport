@@ -1,4 +1,4 @@
-/* GymCoach — animations du thème « Opale ».
+/* Carat — animations du thème « Opale ».
    Une seule idée, déclinée partout : la lumière. Elle arrive en cascade, elle
    glisse d'un onglet à l'autre, elle suit le doigt, elle onde quand on valide,
    elle respire pendant le repos. Rien ne bouge sans raison, et tout s'éteint si

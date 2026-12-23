@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Importer un programme depuis un texte
+   Carat — Importer un programme depuis un texte
 
    POURQUOI PAS DIRECTEMENT UNE PHOTO.
    Lire une photo demande de la reconnaissance de texte. Trois voies

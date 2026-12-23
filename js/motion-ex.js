@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Schémas animés DÉDIÉS, un exercice à la fois
+   Carat — Schémas animés DÉDIÉS, un exercice à la fois
    Chaque entrée est construite après une analyse écrite du
    mouvement (position, matériel, articulations mobiles et
    fixes, sens, amplitude, muscles). Aucune animation n'est

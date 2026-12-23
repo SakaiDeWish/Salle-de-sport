@@ -1,4 +1,4 @@
-/* GymCoach — unité de poids, kg ou lb (Réglages).
+/* Carat — unité de poids, kg ou lb (Réglages).
    Tout est STOCKÉ en kg : historique, records, mémoire des charges, poids
    de corps. La livre n'existe qu'à la frontière avec la page : `versAff`
    quand on écrit un nombre à l'écran ou dans un champ, `versKg` quand on

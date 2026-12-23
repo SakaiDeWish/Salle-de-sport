@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Accueil, onboarding, nutrition & outils
+   Carat — Accueil, onboarding, nutrition & outils
    - Écran d'accueil : prochaine séance, anneau d'objectif,
      streak, dernier PR, résumé du mois, accroche motivante
    - Onboarding au premier lancement (pré-remplit le profil
@@ -285,7 +285,7 @@ function renderHome() {
       <button class="btn-ic home-apercu-btn" id="home-apercu" title="Voir le programme" aria-label="Voir le programme et choisir une autre séance">${icon("stack")}</button>` : `
       <button class="card home-cta" id="home-configurer">
         <div>
-          <h2 class="display-sm">Configure ton GymCoach</h2>
+          <h2 class="display-sm">Configure ton Carat</h2>
           <p class="day-focus">Quelques questions, et ton accueil se remplit.</p>
         </div>
         <span class="home-cta-go">${icon("play")}</span>
@@ -679,7 +679,7 @@ function renderNutriResult(d) {
       cibles: { kcal: cible, proteines_g: protG, lipides_g: lipG, glucides_g: glucG },
       poids: loadJSON(STORAGE_KEYS.weights, []).slice(-12)
     };
-    location.href = `mailto:${dest.trim()}?subject=${encodeURIComponent("GymCoach : export nutrition")}&body=${encodeURIComponent(JSON.stringify(data))}`;
+    location.href = `mailto:${dest.trim()}?subject=${encodeURIComponent("Carat : export nutrition")}&body=${encodeURIComponent(JSON.stringify(data))}`;
   });
 }
 

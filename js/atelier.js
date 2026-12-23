@@ -1,4 +1,4 @@
-/* GymCoach — le monde de l'opale : ciel de l'heure, lune du streak, atelier de teintes,
+/* Carat — le monde de l'opale : ciel de l'heure, lune du streak, atelier de teintes,
    sons doux, aurore des records et défis de la semaine. Thème Opale uniquement. */
 
 /* ---------- 1. Le ciel suit l'heure ---------- */

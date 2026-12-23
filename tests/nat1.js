@@ -62,7 +62,7 @@ const { ouvrir, servir } = require('./lib.js'); const fs = require('fs'), path =
   await p.evaluate(() => exportData()); await p.waitForTimeout(300); const sauv = lu(/sauvegarde-.*json$/); verif(sauv && JSON.parse(sauv)['gymcoach.history'].includes('Poussée'), 'export : sauvegarde');
   await p.evaluate(() => exporterCsv()); await p.waitForTimeout(300); const csv = lu(/seances-.*csv$/); verif(csv && csv.charCodeAt(0) === 0xFEFF && /Poussée;Squat à la barre;1;80;8/.test(csv), 'export : CSV ' + csv);
   verif(await p.evaluate(() => { const x = document.querySelector('.p-share'); x && x.click(); return !!x; }), 'bouton de partage du programme absent'); await p.waitForTimeout(300); const prog = lu(/programme-.*json$/); verif(prog && JSON.parse(prog).gymcoachProgram === 1, 'export : programme');
-  await p.evaluate(() => partagerSeance(getHistory()[0])); await p.waitForTimeout(300); verif(/^.PNG/.test(lu(/seance-gymcoach\.png$/) || ''), 'export : carte de séance');
+  await p.evaluate(() => partagerSeance(getHistory()[0])); await p.waitForTimeout(300); verif(/^.PNG/.test(lu(/seance-carat\.png$/) || ''), 'export : carte de séance');
   console.log('partages', JSON.stringify(partages.map(x => x.files[0]))); verif(partages.length === 4 && partages.every(x => /^file:/.test(x.files[0])), 'menu de partage non ouvert');
   const dit = () => p.evaluate(() => document.body.innerText.includes("L'export n'a pas pu se faire"));
   refus = 'Share canceled'; await p.evaluate(() => exportData()); await p.waitForTimeout(300); verif(!(await dit()), 'export annulé : message d\'erreur');
@@ -73,7 +73,7 @@ const { ouvrir, servir } = require('./lib.js'); const fs = require('fs'), path =
   verif(await p.evaluate(() => { const x = document.createElement('button'); x.id = 'btn-print'; document.body.append(x); return getComputedStyle(x).display === 'none'; }), 'bouton Imprimer visible dans l\'app native');
   await b.close();
   // navigateur : les exports restent des téléchargements
-  const w = await ouvrir(); for (const [f, nom] of [['exportData', /^gymcoach-sauvegarde-.*json$/], ['exporterCsv', /^gymcoach-seances-.*csv$/]]) {
+  const w = await ouvrir(); for (const [f, nom] of [['exportData', /^carat-sauvegarde-.*json$/], ['exporterCsv', /^carat-seances-.*csv$/]]) {
     const [d] = await Promise.all([w.p.waitForEvent('download', { timeout: 5000 }).catch(() => null), w.p.evaluate(f => window[f](), f)]); verif(d && nom.test(d.suggestedFilename()) && fs.statSync(await d.path()).size > 2, 'navigateur : ' + f + ' ne télécharge plus'); }
   err.push(...w.err); await w.b.close();
   // paquet natif : fabriqué par le vrai script, qui s'arrête s'il manque un fichier
