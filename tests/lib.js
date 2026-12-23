@@ -23,9 +23,10 @@ function servir() {
   }));
 }
 async function ouvrir(url) {
+  const sw = url ? 'allow' : 'block';                // un test qui donne sa propre adresse (v3d1) vérifie aussi le hors ligne
   url = url || await servir();
   const b = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] });
-  const p = await b.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const p = await b.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: sw });
   /* COQUE=1 : rejoue le test comme dans l'app installée sur iPhone (c'est <body> qui défile). */
   if (process.env.COQUE) await p.addInitScript(() => { try { localStorage.setItem('gymcoach.coque', '1'); } catch (e) {} });
   /* Le parcours de bienvenue (plein écran) bloquerait tous les clics : on le marque comme déjà vu. */
