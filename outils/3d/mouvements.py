@@ -11,7 +11,7 @@ import corps as C
 from corps import OS, NOMS_OS
 
 A = lambda *a: np.array(a, dtype=float)
-_S = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "squelette.json")))     # écrit par humain.py
+_S = json.load(open(os.environ.get("SQUELETTE") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "squelette.json")))     # écrit par humain.py
 REPOS = {n: np.array(p, float) for n, p in _S["os"].items()}
 PRISE = np.array(_S["prise"], float)                              # du poignet gauche à l'axe de la barre, au repos
 _l = lambda a, b: float(np.linalg.norm(REPOS[a] - REPOS[b]))

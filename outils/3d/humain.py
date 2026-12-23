@@ -16,13 +16,27 @@ A = lambda *a: np.array(a, float)
 AV = A(0, -1, 0); D45, O45 = C.D45.astype(float), C.O45.astype(float)
 
 # ---------- Morphologie : (forme, dose) ----------
-MORPHO = [("macrodetails/caucasian-male-young", .6), ("macrodetails/african-male-young", .4),            # carrure d'un pratiquant confirmé, pas d'un culturiste
-          ("macrodetails/universal-male-young-maxmuscle-averageweight", .72), ("macrodetails/universal-male-young-averagemuscle-averageweight", .20), ("macrodetails/universal-male-young-maxmuscle-maxweight", .08),
-          ("torso/torso-muscle-pectoral-incr", .45), ("torso/torso-muscle-dorsi-incr", .40), ("torso/torso-vshape-incr", .15), ("torso/torso-scale-depth-incr", .20), ("torso/measure-shoulder-dist-decr", .35), ("stomach/stomach-tone-incr", .8),
-          ("neck/neck-scale-horiz-incr", .35), ("neck/neck-scale-depth-incr", .25), ("neck/neck-back-scale-depth-incr", .30), ("buttocks/buttocks-volume-incr", .30)]
-MORPHO += [(f"{d}/{c}-{n}", k) for c in "lr" for d, n, k in (
-    ("arms", "upperarm-muscle-incr", .70), ("arms", "upperarm-shoulder-muscle-incr", .45), ("arms", "lowerarm-muscle-incr", .70), ("arms", "upperarm-scale-depth-incr", .20), ("arms", "lowerarm-scale-horiz-incr", .15),
-    ("legs", "upperleg-muscle-incr", .80), ("legs", "lowerleg-muscle-incr", .80), ("legs", "upperleg-scale-horiz-incr", .15), ("legs", "upperleg-scale-depth-incr", .20))]
+def carrure(poids, pec, dos, v, prof, epaules, tonus, cou, fessiers, bras, delto, avb, cuisse, mollet, ampleur=1., plus=()):
+    """Liste des formes MakeHuman et de leur dose. `poids` : mélange des corps de base ; `epaules` : plus larges (+) ou plus étroites (-)."""
+    m = [("macrodetails/caucasian-male-young", .6), ("macrodetails/african-male-young", .4)] + [(f"macrodetails/universal-male-young-{n}", k) for n, k in poids.items()]
+    m += [("torso/torso-muscle-pectoral-incr", pec), ("torso/torso-muscle-dorsi-incr", dos), ("torso/torso-vshape-incr", v), ("torso/torso-scale-depth-incr", prof), ("torso/measure-shoulder-dist-" + ("incr" if epaules > 0 else "decr"), abs(epaules)), ("stomach/stomach-tone-incr", tonus),
+          ("neck/neck-scale-horiz-incr", cou), ("neck/neck-scale-depth-incr", .7 * cou), ("neck/neck-back-scale-depth-incr", .85 * cou), ("buttocks/buttocks-volume-incr", fessiers)]
+    return m + [(f"{d}/{c}-{n}", k) for c in "lr" for d, n, k in (
+        ("arms", "upperarm-muscle-incr", bras), ("arms", "upperarm-shoulder-muscle-incr", delto), ("arms", "lowerarm-muscle-incr", avb), ("arms", "upperarm-scale-depth-incr", .20 * ampleur), ("arms", "lowerarm-scale-horiz-incr", .15 * ampleur),
+        ("legs", "upperleg-muscle-incr", cuisse), ("legs", "lowerleg-muscle-incr", mollet), ("legs", "upperleg-scale-horiz-incr", .15 * ampleur), ("legs", "upperleg-scale-depth-incr", .20 * ampleur))] + list(plus)
+MM, MG, MS, NN, NS = "maxmuscle-averageweight", "maxmuscle-maxweight", "maxmuscle-minweight", "averagemuscle-averageweight", "averagemuscle-minweight"
+CORPS = {
+    "confirme": carrure({MM: .72, NN: .20, MG: .08}, .45, .40, .15, .20, -.35, .8, .35, .30, .70, .45, .70, .80, .80),
+    "naturel": carrure({NN: .75, MM: .25}, .20, .15, .05, .05, -.20, .5, .10, .15, .30, .20, .30, .35, .40, .3),
+    "fin": carrure({NS: .45, NN: .30, MS: .25}, .25, .20, .15, 0, -.25, .8, 0, .15, .35, .30, .35, .35, .40, 0),
+    "sec": carrure({MS: .55, MM: .45}, .45, .45, .30, .05, -.15, 1, .20, .30, .70, .55, .70, .70, .75, .4),
+    "nageur": carrure({MM: .50, MS: .30, NN: .20}, .35, .70, .60, .05, .20, .9, .25, .20, .50, .55, .50, .40, .50, .4),
+    "massif": carrure({MM: .70, MG: .30}, .75, .70, .35, .35, 0, .8, .60, .40, 1., .80, .95, 1., .95, 1.5),
+    "culturiste": carrure({MM: .85, MG: .15}, 1., 1., .85, .35, .35, 1, .70, .45, 1.2, 1.15, 1.1, 1.15, 1.05, 1.8),
+    "trapu": carrure({MG: .55, MM: .45}, .60, .60, -.0, .55, .10, .2, .80, .55, .90, .70, .95, 1.05, .95, 1.9, plus=[("torso/measure-waist-circ-incr", .35)]),
+}
+MORPHO = CORPS[os.environ.get("CORPS", "confirme")]
+
 # Visage : « sans » (tête lisse de mannequin, sans cheveux : celle de l'app) ou « neutre » (traits sobres, mâchoire, pommettes et arcades marquées)
 VISAGE = os.environ.get("VISAGE", "sans")
 TRAITS = [("head/head-square", .22), ("head/head-fat-decr", .4), ("chin/chin-width-incr", .3), ("chin/chin-bones-incr", .6), ("chin/chin-prominent-incr", .3), ("eyebrows/eyebrows-trans-forward", .4),
@@ -147,12 +161,29 @@ def subdiviser(X, F, W, niveaux, uv):
     for i in range(0, W3.shape[1], 3): b = np.empty(n * 3, np.float32); e.attributes[f"w{i}"].data.foreach_get("vector", b); w.append(b.reshape(-1, 3))
     return v.reshape(-1, 3).astype(float), t.reshape(-1, 3).astype(np.int64), np.concatenate(w, 1)[:, :m].astype(float), lu.reshape(-1, 2)[lt].reshape(-1, 3, 2)
 
-def forme_tete(p):
-    """Tête de mannequin (distance signée, repère centré entre les yeux) : crâne rond, visage lisse qui descend vers un menton arrondi, cou."""
-    c, s_ = np.cos(.24), np.sin(.24); d = C.ell(p, A(0, .090, .010), np.eye(3), A(.0765, .095, .0965))
-    d = C.smin(d, C.ell(p, A(0, .034, -.052), (A(1, 0, 0), A(0, c, -s_), A(0, s_, c)), A(.048, .050, .078)), .055)
+# Têtes de mannequin. crane, visage : rayons ; machoire : (demi-largeur sous l'oreille, demi-largeur du menton, rayons aux deux bouts, fondu) ; détails facultatifs
+TETES = {
+    "douce": dict(visage=(.048, .050, .078), machoire=(.044, .003, .0100, .0125, .052)),
+    "oeuf": dict(visage=(.052, .050, .072)),
+    "carree": dict(visage=(.055, .051, .072), machoire=(.050, .022, .0125, .0140, .040), menton=.013),
+    "fine": dict(crane=(.0715, .094, .0975), visage=(.043, .049, .084), machoire=(.038, .001, .0090, .0110, .050)),
+    "ronde": dict(crane=(.0800, .094, .0940), visage=(.058, .052, .064), machoire=(.046, .010, .0110, .0140, .060)),
+    "oreilles": dict(visage=(.049, .050, .077), machoire=(.046, .006, .0105, .0130, .048), oreilles=1),
+    "nez": dict(visage=(.049, .049, .077), machoire=(.046, .007, .0105, .0130, .046), nez=1, arcade=.6),
+    "traits": dict(visage=(.050, .049, .076), machoire=(.048, .011, .0110, .0135, .042), nez=1, arcade=1, yeux=1, oreilles=1),
+}
+TETE = TETES[os.environ.get("TETE", "douce")]
+def forme_tete(p, t=None):
+    """Tête de mannequin (distance signée, repère centré entre les yeux) : crâne, visage lisse, mâchoire de sous l'oreille à la pointe du menton, cou."""
+    t = t or TETE; c, s_ = np.cos(.24), np.sin(.24); d = C.ell(p, A(0, .090, .010), np.eye(3), A(*t.get("crane", (.0765, .095, .0965))))
+    d = C.smin(d, C.ell(p, A(0, .034, -.052), (A(1, 0, 0), A(0, c, -s_), A(0, s_, c)), A(*t["visage"])), .055)
     g = p * A(0, 1, 1) + A(1, 0, 0) * np.sqrt(p[:, :1] ** 2 + 1e-5)                                    # symétrique
-    d = C.smin(d, C.cone(g, A(.044, .062, -.062), A(.003, .014, -.108), .0100, .0125), .052)            # mâchoire douce, de sous l'oreille à la pointe du menton
+    if "machoire" in t: l, m, r1, r2, k = t["machoire"]; d = C.smin(d, C.cone(g, A(l, .062, -.062), A(m, .014, -.108), r1, r2), k)
+    if "menton" in t: d = C.smin(d, C.cone(g, A(0, .015, -.101), A(t["menton"], .017, -.101), .0160, .0145), .048)
+    if "arcade" in t: d = C.smin(d, C.cone(g, A(0, .006, .018), A(.036, .017, .016), .0100, .0085), .012 + .012 * t["arcade"])
+    if "yeux" in t: d = -C.smin(-d, C.ell(g, A(.030, -.012, -.002), np.eye(3), A(.017, .0125, .0095)), .016)
+    if "nez" in t: d = C.smin(d, C.cone(p, A(0, -.0065, .008), A(0, -.0205, -.036), .0050, .0085), .020)
+    if "oreilles" in t: d = C.smin(d, C.ell(g, A(.0765, .086, -.012), (A(.94, .34, 0), A(-.34, .94, 0), A(0, 0, 1)), A(.0060, .0165, .0290)), .010)
     return C.smin(d, C.cone(p, A(0, .104, -.05), A(0, .112, -.24), .054, .062), .030)
 def effacer(v, oe, tri):
     """Remplace la tête du modèle par celle de mannequin : chaque point est amené sur la nouvelle surface, vue du centre du crâne."""
@@ -246,5 +277,5 @@ OEIL = 1 / 32                                                        # côté de
 
 if __name__ == "__main__":
     d, O, prise = construire(sys.argv[1]); np.savez(sys.argv[2], **d)
-    json.dump(dict(os={k: np.round(x, 5).tolist() for k, x in O.items()}, prise=np.round(prise, 5).tolist()), open(os.path.join(ICI, "squelette.json"), "w"), indent=1)
+    json.dump(dict(os={k: np.round(x, 5).tolist() for k, x in O.items()}, prise=np.round(prise, 5).tolist()), open(os.environ.get("SQUELETTE") or os.path.join(ICI, "squelette.json"), "w"), indent=1)
     print(len(d["v"]), "sommets", len(d["f"]), "triangles"); [print(k, x.round(3)) for k, x in O.items() if not k.endswith("D")]
