@@ -35,7 +35,14 @@ CORPS = {
     "culturiste": carrure({MM: .85, MG: .15}, 1., 1., .85, .35, .35, 1, .70, .45, 1.2, 1.15, 1.1, 1.15, 1.05, 1.8),
     "trapu": carrure({MG: .55, MM: .45}, .60, .60, -.0, .55, .10, .2, .80, .55, .90, .70, .95, 1.05, .95, 1.9, plus=[("torso/measure-waist-circ-incr", .35)]),
 }
-MORPHO = CORPS[os.environ.get("CORPS", "confirme")]
+# Corps enrobés : plus de graisse, taille moins creusée, muscles moins découpés
+NG = "averagemuscle-maxweight"
+gras = lambda k: [(f"{d}/{c}-{n}-fat-incr", k) for c in "lr" for d, n in (("arms", "upperarm"), ("arms", "lowerarm"), ("legs", "upperleg"), ("legs", "lowerleg"))]
+CORPS["enrobe-1"] = carrure({MM: .48, MG: .27, NN: .15, NG: .10}, .35, .30, .08, .20, -.30, .40, .30, .30, .55, .40, .55, .65, .65, .8, plus=gras(.10) + [("torso/measure-waist-circ-incr", .08)])
+CORPS["enrobe-2"] = carrure({MM: .32, MG: .33, NN: .10, NG: .25}, .28, .20, 0, .22, -.28, .15, .30, .32, .45, .35, .45, .55, .55, .7, plus=gras(.20) + [("torso/measure-waist-circ-incr", .16)])
+CORPS["enrobe-3"] = carrure({MM: .18, MG: .35, NG: .47}, .20, .10, 0, .25, -.25, 0, .30, .35, .35, .30, .35, .45, .45, .6, plus=gras(.32) + [("torso/measure-waist-circ-incr", .26)])
+NOM_CORPS = os.environ.get("CORPS", "enrobe-2"); MORPHO = CORPS[NOM_CORPS]
+NETTETE = {"enrobe-1": .75, "enrobe-2": .52, "enrobe-3": .34}.get(NOM_CORPS, 1.)                      # découpe des muscles : relief et dessin
 
 # Visage : « sans » (tête lisse de mannequin, sans cheveux : celle de l'app) ou « neutre » (traits sobres, mâchoire, pommettes et arcades marquées)
 VISAGE = os.environ.get("VISAGE", "sans")
@@ -172,7 +179,7 @@ TETES = {
     "nez": dict(visage=(.049, .049, .077), machoire=(.046, .007, .0105, .0130, .046), nez=1, arcade=.6),
     "traits": dict(visage=(.050, .049, .076), machoire=(.048, .011, .0110, .0135, .042), nez=1, arcade=1, yeux=1, oreilles=1),
 }
-TETE = TETES[os.environ.get("TETE", "douce")]
+TETE = TETES[os.environ.get("TETE", "oeuf")]
 def forme_tete(p, t=None):
     """Tête de mannequin (distance signée, repère centré entre les yeux) : crâne, visage lisse, mâchoire de sous l'oreille à la pointe du menton, cou."""
     t = t or TETE; c, s_ = np.cos(.24), np.sin(.24); d = C.ell(p, A(0, .090, .010), np.eye(3), A(*t.get("crane", (.0765, .095, .0965))))
@@ -254,7 +261,7 @@ def construire(rep, niveaux=2):
     # ---- relief : un sillon là où deux muscles se touchent, un léger galbe au milieu
     e = lisser(f, len(v), np.minimum(e, .2).T, 5).T; s2 = np.sort(e, 0)[:2]; sillon = np.exp(-((s2[1] - s2[0]) / .0055) ** 2) * np.clip((.02 - s2[0]) / .008, 0, 1); galbe = np.clip((s2[1] - s2[0]) / .03, 0, 1) * (zone > 0)
     libre = 1 - np.clip(poids("mainG", "mainD", "piedG", "piedD", "tete") * 1.5, 0, 1); n = normales(v, f)
-    dep = lisser(f, len(v), (RELIEF * np.where(np.isin(zone, [C.Z["abdos"], C.Z["obliques"], C.Z["lombaires"]]), 1.5, 1.) * (.55 * galbe - 1. * sillon)) * libre, 3); v = v + dep[:, None] * n
+    dep = lisser(f, len(v), (RELIEF * NETTETE * np.where(np.isin(zone, [C.Z["abdos"], C.Z["obliques"], C.Z["lombaires"]]), 1.5, 1.) * (.55 * galbe - 1. * sillon)) * libre, 3); v = v + dep[:, None] * n
     # ---- short moulant : même surface, tendue sur les plis et à peine épaissie ; sa couleur est dans la texture
     haut, bas = O["cuisseG"][2] + .135, O["cuisseG"][2] - .125; bras_ = poids("brasG", "brasD", "avbG", "avbD", "torsionG", "torsionD", "mainG", "mainD") > .3
     dedans = np.minimum(haut - v[:, 2], v[:, 2] - bas) * ~bras_; tendu = np.clip(dedans / .02, 0, 1)[:, None]
@@ -271,7 +278,7 @@ def construire(rep, niveaux=2):
     # version légère : la cage d'origine, posée sur la surface finie (les premiers sommets de la subdivision sont les siens)
     coin = np.cumsum([0] + [len(q) for q in cage]); tri = [(o, o + a, o + a + 1) for q, o in zip(cage, coin) for a in range(1, len(q) - 1)]; plat = np.array([i for q in cage for i in q]); tri = np.array(tri)
     return dict(v=v.astype(np.float32), f=f, n=n.astype(np.float32), uvf=uvf.astype(np.float32), z=zone, W=W.astype(np.float32), dist=em.astype(np.float32), atlas=lisser(f, len(v), q, 14).astype(np.float32), creux=np.stack(creux, 1).astype(np.float32),
-                libre=libre.astype(np.float32), short=np.where(bras_, -1., np.minimum(haut - v[:, 2] - sol, v[:, 2] + sol - bas)).astype(np.float32), nc=nc, sans=VISAGE == "sans", yeux=(CO[1] - A(0, 0, sol)).astype(np.float32), cf=plat[tri], cuv=uvc[tri].astype(np.float32)), O, prise
+                libre=libre.astype(np.float32), short=np.where(bras_, -1., np.minimum(haut - v[:, 2] - sol, v[:, 2] + sol - bas)).astype(np.float32), nc=nc, nettete=NETTETE, sans=VISAGE == "sans", yeux=(CO[1] - A(0, 0, sol)).astype(np.float32), cf=plat[tri], cuv=uvc[tri].astype(np.float32)), O, prise
 RELIEF = .0042
 OEIL = 1 / 32                                                        # côté de la vignette de l'œil dans la texture
 

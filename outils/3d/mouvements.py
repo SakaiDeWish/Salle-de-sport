@@ -89,7 +89,7 @@ PENCHE = lambda deg: rot((1, 0, 0), rad(deg))                     # > 0 : le bus
 def developpe_couche(s):
     """s : 0 bras tendus → 1 barre à la poitrine."""
     allonge = rot((1, 0, 0), rad(-90))
-    P = Pose(A(0, -.25, .555), allonge)
+    P = Pose(A(0, -.25, .561), allonge)
     P.R["lombes"] = rot((1, 0, 0), rad(-84)); P.R["thorax"] = rot((1, 0, 0), rad(-93)); P.R["cou"] = rot((1, 0, 0), rad(-88)); P.R["tete"] = rot((1, 0, 0), rad(-86))
     P.axe()
     for c, k in (("G", 1), ("D", -1)):
@@ -102,7 +102,7 @@ def developpe_couche(s):
     for c, k in (("G", 1), ("D", -1)):
         P.bras_ik(c, b + A(k * .405, 0, 0), A(k * 1.0, -.62, -.9), A(-k, 0, 0))
     return P, {"barre": (b, np.eye(3))}
-HAUT_POITRINE = .742   # dessus de la poitrine, mesuré sur le maillage
+HAUT_POITRINE = .755   # dessus de la poitrine, mesuré sur le maillage
 
 # ---------------------------------------------------------------- Soulevé de terre
 R_DISQUE = .225
