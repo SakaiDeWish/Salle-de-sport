@@ -48,6 +48,30 @@ function getWeeklyGoal() {
   return program ? program.jours : 3;
 }
 
+/* Objectif de CHAQUE semaine : `gymcoach.objectifs` = [{ de: semaine, goal }], du plus ancien au plus récent.
+   Sans ce journal, passer de 3 à 4 séances ferait échouer après coup toutes les semaines déjà tenues.
+   Un objectif relevé vaut dès la semaine suivante, un objectif baissé tout de suite. */
+const OBJECTIFS_CLE = "gymcoach.objectifs";
+function objectifsJournal() {
+  const goal = getWeeklyGoal(), sem = weekKey(Date.now());
+  let l = loadJSON(OBJECTIFS_CLE, []);
+  l = Array.isArray(l) ? l.filter(x => x && Number.isFinite(x.de) && x.goal > 0) : [];
+  if (l.length && l[l.length - 1].goal === goal) return l;
+  if (!l.length || !getHistory().length) l = [{ de: 0, goal }];
+  else {
+    const de = goal > l[l.length - 1].goal ? semaineSuivante(sem) : sem;
+    l = l.filter(x => x.de < de);
+    if (!l.length || l[l.length - 1].goal !== goal) l.push({ de: l.length ? de : 0, goal });
+  }
+  saveJSON(OBJECTIFS_CLE, l);
+  return l;
+}
+function objectifSemaine(cle, journal = objectifsJournal()) {
+  let g = journal[0].goal;
+  for (const x of journal) if (x.de <= cle) g = x.goal;
+  return g;
+}
+
 /* ---------- Semaines ISO (objectif hebdo) ---------- */
 function mondayOf(ts) {
   const d = new Date(ts); d.setHours(0, 0, 0, 0);
@@ -76,6 +100,8 @@ function goalStatus(periodesForcees) {   // periodesForcees : simulation (« et 
   const perWeek = sessionsPerWeek();
   const thisWeek = weekKey(Date.now());
   const doneThisWeek = perWeek.get(thisWeek) || 0;
+  const journal = objectifsJournal(), objectif = cle => objectifSemaine(cle, journal);
+  const tenue = cle => (perWeek.get(cle) || 0) >= objectif(cle);      // semaine jugée sur l'objectif de l'époque
 
   // streak : semaines consécutives validées en remontant depuis la semaine
   // précédente ; la semaine en cours compte si elle est déjà validée
@@ -84,9 +110,9 @@ function goalStatus(periodesForcees) {   // periodesForcees : simulation (« et 
   const periodes = periodesForcees || (typeof vacancesPeriodes === "function" ? vacancesPeriodes() : []);
   const enPause = cle => periodes.length > 0 && semaineEnPause(cle, periodes);
   let streak = 0;
-  if (doneThisWeek >= goal) { streak = 1; }
+  if (tenue(thisWeek)) { streak = 1; }
   for (let cursor = semainePrecedente(thisWeek), n = 0; n < 2000; cursor = semainePrecedente(cursor), n++) {
-    if ((perWeek.get(cursor) || 0) >= goal) streak++;
+    if (tenue(cursor)) streak++;
     else if (!enPause(cursor)) break;
   }
 
@@ -105,7 +131,7 @@ function goalStatus(periodesForcees) {   // periodesForcees : simulation (« et 
   if (clefs.length) {
     const debut = Math.min(...clefs);
     for (let wk = debut; wk <= thisWeek; wk = semaineSuivante(wk)) {
-      if ((perWeek.get(wk) || 0) >= goal) {
+      if (tenue(wk)) {
         courante++; totalAtteintes++;
         longest = Math.max(longest, courante);
       } else if (!enPause(wk)) courante = 0;
@@ -114,7 +140,7 @@ function goalStatus(periodesForcees) {   // periodesForcees : simulation (« et 
   longest = Math.max(longest, streak);   // la série en cours peut être la plus longue
 
   const vacances = typeof vacancesEnCours === "function" ? !!vacancesEnCours() : false;
-  return { goal, doneThisWeek, achievedThisWeek: doneThisWeek >= goal, streak, longest, totalAtteintes, perWeek,
+  return { goal, doneThisWeek, achievedThisWeek: doneThisWeek >= goal, streak, longest, totalAtteintes, perWeek, objectif, tenue,
            enPause, vacances, semainePause: doneThisWeek < goal && enPause(thisWeek) };
 }
 
@@ -198,7 +224,7 @@ function computeBadges() {
   const h = getHistory();
   const stats = globalStats();
   const gs = goalStatus();
-  const weeksOK = [...gs.perWeek.values()].filter(c => c >= gs.goal).length;
+  const weeksOK = [...gs.perWeek.keys()].filter(gs.tenue).length;
   const prs = computePRs();
   const hasProgress = prs.some(p => p.points.length >= 2 && p.best.poids > p.points[0].poids);
   /* Chaque badge porte désormais SA MESURE et SA CIBLE, pas seulement
@@ -436,7 +462,7 @@ function renderDashboard() {
     <div class="card xp-card">
       ${disclosure("dash.xp", {
         summary: `<span class="xp-level">${miniPierre(pierre.etape)} ${pierre.nom}${statInfo("carats")}</span>
-          <span class="disc-meta">${enCarats(pierre.carats)} · ${suitePierre(pierre).toLowerCase()}</span>`,
+          <span class="disc-meta">${enCarats(pierre.carats)}</span>`,
         detail: `${(() => {
           /* Le badge le plus proche, nommé en tête. L'ordre de la
              grille reste FIXE — le trier par avancement ferait sauter
@@ -465,7 +491,7 @@ function renderDashboard() {
         <p class="video-hint">${badgesOK} badge${badgesOK > 1 ? "s" : ""} sur ${badges.length} débloqué${badgesOK > 1 ? "s" : ""}.</p>`,
         label: `Badges ${badgesOK}/${badges.length}`
       })}
-      ${pierreFriseHtml(pierre)}
+      ${pierreFriseHtml(pierre, gs)}
     </div>
 
     ${poidsHtml}
@@ -659,7 +685,7 @@ function openSessionModal(id, edit = false) {
         · ${fmtClock(r.dureeMs)}${r.echauffementMs ? ` (dont ${fmtClock(r.echauffementMs)} d'échauffement)` : ""}
         · repos ${fmtClock(r.reposMs)} · ${fmtPoids(r.volume, true)}
         ${r.objectifLabel ? " · Programme : " + esc(r.objectifLabel) : ""}</p>
-      ${(g => g ? `<p class="program-meta">+${enCarats(g.carats)}${g.progres ? ` · tu as progressé ${marqueProgres(g)}` : ""}</p>` : "")(caratsParSeance().get(r.id ?? r.date))}
+      ${(g => g ? `<p class="program-meta">+${enCarats(g.carats)} (${detailGain(g)}) ${marqueProgres(g)}</p>` : "")(caratsParSeance().get(r.id ?? r.date))}
       ${r.rpe ? `<p class="program-meta">Ressenti : <strong>RPE ${r.rpe}/10</strong></p>` : ""}
       ${r.notes ? `<p class="session-notes">« ${esc(r.notes)} »</p>` : ""}
       ${/* Le récap d'abord, les chiffres ensuite : on relit une séance
@@ -818,8 +844,8 @@ function renderCalendar() {
   }
 
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  const gains = caratsParSeance();
-  const monthOK = weeks.filter(w => (gs.perWeek.get(w.key) || 0) >= gs.goal).length;
+  const gains = caratsParSeance(), bonus = new Map([...gains.values()].filter(g => g.bonus).map(g => [g.semaine, g.bonus]));
+  const monthOK = weeks.filter(w => gs.tenue(w.key)).length;
 
   panel.innerHTML = `
     <div class="card cal-card">
@@ -850,9 +876,9 @@ function renderCalendar() {
               ${n ? `<span class="cal-type t-${t}">${tn.court}${n > 1 ? `<span class="cal-plus">+${n - 1}</span>` : ""}</span>` : ""}
             </button>`;
           }).join("")}
-          ${(() => { const ok = (gs.perWeek.get(w.key) || 0) >= gs.goal, pause = !ok && w.key <= weekKey(Date.now()) && gs.enPause(w.key);
+          ${(() => { const ok = gs.tenue(w.key), pause = !ok && w.key <= weekKey(Date.now()) && gs.enPause(w.key);
             return `<span class="cal-week-status ${ok ? "goal-ok" : pause ? "goal-pause" : ""}"${pause ? ' title="Semaine en pause (mode vacances)" aria-label="Semaine en pause"' : ""}>
-            ${ok ? icon("tick") : pause ? icon("sun") : `${gs.perWeek.get(w.key) || 0}/${gs.goal}`}
+            ${ok ? icon("tick") + (bonus.has(w.key) ? `<small title="Bonus de série, en carats">+${bonus.get(w.key)}</small>` : "") : pause ? icon("sun") : `${gs.perWeek.get(w.key) || 0}/${gs.objectif(w.key)}`}
           </span>`; })()}
         </div>`).join("")}
 

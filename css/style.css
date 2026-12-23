@@ -6050,7 +6050,7 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 [data-natif] #btn-print { display: none; }
 
 /* Ta pierre (js/polissage.js) : une ligne sous le joyau de l'accueil, le gain en fin de séance. */
-.op-carats { margin: -12px 0 22px; font-size: 0.9rem; color: var(--text-soft); }
+.op-carats { margin: 2px 0 22px; font-size: 0.9rem; color: var(--text-soft); }
 .op-carats strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .pierre-gain { margin: -8px 0 18px; text-align: center; color: var(--text-soft); font-size: 0.9rem; }
 .pierre-gain strong { color: var(--accent); font-size: 1.15rem; }
@@ -6081,3 +6081,34 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
   background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.7) 50%, transparent 62%); animation: cta-reflet 1.3s ease-in-out 1.1s both; }
 @keyframes cta-reflet { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
 @media (prefers-reduced-motion: reduce) { .home-cta::after { display: none; } .live-carat.neuf { animation: none; } }
+
+/* — Paliers et série : la barre fine, les lignes du Suivi, la lumière autour de la pierre — */
+.palier-barre { display: block; width: 132px; height: 4px; margin: 8px auto 0; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--text) 13%, transparent); }
+.palier-barre::after { content: ""; display: block; height: 100%; border-radius: inherit; background: var(--accent); transform-origin: left; transform: scaleX(var(--a, 0)); }
+.palier-barre.anime::after { animation: palier-monte 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.8s both; }
+@keyframes palier-monte { from { transform: scaleX(var(--de, 0)); } }
+.op-carats { position: relative; }
+.op-serie { display: block; margin-top: 8px; font-size: 0.82rem; color: var(--accent); }
+.pierre-gain .palier-barre { margin: 10px auto 8px; }
+.pierre-gain .palier-ok { color: var(--text); font-weight: 600; }
+.pierre-suite { margin-top: 16px; font-size: 0.84rem; color: var(--text-soft); }
+.pierre-suite p { display: flex; align-items: center; gap: 8px; margin: 0; }
+.pierre-suite p:first-child { justify-content: space-between; }
+.pierre-suite strong { color: var(--text); }
+.pierre-suite .palier-barre { width: 100%; height: 6px; margin: 8px 0 12px; }
+.pierre-suite p + p { margin-top: 8px; }
+.pierre-suite .icon { flex: none; width: 1.1em; height: 1.1em; color: var(--accent); }
+.cal-week-status small { display: block; font-size: 0.62rem; font-weight: 700; line-height: 1; }
+.gem-aura { position: absolute; inset: -36px; z-index: -1; border-radius: 50%; pointer-events: none; opacity: calc(0.25 + 0.75 * var(--serie, 0)); }
+.gem-aura.e1 { background: radial-gradient(closest-side, color-mix(in srgb, var(--gem-1) 42%, transparent), transparent 92%); }
+.gem-aura::before, .gem-aura::after { position: absolute; inset: 0; border-radius: 50%; }
+.gem-aura.e2::after { content: ""; animation: aura-scintille 3.4s ease-in-out infinite alternate; background:
+  radial-gradient(circle at 12% 40%, var(--gem-1) 0 1.6px, transparent 2.4px), radial-gradient(circle at 24% 14%, var(--gem-3) 0 2px, transparent 3px),
+  radial-gradient(circle at 80% 18%, var(--gem-1) 0 1.6px, transparent 2.4px), radial-gradient(circle at 92% 50%, var(--gem-3) 0 2.2px, transparent 3px),
+  radial-gradient(circle at 78% 84%, var(--gem-1) 0 1.8px, transparent 2.6px), radial-gradient(circle at 20% 80%, var(--gem-3) 0 1.6px, transparent 2.4px); }
+@keyframes aura-scintille { from { opacity: 0.25; } to { opacity: 1; } }
+.gem-aura.e3::before { content: ""; opacity: 0.5; background: repeating-conic-gradient(var(--gem-1) 0 1.4deg, transparent 1.4deg 12deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 88%, transparent 99%); mask: radial-gradient(closest-side, transparent 86%, #000 88%, transparent 99%); }
+.gem-aura.e4::before { opacity: 0.8; animation: gem-orbite 60s linear infinite; }
+.gem-aura.e5 { background: radial-gradient(closest-side, color-mix(in srgb, #fff 55%, var(--gem-1)), color-mix(in srgb, var(--gem-1) 40%, transparent) 55%, transparent 94%); }
+@media (prefers-reduced-motion: reduce) { .palier-barre.anime::after, .gem-aura::before, .gem-aura::after { animation: none !important; } }

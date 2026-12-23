@@ -62,7 +62,7 @@
       html: () => `
         <div class="of-texte">
           <h2 class="of-titre display of-in" style="--d:0">Carat<span class="accent">.</span></h2>
-          <p class="of-sous of-in" style="--d:1">Tu es une pierre brute. Chaque séance te taille, chaque progrès te fait briller.</p>
+          <p class="of-sous of-in" style="--d:1">Tu es une pierre brute. Chaque séance te taille, chaque semaine tenue te fait briller.</p>
           <ul class="of-faits of-in" style="--d:2">
             <li>Gratuit, sans compte.</li>
             <li>Tes données restent sur ton appareil.</li>

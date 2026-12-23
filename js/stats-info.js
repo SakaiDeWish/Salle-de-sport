@@ -78,10 +78,10 @@ const STAT_INFO = {
   },
   carats: {
     nom: "Carats",
-    quoi: "Ta progression : la pierre de l'accueil se polit avec tes carats.",
-    calcul: "= 1 par séance terminée + 1 si tu as progressé sur au moins un exercice",
-    sert: "Progresser, c'est faire mieux que toutes tes séances d'avant : plus lourd, plus de répétitions ou plus longtemps. Tes carats restent acquis pendant une pause, et ils ne s'achètent pas.",
-    exemple: "3 séances dans la semaine, dont 2 avec un progrès, donnent 5 carats."
+    quoi: "Ta progression : la pierre de l'accueil se polit avec tes carats, sur des mois et des années.",
+    calcul: "= 1 par séance + 1 si tu progresses + un bonus par semaine tenue (objectif atteint)",
+    sert: "Le bonus grandit avec les semaines d'affilée : +1, +2, +3, +4, puis +5 dès la 5e, +6 dès la 12e, +7 dès la 26e, +8 après un an. Une série cassée repart à +1, mais tes carats restent acquis. Le mode vacances garde la série. Chaque palier rapporte 3 étoiles, chaque état 15.",
+    exemple: "3 séances dont 2 avec un progrès, en 5e semaine d'affilée : 3 + 2 + 5 = 10 carats."
   },
   muscles: {
     nom: "Répartition par muscle",

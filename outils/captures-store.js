@@ -8,17 +8,17 @@ const FORMATS = {
 };
 const nom = process.argv[2] || 'iphone', F = FORMATS[nom];
 
-/* Dix semaines de séances d'exemple, avec une progression régulière. */
+/* Dix mois de séances d'exemple ; la progression se voit sur les dix dernières semaines. */
 function exemple() {
   const j = 86400000, now = Date.now(); let g = 7; const alea = () => (g = (g * 16807) % 2147483647) / 2147483647;
   const plan = [['Poussée', [['developpe-couche-barre', 70, 8], ['developpe-militaire', 42.5, 8], ['elevations-laterales', 10, 14], ['extension-poulie', 25, 12]]],
     ['Tirage', [['tractions', 0, 8], ['rowing-barre', 60, 9], ['tirage-horizontal-poulie', 55, 11], ['curl-barre', 30, 10]]],
     ['Jambes', [['squat-barre', 90, 7], ['souleve-terre-roumain', 80, 9], ['presse-a-cuisses', 140, 12], ['leg-curl', 40, 12]]]];
   const tous = allExercisesForUI(), h = [];
-  for (let s = 10; s >= 0; s--) plan.forEach(([titre, exos], i) => {
-    if (s > 3 && i === (s % 3)) return;                                // deux séances par semaine au début, trois ensuite
+  for (let s = 44; s >= 0; s--) plan.forEach(([titre, exos], i) => {
+    if (s > 3 && s <= 10 && i === (s % 3)) return;                                // deux séances par semaine au début, trois ensuite
     const date = now - (s * 7 + 6 - i * 2) * j; if (date > now - j / 2) return;
-    const exercises = exos.map(([id, kg, r]) => { const x = tous.find(e => e.id === id), p = kg ? Math.round((kg * (1 + (10 - s) * .018)) / 2.5) * 2.5 : 0;
+    const exercises = exos.map(([id, kg, r]) => { const x = tous.find(e => e.id === id), p = kg ? Math.round((kg * (1 + Math.max(0, 10 - s) * .018)) / 2.5) * 2.5 : 0;
       return { exId: id, nom: x.nom, groupe: x.groupe, sets: [0, 1, 2, 3].map(n => ({ poids: p, reps: r - (n > 2 ? 1 : 0) + (alea() > .6 ? 1 : 0), rir: 2, secondes: null, doneAt: date + n * 2e5, restAfter: 110, note: '' })) }; });
     h.push({ id: 'x' + s + i, nom: titre, date, dureeMs: (54 + Math.round(alea() * 14)) * 6e4, nbSeries: 16, volume: exercises.reduce((v, e) => v + e.sets.reduce((a, t) => a + t.poids * t.reps, 0), 0), exercises });
   });

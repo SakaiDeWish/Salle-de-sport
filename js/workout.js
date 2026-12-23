@@ -767,8 +767,10 @@ function seancePerimee(l = live) {
 
 /* Clôture d'une séance oubliée. Sans série validée il n'y a rien à
    garder : on efface au lieu d'enregistrer une coquille vide. */
+/* finishSession solde la pause et l'échauffement, ce qui relance tick(), qui rappellerait la clôture. */
+let clotureEnCours = false;
 function autoStopSession() {
-  if (!live) return;
+  if (!live || clotureEnCours) return;
   const t = derniereActivite();
   const aDesSeries = live.exercises.some(ex => ex.sets.length > 0);
   if (!aDesSeries) {
@@ -781,7 +783,8 @@ function autoStopSession() {
      finishSession, qui lit Date.now() : sans ça la séance durerait
      jusqu'à l'instant de la découverte. */
   live.autoStopAt = t;
-  finishSession(true);
+  clotureEnCours = true;
+  try { finishSession(true); } finally { clotureEnCours = false; }
 }
 
 function startSession(nom, exercises) {
@@ -3281,13 +3284,13 @@ function showSummary(r) {
   elSummary.classList.remove("hidden");
   const pierre = pierreSeance(r);
   if (pierre) majEclat(pierre.apres);
-  /* Nouvel état : le seul moment où l'app fait vraiment la fête. Après le polissage, pour qu'on le voie arriver. */
-  if (pierre && pierre.monte) setTimeout(() => {
+  /* Palier : quelques étincelles. Nouvel état : la grande fête. Après le polissage, pour qu'on le voie arriver. */
+  if (pierre && pierre.palier) setTimeout(() => {
     const gem = elSummary.querySelector(".op-gem-recompense"); if (!gem || !gem.offsetParent) return;
-    if (typeof aurore === "function") aurore();
-    if (typeof sonDoux === "function") sonDoux("deblocage");
-    if (typeof haptique === "function") haptique("succes");
-    if (typeof jaillit === "function" && !reduitMouvement()) { const g = gem.getBoundingClientRect(); jaillit(document.body, g.left + g.width / 2, g.top + g.height / 2, 24, g.width * 0.9, true); }
+    if (pierre.monte && typeof aurore === "function") aurore();
+    if (typeof sonDoux === "function") sonDoux(pierre.monte ? "deblocage" : "defi");
+    if (typeof haptique === "function") haptique(pierre.monte ? "succes" : "leger");
+    if (typeof jaillit === "function" && !reduitMouvement()) { const g = gem.getBoundingClientRect(); jaillit(document.body, g.left + g.width / 2, g.top + g.height / 2, pierre.monte ? 24 : 10, g.width * 0.9, true); }
   }, 2200);
   elSummary.innerHTML = `
     <div class="card summary-card">
@@ -3542,9 +3545,13 @@ document.querySelectorAll('.tab[data-view="seance"]').forEach(tab =>
        par personne. C'est donc ICI, à la réouverture, que le rattrapage
        a lieu — avant même d'afficher l'écran de séance. */
     if (seancePerimee()) {
-      const min = autoStopMin();
-      autoStopSession();
-      toast(`Séance close automatiquement : plus rien de validé depuis ${min} min. La durée s'arrête à ta dernière série.`);
+      /* Une fois tous les fichiers lus : le résumé a besoin de l'historique, de l'objectif et de la pierre. */
+      const clore = () => {
+        const min = autoStopMin();
+        autoStopSession();
+        toast(`Séance close automatiquement : plus rien de validé depuis ${min} min. La durée s'arrête à ta dernière série.`);
+      };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", clore); else clore();
       return;
     }
     // reprendre le repos en cours, s'il y en avait un (mise à jour, rechargement)
