@@ -150,16 +150,22 @@ def subdiviser(X, F, W, niveaux, uv):
     for i in range(0, W3.shape[1], 3): b = np.empty(n * 3, np.float32); e.attributes[f"w{i}"].data.foreach_get("vector", b); w.append(b.reshape(-1, 3))
     return v.reshape(-1, 3).astype(float), t.reshape(-1, 3).astype(np.int64), np.concatenate(w, 1)[:, :m].astype(float), lu.reshape(-1, 2)[lt].reshape(-1, 3, 2)
 
-def effacer(v, oe):
+def effacer(v, oe, tri):
     """Tête sans visage : on oublie yeux, nez et bouche, et on tend une surface lisse entre le front, les joues et le menton."""
     from scipy.interpolate import RBFInterpolator
     c = oe * A(0, 1, 1) + A(0, .075, -.035); p = v - c; r = np.linalg.norm(p, axis=1); q = p / r[:, None]; x, y, z = np.abs(v[:, 0]), v[:, 1] - oe[1], v[:, 2] - oe[2]
     s = lambda a, b, t: (lambda k: k * k * (3 - 2 * k))(np.clip((t - a) / (b - a), 0, 1))
-    m = s(.072, .056, x) * np.maximum(s(.045, .025, y), s(.052, .042, x) * s(.10, .085, y) * s(-.096, -.088, z)) * s(.062, .044, z) * s(-.112, -.098, z)                  # ce qu'on efface
+    m = s(.072, .056, x) * s(.045, .025, y) * s(.062, .044, z) * s(-.112, -.098, z)                  # ce qu'on efface
     tete = (z > -.16) & (z < .09) & (y < .09) & (x < .078); dessous = (x < .071) & (z < .061) & (z > -.111); g = np.where(tete & ~dessous & (q[:, 1] < .35))[0]      # jamais l'intérieur de la bouche
     cle = np.round(q[g] / .035).astype(int); o = np.argsort(-r[g], kind="stable"); _, i = np.unique(cle[o], axis=0, return_index=True); g = g[o][i]      # le point le plus extérieur par direction
     f = RBFInterpolator(q[g], r[g], kernel="thin_plate_spline", smoothing=2e-4, neighbors=None); k = np.where(m > 0)[0]
     def surface(d): d = d / np.linalg.norm(d, axis=1, keepdims=True); return d * f(d)[:, None]
+    # la cavité de la bouche descend dans la gorge : on la repère par le maillage (reliée à la peau par les seules lèvres) et on la replie sur la ligne des lèvres
+    import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components
+    e_ = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]); libre = ~((x < .045) & (y < .018) & (z > -.10) & (z < -.05)); e_ = e_[libre[e_].all(1)]
+    lab = connected_components(sp.csr_matrix((np.ones(len(e_)), (e_[:, 0], e_[:, 1])), shape=(len(v), len(v))), directed=False)[1]
+    graine = libre & (x < .035) & (y > .02) & (y < .07) & (z > -.09) & (z < -.05); poche = np.isin(lab, np.unique(lab[graine])); print("cavité de la bouche :", poche.sum(), "points, x max", x[poche].max().round(3), "y max", y[poche].max().round(3))
+    m[poche] = 1; l = np.stack([np.clip(v[poche, 0], -.03, .03), np.full(poche.sum(), oe[1] - .012), np.full(poche.sum(), oe[2] - .0735)], 1) - c; q[poche] = l / np.linalg.norm(l, axis=1, keepdims=True); r[poche] = 9; k = np.where(m > 0)[0]
     a = np.cross(q[k], A(0, 0, 1.)); a /= np.linalg.norm(a, axis=1, keepdims=True); b = np.cross(q[k], a); e = 2e-3; s0 = surface(q[k]); n = np.cross(surface(q[k] + e * a) - s0, surface(q[k] + e * b) - s0); n /= np.linalg.norm(n, axis=1, keepdims=True); n *= np.sign((n * q[k]).sum(1))[:, None]
     fond = np.where(r[k] < np.linalg.norm(s0, axis=1) - .012, .0003, 0) * (m[k] > .9)                 # l'intérieur de la bouche et des orbites reste caché dessous
     v = v.copy(); v[k] = v[k] + m[k][:, None] * (c + s0 - q[k] * fond[:, None] - v[k]); N = np.zeros_like(v); N[k] = n; return v, m, N
@@ -195,7 +201,7 @@ def construire(rep, niveaux=2):
     cage = [[ix[i] for i in q] for q in Fc]; uvc = np.concatenate([UV[q] if g == "body" else oeil(p_) for q, p_, g in zip(FU, F, G) if g in ("body", "helper-l-eye", "helper-r-eye")]); nc = len(us)
     v, f, W, uvf = subdiviser(X[us], cage, W[us], niveaux, uvc)
     lisse = np.zeros(len(v)); Nl = np.zeros_like(v)
-    if VISAGE == "sans": v, lisse, Nl = effacer(v, CO[1])
+    if VISAGE == "sans": v, lisse, Nl = effacer(v, CO[1], f)
     I = C.NOMS_OS.index; poids = lambda *n: W[:, [I(a) for a in n]].sum(1)
     # ---- atlas : chaque point ramené dans l'ancien repère, posé sur l'ancienne surface
     vieux = {n: p.astype(float) for n, (_, p) in C.OS.items()}; q = np.zeros_like(v); ez = (vieux["brasG"][2] - vieux["cuisseG"][2]) / (O["brasG"][2] - O["cuisseG"][2]); ex = vieux["brasG"][0] / O["brasG"][0]
