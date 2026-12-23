@@ -1003,7 +1003,7 @@ def dead_bug(s):
     P = sur_dos(); membre(P, "G", 180, 90, 0, 10); membre(P, "D", lerp(180, 98, s), lerp(90, 4, s), 0, 10); e = P.pos["brasD"]; bras_droit(P, (0, .02, 1), (-1, 0, 0), cotes="D"); d = angle_entre((.0, .02, 1), (.10, 1, .12), s); bras_droit(P, d, (-1, 0, 0), cotes="G"); return P, {}
 def creuse(groupe=False):
     def f(s):
-        P = sur_dos(-92, -84, -66, -58, -50, ("bassin", "lombes")); R = P.R["thorax"]; bras_droit(P, R @ A(.17, -.12, 1), (-.3, 0, 1) if False else R @ A(-.2, -1, 0))
+        P = sur_dos(-92, -84, -66 + .8 * s, -58 + .8 * s, -50 + .8 * s, ("bassin", "lombes")); R = P.R["thorax"]; bras_droit(P, R @ A(.17, -.12, 1), (-.3, 0, 1) if False else R @ A(-.2, -1, 0))
         for c in "GD": membre(P, c, *((176, 88) if groupe else (103 + .5 * s, 1)), -2, 12 if groupe else 48)
         return P, {}
     return f
