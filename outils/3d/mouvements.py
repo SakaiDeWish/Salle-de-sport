@@ -1130,7 +1130,7 @@ POIDS_DU_CORPS = {
     "pompes-genoux": _s(pompe(genoux=True, bas_=.242), 3.4, 44, 52, 80, (52, 80), PEC, _cam(62, .26, .12, .28, 2.20)), "pompes-pike": _s(pike, 3.8, 45, 52, 80, (52, 80), {"deltoide-ant": 1, "triceps": .8, "trapezes": .5}, _cam(66, .20, .10, .46, 2.30)),
     "handstand-pushup": _s(poirier, 3.6, 44, 52, 84, (52, 84), {"deltoide-ant": 1, "deltoide-lat": .9, "triceps": .8}, _cam(52, .10, .06, .98, 2.85), ["machine-mur"]),
     "dips-pectoraux": _s(dips, 3.8, 46, 54, 82, (54, 82), {"pectoraux": 1, "triceps": .9}, _cam(48, .12, -.02, 1.08, 2.65), ["paralleles-hautes"], 0), "dips-banc": _s(dips_banc, 4, 45, 52, 80, (52, 80), {"triceps": 1, "deltoide-ant": .7}, _cam(118, .24, -.42, .52, 2.45), ["banc-travers", "banc-pieds"]),
-    "planche": _t(planche_coudes(), GAI, VENTRE), "planche-genoux": _t(planche_coudes(genoux=True), GAI, _cam(62, .26, .12, .24, 2.15)), "planche-long-levier": _t(planche_coudes(av=.165), {**GAI, "dorsaux": .7}, VENTRE),
+    "planche": _t(planche_coudes(), GAI, VENTRE), "planche-genoux": _t(planche_coudes(genoux=True), GAI, _cam(62, .26, .12, .24, 2.15)), "planche-long-levier": _t(planche_coudes(av=.165), {**GAI, "dorsaux": .7}, _cam(62, .26, -.10, .28, 2.60)),
     "gainage-lateral": _t(flanc(), {"obliques": 1, "fessiers": .7}, _cam(-14, .26, 0, .34, 2.40)), "gainage-lateral-jambe": _t(flanc(32), {"obliques": 1, "fessiers": .8}, _cam(-14, .22, 0, .42, 2.45)),
     "mountain-climbers": {**_s(grimpeur, 2.6, 45, 55, 100, (0, 45), {"abdos": 1, "obliques": .8, "quadriceps": .5}, VENTRE)},
     "burpees": {**_b(burpee, 5, [(0, 0), (100, 100)], (46, 92), {"pectoraux": 1, "abdos": .8, "quadriceps": 1}, [], _cam(64, .14, .10, .98, 3.45)), "mains": 1, "direct": 1},
