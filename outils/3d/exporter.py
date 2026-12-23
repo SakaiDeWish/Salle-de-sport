@@ -3,7 +3,7 @@ usage : python exporter.py corps.npz     (corps.npz : écrit par humain.py)"""
 import sys, os, json, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, corps as C, mouvements as M, materiel as K
-ICI = os.path.dirname(os.path.abspath(__file__)); SORTIE = os.path.join(ICI, "..", "..", "3d", "mannequin.glb")
+ICI = os.path.dirname(os.path.abspath(__file__)); SORTIE = os.path.join(os.environ.get("SORTIE3D") or os.path.join(ICI, "..", "..", "3d"), "mannequin.glb")
 gl = lambda p: np.stack([p[..., 0], p[..., 2], -p[..., 1]], -1)     # z en haut → y en haut
 CH = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)
 

@@ -26,6 +26,12 @@ MORPHO += [(f"{d}/{c}-{n}", k * K) for c in "lr" for d, n, k in (
     ("arms", "upperarm-muscle-incr", 1.1), ("arms", "upperarm-shoulder-muscle-incr", 1.1), ("arms", "lowerarm-muscle-incr", 1.), ("arms", "upperarm-scale-depth-incr", .3), ("arms", "lowerarm-scale-horiz-incr", .3),
     ("legs", "upperleg-muscle-incr", 1.1), ("legs", "lowerleg-muscle-incr", 1.), ("legs", "upperleg-scale-horiz-incr", .35), ("legs", "upperleg-scale-depth-incr", .35))]
 
+# Visage : « neutre » (traits sobres, mâchoire, pommettes et arcades marquées) ou « sans » (tête lisse de mannequin)
+VISAGE = os.environ.get("VISAGE", "neutre")
+TRAITS = [("head/head-square", .22), ("head/head-fat-decr", .4), ("chin/chin-width-incr", .3), ("chin/chin-bones-incr", .6), ("chin/chin-prominent-incr", .3), ("eyebrows/eyebrows-trans-forward", .4),
+          ("nose/nose-scale-horiz-decr", .3), ("nose/nose-flaring-decr", .35), ("mouth/mouth-lowerlip-volume-decr", .35), ("mouth/mouth-upperlip-volume-decr", .25), ("mouth/mouth-angles-up", .25)]
+TRAITS += [(f"{d}/{c}-{n}", k) for c in "lr" for d, n, k in (("cheek", "cheek-bones-incr", .6), ("cheek", "cheek-volume-decr", .12), ("eyes", "eye-corner2-up", .45), ("eyes", "eye-height2-incr", .35))]
+
 def rot(axe, ang):
     x, y, z = u(np.asarray(axe, float)); c, s = np.cos(ang), np.sin(ang); M = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]]); return np.eye(3) + s * M + (1 - c) * M @ M
 def base(t, f): t = u(t); f = u(f - (f @ t) * t); return np.stack([t, f, np.cross(t, f)], 1)
@@ -43,12 +49,14 @@ def lire(rep):
         elif l.startswith("g "): g = l.split()[1]
         elif l.startswith("f "): F.append([int(x.split("/")[0]) - 1 for x in l.split()[1:]]); FU.append([int(x.split("/")[1]) - 1 for x in l.split()[1:]]); G.append(g)
     V = np.array(V)
-    for nom, k in MORPHO:
-        for l in gzip.open(os.path.join(rep, "targets", nom + ".target.gz"), "rt"):
-            q = l.split()
-            if len(q) >= 4 and q[0][0] != "#": V[int(q[0])] += k * A(*map(float, q[1:4]))
-    corps_ = sorted({i for f, g in zip(F, G) if g == "body" for i in f}); V = np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1)
-    b = V[corps_]; e = 1.80 / (b[:, 2].max() - b[:, 2].min()); V = (V - A(0, 0, b[:, 2].min())) * e
+    corps_ = sorted({i for f, g in zip(F, G) if g == "body" for i in f})
+    def former(liste):
+        for nom, k in liste:
+            for l in gzip.open(os.path.join(rep, "targets", nom + ".target.gz"), "rt"):
+                q = l.split()
+                if len(q) >= 4 and q[0][0] != "#": V[int(q[0])] += k * A(*map(float, q[1:4]))
+    former(MORPHO); b = V[corps_][:, [0, 2, 1]]; former(TRAITS); V = np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1)      # la taille se règle avant les traits : le visage ne change pas le corps
+    e = 1.80 / (b[:, 2].max() - b[:, 2].min()); V = (V - A(0, 0, b[:, 2].min())) * e
     cubes = {}
     for f, g in zip(F, G):
         if g.startswith("joint"): cubes.setdefault(g, set()).update(f)
@@ -142,6 +150,20 @@ def subdiviser(X, F, W, niveaux, uv):
     for i in range(0, W3.shape[1], 3): b = np.empty(n * 3, np.float32); e.attributes[f"w{i}"].data.foreach_get("vector", b); w.append(b.reshape(-1, 3))
     return v.reshape(-1, 3).astype(float), t.reshape(-1, 3).astype(np.int64), np.concatenate(w, 1)[:, :m].astype(float), lu.reshape(-1, 2)[lt].reshape(-1, 3, 2)
 
+def effacer(v, oe):
+    """Tête sans visage : on oublie yeux, nez et bouche, et on tend une surface lisse entre le front, les joues et le menton."""
+    from scipy.interpolate import RBFInterpolator
+    c = oe * A(0, 1, 1) + A(0, .075, -.035); p = v - c; r = np.linalg.norm(p, axis=1); q = p / r[:, None]; x, y, z = np.abs(v[:, 0]), v[:, 1] - oe[1], v[:, 2] - oe[2]
+    s = lambda a, b, t: (lambda k: k * k * (3 - 2 * k))(np.clip((t - a) / (b - a), 0, 1))
+    m = s(.072, .056, x) * np.maximum(s(.045, .025, y), s(.052, .042, x) * s(.10, .085, y) * s(-.096, -.088, z)) * s(.062, .044, z) * s(-.112, -.098, z)                  # ce qu'on efface
+    tete = (z > -.16) & (z < .09) & (y < .09) & (x < .078); dessous = (x < .071) & (z < .061) & (z > -.111); g = np.where(tete & ~dessous & (q[:, 1] < .35))[0]      # jamais l'intérieur de la bouche
+    cle = np.round(q[g] / .035).astype(int); o = np.argsort(-r[g], kind="stable"); _, i = np.unique(cle[o], axis=0, return_index=True); g = g[o][i]      # le point le plus extérieur par direction
+    f = RBFInterpolator(q[g], r[g], kernel="thin_plate_spline", smoothing=2e-4, neighbors=None); k = np.where(m > 0)[0]
+    def surface(d): d = d / np.linalg.norm(d, axis=1, keepdims=True); return d * f(d)[:, None]
+    a = np.cross(q[k], A(0, 0, 1.)); a /= np.linalg.norm(a, axis=1, keepdims=True); b = np.cross(q[k], a); e = 2e-3; s0 = surface(q[k]); n = np.cross(surface(q[k] + e * a) - s0, surface(q[k] + e * b) - s0); n /= np.linalg.norm(n, axis=1, keepdims=True); n *= np.sign((n * q[k]).sum(1))[:, None]
+    fond = np.where(r[k] < np.linalg.norm(s0, axis=1) - .012, .0003, 0) * (m[k] > .9)                 # l'intérieur de la bouche et des orbites reste caché dessous
+    v = v.copy(); v[k] = v[k] + m[k][:, None] * (c + s0 - q[k] * fond[:, None] - v[k]); N = np.zeros_like(v); N[k] = n; return v, m, N
+
 def construire(rep, niveaux=2):
     V, F, G, rig, WM, J, Q, UV, FU = lire(rep); X, T, GR = poser_repos(V, rig, WM, J, Q)
     # squelette simplifié
@@ -172,6 +194,8 @@ def construire(rep, niveaux=2):
     for g_ in ("helper-r-eye", "helper-l-eye"): i_ = sorted({i for f_, g in zip(F, G) if g == g_ for i in f_}); CO.append((X[i_].min(0) + X[i_].max(0)) / 2); RO = np.ptp(X[i_][:, 0]) / 2
     cage = [[ix[i] for i in q] for q in Fc]; uvc = np.concatenate([UV[q] if g == "body" else oeil(p_) for q, p_, g in zip(FU, F, G) if g in ("body", "helper-l-eye", "helper-r-eye")]); nc = len(us)
     v, f, W, uvf = subdiviser(X[us], cage, W[us], niveaux, uvc)
+    lisse = np.zeros(len(v)); Nl = np.zeros_like(v)
+    if VISAGE == "sans": v, lisse, Nl = effacer(v, CO[1])
     I = C.NOMS_OS.index; poids = lambda *n: W[:, [I(a) for a in n]].sum(1)
     # ---- atlas : chaque point ramené dans l'ancien repère, posé sur l'ancienne surface
     vieux = {n: p.astype(float) for n, (_, p) in C.OS.items()}; q = np.zeros_like(v); ez = (vieux["brasG"][2] - vieux["cuisseG"][2]) / (O["brasG"][2] - O["cuisseG"][2]); ex = vieux["brasG"][0] / O["brasG"][0]
@@ -198,7 +222,8 @@ def construire(rep, niveaux=2):
     for _ in range(30): v = v + .5 * tendu * (lisser(f, len(v), v, 1, 1.) - v)
     v = v + .0022 * np.clip(dedans / .003, 0, 1)[:, None] * normales(v, f)
     # ---- ce qu'il faut pour dessiner la peau (peau.py) : distances aux muscles, position dans l'atlas, creux et bosses
-    n = normales(v, f); creux = [((lisser(f, len(v), v, t) - v) * n).sum(1) for t in (4, 16, 60)]
+    n = normales(v, f); creux = [((lisser(f, len(v), v, t) - v) * n).sum(1) for t in (4, 16, 60)]; loin = v - CO[1]; joue = np.exp(-((np.abs(v[:, 0]) - .062) / .022) ** 2 - ((loin[:, 1] - .055) / .032) ** 2 - ((loin[:, 2] + .055) / .034) ** 2) if VISAGE != "sans" else 1. * ((loin[:, 1] < .10) & (loin[:, 2] > -.10) & (np.abs(v[:, 0]) < .0745))      # joues unies : le maillage y laisse une marque
+    creux = [a * (1 - np.maximum(lisse, np.clip(1.6 * joue, 0, 1))) for a in creux]; n = n * (1 - lisse[:, None]) + Nl * lisse[:, None]; n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
     peau_ = e[zp == 0].min(0); em = np.concatenate([e[zp > 0], peau_[None]]); em = lisser(f, len(v), em.T, 26)
     s = np.sort(W, 1)[:, -4][:, None]; W = np.where(W >= s, W, 0); W /= W.sum(1, keepdims=True)
     sol = v[:, 2].min(); v[:, 2] -= sol
@@ -206,7 +231,7 @@ def construire(rep, niveaux=2):
     # version légère : la cage d'origine, posée sur la surface finie (les premiers sommets de la subdivision sont les siens)
     coin = np.cumsum([0] + [len(q) for q in cage]); tri = [(o, o + a, o + a + 1) for q, o in zip(cage, coin) for a in range(1, len(q) - 1)]; plat = np.array([i for q in cage for i in q]); tri = np.array(tri)
     return dict(v=v.astype(np.float32), f=f, n=n.astype(np.float32), uvf=uvf.astype(np.float32), z=zone, W=W.astype(np.float32), dist=em.astype(np.float32), atlas=lisser(f, len(v), q, 14).astype(np.float32), creux=np.stack(creux, 1).astype(np.float32),
-                libre=libre.astype(np.float32), short=np.where(bras_, -1., np.minimum(haut - v[:, 2] - sol, v[:, 2] + sol - bas)).astype(np.float32), nc=nc, yeux=(CO[1] - A(0, 0, sol)).astype(np.float32), cf=plat[tri], cuv=uvc[tri].astype(np.float32)), O, prise
+                libre=libre.astype(np.float32), short=np.where(bras_, -1., np.minimum(haut - v[:, 2] - sol, v[:, 2] + sol - bas)).astype(np.float32), nc=nc, sans=VISAGE == "sans", yeux=(CO[1] - A(0, 0, sol)).astype(np.float32), cf=plat[tri], cuv=uvc[tri].astype(np.float32)), O, prise
 RELIEF = .0042
 OEIL = 1 / 32                                                        # côté de la vignette de l'œil dans la texture
 

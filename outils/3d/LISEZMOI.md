@@ -28,3 +28,7 @@ Corps de base : décompresser le paquet pip `anny` (`pip download --no-deps anny
 3. Ajouter l'identifiant à `VUE3D_EXERCICES` dans `js/vue3d.js`.
 
 three.js est sous licence MIT (mention gardée dans le fichier). Blender n'impose rien sur les images produites.
+
+## Visage
+
+`humain.py` lit la variable `VISAGE` : `neutre` (par défaut, traits sobres et marqués) ou `sans` (tête lisse de mannequin). `SORTIE3D=<dossier>` fait écrire `peau.py` et `exporter.py` ailleurs que dans `3d/`, pour comparer sans toucher à l'app.
