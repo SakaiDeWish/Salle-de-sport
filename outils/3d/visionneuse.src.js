@@ -27,6 +27,24 @@ function couleurMuscle(css) {
   return { teinte: c, clair };
 }
 
+/* Opacité de la couleur sur un muscle principal (le corps reste visible dessous) : corps foncé, corps clair, short sous un corps clair. */
+const VOILE = { fonce: .46, clair: .70, short: .25 };
+
+/* Fond une valeur par sommet dans ses voisines (diffusion le long de la peau, sur 2 à 3 cm) : le muscle s'estompe vers le corps. */
+function fondre(val, pos, index, tours) {
+  const n = val.length, A = [], B = [], P = [], somme = new Float32Array(n);
+  for (let i = 0; i < index.count; i += 3) for (let k = 0; k < 3; k++) {
+    const a = index.getX(i + k), b = index.getX(i + (k + 1) % 3), d = Math.hypot(pos.getX(a) - pos.getX(b), pos.getY(a) - pos.getY(b), pos.getZ(a) - pos.getZ(b));
+    const p = 1 / (d + .002); A.push(a); B.push(b); P.push(p); somme[a] += p; somme[b] += p;
+  }
+  for (let t = 0; t < tours; t++) {
+    const s = new Float32Array(n);
+    for (let k = 0; k < A.length; k++) { s[A[k]] += val[B[k]] * P[k]; s[B[k]] += val[A[k]] * P[k]; }
+    for (let i = 0; i < n; i++) if (somme[i]) val[i] = .4 * val[i] + .6 * s[i] / somme[i];
+  }
+  return val;
+}
+
 /** Monte la vue dans `canvas`. Rend { lecture(bool), vitesse(k), vue(nom), rejouer(), detruire() }. */
 async function monter(canvas, { exercice, url, accent, enLecture = true, balance = true, auGeste }) {
   const buf = await charger(url);
@@ -43,33 +61,32 @@ async function monter(canvas, { exercice, url, accent, enLecture = true, balance
 
   /* --- Corps : couleurs par zone, muscles visés, creux assombris --- */
   const { teinte, clair } = couleurMuscle(accent), force = { value: 1 }, uTeinte = { value: teinte };
-  const peau = clair ? CORPS.graphite : CORPS.platre;
+  const peau = clair ? CORPS.graphite : CORPS.platre, voile = clair ? VOILE.fonce : VOILE.clair, vue = new Color(...peau).lerp(teinte, voile + .12);   // teinte telle qu'on la voit : légende et anneaux
   let corps = null; const noeuds = {};
   gltf.scene.traverse(o => {
     noeuds[o.name] = o;
     if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; }
     if (o.isSkinnedMesh) corps = o;
   });
-  const g = corps.geometry, info = g.getAttribute("_info"), n = info.count, coul = new Float32Array(n * 3), act = new Float32Array(n * 3);
+  const g = corps.geometry, info = g.getAttribute("_info"), n = info.count, coul = new Float32Array(n * 3), act = new Float32Array(n * 2), vise = new Float32Array(n), opac = new Float32Array(n);
   for (let i = 0; i < n; i++) {
-    /* Distance signée au bord du muscle visé : elle s'interpole sans dents de scie, le bord est tracé au pixel. */
-    const z = info.getX(i), y = info.getY(i), z2 = y & 31, hab = tenues[y >> 5], m = info.getZ(i) / 255, ao = info.getW(i) / 255, f1 = E.muscles[z] || 0, f2 = E.muscles[z2] || 0;
+    const z = info.getX(i), y = info.getY(i), hab = tenues[y >> 5], ao = info.getW(i) / 255;
     coul.set(COUL[hab === "semelle" ? "chaussure" : hab] || peau, i * 3);                // la semelle est tracée au pixel, par sa hauteur
-    act[i * 3] = hab === "chaussure" || hab === "semelle" ? -1 : f1 ? (f2 ? Math.max(m, .3) : m) : f2 ? -m : -1; act[i * 3 + 1] = ao; act[i * 3 + 2] = f1 || f2 || 0;
+    vise[i] = hab === "chaussure" || hab === "semelle" ? 0 : E.muscles[z] || 0; opac[i] = hab === "short" && !clair ? VOILE.short : voile; act[i * 2 + 1] = ao;
   }
-  g.setAttribute("aCoul", new BufferAttribute(coul, 3)); g.setAttribute("aAct", new BufferAttribute(act, 3));
+  fondre(vise, g.getAttribute("position"), g.index, 11).forEach((x, i) => { act[i * 2] = Math.min(1, x) ** 2 * (3 - 2 * Math.min(1, x)) * opac[i]; });
+  g.setAttribute("aCoul", new BufferAttribute(coul, 3)); g.setAttribute("aAct", new BufferAttribute(act, 2));
   const m = new MeshStandardMaterial({ roughness: .56, metalness: 0, side: DoubleSide });
   m.onBeforeCompile = s => {
     s.uniforms.uForce = force; s.uniforms.uTeinte = uTeinte;
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aCoul;attribute vec3 aAct;varying float vHaut;varying vec3 vCoul;varying vec3 vAct;")
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aCoul;attribute vec2 aAct;varying float vHaut;varying vec3 vCoul;varying vec2 vAct;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvCoul=aCoul;vAct=aAct;vHaut=position.y*2.;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uForce;uniform vec3 uTeinte;varying float vHaut;varying vec3 vCoul;varying vec3 vAct;")
-      .replace("#include <color_fragment>", "#include <color_fragment>\nfloat fin=max(fwidth(vHaut),1e-4),tissu=clamp((.0205-vHaut)/fin+.5,0.,1.);float bord=max(fwidth(vAct.x),.02),dedans=smoothstep(-bord,bord,vAct.x),role=clamp((vAct.z-.4)/.6,0.,1.);float actif=dedans*mix(.55,1.,role)*mix(.66,1.,uForce);float lisere=(1.-smoothstep(0.,.10+bord,abs(vAct.x)))*step(-.99,vAct.x);diffuseColor.rgb=mix(mix(vCoul,vec3(.85,.85,.84),tissu),uTeinte*mix(.16,.84,smoothstep(.1,1.,vAct.y)),actif)*(1.-.62*lisere);")
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uTeinte*actif*.01;")
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uForce;uniform vec3 uTeinte;varying float vHaut;varying vec3 vCoul;varying vec2 vAct;")
+      .replace("#include <color_fragment>", "#include <color_fragment>\nfloat fin=max(fwidth(vHaut),1e-4),tissu=clamp((.0205-vHaut)/fin+.5,0.,1.);float actif=vAct.x*mix(.55,1.,uForce);diffuseColor.rgb=mix(mix(vCoul,vec3(.85,.85,.84),tissu),uTeinte,actif);")
       .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nfloat creux=mix(.16,1.,vAct.y);reflectedLight.indirectDiffuse*=creux;reflectedLight.indirectSpecular*=creux;reflectedLight.directDiffuse*=mix(.50,1.,vAct.y);");
   };
   corps.material = m;
-  gltf.scene.traverse(o => { if (o.isMesh && o.material.name === "accent") { o.material.color.copy(teinte); o.material.emissive.copy(teinte).multiplyScalar(.08); } });
+  gltf.scene.traverse(o => { if (o.isMesh && o.material.name === "accent") { o.material.color.copy(vue); o.material.emissive.setScalar(0); } });
   for (const nom of Object.keys(noeuds)) if (/^(barre|banc)/.test(nom) && noeuds[nom].parent === gltf.scene) noeuds[nom].visible = E.decor.includes(nom);
   scene.add(gltf.scene);
 
@@ -134,7 +151,7 @@ async function monter(canvas, { exercice, url, accent, enLecture = true, balance
   raf = requestAnimationFrame(image);
   return {
     lecture(v) { joue = v; sale = true; }, vitesse(v) { k = v; }, rejouer() { t = 0; joue = true; sale = true; },
-    teinte: "#" + teinte.getHexString(),
+    teinte: "#" + vue.getHexString(),
     vue(nom) { touche = true; vA = 0; cible = vues[nom] || vues.depart; }, detruire,
     etat: () => ({ t, joue, k, az, ht, zoom, force: force.value, triangles: rendu.info.render.triangles, appels: rendu.info.render.calls }),
     figer(x) { t = x; joue = false; touche = true; sale = true; }
