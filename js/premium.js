@@ -15,24 +15,21 @@ const PREMIUM_CLE = "gymcoach.premium";
 const LIMITE_PROGRAMMES_GRATUITS = 2;
 const THEMES_PREMIUM = ["figma", "mono", "opale"];
 
-/* Ce qu'apporte le premium. `dispo` : déjà dans l'app ; sinon « à venir » (demande un serveur ou l'app native). */
+/* Ce qu'apporte le premium : uniquement ce qui marche déjà (l'App Store refuse une page qui vend des options « à venir »). */
 const PREMIUM_AVANTAGES = [
-  { ico: "rotate",   titre: "Tous les exercices en 3D",    txt: `Tourne autour du mouvement : ${VUE3D_EXERCICES.length} exercices. Gratuit : les ${VUE3D_GRATUITS.length} plus connus.`, dispo: true },
-  { ico: "chart",    titre: "Analyses avancées",           txt: "Courbe du 1RM par exercice, volume sur 12 semaines, plateaux détectés.", dispo: true },
-  { ico: "stack",    titre: "Programmes illimités",        txt: "Gratuit : " + LIMITE_PROGRAMMES_GRATUITS + " programmes.", dispo: true },
-  { ico: "gem",      titre: "Thèmes Studio, Mono, Opale",  txt: "Sombre et Clair restent gratuits.", dispo: true },
-  { ico: "gem",      titre: "6 pierres exclusives",        txt: "Aurore, Titane, Diamant, Lagon, Nocturne et Tourmaline : six tailles absentes de la collection gratuite.", dispo: true },
-  { ico: "gem",      titre: "Finitions de pierre",         txt: "Prisme, Braise et Givre : le feu de la pierre s'étale, palpite ou se couvre de givre.", dispo: true },
-  { ico: "download", titre: "Export CSV",                  txt: "Toutes tes séries dans un tableur.", dispo: true },
-  { ico: "sun",      titre: "Mode vacances",               txt: "Ta série reste à l'abri pendant une pause, proposé dès 2 séances manquées.", dispo: true },
-  { ico: "bolt",     titre: "Voix du décompte",            txt: "« 3, 2, 1 » à voix haute avant la reprise, sans regarder l'écran.", dispo: true },
-  { ico: "scale",    titre: "Mensurations",                txt: "Tour de bras, taille, cuisses… avec leur courbe.", dispo: true },
-  { ico: "camera",   titre: "Photos de progression",       txt: "Compare ton avant et ton après avec un curseur, écart de poids entre les deux dates.", dispo: true },
-  { ico: "expand",   titre: "Mode plein écran",            txt: "L'exercice en cours en grand : série, charge, repos et chronologie modifiable, d'un coup d'œil.", dispo: true },
-  { ico: "settings", titre: "Accueil personnalisé",        txt: "Choisis les cartes de l'accueil et leur ordre.", dispo: true },
-  { ico: "refresh",  titre: "Sauvegarde multi-appareils",  txt: "Retrouve tes données sur un nouveau téléphone.", dispo: false },
-  { ico: "target",   titre: "Apple Santé / Google Fit",    txt: "Séances et poids envoyés automatiquement.", dispo: false },
-  { ico: "timer",    titre: "Chrono sur l'écran verrouillé", txt: "Le repos reste visible sans ouvrir l'app.", dispo: false }
+  { ico: "rotate",   titre: "Tous les exercices en 3D",    txt: `Tourne autour du mouvement : ${VUE3D_EXERCICES.length} exercices. Gratuit : les ${VUE3D_GRATUITS.length} plus connus.` },
+  { ico: "chart",    titre: "Analyses avancées",           txt: "Courbe du 1RM par exercice, volume sur 12 semaines, plateaux détectés." },
+  { ico: "stack",    titre: "Programmes illimités",        txt: "Gratuit : " + LIMITE_PROGRAMMES_GRATUITS + " programmes." },
+  { ico: "gem",      titre: "Thèmes Studio, Mono, Opale",  txt: "Sombre et Clair restent gratuits." },
+  { ico: "gem",      titre: "6 pierres exclusives",        txt: "Aurore, Titane, Diamant, Lagon, Nocturne et Tourmaline : six tailles absentes de la collection gratuite." },
+  { ico: "gem",      titre: "Finitions de pierre",         txt: "Prisme, Braise et Givre : le feu de la pierre s'étale, palpite ou se couvre de givre." },
+  { ico: "download", titre: "Export CSV",                  txt: "Toutes tes séries dans un tableur." },
+  { ico: "sun",      titre: "Mode vacances",               txt: "Ta série reste à l'abri pendant une pause, proposé dès 2 séances manquées." },
+  { ico: "bolt",     titre: "Voix du décompte",            txt: "« 3, 2, 1 » à voix haute avant la reprise, sans regarder l'écran." },
+  { ico: "scale",    titre: "Mensurations",                txt: "Tour de bras, taille, cuisses… avec leur courbe." },
+  { ico: "camera",   titre: "Photos de progression",       txt: "Compare ton avant et ton après avec un curseur, écart de poids entre les deux dates." },
+  { ico: "expand",   titre: "Mode plein écran",            txt: "L'exercice en cours en grand : série, charge, repos et chronologie modifiable, d'un coup d'œil." },
+  { ico: "settings", titre: "Accueil personnalisé",        txt: "Choisis les cartes de l'accueil et leur ordre." }
 ];
 
 /* Options réservées au premium : la raison affichée en ouvrant la page Premium depuis chacune. */
@@ -276,9 +273,9 @@ function ouvrirPremium(raison, option) {
     ${premiumOffreHtml("fenetre")}
     <details class="po-detail"><summary>Tout ce que contient Premium</summary>
     <ul class="prem-liste">
-      ${PREMIUM_AVANTAGES.map(a => `<li class="${a.dispo ? "" : "prem-bientot"}">
+      ${PREMIUM_AVANTAGES.map(a => `<li>
         <span class="prem-ico">${icon(a.ico)}</span>
-        <span><strong>${esc(a.titre)}</strong>${a.dispo ? "" : ' <em class="prem-tag">à venir</em>'}<small>${esc(a.txt)}</small></span></li>`).join("")}
+        <span><strong>${esc(a.titre)}</strong><small>${esc(a.txt)}</small></span></li>`).join("")}
     </ul></details>`;
   premiumOffreLier(box, () => ouvrirPremium(raison, option));
   openSheet();

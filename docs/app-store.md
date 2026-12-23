@@ -10,15 +10,19 @@
 - **Identifiant de l'app** : `fr.gymcoach.app` (à changer dans `native/capacitor.config.json` si tu as un autre identifiant)
 
 ## Texte promotionnel (170 car.)
-Un coach de poche pour la salle : ton programme, un chrono de repos précis, les charges de la dernière fois et ta progression. Tout reste sur ton téléphone.
+Ton programme, un chrono de repos précis, les charges de la dernière fois et 182 exercices, dont la vue 3D tourne au doigt. Tout reste sur ton téléphone.
 
 ## Description
 GymCoach t'accompagne pendant toute ta séance de musculation.
 
 SÉANCE EN DIRECT
-• Chrono de séance, repos calculé par exercice, décompte vocal « 3, 2, 1 »
+• Chrono de séance, repos calculé par exercice
 • Pavé numérique pensé pour la salle, calcul des disques de la barre
 • Super sets, exercices alternatifs, réorganisation en glissant
+
+EXERCICES
+• 182 exercices expliqués : exécution, erreurs à éviter, muscles visés, schéma animé
+• Vue 3D à faire tourner du doigt, muscles sollicités en couleur (10 exercices gratuits, tous avec Premium)
 
 PROGRAMMES
 • Génère un programme selon ton objectif, ton niveau et ton matériel
@@ -33,12 +37,21 @@ TES DONNÉES T'APPARTIENNENT
 • Aucun compte, aucune publicité. Sauvegarde et restauration en un geste.
 
 PREMIUM (optionnel)
-• Analyses avancées (1RM estimé, volume sur 12 semaines, plateaux), programmes illimités, thèmes supplémentaires, export CSV.
+• Les 182 exercices en 3D
+• Analyses avancées : 1RM estimé, volume sur 12 semaines, plateaux
+• Mode plein écran, voix du décompte, mode vacances
+• Photos de progression et mensurations
+• Programmes illimités, thèmes et pierres exclusifs, accueil personnalisé, export CSV
 
 GymCoach est un outil de suivi, pas un avis médical. Consulte un professionnel de santé en cas de doute.
 
+## Captures d'écran
+Prêtes dans `docs/captures/` : 7 pour iPhone 6,9 pouces (1320 × 2868) et 7 pour iPad 13 pouces (2064 × 2752). Les tailles demandées changent parfois : à confirmer dans App Store Connect.
+Pour les refaire après un changement de l'app : `node outils/captures-store.js iphone` et `node outils/captures-store.js ipad` (données d'exemple, aucune donnée réelle).
+Les captures iPad ne servent que si l'app accepte l'iPad (c'est le cas du projet Xcode actuel).
+
 ## Mots-clés (100 car., séparés par des virgules, sans espaces inutiles)
-`musculation,salle,programme,séance,chrono,repos,fitness,entraînement,suivi,haltères,force,coach`
+`musculation,salle,programme,3D,chrono,fitness,entraînement,suivi,haltères,force,exercices,muscles`
 
 ## URL
 - **Politique de confidentialité** : `https://sakaidewish.github.io/Salle-de-sport/confidentialite.html`
@@ -55,7 +68,8 @@ Aucun contenu sensible. Probablement 4+. Réponds « Non » à tout, sauf mentio
 ## Notes pour l'équipe de validation
 - Application sans compte : aucun identifiant nécessaire.
 - Le premium est un abonnement auto-renouvelable (voir ci-dessous) ; « Restaurer mon achat » est dans la fenêtre Premium.
-- Fonctions natives utilisées : retour haptique à la validation d'une série, notifications locales de fin de repos, stockage local.
+- Fonctions natives utilisées : retour haptique à la validation d'une série, notifications locales de fin de repos, copie de secours des données dans les fichiers de l'app, appareil photo (photos de progression, import d'un programme papier).
+- Tout fonctionne hors ligne, vue 3D comprise : les modèles sont embarqués.
 
 ## Achats intégrés (à créer dans App Store Connect)
 | Référence | Type | Durée | Prix indicatif |
@@ -73,6 +87,6 @@ L'app propose : **7 jours gratuits**, puis la **1re période remisée d'environ 
 - Le parcours de bienvenue montre l'offre (comparatif gratuit / premium, formules, essai), et la page Premium la reprend.
 
 ### Réservé au premium
-Analyses avancées, programmes au-delà de 2, thèmes Studio / Mono / Opale, pierres exclusives, export CSV, mode vacances, voix du décompte, mensurations, photos de progression, mode plein écran de l'exercice, accueil personnalisé.
+Vue 3D (sauf 10 exercices, `VUE3D_GRATUITS`), analyses avancées, programmes au-delà de 2, thèmes Studio / Mono / Opale, pierres exclusives, export CSV, mode vacances, voix du décompte, mensurations, photos de progression, mode plein écran de l'exercice, accueil personnalisé.
 
 Chaque abonnement doit afficher dans l'app : le prix, la durée, le renouvellement automatique, les liens vers les conditions d'utilisation et la politique de confidentialité, et « Restaurer mon achat ».

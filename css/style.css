@@ -5757,7 +5757,6 @@ details[open] > summary > .day-chev { transform: rotate(180deg); }
 .segm-premium::after { content: "PRO"; margin-left: 6px; font-size: .55rem; font-weight: 800; letter-spacing: .06em; padding: 2px 5px; border-radius: 6px; background: var(--accent); color: var(--accent-contrast, #000); vertical-align: middle; }
 .prem-liste { list-style: none; margin: 14px 0 18px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .prem-liste li { display: flex; gap: 12px; align-items: flex-start; }
-.prem-liste li.prem-bientot { opacity: .6; }
 .prem-ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: rgba(128,128,128,.14); flex: none; }
 .prem-liste small { display: block; opacity: .75; margin-top: 2px; }
 .prem-tag { font-style: normal; font-size: .62rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .8; margin-left: 4px; }
@@ -6043,3 +6042,6 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 .v3-choix .seg.active svg { color: inherit; }
 .v3-exemple { aspect-ratio: 4 / 3; max-height: 34vh; border-radius: 12px; display: grid; place-items: center; }
 .v3-exemple img { width: auto; height: 90%; max-width: 92%; object-fit: contain; min-height: 0; }
+
+/* Tablette en portrait : les sept onglets prennent toute la barre du haut ; le thème se change dans Réglages. */
+@media (max-width: 900px) { .topbar .theme-toggle { display: none; } }
