@@ -12,12 +12,15 @@ const VUE3D_EXERCICES = ["developpe-couche-barre", "souleve-de-terre", "curl-bar
 const VUE3D_VIDEOS = [];                                            // option écartée (la 3D est préférée) ; y remettre un exercice si sa vidéo est dans 3d/
 const VUE3D_CLE = "gymcoach.vueExercice";                           // schema | 3d | video : le dernier choix est gardé
 const VUE3D_ANGLES = [["depart", "3/4"], ["profil", "Profil"], ["face", "Face"], ["dos", "Dos"]];
+const VUE3D_STYLES = [["lisse", "Lisse"], ["anatomie", "Anatomie"]], VUE3D_CLE_STYLE = "gymcoach.vue3dStyle";      // deux rendus du mannequin, à comparer
 let vue3dMoteur = null, vue3dActive = null, vue3dTour = 0;
 
 function vue3dChoix(id) {
   let c = "schema"; try { c = localStorage.getItem(VUE3D_CLE) || c; } catch { /* stockage indisponible */ }
   return c === "video" && !VUE3D_VIDEOS.includes(id) ? "3d" : c;
 }
+
+function vue3dStyle() { let s = ""; try { s = localStorage.getItem(VUE3D_CLE_STYLE); } catch { /* stockage indisponible */ } return s === "anatomie" ? s : "lisse"; }
 
 /* Le schéma, précédé du choix de la vue si l'exercice existe en 3D. */
 function vue3dBloc(ex) {
@@ -61,7 +64,7 @@ async function vue3dMonter(racine) {
   const nom = allExercisesForUI().find(x => x.id === id)?.nom || "", alt = `${nom}. ${EXERCISE_MOTIONS[id].alt || ""}`;
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
   scene.innerHTML = `<figure class="motion-wrap v3-fig" data-v3-type="${c}">
-    <div class="v3-cadre">${c === "3d" ? `<canvas class="v3-toile" role="img" aria-label="Mannequin 3D : ${esc(alt)}"></canvas><p class="v3-etat" role="status">Chargement…</p>`
+    <div class="v3-cadre${c === "3d" && vue3dStyle() === "lisse" ? " v3-sombre" : ""}">${c === "3d" ? `<div class="v3-style" role="group" aria-label="Style du mannequin">${VUE3D_STYLES.map(([k, l]) => `<button type="button" data-v3-style="${k}" aria-pressed="${vue3dStyle() === k}">${l}</button>`).join("")}</div><canvas class="v3-toile" role="img" aria-label="Mannequin 3D : ${esc(alt)}"></canvas><p class="v3-etat" role="status">Chargement…</p>`
       : `<video class="v3-video" src="3d/${id}.mp4" poster="3d/${id}.jpg" muted loop playsinline ${calme ? "" : "autoplay"} preload="auto" aria-label="Vidéo 3D : ${esc(alt)}"></video><p class="v3-etat hidden" role="status"></p>`}</div>
     <figcaption class="motion-cap"><span class="mo-legend">${vue3dLegende(id)}</span>
       <span class="mo-ctl">
@@ -85,7 +88,7 @@ async function vue3dMonter(racine) {
   }
   try {
     await vue3dChargerMoteur(); if (tour !== vue3dTour) return;
-    const m = await Vue3D.monter(scene.querySelector("canvas"), { exercice: id, url: "3d/mannequin.glb", enLecture: !calme, balance: !calme,
+    const m = await Vue3D.monter(scene.querySelector("canvas"), { exercice: id, url: "3d/mannequin.glb", enLecture: !calme, balance: !calme, style: vue3dStyle(),
       auGeste: () => { const b = scene.querySelector(".v3-angle"); if (b) { b.textContent = "Vue"; delete b.dataset.i; } } });
     if (!m) return;
     if (tour !== vue3dTour) { m.detruire(); return; }
@@ -106,6 +109,8 @@ document.addEventListener("click", e => {
     bloc.querySelector(".v3-schema").classList.toggle("hidden", k !== "schema"); bloc.querySelector(".v3-scene").classList.toggle("hidden", k === "schema");
     vue3dMonter(bloc.parentElement); return;
   }
+  const st = e.target.closest && e.target.closest("[data-v3-style]");
+  if (st) { if (st.dataset.v3Style === vue3dStyle()) return; try { localStorage.setItem(VUE3D_CLE_STYLE, st.dataset.v3Style); } catch { /* stockage indisponible */ } vue3dMonter(st.closest(".v3").parentElement); return; }
   const b = e.target.closest && e.target.closest("[data-v3-act]"); if (!b || !vue3dActive) return;
   const act = b.dataset.v3Act;
   if (act === "play") vue3dActive.lecture(!vue3dActive.joue());

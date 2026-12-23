@@ -8,6 +8,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 /* Style « planche d'anatomie » : corps blanc dessiné au crayon, muscle visé en orange, fond blanc. Le même dans tous les thèmes. */
+/* Deux styles : « anatomie » (dessin au crayon, fond blanc) et « lisse » (mannequin sculpté sans traits, fond sombre). */
 const ORANGE = new Color().setRGB(.92, .150, .026), LEGENDE = "#ee5a24";
 let fichier = null;                                                 // le .glb n'est téléchargé qu'une fois
 const charger = url => fichier || (fichier = fetch(url).then(r => {
@@ -28,8 +29,9 @@ function masque(img, muscles) {
 }
 
 /** Monte la vue dans `canvas`. Rend { lecture(bool), vitesse(k), vue(nom), rejouer(), detruire() }. */
-async function monter(canvas, { exercice, url, enLecture = true, balance = true, auGeste }) {
-  const dos = url.replace(/[^/]*$/, ""), [buf, iEncre, iZones] = await Promise.all([charger(url), chargerImage(dos + "peau.webp"), chargerImage(dos + "zones.png")]);
+async function monter(canvas, { exercice, url, enLecture = true, balance = true, style = "anatomie", auGeste }) {
+  const lisse = style === "lisse";
+  const dos = url.replace(/[^/]*$/, ""), [buf, iEncre, iZones] = await Promise.all([charger(url), chargerImage(dos + (lisse ? "peau-lisse.webp" : "peau.webp")), chargerImage(dos + "zones.png")]);
   const gltf = await new GLTFLoader().parseAsync(buf.slice(0), "");
   if (!canvas.isConnected) return null;
   const { exercices } = gltf.scene.userData, E = exercices[exercice];
@@ -49,22 +51,23 @@ async function monter(canvas, { exercice, url, enLecture = true, balance = true,
     if (o.isSkinnedMesh) corps = o;
   });
   const encre = new Texture(iEncre); encre.flipY = false; encre.minFilter = LinearMipmapLinearFilter; encre.anisotropy = Math.min(8, rendu.capabilities.getMaxAnisotropy()); encre.needsUpdate = true;
-  const vise = masque(iZones, E.muscles), m = new MeshStandardMaterial({ roughness: .55, metalness: 0 });
+  const vise = masque(iZones, E.muscles), m = new MeshStandardMaterial({ roughness: lisse ? .46 : .55, metalness: 0 });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uForce: force, uEncre: { value: encre }, uVise: { value: vise }, uOrange: { value: ORANGE } });
+    Object.assign(s.uniforms, { uForce: force, uEncre: { value: encre }, uVise: { value: vise }, uOrange: { value: ORANGE }, uLisse: { value: lisse ? 1 : 0 } });
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 _info;varying float vCreux;varying vec2 vPeau;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvCreux=_info.x/255.;vPeau=uv;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uForce;uniform sampler2D uEncre;uniform sampler2D uVise;uniform vec3 uOrange;varying float vCreux;varying vec2 vPeau;")
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uForce;uniform float uLisse;uniform sampler2D uEncre;uniform sampler2D uVise;uniform vec3 uOrange;varying float vCreux;varying vec2 vPeau;")
       /* l'encre et les reflets des fibres restent visibles sous l'orange ; les bords fuyants foncent comme au crayon */
       .replace("#include <color_fragment>", `#include <color_fragment>
         float e=texture2D(uEncre,vPeau).g;vec2 q=texture2D(uVise,vPeau).rg;float enc=pow(e,1.45),cl=clamp((e-.8)/.2,0.,1.);cl*=cl*.3;
-        vec3 fond=vec3(mix(.016,.80,pow(q.g,1.6))*enc),orange=mix(uOrange*pow(e,1.2),vec3(1.,.42,.20),cl);
+        vec3 fond=vec3(mix(mix(.016,.030,uLisse),mix(.80,.62,uLisse),pow(q.g,1.6))*enc),orange=mix(uOrange*pow(e,1.2),vec3(1.,.42,.20),cl*(1.-uLisse));
         float fuite=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));
-        diffuseColor.rgb=mix(fond,orange,clamp(q.r,0.,1.)*mix(.74,.96,uForce)*mix(.8,1.,q.g))*(1.-.62*smoothstep(.45,1.,fuite));`)
+        diffuseColor.rgb=mix(fond,orange,clamp(q.r,0.,1.)*mix(.74,.96,uForce)*mix(.8,1.,q.g))*(1.-mix(.62,.20,uLisse)*smoothstep(.45,1.,fuite));`)
       .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nfloat creux=mix(.30,1.,vCreux);reflectedLight.indirectDiffuse*=creux;reflectedLight.indirectSpecular*=creux;reflectedLight.directDiffuse*=mix(.55,1.,vCreux);");
   };
   corps.material = m;
   for (const nom of Object.keys(noeuds)) if (/^(barre|banc)/.test(nom) && noeuds[nom].parent === gltf.scene) noeuds[nom].visible = E.decor.includes(nom);
+  if (lisse) gltf.scene.traverse(o => { if (o.isMesh && o !== corps) { o.material.color.lerp(new Color(.30, .32, .35), .55); o.material.roughness = Math.min(o.material.roughness, .5); } });   // le matériel noir se perdrait sur le fond sombre
   scene.add(gltf.scene);
 
   /* --- Lumières et sol --- */
@@ -73,8 +76,9 @@ async function monter(canvas, { exercice, url, enLecture = true, balance = true,
   const az0 = E.camera.azimut * Math.PI / 180;
   const cle = lampe(az0 - .8, 3.9, 1.9, 1.9, 0xfffaf4); cle.castShadow = true; cle.shadow.mapSize.set(1024, 1024); cle.shadow.radius = 6; cle.shadow.bias = -.0004; cle.shadow.normalBias = .014;
   Object.assign(cle.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: .5, far: 7 });
-  lampe(az0 + 1.0, 1.8, 2.4, .5, 0xf4f8ff); lampe(az0 + 2.5, 2.4, 2.2, .7, 0xffffff); scene.add(new HemisphereLight(0xffffff, 0xd8d8d8, 1.25));
-  const sol = new Mesh(new CircleGeometry(3, 48), new ShadowMaterial({ opacity: .20 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
+  lampe(az0 + 1.0, 1.8, 2.4, .5, 0xf4f8ff); lampe(az0 + 2.5, 2.4, 2.2, lisse ? 2.2 : .7, lisse ? 0xc9dcff : 0xffffff); if (lisse) lampe(az0 - 2.4, 2.2, 2.2, 1.6, 0xd6e2ff);
+  scene.add(new HemisphereLight(0xffffff, lisse ? 0x39424f : 0xd8d8d8, lisse ? .55 : 1.25)); if (lisse) scene.environmentIntensity = .30;
+  const sol = new Mesh(new CircleGeometry(3, 48), new ShadowMaterial({ opacity: lisse ? .42 : .20 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
 
   /* --- Mouvement --- */
   const mixer = new AnimationMixer(gltf.scene), clip = gltf.animations.find(a => a.name === exercice), action = mixer.clipAction(clip); action.setLoop(LoopOnce); action.clampWhenFinished = true; action.play();
