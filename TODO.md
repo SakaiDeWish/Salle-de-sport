@@ -97,7 +97,7 @@ Fait, sans serveur ni compte développeur :
 ## Rappel de sauvegarde — v185
 
 - [x] L'accueil propose d'enregistrer un fichier après 3 séances, puis tous les 14 jours (7, 14, 30 ou jamais) s'il y a du nouveau ; gratuit (`js/sauvegarde.js`, `tests/sauv1.js`)
-- [ ] Le fichier de sauvegarde ne contient pas les photos de progression
+- [x] v186 : le fichier contient aussi les photos de progression ; à l'import, elles s'ajoutent sans doublon
 
 ## Nouvelle icône, Opale par défaut — v184
 

@@ -2,7 +2,7 @@
    Stockées dans IndexedDB : localStorage plafonne vers 5 Mo, une seule
    photo de téléphone y tiendrait à peine. Chaque photo est réduite à
    1600 px de grand côté (JPEG 0,85, environ 300 Ko) avant d'être rangée.
-   Elles ne quittent jamais l'appareil et ne sont pas dans la sauvegarde JSON.
+   Elles ne quittent l'appareil que dans le fichier de sauvegarde (js/sauvegarde.js).
    Enregistrement : { id, date (ms), blob }. */
 
 const PHOTOS_DB = "gymcoach-photos";
@@ -127,7 +127,7 @@ async function renderPhotos() {
       <button class="btn btn-primary" id="ph-ajout">${icon("camera")} Ajouter une photo</button>
       <input type="file" id="ph-file" accept="image/*" multiple class="visually-hidden" tabindex="-1" aria-hidden="true">
     </div>
-    <p class="ph-note">Tes photos restent sur cet appareil. Elles ne sont envoyées nulle part et ne font pas partie de la sauvegarde.</p>
+    <p class="ph-note">Tes photos restent sur cet appareil. Elles ne sont envoyées nulle part. Ton fichier de sauvegarde les contient aussi.</p>
     ${photos.length === 0 ? `<p class="empty-suivi">Pas encore de photo. Prends-la de face, au même endroit et sous la même lumière à chaque fois : c'est ce qui rend la comparaison lisible.</p>`
       : photos.length === 1 ? `<p class="empty-suivi">Ajoute une deuxième photo pour comparer avant et après.</p>` : ""}
     ${compare}
@@ -148,7 +148,7 @@ async function renderPhotos() {
     renderPhotos();
   });
   panel.querySelectorAll(".ph-suppr").forEach(b => b.addEventListener("click", async () => {
-    if (!confirm("Supprimer cette photo ? Elle n'existe que sur cet appareil.")) return;
+    if (!confirm("Supprimer cette photo ? Elle sera effacée de cet appareil.")) return;
     await photoSuppr(Number(b.dataset.id));
     renderPhotos();
   }));
