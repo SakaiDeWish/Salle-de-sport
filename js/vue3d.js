@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Vues 3D d'un exercice (PROTOTYPE, 85 exercices)
+   GymCoach — Vues 3D d'un exercice (PROTOTYPE, 127 exercices)
    Deux rendus du même mannequin et du même mouvement, à comparer :
    - « 3D »    : en direct (three.js), on tourne autour au doigt ;
    - « Vidéo » : images calculées dans Blender, angle fixe.
@@ -26,7 +26,16 @@ const VUE3D_EXERCICES = [
   "curl-marteau", "curl-marteau-triche", "curl-halteres-alterne", "curl-concentration", "curl-spider",
   "extension-nuque-haltere", "extension-triceps-allongee-halteres", "fentes-marchees", "fentes-bulgares", "fentes-arriere",
   "fente-croisee", "step-ups", "squat-gobelet", "souleve-terre-jambes-tendues", "souleve-terre-unijambiste",
-  "kettlebell-swing", "hip-thrust-unilateral", "shrugs-halteres", "farmer-walk", "mollets-debout-halteres"];
+  "kettlebell-swing", "hip-thrust-unilateral", "shrugs-halteres", "farmer-walk", "mollets-debout-halteres",
+  "rowing-t-bar", "curl-pupitre", "presse-a-cuisses", "leg-extension", "leg-curl",
+  "mollets-debout", "mollets-assis", "extension-lombaire-banc", "pec-deck", "developpe-machine-convergente",
+  "rowing-machine-assis", "developpe-epaules-machine", "developpe-epaules-convergent", "developpe-militaire-guide", "pec-deck-inverse",
+  "presse-cuisses-pieds-hauts", "presse-cuisses-pieds-bas", "presse-cuisses-pieds-ecartes", "presse-cuisses-pieds-serres", "presse-cuisses-horizontale",
+  "presse-cuisses-verticale", "curl-machine", "dips-machine", "hack-squat", "presse-unilaterale",
+  "leg-curl-assis", "abduction-machine", "mollets-presse", "hyperextension-inversee", "hip-thrust-machine",
+  "adduction-machine", "kickback-fessier-machine", "extension-lombaire-prisonnier", "leg-curl-debout", "elevations-laterales-machine",
+  "crunch-machine", "extension-lombaire-lestee", "mollets-ane", "mollets-debout-machine-unilateral", "mollets-smith",
+  "mollets-debout-pointes-ecartees", "mollets-debout-pointes-rentrees"];
 const VUE3D_VIDEOS = [];                                            // option écartée (la 3D est préférée) ; y remettre un exercice si sa vidéo est dans 3d/
 const VUE3D_CLE = "gymcoach.vueExercice";                           // schema | 3d | video : le dernier choix est gardé
 const VUE3D_ANGLES = [["depart", "3/4"], ["profil", "Profil"], ["face", "Face"], ["dos", "Dos"]];
