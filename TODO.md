@@ -160,7 +160,7 @@ Fait, sans serveur ni compte développeur :
 - [x] Vidéo Blender : essayée en v161, écartée en v162 (la 3D se regarde sous tous les angles). `outils/3d/rendu.py` reste utile pour des visuels de la fiche App Store
 - [x] Test `tests/v3d1.js`
 - [x] v166 : tête de mannequin sans visage, corps plus naturel, deux styles « Lisse » et « Anatomie » dans la vue 3D
-- [ ] Choisir le style à garder (ou garder les deux)
+- [x] v170 : style « Anatomie » retenu, tête ovale et corps moyen (« enrobe-2 »)
 - [x] Essai sur iPhone : fluide ; choix fait : la 3D
 - [ ] Convertir les 179 autres exercices, famille par famille, une fois le rendu choisi
 - [ ] Décider si la vue 3D est premium
