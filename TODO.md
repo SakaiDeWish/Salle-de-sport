@@ -154,11 +154,11 @@ Fait, sans serveur ni compte développeur :
 ## Vues 3D des exercices : prototype en v155 (3 exercices)
 
 - [x] Mannequin 3D fabriqué par `outils/3d` ; corps massif et naturel depuis la v156, à partir du modèle libre MakeHuman (CC0, usage commercial permis)
-- [x] Développé couché, soulevé de terre et curl barre : choix « Schéma / 3D / Vidéo » dans la fiche. Le schéma reste la vue par défaut
-- [x] 3D en direct : rotation au doigt, zoom à deux doigts, angles, pause, vitesse, muscles à la couleur du thème, hors ligne après la première ouverture
+- [x] Développé couché, soulevé de terre et curl barre : choix « Schéma / 3D » dans la fiche. Le schéma reste la vue par défaut
+- [x] 3D en direct : rotation au doigt, zoom à deux doigts, angles, pause, vitesse, muscles visés en orange, hors ligne après la première ouverture
 - [x] Style « planche d'anatomie » (v160) : peau dessinée avec fibres, muscle visé en orange, fond blanc
-- [x] Vidéo Blender : mêmes mouvements, angle fixe, connexion nécessaire (onglet affiché quand la vidéo est prête, `VUE3D_VIDEOS`)
+- [x] Vidéo Blender : essayée en v161, écartée en v162 (la 3D se regarde sous tous les angles). `outils/3d/rendu.py` reste utile pour des visuels de la fiche App Store
 - [x] Test `tests/v3d1.js`
-- [ ] Essayer sur iPhone (fluidité, chauffe) et choisir entre 3D et vidéo
+- [x] Essai sur iPhone : fluide ; choix fait : la 3D
 - [ ] Convertir les 179 autres exercices, famille par famille, une fois le rendu choisi
 - [ ] Décider si la vue 3D est premium

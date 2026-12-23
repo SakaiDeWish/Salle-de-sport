@@ -55,19 +55,23 @@ def dessiner(d, N):
             if rond: t, w = (q[:, 2] / pr[3][2], q[:, 0] / pr[3][0])
             phi = np.arctan2(w, np.abs(n) + .25); larg = pr[3][1] if not rond else pr[3][0]; pas = larg / .0042                       # un faisceau tous les 4 mm environ
             a = bruit(phi * pas + 17 * i, t * 1.6 + 5 * i); a2 = bruit(phi * pas * 2.3 + 31 * i, t * 2.6 + 9 * i)
-            fib[m] = 1 - .34 * marche(.52, .92, a) - .15 * marche(.5, .95, a2); ven[m] = 1 - marche(.62, 1.02, np.abs(t))
+            fib[m] = 1 - .15 * marche(.45, .98, a) - .06 * marche(.5, .95, a2); ven[m] = 1 - marche(.62, 1.02, np.abs(t))
         nu = o[:, 0] == len(PRIMS); force = libre * (1 - .75 * nu)
         plein = .22 + .78 * ven                                                    # les traits s'effacent vers les tendons
-        trait = 1 - .60 * np.exp(-(bord / .0017) ** 2) * libre * np.where(nu | (o[:, 1] == len(PRIMS)), .40, 1) * plein
-        ombre = 1 - .36 * np.exp(-bord / .0075) * libre * np.where(nu, .30, 1) * plein
-        c = c * (1 + 1.3 * (1 - libre))[:, None]                         # visage, mains, pieds : seul le modelé dessine
+        trait = 1 - .26 * np.exp(-(bord / .0019) ** 2) * libre * np.where(nu | (o[:, 1] == len(PRIMS)), .40, 1) * plein
+        ombre = 1 - .24 * np.exp(-bord / .0095) * libre * np.where(nu, .30, 1) * plein
+        c = c * (1 + 2.4 * (1 - libre))[:, None]                         # visage, mains, pieds : seul le modelé dessine
         plis = (1 - .34 * marche(.2, 2.2, c[:, 0])) * (1 - .36 * marche(.15, 1.9, c[:, 1])) * (1 - .30 * marche(.1, 1.5, c[:, 2]))
+        plis = 1 - (1 - plis) * (1 - .58 * libre)                            # le corps a déjà ses traits : creux adoucis
         e = trait * ombre * (1 - (1 - fib) * force) * plis
         # short noir moulant, avec un ourlet ; cheveux ras
         T = marche(-.0006, .0006, -sh); ourlet = np.exp(-((sh - .009) / .0012) ** 2) * (sh > 0)
         tete = d["_tete"]; h = v - tete; ligne = .083 - .062 * marche(-.075, .01, h[:, 1]) - .085 * marche(.01, .075, h[:, 1]) + .006 * (bruit(v[:, 0] * 180, v[:, 1] * 180) - .5); cote = marche(.045, .062, np.abs(h[:, 0])) * marche(-.045, -.02, h[:, 1])
         grain_ = bruit(v[:, 0] * 900 + v[:, 1] * 500, v[:, 2] * 700 + v[:, 1] * 300)
         ch = marche(-.012, .016, h[:, 2] - ligne + .012 * cote + .010 * (grain_ - .5)) * (h[:, 2] > -.10); grain = .75 + .5 * bruit(v[:, 0] * 700, v[:, 2] * 500 + v[:, 1] * 420)
+        if d["_yeux"] is not None:                                           # sourcils : un arc léger au-dessus de chaque œil
+            y0 = d["_yeux"]; sx = (np.abs(v[:, 0]) - y0[0]) / .021; arc = y0[2] + .0185 + .003 * (1 - sx ** 2) - .002 * sx; brun = np.exp(-((v[:, 2] - arc) / (.0032 * (1.15 - .35 * np.clip(sx, -1, 1)))) ** 2) * marche(1.15, .75, np.abs(sx)) * (v[:, 1] < y0[1] + .02)
+            ch = np.maximum(ch, brun * (.62 + .3 * grain_))
         ton[k] = np.where(sh > -.0006, T, 1 - ch * (.70 - .22 * grain)); e = np.where(sh > 0, (.80 + .20 * e) * (1 + .9 * ourlet), e)
         encre[k] = e; zone[k] = z; ventre[k] = ven
     def image(val, fond, t=np.float32):
@@ -79,8 +83,12 @@ def tete(d):
     """Centre du crâne, d'après les sommets du haut du corps."""
     v = d["v"]; h = v[v[:, 2] > v[:, 2].max() - .14]; return np.array([0, (h[:, 1].min() + h[:, 1].max()) / 2, v[:, 2].max() - .10])
 
+def yeux(d):
+    """Centre de l'œil gauche : les globes sont les seuls points rangés dans le coin vide de la texture."""
+    i = np.unique(d["cf"][(d["cuv"] < .002).all((1, 2))]); g = d["v"][i]; g = g[g[:, 0] > 0]; return g.mean(0) if len(g) else None
+
 if __name__ == "__main__":
-    d = dict(np.load(sys.argv[1])); d["_tete"] = tete(d); N = int(sys.argv[2]) if len(sys.argv) > 2 else 2048
+    d = dict(np.load(sys.argv[1])); d["_tete"] = tete(d); d["_yeux"] = yeux(d); print("œil", d["_yeux"]); N = int(sys.argv[2]) if len(sys.argv) > 2 else 2048
     encre, zone, ventre, ton = dessiner(d, N); os.makedirs(SORTIE, exist_ok=True)
     encre[:N // 128, :] = np.where(np.arange(N) < N // 128, .97, encre[:N // 128, :]); encre[-(N // 128):, :N // 128] = .97; ton[-(N // 128):, :N // 128] = 1; zone[-(N // 128):, :N // 128] = 0      # coin des yeux
     Image.fromarray(np.uint8(np.clip(encre, 0, 1) * 255 + .5)).convert("RGB").save(os.path.join(SORTIE, "peau.webp"), quality=80, method=6)
