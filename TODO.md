@@ -74,6 +74,18 @@ Fait, sans serveur ni compte développeur :
 - [ ] Décider de ce qui reste gratuit : les limites actuelles (2 programmes, 3 thèmes) sont des propositions.
 - [ ] Sauvegarde multi-appareils, Apple Santé, chrono sur écran verrouillé, Apple Watch, coach IA : voir la feuille de route ; ils demandent un serveur ou du code natif.
 
+## Préparation App Store, suite — v179
+
+- [x] Paquet natif : la 3D y est copiée, et la fabrication s'arrête s'il manque un fichier
+- [x] Autorisation de l'appareil photo (iOS), app déclarée en français, manifeste de confidentialité
+- [x] Politique de confidentialité : photos, mensurations, copie de secours
+- [x] Page Premium : plus aucune option « à venir »
+- [x] Fiche App Store à jour, captures iPhone et iPad (`docs/captures`, `outils/captures-store.js`)
+- [x] Copie de secours native des données et des photos (`js/coffre.js`, test `tests/nat1.js`)
+- [x] Tablette en portrait : la barre du haut ne dépasse plus
+- [ ] **Exports dans l'app native** : sauvegarde JSON, CSV et programme passent par un lien de téléchargement, que l'app iOS n'ouvre pas ; à passer par le partage du téléphone
+- [ ] À essayer sur un vrai iPhone (TestFlight) : appareil photo, copie de secours, 3D
+
 ## Finitions avant publication — v126
 
 - [x] Relecture de code : 10 points corrigés (semaines de volume décalées par le changement d'heure, essai gratuit renouvelable à l'infini, drapeau du pavé resté armé, export CSV et formules de tableur, thèmes premium conservés après l'essai, politique de confidentialité absente du paquet natif, état vide du Suivi sans poids de corps, rendu du Suivi en double, super sets sur un exercice répété, Régénérer qui créait un programme de plus).

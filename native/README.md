@@ -25,6 +25,9 @@ cd native && npm run sync
 ## Ce que fait la coquille
 - Charge l'app depuis des fichiers embarqués (marche sans réseau, polices comprises).
 - `js/natif.js` détecte Capacitor : retours tactiles via le plugin Haptics, notifications de fin de repos **locales** (plus de Worker Cloudflare nécessaire).
+- `js/coffre.js` garde une copie de secours des données et des photos dans les fichiers de l'app (plugin Filesystem) et la remet en place si le système a vidé le stockage de la page.
+- `scripts/build-web.sh` s'arrête si un fichier de l'app (ou un modèle 3D) manque dans le paquet.
+- iOS : textes d'autorisation de l'appareil photo (`Info.plist`), manifeste de confidentialité (`PrivacyInfo.xcprivacy`).
 - Icônes et écrans de démarrage générés depuis `resources/` (`npx capacitor-assets generate`).
 
 ## Avant de soumettre à l'App Store

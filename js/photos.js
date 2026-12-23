@@ -26,8 +26,8 @@ async function photosTx(mode, fn) {
   });
 }
 const photosTout = () => photosTx("readonly", s => s.getAll());
-const photoAjout = p => photosTx("readwrite", s => s.add(p));
-const photoSuppr = id => photosTx("readwrite", s => s.delete(id));
+const photoAjout = p => photosTx("readwrite", s => s.add(p)).then(id => { window.Coffre?.photos(); return id; });   // copie de secours dans l'app native
+const photoSuppr = id => { window.Coffre?.oublierPhoto(id); return photosTx("readwrite", s => s.delete(id)).then(() => { window.Coffre?.photos(); }); };
 
 async function photoReduite(file) {
   try {
