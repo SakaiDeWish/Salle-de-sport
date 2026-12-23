@@ -23,8 +23,10 @@ const { chromium, EXE, servir } = require('./lib.js');
   console.log(cles.length, 'clés :', cles.join(', '));
   const pires = ['{{', 'null', '[]', '{}', '"x"'];
   const echecs = [];
-  for (const cle of cles) {
-    for (const g of pires) {
+  // chaque cas a son propre contexte : quatre à la fois, sinon le test dépasse le temps permis
+  const cas = cles.flatMap(cle => pires.map(g => [cle, g])); let faits = 0;
+  const serie = async () => {
+    for (let c; (c = cas.shift());) { const [cle, g] = c;
       const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
       const p = await ctx.newPage();
       const err = []; p.on('pageerror', e => err.push(String(e).slice(0, 110)));
@@ -39,9 +41,10 @@ const { chromium, EXE, servir } = require('./lib.js');
         await p.evaluate(() => { document.querySelector('.seg[data-panel="seances"]')?.click(); document.querySelector('.seg[data-panel="calendrier"]')?.click(); }).catch(() => {});
       } catch (e) { err.push('chargement: ' + String(e).slice(0, 80)); }
       if (err.length) echecs.push(cle + ' = ' + g + ' → ' + [...new Set(err)].slice(0, 2).join(' | '));
-      await ctx.close();
+      await ctx.close(); faits++;
     }
-  }
+  };
+  await Promise.all([serie(), serie(), serie(), serie()]); if (faits !== cles.length * pires.length) echecs.push('cas non joués : ' + faits); console.log(faits, 'cas');
   console.log('ÉCHECS', echecs.length); echecs.forEach(x => console.log(' -', x));
   await b.close();
 })();
