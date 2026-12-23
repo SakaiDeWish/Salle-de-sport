@@ -52,9 +52,9 @@ async function monter(canvas, { exercice, url, enLecture = true, balance = true,
   const encre = new Texture(iEncre); encre.flipY = false; encre.minFilter = LinearMipmapLinearFilter; encre.anisotropy = Math.min(8, rendu.capabilities.getMaxAnisotropy()); encre.needsUpdate = true;
   const vise = masque(iZones, E.muscles), m = new MeshStandardMaterial({ roughness: .55, metalness: 0 });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uForce: force, uEncre: { value: encre }, uVise: { value: vise }, uOrange: { value: ORANGE } });
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 _info;varying float vCreux;varying vec2 vPeau;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvCreux=_info.x/255.;vPeau=uv;");
+    Object.assign(s.uniforms, { uForce: force, uEncre: { value: encre }, uVise: { value: vise }, uOrange: { value: ORANGE }, uMain: { value: E.mains || 0 } });
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 _info;uniform float uMain;varying float vCreux;varying vec2 vPeau;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvCreux=mix(_info.x,_info.y,uMain)/255.;vPeau=uv;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uForce;uniform sampler2D uEncre;uniform sampler2D uVise;uniform vec3 uOrange;varying float vCreux;varying vec2 vPeau;")
       /* l'encre et les reflets des fibres restent visibles sous l'orange ; les bords fuyants foncent comme au crayon */
       .replace("#include <color_fragment>", `#include <color_fragment>
@@ -64,7 +64,7 @@ async function monter(canvas, { exercice, url, enLecture = true, balance = true,
         diffuseColor.rgb=mix(fond,orange,v*mix(mix(.86,.66,q.g),.92,uForce))*(1.-.62*smoothstep(.45,1.,fuite));`)
       .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nfloat creux=mix(.30,1.,vCreux);reflectedLight.indirectDiffuse*=creux;reflectedLight.indirectSpecular*=creux;reflectedLight.directDiffuse*=mix(.55,1.,vCreux);");
   };
-  corps.material = m;
+  corps.material = m; if (corps.morphTargetInfluences) corps.morphTargetInfluences[0] = E.mains || 0;       // poings fermés, ou mains à plat (pompes, planches)
   if (sombre) { const vus = new Set(); gltf.scene.traverse(o => { if (o.isMesh && o !== corps && !vus.has(o.material)) { vus.add(o.material); o.material.color.lerp(new Color(.30, .32, .35), .55); } }); }   // le matériel noir se perdrait sur le fond foncé
   /* Une machine s'efface quand elle passe entre la caméra et le mannequin. */
   const machine = []; for (const nom of E.decor) if (/^(machine|charge|cable-arriere)/.test(nom)) noeuds[nom].traverse(o => { if (o.isMesh) { o.material = o.material.clone(); machine.push({ o, n: noeuds[nom], ref: noeuds["machine-colonne" + (/-2$/.test(nom) ? "-2" : "")] }); } });

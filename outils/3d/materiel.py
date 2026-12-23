@@ -306,6 +306,22 @@ LEST_DISQUE = [tourne(p, "z", 90, (0, -.018, 0)) for p in disque(.160, .036, 0)]
 RH = np.array([0, .7071, .7071]); PIED_HACK, N_HACK = np.array([0, -.50, .20]), np.array([0, .5, .866])
 HACK_F = PIED_HACK + N_HACK * .078; HACK = [HACK_F - np.array([0, -.7071, .7071]) * .20 + RH * a for a in (.858, .570)]      # hanche debout, puis en bas
 PUPITRE_COUDE, PUPITRE_DEG = (-.302, .790), 52
+# ---------- Poids du corps ----------
+def barres_paralleles(z, x=.290, y=.50):
+    """Deux barres le long du corps, chacune sur ses deux montants."""
+    return [p for k in (-1, 1) for p in [tube([(k * x, -y, z), (k * x, y, z)], .0190, n=18)] + [poutre((k * x, j * (y - .07), .04), (k * x, j * (y - .07), z), r=.021) for j in (-1, 1)] + [bloc((k * x, 0, .024), (.026, y, .023), .008, "chassis", 3)]] + [bloc((0, j * (y - .07), .024), (x, .028, .023), .008, "chassis", 3) for j in (-1, 1)]
+def cadre_barre(z, x=.62):
+    return [poutre((k * x, 0, .04), (k * x, 0, z)) for k in (-1, 1)] + [bloc((k * x, 0, .024), (.028, .42, .023), .008, "chassis", 3) for k in (-1, 1)] + [bloc((k * x, 0, z), (.030, .030, .036), .008, "chassis", 3) for k in (-1, 1)]
+BARRE_FIXE = [tube([(-.62, 0, 0), (.62, 0, 0)], .0150, n=20)]
+MUR, MUR_BAS = ([bloc((0, .050 - .50, h), (.62, .050, h), .010, "chassis", 3)] for h in (1.10, .74))                # origine reculée de 50 cm : la visionneuse l'efface quand il passe devant
+CEINTURE = [tube([(.170 * np.cos(a), -.036 + .124 * np.sin(a), .010 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 33)], .0125, "sellerie", 12)]
+LEST = [tube([(0, 0, 0), (0, 0, -.30)], .0055, "acier", 10), tube([(-.036, 0, -.44), (.036, 0, -.44)], .012, "acier", 14)] + [place(p, (0, 0, -.44)) for p in disque(.150, .036, 0)] + [tube([(.0, 0, -.30), (.030, 0, -.36), (.030, 0, -.44)], .0055, "acier", 10), tube([(.0, 0, -.30), (-.030, 0, -.36), (-.030, 0, -.44)], .0055, "acier", 10)]
+SAC = [bloc((0, 0, 0), (.150, .048, .032), .028, "sellerie", 6)]
+BOUDIN_CHEVILLES = [coussin((0, 0, .022), (.230, .110, .020)), place(rouleau(.21, .040), (0, .400, .172)), tube([(-.25, .400, .172), (.25, .400, .172)], .012, n=14)] + [poutre((k * .25, .400, .172), (k * .25, .400, .03), r=.018) for k in (-1, 1)] + [bloc((k * .25, .24, .018), (.024, .27, .017), .006, "chassis", 3) for k in (-1, 1)]
+ROULETTE = [tour([(-.021, .030), (-.021, .078), (-.014, .090), (.014, .090), (.021, .078), (.021, .030)], n=44, matiere="caoutchouc"), tour([(-.024, .010), (-.024, .040), (.024, .040), (.024, .010)], n=30, matiere="chassis"), tube([(-.165, 0, 0), (.165, 0, 0)], .0130, "acier", 14)] + [tube([(k * .055, 0, 0), (k * .165, 0, 0)], .0165, "sellerie", 16) for k in (-1, 1)]
+CALE_TALON = [bloc((0, .035, .022), (.240, .055, .022), .008, "caoutchouc", 4)]
+ELASTIQUE = [tube([(0, 0, 0), (0, 0, 1)], .0075, "accent", 10)]
+
 DECORS = {
     "axe-coude": [tube([(-.335, 0, 0), (-.295, 0, 0)], .030, "chassis", 18), tube([(.295, 0, 0), (.335, 0, 0)], .030, "chassis", 18), poutre((-.315, 0, 0), (-.315, .16, -.16), (.315, .16, -.16), (.315, 0, 0), r=.016)], "dossier-bas": [coussin((0, -.055, .405), (.160, .155, .035)), coussin((0, .185, .74), (.150, .035, .14)), poutre((0, .22, .74), (0, .30, .74), (0, .30, .04)), poutre((0, -.02, .04), (0, -.02, .37)), sol(-.42, .36)] + pieds_sol(.30, x=.24),
     "tour": TOUR, "tour-levee": TOUR_LEVEE, "tige-G": TIGE, "tige-D": TIGE, "tige-2G": TIGE, "tige-2D": TIGE, "manette-G": MANETTE, "manette-D": MANETTE, "rouleau": [rouleau(.215), tube([(-.25, 0, 0), (.25, 0, 0)], .012, n=12)], "rouleau-court": [rouleau(.085), tube([(-.10, 0, 0), (.145, 0, 0)], .012, n=12)], "rouleau-hanche": [rouleau(.21, .058), tube([(-.46, 0, 0), (.46, 0, 0)], .0135, n=16)], "cale-cuisses": [rouleau(.215, .050), tube([(-.25, 0, 0), (.25, 0, 0)], .012, n=12)],
@@ -313,6 +329,8 @@ DECORS = {
     "cadre-presse": cadre_presse(45, 45, .50), "cadre-presse-0": cadre_presse(0, 22, .52), "cadre-presse-90": cadre_presse(90, 90, .26), "sled-45": chariot_presse(45), "sled-0": chariot_presse(0), "sled-90": chariot_presse(90), "cadre-hack": cadre_hack(HACK[1], HACK[0], PIED_HACK, N_HACK), "sled-hack": chariot_hack(),
     "siege-jambes": siege_jambes(.60), "cadre-allonge": cadre_allonge(.68), "cadre-debout": cadre_debout(), "cadre-mollets": cadre_mollets(), "epauliere": epauliere(), "cadre-smith": cadre_smith(0), "cadre-lombaire": cadre_lombaire(.86), "cadre-inverse": cadre_inverse(1.02), "cadre-pec": CADRE_PEC, "cadre-pec-inverse": [tourne(p, "z", 180) for p in portique(.44)] + appui_poitrine() + pieds_sol(-.44, x=.25), "appui-poitrine": appui_poitrine() + CADRE_ROW, "cadre-convergent": CADRE_CONV, "cadre-epaules": CADRE_EPAULES, "cadre-lateral": CADRE_LAT,
     "pupitre": pupitre(PUPITRE_COUDE, PUPITRE_DEG), "cadre-dips": cadre_dips(), "agenouilloir": AGENOUILLOIR, "cadre-cuisses": CADRE_CUISSES, "cadre-kick": cadre_kick((0, -.47, 1.04), 48, (-.72, .92)), "plateau-pied": PLATEAU_PIED, "cadre-crunch": CADRE_CRUNCH, "cadre-thrust": CADRE_THRUST, "t-bar": t_bar(), "ancrage": ANCRAGE, "genouillere": BARRE_GENOUX, "tabouret": TABOURET, "appui-bas": BARRE_APPUI, "lest-dos": LEST_DOS, "lest-disque": LEST_DISQUE,
+    "paralleles-hautes": barres_paralleles(1.28), "paralleles-basses": barres_paralleles(.46, .255, .36), "barre-fixe": BARRE_FIXE, "cadre-traction": cadre_barre(2.24), "cadre-bas": cadre_barre(.98), "machine-mur": MUR, "machine-mur-bas": MUR_BAS, "ceinture": CEINTURE, "lest-disque-pendu": LEST, "lest-chevilles": SAC,
+    "boudin-chevilles": BOUDIN_CHEVILLES, "barre-roulette": ROULETTE, "cale-talon": CALE_TALON, "elastique-1": ELASTIQUE, "elastique-2": ELASTIQUE, "sangle-1": SANGLE, "sangle-2": SANGLE, "banc-pieds": BANC_TRAVERS,
     "machine-poulie-haute": poulie_haute(), "barre-tirage": barre_tirage(), "cable-avant": [CABLE], "cable-arriere": [CABLE],
     "machine-colonne": colonne(), "machine-chariot": chariot(), "charge-colonne": [plaque(i, Y_PILE) for i in range(N_PLAQUES - N_LEVEES, N_PLAQUES)] + [tige_pile(Y_PILE)],
     "barre-poulie": barre_poulie(), "triangle": triangle(), "brin-G": [tube([(0, 0, 0), (0, 0, 1)], .0125, "sellerie", 14)], "brin-D": [tube([(0, 0, 0), (0, 0, 1)], .0125, "sellerie", 14)], "embout-G": EMBOUT, "embout-D": EMBOUT,

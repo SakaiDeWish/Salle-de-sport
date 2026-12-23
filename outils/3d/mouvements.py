@@ -53,8 +53,9 @@ class Pose:
         """pointe : direction du pied ; dessus : perpendiculaire à la semelle (à plat par défaut)."""
         k = 1 if c == "G" else -1
         h = s.pos["cuisse" + c]; g = ik(h, cheville, L_CUISSE, L_TIBIA, pole)
+        ax = np.cross(cheville - h, pole)                         # axe du genou : le même pour la cuisse et le tibia, quel que soit le pli
         for nom, d, r in (("cuisse", g - h, REPOS["tibia" + c] - REPOS["cuisse" + c]), ("tibia", cheville - g, REPOS["pied" + c] - REPOS["tibia" + c])):
-            s.R[nom + c] = base(d, pole) @ base(r, A(0, -1, 0)).T
+            s.R[nom + c] = base(d, np.cross(ax, d)) @ base(r, A(0, -1, 0)).T
         s.pos["tibia" + c] = g; s.pos["pied" + c] = s.pos["tibia" + c] + s.R["tibia" + c] @ (REPOS["pied" + c] - REPOS["tibia" + c])
         s.R["pied" + c] = base(dessus, pointe) @ base(A(0, 0, 1), A(0, -1, 0)).T
     casse = 0.                                                    # poignet cassé vers le dos de la main (degrés)
@@ -827,6 +828,332 @@ MACHINES = {
     "crunch-machine": _b(crunch_machine, 3.4, _k(32, 40, 88), (0, 32), {"abdos": 1}, ["dossier-bas", "cadre-crunch", "coussin-poitrine"] + MAN + TG2 + TR, _cam(56, .18, -.08, .74, 2.10)),
     "rowing-t-bar": _b(rowing_t, 3.8, _k(34, 42, 88), (0, 34), {"trapezes": 1, "deltoide-post": .8, "biceps": .6}, ["t-bar", "ancrage"], _cam(112, .28, .30, .74, 2.75)),
 }
+# ---------------------------------------------------------------- Poids du corps
+APPUIS = {n: np.array(p) for n, p in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "appuis.json"))).items()}      # contour de chaque os (humain.py)
+Z_ = A(0, 0, 1); JAMBE = L_CUISSE + L_TIBIA - .0012; REACH = L_BRAS + L_AVB - .0012; TRONC0 = (REPOS["brasG"] - REPOS["cuisseG"]) * A(0, 1, 1)
+def bas(P, *noms): return min((P.pos[o] + (APPUIS[n] - REPOS[o]) @ P.R[o].T)[:, 2].min() for n in noms for o in [n.replace("paume", "main")])
+def glisser(P, d):
+    for n in P.pos: P.pos[n] = P.pos[n] + d
+    return P
+def poser(P, *noms, z=0.): return glisser(P, A(0, 0, z - bas(P, *noms)))
+def milieu(P, o): return (P.pos[o + "G"] + P.pos[o + "D"]) / 2
+def membre(P, c, phi, psi, ec=0., pf=0., R=np.eye(3)):
+    """Jambe par ses angles : cuisse levée de phi° vers l'avant (180 : au plafond), genou plié de psi°, écartée de ec°, pointe tendue de pf°. R : repère du corps."""
+    k = 1 if c == "G" else -1; B = R @ rot((0, 1, 0), rad(-k * ec)); a, b, p = rad(phi), rad(phi - psi), rad(pf); d = lambda x: A(0, -np.sin(x), -np.cos(x)); f = lambda x: A(0, -np.cos(x), np.sin(x))
+    ch = P.pos["cuisse" + c] + B @ (L_CUISSE * d(a) + L_TIBIA * d(b)); P.jambe(c, ch, B @ f(a), B @ (np.cos(p) * f(b) + np.sin(p) * d(b)), B @ (np.sin(p) * f(b) - np.cos(p) * d(b))); return ch
+def main_libre(P, c, poignet, doigts, paume, pole):
+    """Main ouverte : doigts et paume donnés, poignet amené en place."""
+    k = 1 if c == "G" else -1; t = u(np.asarray(doigts, float)); p = np.asarray(paume, float); p = u(p - (p @ t) * t); th = k * np.cross(p, t); m = A(k, 1, 1); e = P.pos["bras" + c]; w = np.asarray(poignet, float)
+    d = w - e; L = np.linalg.norm(d); w = e + d * min(1, REACH / L); cd = ik(e, w, L_BRAS, L_AVB, np.asarray(pole, float)); P.bras(c, cd, w - cd, th); P.R["main" + c] = base(t, th) @ base(C.D45.astype(float) * m, A(0, -1, 0)).T
+H_PAUME = {}
+def main_plate(P, c, x, y, z=0., doigts=(0, -1, 0), pole=(.8, .7, .2), haut=0.):
+    """Paume à plat sur une surface horizontale à la hauteur z ; (x, y) : place du poignet, côté gauche ; haut : talon de la main décollé."""
+    k = 1 if c == "G" else -1; t = np.asarray(doigts, float) * A(k, 1, 1); m = A(k, 1, 1)
+    R = base(u(t), k * np.cross(-Z_, u(t))) @ base(C.D45.astype(float) * m, A(0, -1, 0)).T; h = -((APPUIS["paume" + c] - REPOS["main" + c]) @ R.T)[:, 2].min(); main_libre(P, c, A(k * x, y, z + h + haut), t, -Z_, np.asarray(pole, float) * m)
+def bras_droit(P, d, paume=(-1, 0, 0), r=.544, cotes="GD", pole=(.6, .8, -.4)):
+    for c in cotes: m = A(1 if c == "G" else -1, 1, 1); d_ = u(np.asarray(d, float)) * m; main_libre(P, c, P.pos["bras" + c] + r * d_, d_, np.asarray(paume, float) * m, np.asarray(pole, float) * m)
+def tempes(P):
+    """Doigts aux tempes, coudes ouverts."""
+    R, T = P.R["tete"], P.R["thorax"]
+    for c, k in (("G", 1), ("D", -1)): main_libre(P, c, P.pos["tete"] + R @ A(k * .150, -.045, -.030), R @ A(-k * .20, .55, .75), R @ A(-k, -.1, -.1), T @ A(k, .1, .35))
+def pen_vers(han, ep): d = ep - han; return np.degrees(np.arctan2(-d[1], d[2]) - np.arctan2(-TRONC0[1], TRONC0[2]))
+def chev_pointes(y, z, deg): R = PENCHE(deg); return A(0, y, z) + R @ A(0, .128, CHEV_Z - .004) + A(0, 0, .066 * np.sin(rad(deg)))
+def gainee(o, phi, L=None, tete=.90, dos=0.):
+    """Corps rigide à plat ventre, levé de phi° autour de o (chevilles ou genoux)."""
+    a = rad(phi); return buste(90 - phi, o + (L or JAMBE) * A(0, -np.cos(a), np.sin(a)), dos, tete)
+def genoux_sol(P, y, x=.10, lever=0., z=.056):
+    """Genoux au sol en y, tibias posés derrière (ou relevés de `lever`°)."""
+    a = rad(lever)
+    for c, k in (("G", 1), ("D", -1)): P.jambe(c, A(k * x, y, z) + L_TIBIA * A(0, np.cos(a), np.sin(a) + .02), A(0, -1, -.6), A(0, 1, -.10 + np.sin(a)), A(0, -.10 + np.sin(a), -1))
+SOUFFLE = [(0, 0), (50, 1), (100, 0)]
+def pompe(pieds=0., mains=0., x=.275, doigts=(-.10, -1, 0), pole=(.75, .8, .25), genoux=False, bas_=.205, dy=0., deg=78, y=.82):
+    """Le corps pivote d'un bloc autour des orteils (ou des genoux) ; les mains ne bougent pas."""
+    o = A(0, .50, .068) if genoux else chev_pointes(y, pieds + .010, deg); L = L_CUISSE if genoux else JAMBE; ep = lambda phi: milieu(gainee(o, phi, L), "bras"); h = mains + .040
+    f0 = moitie(lambda f: ep(f)[2] - h - np.sqrt(REACH ** 2 - (x - .191) ** 2), -10, 70); ym = ep(f0)[1] + dy; z0 = ep(f0)[2]
+    def f(s):
+        P = gainee(o, moitie(lambda f: ep(f)[2] - lerp(z0, mains + bas_, s), -20, 70), L)
+        if genoux: genoux_sol(P, .50, .10, 16, .068)
+        else:
+            for c, k in (("G", 1), ("D", -1)): orteils(P, c, A(k * .095, y, pieds + .010), deg, pole=A(0, -.2, -1))
+        for c in "GD": main_plate(P, c, x, ym, mains, doigts, pole)
+        return P, {}
+    f.y = ym; return f
+def sur_decor(f, **pieces): return lambda s: (lambda P: (P, {k.replace("_", "-"): v for k, v in pieces.items()}))(f(s)[0])
+def coudes_sol(P, y, x=.185, z=.050):
+    for c, k in (("G", 1), ("D", -1)): P.bras(c, A(k * x, y, z), A(-k * .10, -1, -.018), A(-k, 0, .0))
+def planche_coudes(av=0., genoux=False):
+    o = A(0, .50, .066) if genoux else chev_pointes(.82, .010, 78); L = L_CUISSE if genoux else JAMBE; ep = lambda phi: milieu(gainee(o, phi, L), "bras"); h = .050 + np.sqrt(L_BRAS ** 2 - av ** 2 - .006 ** 2); f0 = moitie(lambda f: ep(f)[2] - h, -10, 60); y = ep(f0)[1] - av
+    def f(s):
+        P = gainee(o, f0, L, dos=.5 * s)
+        if genoux: genoux_sol(P, .50, .10, 16, .068)
+        else:
+            for c, k in (("G", 1), ("D", -1)): orteils(P, c, A(k * .095, .82, .010), 78, pole=A(0, -.2, -1))
+        coudes_sol(P, y); return P, {}
+    return f
+def flanc(leve=0.):
+    """Gainage latéral : tête vers +x, côté gauche au sol."""
+    def f(s):
+        a = 90 - 13.5 - .3 * s; R = rot((0, 1, 0), rad(a)); P = Pose(A(0, 0, .5), R); P.R["cou"] = rot((0, 1, 0), rad(a - 5)); P.R["tete"] = rot((0, 1, 0), rad(a - 8)); P.axe(); glisser(P, A(-P.pos["bassin"][0], 0, .050 + L_BRAS - P.pos["brasG"][2])); t = R @ Z_
+        for c, k in (("G", 1), ("D", -1)):
+            ec = -5.2 if k > 0 else (leve - (0 if leve else 6.5)); d = R @ rot((0, 1, 0), rad(-k * ec)) @ -Z_; P.jambe(c, P.pos["cuisse" + c] + JAMBE * d, A(0, -1, 0), A(0, -1, 0), -d)
+        e = P.pos["brasG"]; P.bras("G", A(e[0], e[1], .050), A(.10, -1, -.018), A(-1, 0, 0)); bras_droit(P, (-.10, -.12, -1) if False else R @ A(-.02, -.10, -1) * A(-1, 1, 1), R @ A(1, 0, 0) * A(-1, 1, 1), cotes="D"); return P, {}
+    return f
+def grimpeur(s):
+    """Planche bras tendus : un genou sous la poitrine, puis l'autre."""
+    P, _ = PLANCHE_HAUTE(0)
+    for c, k in (("G", 1), ("D", -1)): x = s if c == "G" else 1 - s; orteils(P, c, A(k * .085, lerp(.82, .02, x), .010 + .045 * np.sin(np.pi * x) + .035 * x), lerp(78, 58, x), pole=A(k * .10, -.55, -1))
+    return P, {}
+PLANCHE_HAUTE = pompe(); PLANCHE_HAUTE_2 = pompe(bas_=.52)
+def pike(s):
+    """V inversé : la tête descend entre et devant les mains."""
+    y, w = .56, A(0, -.36, .040); ank = chev_pointes(y, 0, 40); ep = lerp(w + .545 * u(A(0, .44, .90)), A(0, -.30, .335), s); han = ik(ank, ep, JAMBE, np.linalg.norm(TRONC0), Z_); P = buste(pen_vers(han, ep), han, tete=lerp(.95, .86, s))
+    for c, k in (("G", 1), ("D", -1)): orteils(P, c, A(k * .10, y, 0), 40, pole=A(0, -1, -.4)); main_plate(P, c, .270, w[1], 0, (-.10, -1, 0), (.8, .8, .2))
+    return P, {}
+def poirier(s):
+    """Tête en bas, poitrine face au mur : le corps descend d'un bloc, pointes au contact du mur."""
+    z = lerp(.040 + REACH - .002, .395, s); f = lambda p: _poirier(p, z, s).pos["piedG"][1] - .150; P = _poirier(moitie(f, 150., 190.), z, s)
+    for c in "GD": main_plate(P, c, .275, .0, 0, (-.05, 1, 0), (.8, -.7, .1))
+    return P, {"machine-mur": (A(0, .150 + .150 + .45 - .05, 0), np.eye(3))}
+def _poirier(p, z, s):
+    P = buste(p, A(0, 0, 1), tete=.94); glisser(P, A(0, lerp(.0, -.045, s), z) - milieu(P, "bras"))
+    for c in "GD": membre(P, c, -p, 0, 2, 62, PENCHE(0))
+    return P
+def dips(s):
+    P = buste(lerp(10, 33, s), A(0, 0, 1), tete=.35); glisser(P, A(0, lerp(-.03, -.215, s), 1.28 + lerp(L_TENDU - .004, .345, s)) - milieu(P, "bras"))
+    for c, k in (("G", 1), ("D", -1)): membre(P, c, lerp(-4, -14, s), 78, 0, 35); P.bras_ik(c, A(k * .290, 0, 1.28), A(k * .55, 1, .35), A(0, -1, 0))
+    return ici(P, "paralleles-hautes")
+def dips_banc(s):
+    """Mains au bord d'un banc derrière soi, talons sur un second banc."""
+    an = A(0, -1.02, .42 + .062); zb = .42 + .040; z = lerp(zb + .492, zb + .245, s) - TRONC0[2]; han = A(0, an[1] + np.sqrt(JAMBE ** 2 - (z - an[2]) ** 2), z); P = buste(lerp(2, 5, s), han, tete=.5)
+    for c, k in (("G", 1), ("D", -1)): P.jambe(c, an + A(k * .09, 0, 0), A(0, 0, 1), A(k * .15, -.25, 1), A(0, 1, .25)); main_plate(P, c, .235, .115, .42, (0, -1, 0), (.25, 1, .15))
+    return P, {"banc-travers": (A(0, .0, 0), np.eye(3)), "banc-pieds": (A(0, -1.20, 0), np.eye(3))}
+Z_BARRE = 2.24
+def suspendu(ep, pen, tete=.4, haus=0., dos=0.): P = buste(pen, A(0, 0, 1), dos, tete); glisser(P, A(0, 0, Z_BARRE) + ep - milieu(P, "bras")); hausser(P, haus); return P
+def traction(x=.36, pouce=-1, pen=(3, 15), jambes=(-4, 40), pole0=(1, -.35, -.5), pole1=(1, -.15, -1), haut=-.085, recul=.185):
+    def f(s):
+        P = suspendu(A(0, lerp(.02, recul, s), lerp(-np.sqrt(L_TENDU ** 2 - (x - .191) ** 2) - .035, haut, s)), lerp(-pen[0], -pen[1], s), .3, .034 * (1 - s))
+        for c, k in (("G", 1), ("D", -1)): membre(P, c, jambes[0] - 4 * s, jambes[1], 0, 35); P.bras_ik(c, A(k * x, 0, Z_BARRE), lerp(A(*pole0), A(*pole1), s) * A(k, 1, 1), A(pouce * k, 0, 0))
+        return ici(P, "cadre-traction", barre_fixe=(A(0, 0, Z_BARRE), np.eye(3)))
+    return f
+def traction_lestee(s):
+    P, d = TRACTION(s)
+    for c in "GD": membre(P, c, 24, 74, 5, 30)
+    q = sur(P, "bassin", A(0, .0, 1.045)); return P, {**d, "ceinture": (q, P.R["bassin"]), "lest-disque-pendu": (q + P.R["bassin"] @ A(0, -.162, 0) + A(0, -.012, -.01), np.eye(3))}
+TRACTION = traction()
+def releve_suspendu(s):
+    """Le bassin s'enroule, les jambes tendues dépassent l'horizontale."""
+    P = suspendu(A(0, lerp(.02, .075, s), -.640), -2 - 5 * s, .5, .034); a = np.sin(s * np.pi / 2); b = P.pos["thorax"].copy(); P.R["bassin"] = PENCHE(lerp(-2, -38, a)); P.R["lombes"] = PENCHE(lerp(-2, -24, a)); tr = P.pos["thorax"].copy()
+    P.pos["bassin"] = tr - P.R["lombes"] @ (REPOS["thorax"] - REPOS["lombes"]) - P.R["bassin"] @ (REPOS["lombes"] - REPOS["bassin"]); P.place("lombes")
+    for c, k in (("G", 1), ("D", -1)): P.place("cuisse" + c); membre(P, c, lerp(-3, 104, s), 2, -1, 50); P.bras_ik(c, A(k * .300, 0, Z_BARRE), A(k, -.4, -.5), A(-k, 0, 0))
+    return ici(P, "cadre-traction", barre_fixe=(A(0, 0, Z_BARRE), np.eye(3)))
+def cles_(s, *k):
+    """Passe par une suite de valeurs (s, valeur…), en douceur."""
+    for a, b in zip(k, k[1:]):
+        if s <= b[0]: t = lisse((s - a[0]) / (b[0] - a[0])); return [lerp(np.asarray(x, float), np.asarray(y, float), t) for x, y in zip(a[1:], b[1:])]
+    return [np.asarray(x, float) for x in k[-1][1:]]
+def muscle_up(s):
+    """Tirage, passage des coudes au-dessus de la barre, puis poussée."""
+    ep, pen, pole = cles_(s, (0, (0, .03, -.665), -4, (1, -.35, -.5)), (.40, (0, .250, -.070), -14, (.9, .1, -1)), (.54, (0, .225, .085), 24, (.9, .9, -.5)), (.70, (0, .095, .240), 38, (.75, 1, .1)), (1, (0, .004, L_TENDU - .016), 21, (.6, 1, .1)))
+    P = suspendu(ep, float(pen), .35, .034 * max(0, 1 - 3 * s))
+    for c, k in (("G", 1), ("D", -1)): membre(P, c, float(cles_(s, (0, -4), (.42, 14), (.62, 8), (1, 6))[0]), float(cles_(s, (0, 34), (.42, 42), (.62, 28), (1, 10))[0]), 0, 40); P.bras_ik(c, A(k * .290, 0, Z_MU), pole * A(k, 1, 1), A(-k, 0, 0))
+    return ici(P, "cadre-traction", barre_fixe=(A(0, 0, Z_MU), np.eye(3)))
+Z_MU = Z_BARRE
+def rowing_inverse(s):
+    """Sous une barre basse, talons au sol : la poitrine monte à la barre, le corps reste droit."""
+    o = A(0, -.95, .062); zb = .98; P0 = lambda phi: buste(-(90 - phi), o + JAMBE * A(0, np.cos(rad(phi)), np.sin(rad(phi))), tete=.95); zf = lerp(zb - np.sqrt(L_TENDU ** 2 - .11 ** 2 - .02 ** 2), zb - .262, s); phi = moitie(lambda f: milieu(P0(f), "bras")[2] - zf, -10, 60); P = P0(phi); y = .415
+    for c, k in (("G", 1), ("D", -1)): P.jambe(c, o + A(k * .10, 0, 0), A(0, 0, 1), A(k * .15, -.10, 1), A(0, 1, .10)); P.bras_ik(c, A(k * .300, y, zb), A(k * .8, -.35, -1), A(-k, 0, 0))
+    return P, {"barre-fixe": (A(0, y, zb), np.eye(3)), "cadre-bas": (A(0, y, 0), np.eye(3))}
+def l_sit(groupe=False, lest=False):
+    def f(s):
+        P = buste(4 if not groupe else 1, A(0, 0, 1), tete=.3); glisser(P, A(0, .0, .46 + L_TENDU - .008 + .003 * s) - milieu(P, "bras")); D = {}
+        for c, k in (("G", 1), ("D", -1)): ch = membre(P, c, 108 if groupe else 91, 112 if groupe else 1, -2, 42); P.bras_ik(c, A(k * .255, -.030, .46), A(k * .4, 1, 0), A(0, -1, 0))
+        if lest: q = ch * A(0, 1, 1); D = {"lest-chevilles": (q + A(0, .055, .066), np.eye(3))}
+        return P, {"paralleles-basses": FIXE, **D}
+    return f
+
+# --- sur le dos (tête vers +y)
+def sur_dos(bassin=-90, lombes=-88, thorax=-91, cou=-88, tete=-86, appui=("bassin", "lombes", "thorax"), y=0.):
+    P = Pose(A(0, y, .1), PENCHE(bassin))
+    for n, a in (("lombes", lombes), ("thorax", thorax), ("cou", cou), ("tete", tete)): P.R[n] = PENCHE(a)
+    return poser(P.axe(), *appui)
+def bras_cotes(P, x=.300, y=None, doigts=(.05, -1, 0)):
+    for c in "GD": main_plate(P, c, x, P.pos["bras" + c][1] - .505 if y is None else y, 0, doigts, (1, .2, .35))
+def pieds_plats(P, y, x=.125, ouvre=.12):
+    for c, k in (("G", 1), ("D", -1)): P.jambe(c, A(k * x, y, CHEV_Z), A(k * .06, -.5, 1), A(k * ouvre, -1, 0))
+def pont(s, grenouille=False):
+    a = lerp(0, 27 if not grenouille else 24, s); P = sur_dos(-90 - a, -90 - a * .98, -91 - a * .88, -90 - a * .45, -87, ("thorax", "tete", "bassin") if s < .02 else ("thorax", "tete")); glisser(P, A(0, .30 - P.pos["thorax"][1], 0))
+    if grenouille:
+        for c, k in (("G", 1), ("D", -1)): P.jambe(c, A(k * .052, -.330, .068), A(k, -.22, .42), A(k * .06, -1, .03), A(k, .06, .12))
+    else: pieds_plats(P, -.395, .135)
+    bras_cotes(P); return P, {}
+def crunch_sol(s):
+    P = sur_dos(-90, lerp(-88, -80, s), lerp(-91, -54, s), lerp(-86, -40, s), lerp(-80, -30, s), ("bassin",)); P = glisser(P, A(0, 0, .0)); pieds_plats(P, -.42); tempes(P); return P, {}
+def assis_debout(s):
+    a = np.array([lerp(-90, -2, s), lerp(-88, 6, s ** .85), lerp(-91, 22, s ** .78), lerp(-84, 26, s ** .75), lerp(-78, 28, s ** .75)]); P = sur_dos(*a, ("bassin",)); y = .10 * s; pieds_plats(P, -.42); tempes(P); return P, {}
+def jambes_sol(s):
+    P = sur_dos()
+    for c in "GD": membre(P, c, lerp(98, 178, s), 3, -1, 30)
+    bras_cotes(P, .245); return P, {}
+def v_ups(s):
+    P = sur_dos(lerp(-90, -34, s), lerp(-88, -26, s), lerp(-91, -15, s), lerp(-86, -4, s), lerp(-82, 2, s), ("bassin", "lombes", "thorax") if s < .01 else ("bassin",)); ch = {c: membre(P, c, lerp(92, 152, s), 2, -1, 45) for c in "GD"}; R = P.R["thorax"]
+    for c, k in (("G", 1), ("D", -1)): e = P.pos["bras" + c]; d1 = u(ch[c] + A(k * .06, 0, .05) - e); d0 = u(A(k * .16, 1, .10)); d = angle_entre(d0, d1, s) if s > 0 else d0; d = u(d + A(0, 0, .55) * np.sin(np.pi * s)); main_libre(P, c, e + .543 * d, d, lerp(A(0, 0, 1.), A(-k * .8, 0, -.5), s), A(k, 0, .3))
+    return P, {}
+def dead_bug(s):
+    """Bras gauche et jambe droite s'étendent ensemble, à ras du sol."""
+    P = sur_dos(); membre(P, "G", 180, 90, 0, 10); membre(P, "D", lerp(180, 98, s), lerp(90, 4, s), 0, 10); e = P.pos["brasD"]; bras_droit(P, (0, .02, 1), (-1, 0, 0), cotes="D"); d = angle_entre((.0, .02, 1), (.10, 1, .12), s); bras_droit(P, d, (-1, 0, 0), cotes="G"); return P, {}
+def creuse(groupe=False):
+    def f(s):
+        P = sur_dos(-92, -84, -66, -58, -50, ("bassin", "lombes")); R = P.R["thorax"]; bras_droit(P, R @ A(.17, -.12, 1), (-.3, 0, 1) if False else R @ A(-.2, -1, 0))
+        for c in "GD": membre(P, c, *((176, 88) if groupe else (103 + .5 * s, 1)), -2, 12 if groupe else 48)
+        return P, {}
+    return f
+def drapeau(s):
+    """Épaules sur le banc : tronc et jambes montent d'un seul bloc."""
+    a = lerp(4, 82, s); P = Pose(A(0, 0, 1), PENCHE(-90 - a))
+    for n, k in (("lombes", .97), ("thorax", .86), ("cou", .42), ("tete", .06)): P.R[n] = PENCHE(-90 - a * k)
+    P.axe(); q = sur(P, "thorax", A(0, .120, lerp(1.34, 1.45, s))); glisser(P, A(0, .36, 0) - q * A(0, 1, 0)); poser(P, "thorax", "tete", z=.46)
+    for c, k in (("G", 1), ("D", -1)): membre(P, c, 90 + a + 1, 0, -1.5, 45); P.bras_ik(c, A(k * .162, .665, .425), A(k, -.1, .5), A(0, 1, .0))
+    return P, {"banc": FIXE}
+def crunch_inverse(s):
+    P = sur_dos(lerp(-90, -128, s), lerp(-88, -108, s), lerp(-91, -94, s), -88, -86, ("thorax",)); glisser(P, A(0, .30 - P.pos["thorax"][1], 0))
+    for c in "GD": membre(P, c, lerp(178, 212, s), lerp(88, 96, s), -1, 15)
+    bras_cotes(P, .285); return P, {}
+def russe(s):
+    """Assis penché en arrière : le tronc tourne, bassin et jambes ne bougent pas."""
+    P = Pose(A(0, 0, .1), PENCHE(-34)); an = rad(lerp(-45, 45, s)); T = lambda k, p: PENCHE(p) @ rot((0, 0, 1), an * k); P.R["lombes"] = T(.25, -32); P.R["thorax"] = T(1, -30); P.R["cou"] = T(1, -20); P.R["tete"] = T(1, -12); P.axe(); poser(P, "bassin"); R = P.R["thorax"]
+    for c, k in (("G", 1), ("D", -1)): P.jambe(c, A(k * .10, -.60, CHEV_Z), A(k * .05, -.5, 1), A(k * .08, -1, 0)); main_libre(P, c, sur(P, "thorax", A(k * .032, -.345, 1.235)), R @ A(-k * .02, -1, .30), R @ A(-k, 0, 0), R @ A(k, .3, -.6))
+    return P, {}
+
+# --- à plat ventre, à quatre pattes, à genoux
+def superman(s):
+    P = Pose(A(0, 0, .2), PENCHE(90 - 4 * s))
+    for n, a in (("lombes", 88 - 9 * s), ("thorax", 90 - 20 * s), ("cou", 82 - 24 * s), ("tete", 78 - 24 * s)): P.R[n] = PENCHE(a)
+    P.axe(); poser(P, "bassin", "lombes") if s > .5 else poser(P, "bassin", "thorax", "lombes")
+    for c in "GD": membre(P, c, lerp(-89, -104, s), 2, 3, 62)
+    bras_droit(P, (.22, -1, lerp(-.10, .34, s)), (0, 0, -1)); return P, {}
+def quatre(s=0.):
+    """À quatre pattes : genoux sous les hanches, mains sous les épaules."""
+    han = A(0, .22, .056 + L_CUISSE - .002); P = buste(moitie(lambda p: milieu(buste(p, han), "bras")[2] - .040 - REACH + .012, 40., 95.), han, tete=.86)
+    for c, k in (("G", 1), ("D", -1)): P.jambe(c, A(k * .118, .22 + L_TIBIA, .088), A(0, -1, -.4), A(0, 1, -.12), A(0, -.12, -1)); main_plate(P, c, .205, P.pos["bras" + c][1] - .012, 0, (0, -1, 0), (.3, 1, 0))
+    return P
+def bird_dog(s): P = quatre(); membre(P, "D", lerp(0, -92, s), lerp(88, 3, s), 0, lerp(84, 25, s)); a = P.pos["mainG"] - P.pos["brasG"]; d = angle_entre(a, (.03, -1, .10), s) if s > 0 else u(a); main_libre(P, "G", P.pos["brasG"] + (.533 - .05 * np.sin(np.pi * s)) * d, lerp(A(0, -1, 0), d, s), lerp(A(0, 0, -1), A(-1, 0, -.1), s), (.3, 1, 0)) if s > 0 else None; return P, {}
+def ruade(s): P = quatre(); membre(P, "G", lerp(0, -96, s), lerp(88, 90, s), 0, lerp(84, 8, s)); return P, {}
+def borne(s): P = quatre(); membre(P, "G", 0, lerp(89, 98, min(1, 3 * s)), lerp(0, 48, s), lerp(84, 30, s)); return P, {}
+def hanche_banc(s):
+    """À plat ventre, hanches au bord du banc, genoux pliés à angle droit."""
+    P = buste(89, A(0, 0, .6), tete=.86); poser(P, "bassin", "thorax", z=.46)
+    for c, k in (("G", 1), ("D", -1)): membre(P, c, lerp(6, -92, s), 90, 13, lerp(35, 5, s)); P.bras_ik(c, A(k * .170, P.pos["bras" + c][1] - .06, .405), A(k, .2, .1), A(0, -1, 0))
+    return P, {"banc": (A(0, -.735, 0), np.eye(3))}
+def nordique(s):
+    a = lerp(1, 70, s); g = A(0, 0, .098); P = buste(a, g + L_CUISSE * A(0, -np.sin(rad(a)), np.cos(rad(a))), tete=.92); R = P.R["thorax"]
+    for c, k in (("G", 1), ("D", -1)): P.jambe(c, A(k * .11, L_TIBIA, .098), A(0, -1, 0), A(0, 1, -.35), A(0, -.35, -1)); main_libre(P, c, sur(P, "thorax", A(k * .165, -.300, 1.255)), R @ A(-k * .12, -.25, 1), R @ A(0, -1, -.25), R @ A(k * .8, .5, -1))
+    return P, {"boudin-chevilles": FIXE}
+def roulette(s):
+    """À genoux : la roue s'éloigne, hanches et épaules s'ouvrent, le dos reste plat."""
+    a = rad(lerp(4, 66, s)); g = A(0, .42, .056); han = g + L_CUISSE * A(0, -np.sin(a), np.cos(a)); P = buste(lerp(66, 78, s), han, lerp(9, -1, s), .85); genoux_sol(P, .42, .10); e = P.pos["brasG"]; r = L_TENDU - .010; y = e[1] - np.sqrt(max(0, r * r - (e[2] - .090) ** 2 - .09 ** 2)); b = A(0, y, .090)
+    deux_mains(P, b, .108, (.5, .3, 1)); return P, {"barre-roulette": (b, PENCHE(np.degrees((YR - y) / .090) if YR else 0))}
+YR = 0.
+YR = float(roulette(0)[1]["barre-roulette"][0][1])
+
+# --- debout
+def bras_devant(P, deg, x=-.06): a = rad(deg); bras_droit(P, (x, -np.sin(a), -np.cos(a)), (-.25, 0, -1) if deg > 60 else (-1, 0, 0))
+def squat_libre(s, prof=.455): P = buste(lerp(1, 27, s), A(0, lerp(.0, .215, s ** .92), lerp(.950, prof, s)), tete=.25); pieds(P, .175, 20); bras_devant(P, lerp(72, 90, s)); return P, {}
+def pistolet(s): P = buste(lerp(2, 34, s), A(-.045, lerp(.0, .195, s ** .92), lerp(.952, .400, s)), tete=.2); P.jambe("G", A(.045, .015, CHEV_Z), A(.10, -1, 0), A(.10, -1, 0)); membre(P, "D", lerp(38, 93, s), lerp(14, 3, s), 0, 8); bras_devant(P, lerp(78, 90, s)); return P, {}
+def saut(p):
+    """p : % du cycle. Descente, extension, vol en parabole, réception."""
+    z, y, pen, deg, a = cles_(p, (0, .950, 0, 2, 0, 12), (20, .600, .175, 30, 0, -38), (24, .600, .175, 30, 0, -38), (36, 1.055, -.015, 2, 40, 150), (60, 1.055, -.015, 2, 40, 120), (72, .600, .175, 30, 0, 30), (92, .950, 0, 2, 0, 12), (100, .950, 0, 2, 0, 12)) if not 24 < p < 36 else [lerp(x, y_, ((p - 24) / 12) ** 1.5) for x, y_ in ((.600, 1.055), (.175, -.015), (30, 2), (0, 40), (-38, 150))]
+    v = 0; q = float(deg)
+    if 36 <= p <= 60: t = (p - 36) / 24; v = .25 * 4 * t * (1 - t); q = 40 + 14 * np.sin(np.pi * t)
+    P = buste(float(pen), A(0, float(y), float(z) + v), tete=.3)
+    for c, k in (("G", 1), ("D", -1)): orteils(P, c, A(k * .150, -.113, v), q, 12)
+    bras_droit(P, (.16, -np.sin(rad(float(a))), -np.cos(rad(float(a)))), (-1, 0, 0)); return P, {}
+def sissy(s):
+    """Talons sur une cale, une main au montant : genoux, hanches et épaules restent alignés."""
+    a, b = rad(lerp(6, 60, s)), lerp(0, 40, s); ank = A(0, .015, .044 + CHEV_Z + .008); g = ank + L_TIBIA * A(0, -np.sin(a), np.cos(a)); P = buste(-b, g + L_CUISSE * A(0, np.sin(rad(b)), np.cos(rad(b))), tete=.55); R = PENCHE(lerp(15, 30, s))
+    for c, k in (("G", 1), ("D", -1)): P.jambe(c, chev_pointes(-.113, 0, lerp(17, 30, s)) + A(k * .115, 0, 0), A(k * .05, -1, 0), R @ A(k * .08, -1, 0), R @ Z_)
+    px = A(-.440, -.20, 0); P.bras_ik("D", px + A(0, 0, 1.12), A(-.8, .5, -.8), A(0, 0, 1)); main_libre(P, "G", sur(P, "thorax", A(.075, -.205, 1.30)), P.R["thorax"] @ A(-1, -.12, .25), P.R["thorax"] @ A(-.1, 1, 0), P.R["thorax"] @ A(1, .1, -.7)); return P, {"poteau": (px, np.eye(3)), "cale-talon": FIXE}
+def chaise(une=False):
+    def f(s):
+        P = buste(0, A(0, 0, CHEV_Z + L_TIBIA + .004), dos=.8 * s, tete=.2); P.jambe("G", A(.115, -L_CUISSE, CHEV_Z), A(0, -1, .3), A(.06, -1, 0))
+        if une: membre(P, "D", 95 + .6 * s, 3, 0, 8)
+        else: P.jambe("D", A(-.115, -L_CUISSE, CHEV_Z), A(0, -1, .3), A(-.06, -1, 0))
+        bras_droit(P, (.20, .02, -1)); return P, {"machine-mur-bas": (A(0, .148 + .45, 0), np.eye(3))}
+    return f
+def etoile(s):
+    """Jumping jack : pieds et bras s'écartent ensemble, avec un petit saut."""
+    x = lerp(.075, .360, s); v = .055 * np.sin(np.pi * s); th = rad(lerp(9, 166, s)); q = 10 + 30 * np.sin(np.pi * s) ** .8; h = CHEV_Z + .035; P = buste(1, A(0, 0, h + np.sqrt((JAMBE - .012) ** 2 - (x - .113) ** 2) + v), tete=.3); hausser(P, .045 * max(0, s - .4))
+    for c, k in (("G", 1), ("D", -1)): orteils(P, c, A(k * x, -.108, v), q, 10)
+    bras_droit(P, (np.sin(th), -.07, -np.cos(th)), (-np.cos(th), -.9 * max(0, -np.cos(th)), -np.sin(th)), pole=(.2, 1, 0)); return P, {}
+def fente_laterale(s):
+    x, y = .580 * s, .150 * lisse(s); z = CHEV_Z + np.sqrt((JAMBE - .003) ** 2 - (x - .003) ** 2 - y * y); P = buste(lerp(1.5, 34, s), A(x, y, min(z, .952)), tete=.3); fx = lerp(.115, .880, 1 - (1 - min(1, s * 1.15)) ** 1.5); P.jambe("D", A(-.110, .015, CHEV_Z), A(-.05, -1, 0), A(-.08, -1, 0)); P.jambe("G", A(fx, .015, CHEV_Z + .085 * np.sin(np.pi * min(1, s * 1.15))), A(.28, -1, 0), A(.26, -1, 0)); R = P.R["thorax"]
+    for c, k in (("G", 1), ("D", -1)): main_libre(P, c, sur(P, "thorax", A(k * .030, -.290, 1.225)), R @ A(0, -.45, 1), R @ A(-k, 0, 0), R @ A(k, .1, -.8))
+    return P, {}
+def pas_chasse(s):
+    """Demi-squat, élastique aux chevilles : un pied s'écarte, l'autre le rejoint sans relâcher."""
+    a, b = lisse(np.clip(s / .5, 0, 1)), lisse(np.clip((s - .5) / .5, 0, 1)); xd, xg = .150 - .34 * b, -.150 - .34 * a; P = buste(20, A((xd + xg) / 2, .125, .800 - .015 * (a - b)), tete=.35); D = {}; R = P.R["thorax"]
+    for i, (c, k, x, t) in enumerate((("G", 1, xd, b), ("D", -1, xg, a))): P.jambe(c, A(x, .015, CHEV_Z + .035 * np.sin(np.pi * t)), A(k * .15, -1, 0), A(k * .08, -1, 0)); q = P.pos["pied" + c]; w = P.pos["tibia" + c]; n = u(w - q); D[f"sangle-{i + 1}"] = (q + .062 * n, aligne(n)); main_libre(P, c, sur(P, "thorax", A(k * .030, -.290, 1.225)), R @ A(0, -.45, 1), R @ A(-k, 0, 0), R @ A(k, .1, -.8))
+    g, d = D["sangle-1"][0], D["sangle-2"][0]; D["elastique-1"] = tige(d + A(0, -.056, 0), g + A(0, -.056, 0)); D["elastique-2"] = tige(d + A(0, .056, 0), g + A(0, .056, 0)); return P, D
+def mollet_seul(s): P = pointes(s, une=True, bas=-22, haut_=32); px = A(-.420, -.30, 0); P.bras_ik("D", px + A(0, 0, 1.20), A(-.8, .5, -1), A(0, 0, 1)); bras_droit(P, (.16, -.05, -1), cotes="G"); return P, {"cale": FIXE, "poteau": (px, np.eye(3))}
+def coquillage(s):
+    """Sur le flanc gauche, pieds joints : le genou du dessus tourne autour de l'axe hanche-cheville."""
+    R = rot((0, 1, 0), rad(90)); P = Pose(A(0, 0, .2), R)
+    for n, a in (("lombes", 86), ("thorax", 79), ("cou", 88), ("tete", 95)): P.R[n] = rot((0, 1, 0), rad(a))
+    P.axe(); poser(P, "bassin"); membre(P, "G", 48, 92, 0, 15, R); glisser(P, A(0, 0, -min(0, bas(P, "cuisseG", "tibiaG")))); P.pos["brasG"] = P.pos["brasG"] * A(1, 1, 0) + A(0, -.045, .064); membre(P, "G", 48, 92, 0, 15, R); ch = membre(P, "D", 48, 92, -15, 15, R); h = P.pos["cuisseD"]; ax = u(ch - h); g = P.pos["tibiaD"]; m = h + ax * ((g - h) @ ax); a = rad(48 * s); q = R @ A(0, 0, 0)
+    v = rot(ax, a) @ (g - m); v = v if v[2] >= (g - m)[2] - 1e-9 else rot(ax, -a) @ (g - m); f = P.R["piedD"]; Rf = rot(ax, (a if (rot(ax, a) @ (g - m))[2] >= (g - m)[2] - 1e-9 else -a) * .55); P.jambe("D", ch, v, Rf @ f @ A(0, -1, 0), Rf @ f @ Z_)
+    e = P.pos["brasG"]; t = P.pos["tete"]; main_libre(P, "G", A(t[0] - .02, t[1] - .055, .048), (.15, 1, .05), (0, 0, 1), (0, -1, .16)); main_libre(P, "D", A(P.pos["brasD"][0] - .12, -.330, .040), (.75, -.6, 0), (0, 0, -1), (-.4, -.6, 1)); return P, {}
+
+# --- burpee : une suite de positions
+def _poses_burpee():
+    haute, basse = PLANCHE_HAUTE(0)[0], PLANCHE_HAUTE(1)[0]; r = []
+    for P in (haute, basse): r.append((P.pos["bassin"] * 0 + milieu(P, "cuisse"), milieu(P, "bras")))
+    ym = PLANCHE_HAUTE.y; w = A(.275, ym, haute.pos["mainG"][2]); yp = ym + .34                 # pieds ramenés derrière les mains
+    debout_ = lambda z, v, toe, deg, bras, r_: (A(0, yp + .113, z + v), A(0, yp + .113 - .03, z + v + .482), A(yp, v, deg), bras, r_)
+    sol = (w, (-.10, -1, 0), (0, 0, -1), (.75, .8, .25)); l = lambda P0, d, p: (P0 + A(.191, 0, 0) + .54 * u(A(*d)), d, p, (.4, 1, -.2))
+    d0, dt, da, dr = (debout_(*x, None, 0) for x in ((.950, 0, 0, 0), (1.050, 0, 0, 40), (1.050, .24, 0, 52), (.930, 0, 0, 16)))
+    pos = lambda q, d, p: (q[0], q[1], q[2], l(q[1], d, p)); acc = (A(0, yp + .250, .430), A(0, ym - .02, .585), A(yp, 0, 26), sol)
+    pl = (r[0][0], r[0][1], A(.82, .010, 78), sol); pb = (r[1][0], r[1][1], A(.82, .010, 78), sol)
+    return [(0, *pos(d0, (.14, -.05, -1), (-1, 0, 0))), (14, *acc), (24, *pl), (36, *pb), (46, *pb), (58, *pl), (68, *acc), (78, *pos(dt, (.14, -.75, .9), (-1, 0, 0))), (85, *pos(da, (.12, -.10, 1), (-1, 0, 0))), (92, *pos(dr, (.16, -.75, .2), (-1, 0, 0))), (100, *pos(d0, (.14, -.05, -1), (-1, 0, 0)))]
+def burpee(p):
+    K_ = [(a, h, e, t, *b) for a, h, e, t, b in POSES_BURPEE]; han, ep, toe, w, doigts, paume, pole = cles_(p, *K_); P = buste(pen_vers(han, ep), han, tete=float(np.interp(p, (0, 14, 24, 58, 68, 78), (.3, .6, .9, .9, .6, .2)))); v = .10 * (np.sin(np.pi * np.clip((p - 14) / 10, 0, 1)) + np.sin(np.pi * np.clip((p - 58) / 10, 0, 1)))
+    for c, k in (("G", 1), ("D", -1)): m = A(k, 1, 1); orteils(P, c, A(k * .11, toe[0], toe[1] + v), float(toe[2]), pole=A(k * .12, -1, -.5)); main_libre(P, c, w * m, doigts * m, paume * m, pole * m)
+    return P, {}
+POSES_BURPEE = _poses_burpee()
+
+def _s(f, dur, a, b, c, con, muscles, cam, decor=(), mains=1): return {**_b(f, dur, _k(a, b, c), con, muscles, list(decor), cam), "mains": mains}
+def _t(f, muscles, cam, decor=(), mains=1): return {**_b(f, 4, SOUFFLE, None, muscles, list(decor), cam), "mains": mains}         # position tenue : seul le souffle
+PEC = {"pectoraux": 1, "deltoide-ant": .7, "triceps": .7}; GAI = {"abdos": 1, "fessiers": .8}; TRA = {"dorsaux": 1, "biceps": .8}; ABQ = {"abdos": 1, "quadriceps": .6}; QF = {"quadriceps": 1, "fessiers": .9}; LS = {"abdos": 1, "quadriceps": .6, "triceps": .7}
+VENTRE, DOS_, TIRE = _cam(62, .26, .02, .30, 2.35), _cam(66, .34, .0, .28, 2.35), _cam(148, .10, .10, 1.32, 3.05); BT = ["barre-fixe", "cadre-traction"]
+POIDS_DU_CORPS = {
+    "pompes": _s(pompe(), 3.4, 44, 52, 80, (52, 80), PEC, VENTRE), "pompes-diamant": _s(pompe(x=.052, doigts=(-.62, -1, 0), pole=(.55, 1, .3), dy=.045, bas_=.225), 3.4, 44, 52, 84, (52, 84), {"triceps": 1, "pectoraux": .8}, VENTRE),
+    "pompes-declinees": _s(sur_decor(pompe(pieds=.42, deg=74), banc_travers=(A(0, .74, 0), np.eye(3))), 3.6, 44, 52, 84, (52, 84), {**PEC, "deltoide-ant": .9}, _cam(58, .26, .06, .36, 2.45), ["banc-travers"]),
+    "pompes-inclinees": _s(sur_decor(INCL := pompe(mains=.42, deg=52, bas_=.235), banc_travers=(A(0, INCL.y - .175, 0), np.eye(3))), 3.4, 44, 52, 80, (52, 80), PEC, _cam(62, .22, .16, .52, 2.45), ["banc-travers"]),
+    "pompes-genoux": _s(pompe(genoux=True, bas_=.242), 3.4, 44, 52, 80, (52, 80), PEC, _cam(62, .26, .12, .28, 2.20)), "pompes-pike": _s(pike, 3.8, 45, 52, 80, (52, 80), {"deltoide-ant": 1, "triceps": .8, "trapezes": .5}, _cam(66, .20, .10, .46, 2.30)),
+    "handstand-pushup": _s(poirier, 3.6, 44, 52, 84, (52, 84), {"deltoide-ant": 1, "deltoide-lat": .9, "triceps": .8}, _cam(52, .10, .06, .98, 2.85), ["machine-mur"]),
+    "dips-pectoraux": _s(dips, 3.8, 46, 54, 82, (54, 82), {"pectoraux": 1, "triceps": .9}, _cam(48, .12, -.02, 1.08, 2.65), ["paralleles-hautes"], 0), "dips-banc": _s(dips_banc, 4, 45, 52, 80, (52, 80), {"triceps": 1, "deltoide-ant": .7}, _cam(118, .24, -.42, .52, 2.45), ["banc-travers", "banc-pieds"]),
+    "planche": _t(planche_coudes(), GAI, VENTRE), "planche-genoux": _t(planche_coudes(genoux=True), GAI, _cam(62, .26, .12, .24, 2.15)), "planche-long-levier": _t(planche_coudes(av=.165), {**GAI, "dorsaux": .7}, VENTRE),
+    "gainage-lateral": _t(flanc(), {"obliques": 1, "fessiers": .7}, _cam(-14, .26, 0, .34, 2.40)), "gainage-lateral-jambe": _t(flanc(32), {"obliques": 1, "fessiers": .8}, _cam(-14, .22, 0, .42, 2.45)),
+    "mountain-climbers": {**_s(grimpeur, 2.6, 45, 55, 100, (0, 45), {"abdos": 1, "obliques": .8, "quadriceps": .5}, VENTRE)},
+    "burpees": {**_b(burpee, 5, [(0, 0), (100, 100)], (46, 92), {"pectoraux": 1, "abdos": .8, "quadriceps": 1}, [], _cam(64, .14, .10, .98, 3.45)), "mains": 1, "direct": 1},
+    "squat-jump": {**_b(saut, 5, [(0, 0), (100, 100)], (24, 36), {"quadriceps": 1, "fessiers": .9, "mollets": .8}, [], _cam(58, .12, .0, 1.05, 3.05)), "mains": 1, "direct": 1},
+    "tractions": _s(TRACTION, 4.2, 32, 40, 88, (0, 32), TRA, TIRE, BT, 0), "tractions-supination": _s(traction(.200, 1, (3, 22), pole0=(.3, -1, -.3), pole1=(.35, -1, -.8), recul=.215), 4, 34, 42, 86, (0, 34), {"dorsaux": 1, "biceps": .95}, TIRE, BT, 0),
+    "tractions-lestees": _s(traction_lestee, 4.6, 28, 36, 92, (0, 28), TRA, _cam(40, .08, .06, 1.32, 3.05), BT + ["ceinture", "lest-disque-pendu"], 0), "releve-jambes-suspendu": _s(releve_suspendu, 3.8, 32, 40, 88, (0, 32), {"abdos": 1, "obliques": .8, "quadriceps": .5}, _cam(52, .08, -.10, 1.32, 3.05), BT, 0),
+    "muscle-up": _s(muscle_up, 4.6, 49, 58, 96, (0, 49), {"dorsaux": 1, "triceps": .9}, _cam(118, .08, .04, 1.58, 3.65), ["barre-fixe", "cadre-traction"], 0),
+    "rowing-inverse": _s(rowing_inverse, 3.8, 34, 42, 88, (0, 34), {"dorsaux": 1, "trapezes": .9, "deltoide-post": .8}, _cam(122, .20, -.02, .52, 2.55), ["barre-fixe", "cadre-bas"], 0),
+    "l-sit-jambes-tendues": _t(l_sit(), LS, _cam(52, .20, -.26, .72, 2.45), ["paralleles-basses"], 0), "l-sit-leste": _t(l_sit(lest=True), {"abdos": 1, "triceps": .7}, _cam(52, .20, -.26, .72, 2.45), ["paralleles-basses", "lest-chevilles"], 0), "l-sit-groupe": _t(l_sit(True), {"abdos": 1, "triceps": .7}, _cam(52, .18, -.10, .70, 2.25), ["paralleles-basses"], 0),
+    "pont-fessier": _s(pont, 3.8, 32, 40, 88, (0, 32), {"fessiers": 1, "ischios": .8}, _cam(70, .20, .02, .26, 2.10)), "frog-pumps": _s(lambda s: pont(s, True), 3.2, 36, 46, 90, (0, 36), {"fessiers": 1}, _cam(48, .36, .06, .22, 2.05)),
+    "crunch": _s(crunch_sol, 3.4, 32, 40, 88, (0, 32), {"abdos": 1, "obliques": .6}, _cam(66, .26, .04, .26, 2.10)), "sit-ups": _s(assis_debout, 3.8, 36, 46, 90, (0, 36), {"abdos": 1, "quadriceps": .5}, _cam(68, .20, .06, .40, 2.35)),
+    "crunch-inverse": _s(crunch_inverse, 3.4, 32, 40, 88, (0, 32), {"abdos": 1}, _cam(68, .22, .12, .34, 2.20)), "releve-jambes-sol": _s(jambes_sol, 3.6, 34, 44, 88, (0, 34), {"abdos": 1, "quadriceps": .5}, _cam(66, .22, -.04, .44, 2.60)), "v-ups": _s(v_ups, 3.6, 34, 44, 88, (0, 34), ABQ, _cam(66, .22, .0, .42, 2.75)),
+    "dead-bug": _s(dead_bug, 4.4, 40, 50, 92, (0, 40), {"abdos": 1}, _cam(58, .34, .02, .32, 2.60)), "hollow-hold": _t(creuse(), {"abdos": 1}, _cam(66, .20, .02, .22, 2.70)), "hollow-hold-groupe": _t(creuse(True), ABQ, _cam(66, .22, .16, .30, 2.40)),
+    "dragon-flag": _s(drapeau, 4.6, 28, 36, 92, (0, 28), {"abdos": 1}, _cam(66, .16, .02, .92, 2.90), ["banc"], 0), "russian-twist": {**_s(russe, 4, 45, 55, 100, (0, 45), {"obliques": 1, "abdos": .8}, _cam(34, .42, -.12, .38, 2.20))},
+    "superman": _s(superman, 3.6, 32, 40, 88, (0, 32), {"lombaires": 1, "fessiers": .9, "ischios": .8}, _cam(68, .24, .0, .16, 2.60)), "bird-dog": _s(bird_dog, 5, 28, 68, 92, (0, 28), {"lombaires": 1, "fessiers": .9}, _cam(74, .22, .08, .42, 2.60)),
+    "donkey-kicks": _s(ruade, 3.2, 34, 50, 86, (0, 34), {"fessiers": 1}, _cam(108, .20, .10, .42, 2.20)), "fire-hydrant": _s(borne, 3.6, 32, 46, 88, (0, 32), {"fessiers": 1}, _cam(142, .24, .10, .36, 2.05)),
+    "clamshell": _s(coquillage, 3.6, 34, 44, 88, (0, 34), {"fessiers": 1}, _cam(-128, .40, -.08, .20, 2.10, .02)), "extension-hanche-banc": _s(hanche_banc, 3.6, 34, 48, 88, (0, 34), {"fessiers": 1, "ischios": .8}, _cam(112, .26, -.10, .52, 2.40), ["banc"], 0),
+    "nordic-curl": _s(nordique, 5, 50, 58, 88, (0, 50), {"ischios": 1}, _cam(108, .16, -.16, .52, 2.50), ["boudin-chevilles"]), "roulette-abdos": _s(roulette, 4.4, 50, 58, 90, (58, 90), {"abdos": 1, "dorsaux": .7}, _cam(66, .20, -.02, .30, 2.45), ["barre-roulette"], 0),
+    "squat-poids-du-corps": _s(squat_libre, 4, 45, 52, 80, (52, 80), QF, _cam(54, .14, -.06, .86, 2.45)), "pistol-squat": _s(pistolet, 4, 45, 52, 80, (52, 80), QF, _cam(-54, .14, -.12, .86, 2.45)), "sissy-squat": _s(sissy, 4.6, 42, 50, 82, (50, 82), {"quadriceps": 1}, _cam(72, .14, -.02, .98, 2.80), ["poteau", "cale-talon"], 0),
+    "wall-sit": _t(chaise(), {"quadriceps": 1}, _cam(58, .14, -.16, .66, 2.35), ["machine-mur-bas"]), "wall-sit-une-jambe": _t(chaise(True), {"quadriceps": 1}, _cam(-58, .14, -.22, .66, 2.45), ["machine-mur-bas"]),
+    "jumping-jacks": {**_s(etoile, 2, 40, 50, 90, (0, 40), {"deltoide-lat": 1}, _cam(18, .12, 0, 1.06, 3.05))}, "fentes-laterales": _s(fente_laterale, 4, 42, 50, 84, (50, 84), {"quadriceps": 1, "adducteurs": .9, "fessiers": .8}, _cam(14, .14, 0, .82, 2.70, .32)),
+    "marche-laterale-elastique": _s(pas_chasse, 5, 48, 52, 100, (0, 48), {"fessiers": 1}, _cam(152, .14, 0, .78, 2.50, -.17), ["sangle-1", "sangle-2", "elastique-1", "elastique-2"]), "mollets-unijambiste": _s(mollet_seul, 3.6, 34, 52, 90, (0, 34), {"mollets": 1}, _cam(156, .12, -.06, .98, 2.75, -.12), ["cale", "poteau"], 0),
+}
 HAL = ["haltere-G", "haltere-D"]; JF = {"quadriceps": 1, "fessiers": .9}; PDT = {"pectoraux": 1, "deltoide-ant": .7, "triceps": .7}; LOU = ["haltere-lourd"]; BRF = {"biceps": 1, "avant-bras": .8}
 EXERCICES = {
     "developpe-incline-halteres": _b(h_incline, 3.8, _k(46, 54, 82), (54, 82), {**PDT, "deltoide-ant": .9}, HAL + ["banc-incline-60"], _cam(-30, .42, .10, .78, 2.20)),
@@ -921,12 +1248,13 @@ EXERCICES = {
     "curl-barre": dict(f=curl_barre, dur=3.6, cles=[(0, 0), (32, 1), (40, 1), (88, 0), (100, 0)], con=(0, 32),
         muscles={"biceps": 1}, decor=["barre-curl"], camera=dict(azimut=-38, haut=.16, centre=(0, 0, .93), dist=2.15, serre=.96)),
 }
-EXERCICES |= MACHINES
+EXERCICES |= MACHINES | POIDS_DU_CORPS
 def nom_decor(E, k):
     """Nom complet d'une pièce mobile : exact, sinon par son début (« barre »)."""
     return k if k in E["decor"] else next(z for z in E["decor"] if z.startswith(k))
 def avancement(ex, pct):
     k = EXERCICES[ex]["cles"]
+    if EXERCICES[ex].get("direct"): return pct                       # le geste compte lui-même en % du cycle
     for (a, x), (b, y) in zip(k, k[1:]):
         if pct <= b: return lerp(x, y, lisse((pct - a) / (b - a)))
     return k[-1][1]
