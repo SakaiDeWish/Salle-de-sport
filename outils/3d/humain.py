@@ -16,16 +16,13 @@ A = lambda *a: np.array(a, float)
 AV = A(0, -1, 0); D45, O45 = C.D45.astype(float), C.O45.astype(float)
 
 # ---------- Morphologie : (forme, dose) ----------
-K = .92
-MORPHO = [("macrodetails/caucasian-male-young", .6), ("macrodetails/african-male-young", .4),
-          ("macrodetails/universal-male-young-maxmuscle-averageweight", .75), ("macrodetails/universal-male-young-maxmuscle-maxweight", .25),
-          ("torso/torso-muscle-pectoral-incr", K), ("torso/torso-muscle-dorsi-incr", K), ("torso/torso-vshape-incr", .7 * K), ("torso/torso-scale-horiz-incr", .35 * K),
-          ("torso/torso-scale-depth-incr", .35 * K), ("stomach/stomach-tone-incr", 1), ("neck/neck-scale-horiz-incr", .7 * K), ("neck/neck-scale-depth-incr", .5 * K),
-          ("neck/neck-back-scale-depth-incr", .5 * K), ("buttocks/buttocks-volume-incr", .35 * K), ("head/head-scale-horiz-incr", .25), ("head/head-scale-depth-incr", .25), ("head/head-scale-vert-incr", .25)]
-MORPHO += [(f"{d}/{c}-{n}", k * K) for c in "lr" for d, n, k in (
-    ("arms", "upperarm-muscle-incr", 1.1), ("arms", "upperarm-shoulder-muscle-incr", 1.1), ("arms", "lowerarm-muscle-incr", 1.), ("arms", "upperarm-scale-depth-incr", .3), ("arms", "lowerarm-scale-horiz-incr", .3),
-    ("legs", "upperleg-muscle-incr", 1.1), ("legs", "lowerleg-muscle-incr", 1.), ("legs", "upperleg-scale-horiz-incr", .35), ("legs", "upperleg-scale-depth-incr", .35))]
-
+MORPHO = [("macrodetails/caucasian-male-young", .6), ("macrodetails/african-male-young", .4),            # carrure d'un pratiquant confirmé, pas d'un culturiste
+          ("macrodetails/universal-male-young-maxmuscle-averageweight", .72), ("macrodetails/universal-male-young-averagemuscle-averageweight", .20), ("macrodetails/universal-male-young-maxmuscle-maxweight", .08),
+          ("torso/torso-muscle-pectoral-incr", .45), ("torso/torso-muscle-dorsi-incr", .40), ("torso/torso-vshape-incr", .15), ("torso/torso-scale-depth-incr", .20), ("torso/measure-shoulder-dist-decr", .35), ("stomach/stomach-tone-incr", .8),
+          ("neck/neck-scale-horiz-incr", .35), ("neck/neck-scale-depth-incr", .25), ("neck/neck-back-scale-depth-incr", .30), ("buttocks/buttocks-volume-incr", .30)]
+MORPHO += [(f"{d}/{c}-{n}", k) for c in "lr" for d, n, k in (
+    ("arms", "upperarm-muscle-incr", .70), ("arms", "upperarm-shoulder-muscle-incr", .45), ("arms", "lowerarm-muscle-incr", .70), ("arms", "upperarm-scale-depth-incr", .20), ("arms", "lowerarm-scale-horiz-incr", .15),
+    ("legs", "upperleg-muscle-incr", .80), ("legs", "lowerleg-muscle-incr", .80), ("legs", "upperleg-scale-horiz-incr", .15), ("legs", "upperleg-scale-depth-incr", .20))]
 # Visage : « sans » (tête lisse de mannequin, sans cheveux : celle de l'app) ou « neutre » (traits sobres, mâchoire, pommettes et arcades marquées)
 VISAGE = os.environ.get("VISAGE", "sans")
 TRAITS = [("head/head-square", .22), ("head/head-fat-decr", .4), ("chin/chin-width-incr", .3), ("chin/chin-bones-incr", .6), ("chin/chin-prominent-incr", .3), ("eyebrows/eyebrows-trans-forward", .4),
@@ -55,7 +52,7 @@ def lire(rep):
             for l in gzip.open(os.path.join(rep, "targets", nom + ".target.gz"), "rt"):
                 q = l.split()
                 if len(q) >= 4 and q[0][0] != "#": V[int(q[0])] += k * A(*map(float, q[1:4]))
-    former(MORPHO); b = V[corps_][:, [0, 2, 1]]; former(TRAITS); V = np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1)      # la taille se règle avant les traits : le visage ne change pas le corps
+    former(MORPHO); b = V[corps_][:, [0, 2, 1]]; former(TRAITS if VISAGE != "sans" else []); V = np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1)      # la taille se règle avant les traits : le visage ne change pas le corps
     e = 1.80 / (b[:, 2].max() - b[:, 2].min()); V = (V - A(0, 0, b[:, 2].min())) * e
     cubes = {}
     for f, g in zip(F, G):
@@ -150,25 +147,28 @@ def subdiviser(X, F, W, niveaux, uv):
     for i in range(0, W3.shape[1], 3): b = np.empty(n * 3, np.float32); e.attributes[f"w{i}"].data.foreach_get("vector", b); w.append(b.reshape(-1, 3))
     return v.reshape(-1, 3).astype(float), t.reshape(-1, 3).astype(np.int64), np.concatenate(w, 1)[:, :m].astype(float), lu.reshape(-1, 2)[lt].reshape(-1, 3, 2)
 
+def forme_tete(p):
+    """Tête de mannequin (distance signée, repère centré entre les yeux) : crâne rond, visage lisse qui descend vers un menton arrondi, cou."""
+    c, s_ = np.cos(.24), np.sin(.24); d = C.ell(p, A(0, .090, .010), np.eye(3), A(.0765, .095, .0965))
+    d = C.smin(d, C.ell(p, A(0, .034, -.052), (A(1, 0, 0), A(0, c, -s_), A(0, s_, c)), A(.053, .050, .072)), .055)
+    return C.smin(d, C.cone(p, A(0, .104, -.05), A(0, .112, -.24), .054, .062), .030)
 def effacer(v, oe, tri):
-    """Tête sans visage : on oublie yeux, nez et bouche, et on tend une surface lisse entre le front, les joues et le menton."""
-    from scipy.interpolate import RBFInterpolator
-    c = oe * A(0, 1, 1) + A(0, .075, -.035); p = v - c; r = np.linalg.norm(p, axis=1); q = p / r[:, None]; x, y, z = np.abs(v[:, 0]), v[:, 1] - oe[1], v[:, 2] - oe[2]
-    s = lambda a, b, t: (lambda k: k * k * (3 - 2 * k))(np.clip((t - a) / (b - a), 0, 1))
-    m = s(.072, .056, x) * s(.045, .025, y) * s(.062, .044, z) * s(-.112, -.098, z)                  # ce qu'on efface
-    tete = (z > -.16) & (z < .09) & (y < .09) & (x < .078); dessous = (x < .071) & (z < .061) & (z > -.111); g = np.where(tete & ~dessous & (q[:, 1] < .35))[0]      # jamais l'intérieur de la bouche
-    cle = np.round(q[g] / .035).astype(int); o = np.argsort(-r[g], kind="stable"); _, i = np.unique(cle[o], axis=0, return_index=True); g = g[o][i]      # le point le plus extérieur par direction
-    f = RBFInterpolator(q[g], r[g], kernel="thin_plate_spline", smoothing=2e-4, neighbors=None); k = np.where(m > 0)[0]
-    def surface(d): d = d / np.linalg.norm(d, axis=1, keepdims=True); return d * f(d)[:, None]
-    # la cavité de la bouche descend dans la gorge : on la repère par le maillage (reliée à la peau par les seules lèvres) et on la replie sur la ligne des lèvres
+    """Remplace la tête du modèle par celle de mannequin : chaque point est amené sur la nouvelle surface, vue du centre du crâne."""
     import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components
-    e_ = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]); libre = ~((x < .045) & (y < .018) & (z > -.10) & (z < -.05)); e_ = e_[libre[e_].all(1)]
-    lab = connected_components(sp.csr_matrix((np.ones(len(e_)), (e_[:, 0], e_[:, 1])), shape=(len(v), len(v))), directed=False)[1]
-    graine = libre & (x < .035) & (y > .02) & (y < .07) & (z > -.09) & (z < -.05); poche = np.isin(lab, np.unique(lab[graine])); print("cavité de la bouche :", poche.sum(), "points, x max", x[poche].max().round(3), "y max", y[poche].max().round(3))
-    m[poche] = 1; l = np.stack([np.clip(v[poche, 0], -.03, .03), np.full(poche.sum(), oe[1] - .012), np.full(poche.sum(), oe[2] - .0735)], 1) - c; q[poche] = l / np.linalg.norm(l, axis=1, keepdims=True); r[poche] = 9; k = np.where(m > 0)[0]
-    a = np.cross(q[k], A(0, 0, 1.)); a /= np.linalg.norm(a, axis=1, keepdims=True); b = np.cross(q[k], a); e = 2e-3; s0 = surface(q[k]); n = np.cross(surface(q[k] + e * a) - s0, surface(q[k] + e * b) - s0); n /= np.linalg.norm(n, axis=1, keepdims=True); n *= np.sign((n * q[k]).sum(1))[:, None]
-    fond = np.where(r[k] < np.linalg.norm(s0, axis=1) - .012, .0003, 0) * (m[k] > .9)                 # l'intérieur de la bouche et des orbites reste caché dessous
-    v = v.copy(); v[k] = v[k] + m[k][:, None] * (c + s0 - q[k] * fond[:, None] - v[k]); N = np.zeros_like(v); N[k] = n; return v, m, N
+    o = oe * A(0, 1, 1); p = v - o; x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]; c = A(0, .088, -.004)
+    s = lambda a, b, t: (lambda k: k * k * (3 - 2 * k))(np.clip((t - a) / (b - a), 0, 1))
+    pente = z + .125 - .62 * np.clip(y - .045, 0, .12); m = s(-.022, .012, pente) * (x < .16)                       # du dessous du menton à la nuque
+    # la cavité de la bouche descend dans la gorge : reliée à la peau par les seules lèvres, on la replie sur leur ligne
+    e = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]); libre = ~((x < .045) & (y < .018) & (z > -.10) & (z < -.05)); e = e[libre[e].all(1)]
+    lab = connected_components(sp.csr_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(len(v), len(v))), directed=False)[1]
+    graine = libre & (x < .035) & (y > .02) & (y < .07) & (z > -.09) & (z < -.05); poche = np.isin(lab, np.unique(lab[graine])); assert poche.sum() < 9000, "cavité mal repérée"
+    m[poche] = 1; p[poche] = np.stack([np.clip(p[poche, 0], -.03, .03), np.full(poche.sum(), -.012), np.full(poche.sum(), -.0735)], 1)
+    k = np.where(m > 0)[0]; q = p[k] - c; q /= np.linalg.norm(q, axis=1, keepdims=True); a, b = np.zeros(len(k)), np.full(len(k), .30)
+    for t in np.linspace(.02, .30, 57): b = np.where((b > .299) & (forme_tete(c + q * t) > 0), t, b)                 # première sortie, puis dichotomie
+    a = b - .006
+    for _ in range(18): h = (a + b) / 2; dehors = forme_tete(c + q * h[:, None]) > 0; b = np.where(dehors, h, b); a = np.where(dehors, a, h)
+    sur = c + q * b[:, None]; n = np.stack([forme_tete(sur + g) - forme_tete(sur - g) for g in np.eye(3) * 1e-3], 1); n /= np.linalg.norm(n, axis=1, keepdims=True)
+    w = v.copy(); w[k] = o + p[k] + m[k][:, None] * (sur - p[k]); N = np.zeros_like(v); N[k] = n; return w, m, N
 
 def construire(rep, niveaux=2):
     V, F, G, rig, WM, J, Q, UV, FU = lire(rep); X, T, GR = poser_repos(V, rig, WM, J, Q)
@@ -228,9 +228,10 @@ def construire(rep, niveaux=2):
     for _ in range(30): v = v + .5 * tendu * (lisser(f, len(v), v, 1, 1.) - v)
     v = v + .0022 * np.clip(dedans / .003, 0, 1)[:, None] * normales(v, f)
     # ---- ce qu'il faut pour dessiner la peau (peau.py) : distances aux muscles, position dans l'atlas, creux et bosses
-    n = normales(v, f); creux = [((lisser(f, len(v), v, t) - v) * n).sum(1) for t in (4, 16, 60)]; loin = v - CO[1]; joue = np.exp(-((np.abs(v[:, 0]) - .062) / .022) ** 2 - ((loin[:, 1] - .055) / .032) ** 2 - ((loin[:, 2] + .055) / .034) ** 2) if VISAGE != "sans" else 1. * ((loin[:, 1] < .10) & (loin[:, 2] > -.10) & (np.abs(v[:, 0]) < .0745))      # joues unies : le maillage y laisse une marque
+    n = normales(v, f); creux = [((lisser(f, len(v), v, t) - v) * n).sum(1) for t in (4, 16, 60)]
+    loin = v - CO[1]; joue = np.exp(-((np.abs(v[:, 0]) - .062) / .022) ** 2 - ((loin[:, 1] - .055) / .032) ** 2 - ((loin[:, 2] + .055) / .034) ** 2) if VISAGE != "sans" else 0 * lisse      # joues unies : le maillage y laisse une marque
     creux = [a * (1 - np.maximum(lisse, np.clip(1.6 * joue, 0, 1))) for a in creux]; n = n * (1 - lisse[:, None]) + Nl * lisse[:, None]; n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
-    peau_ = e[zp == 0].min(0); em = np.concatenate([e[zp > 0], peau_[None]]); em = lisser(f, len(v), em.T, 26)
+    peau_ = e[zp == 0].min(0); em = np.concatenate([e[zp > 0], peau_[None]]); em = lisser(f, len(v), em.T, 60)      # contours arrondis
     s = np.sort(W, 1)[:, -4][:, None]; W = np.where(W >= s, W, 0); W /= W.sum(1, keepdims=True)
     sol = v[:, 2].min(); v[:, 2] -= sol
     for a in O: O[a] = O[a] - A(0, 0, sol)

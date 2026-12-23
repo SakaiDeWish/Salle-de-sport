@@ -95,13 +95,14 @@ def developpe_couche(s):
     for c, k in (("G", 1), ("D", -1)):
         P.jambe(c, A(k * .235, -.585, CHEV_Z), A(k * .35, -.45, 1), A(k * .30, -1, 0))
     ep = P.pos["brasG"]
-    haut = A(0, ep[1] - .015, ep[2] + .642); bas = A(0, ep[1] - .128, HAUT_POITRINE + .016)
+    L = np.hypot((L_BRAS + L_AVB) * .998 + PRISE @ C.D45, PRISE @ C.O45)      # bras tendus : la hauteur de départ suit la longueur des bras
+    haut = A(0, ep[1] - .015, ep[2] + np.sqrt(L ** 2 - (.405 - ep[0]) ** 2 - .015 ** 2) - .004); bas = A(0, ep[1] - .128, HAUT_POITRINE + .016)
     y = lerp(haut[1], bas[1], s ** .85); z = lerp(haut[2], bas[2], s)       # trajectoire en léger arc, comme une vraie barre
     b = A(0, y, z)
     for c, k in (("G", 1), ("D", -1)):
         P.bras_ik(c, b + A(k * .405, 0, 0), A(k * 1.0, -.62, -.9), A(-k, 0, 0))
     return P, {"barre": (b, np.eye(3))}
-HAUT_POITRINE = .757   # dessus de la poitrine, mesuré sur le maillage
+HAUT_POITRINE = .742   # dessus de la poitrine, mesuré sur le maillage
 
 # ---------------------------------------------------------------- Soulevé de terre
 R_DISQUE = .225

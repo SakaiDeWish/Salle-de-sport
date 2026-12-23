@@ -32,3 +32,7 @@ three.js est sous licence MIT (mention gardée dans le fichier). Blender n'impos
 ## Visage
 
 `humain.py` lit la variable `VISAGE` : `sans` (par défaut, celle de l'app : tête lisse de mannequin, sans cheveux) ou `neutre` (traits sobres et marqués, cheveux ras). `SORTIE3D=<dossier>` fait écrire `peau.py` et `exporter.py` ailleurs que dans `3d/`, pour comparer sans toucher à l'app.
+
+## Deux styles
+
+Même mannequin, même mouvement : `lisse` (corps sculpté sans traits, fond sombre, `3d/peau-lisse.webp`) et `anatomie` (dessin au crayon, fond blanc, `3d/peau.webp`). Le choix se fait dans la vue 3D (`gymcoach.vue3dStyle`). La tête est une forme calculée (`forme_tete` dans `humain.py`).

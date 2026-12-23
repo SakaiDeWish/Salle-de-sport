@@ -94,12 +94,12 @@ add("lombaires", .010, fuseau(V(.030, .080, 1.275), V(.034, .074, .985), .027, .
 add("fessiers", .020, fuseau(V(.045, .060, 1.010), V(.105, .062, .845), .072, .064, V(.15, 1, 0)), boule(V(.128, .022, .985), V(.036, .055, .062)))
 # Épaule et bras
 add("peau", .030, os_(EPAULE, COUDE, .046, .036))
-add("deltoide-ant", .010, fuseau(bras(-.058, .034, .012), bras(.160, .020, .020), .036, .036, V(.2, -1, .3)))
-add("deltoide-lat", .010, fuseau(bras(-.066, -.004, .030), bras(.178, .002, .028), .042, .038, O45))
-add("deltoide-post", .010, fuseau(bras(-.058, -.038, .012), bras(.155, -.022, .020), .036, .034, V(.2, 1, .3)))
-add("biceps", .009, fuseau(bras(.075, .020, .004), bras(.292, .024, -.002), .035, .036, AV))
-add("triceps", .010, fuseau(bras(.055, -.022, -.008), bras(.262, -.020, -.006), .037, .037, AR),
-    fuseau(bras(.085, -.018, .020), bras(.240, -.016, .016), .025, .025, V(.5, 1, .5)), os_(bras(.25, -.018), bras(.300, -.020), .020, .019))
+add("deltoide-ant", .010, fuseau(bras(-.058, .034, .012), bras(.132, .020, .020), .036, .036, V(.2, -1, .3)))
+add("deltoide-lat", .010, fuseau(bras(-.066, -.004, .030), bras(.148, .002, .028), .042, .038, O45))
+add("deltoide-post", .010, fuseau(bras(-.058, -.038, .012), bras(.128, -.022, .020), .036, .034, V(.2, 1, .3)))
+add("biceps", .009, fuseau(bras(.040, .020, .004), bras(.305, .024, -.002), .038, .036, AV))
+add("triceps", .010, fuseau(bras(.030, -.022, -.008), bras(.262, -.020, -.006), .037, .037, AR),
+    fuseau(bras(.060, -.018, .020), bras(.240, -.016, .016), .025, .025, V(.5, 1, .5)), os_(bras(.25, -.018), bras(.300, -.020), .020, .019))
 add("avant-bras", .016, os_(COUDE, POIGNET, .035, .026), fuseau(bras(.250, .010, .016), bras(.470, .012, .010), .028, .027, V(.5, -.8, .5)),
     fuseau(bras(.285, .006, -.014), bras(.480, .002, -.008), .031, .028, -O45), fuseau(bras(.290, -.016, .010), bras(.490, -.008, .006), .024, .022, AR))
 # Poing fermé autour d'une barre d'axe y (rayon 1,4 cm), à L_PRISE du poignet

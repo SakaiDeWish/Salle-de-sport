@@ -36,7 +36,8 @@ def trame(uv, N):
             tri[y, x] = k[a]; bar[y, x] = np.stack([1 - b1[a, b] - b2[a, b], b1[a, b], b2[a, b]], 1)
     return tri, bar
 
-def dessiner(d, N):
+def dessiner(d, N, lisse=False):
+    """`lisse` : corps sculpté sans traits ni fibres, seulement le modelé."""
     tri, bar = trame(d["uvf"], N); y, x = np.where(tri >= 0); f = d["f"][tri[y, x]]; b = bar[y, x]; M = len(y)
     encre = np.ones(M, np.float32); zone = np.zeros(M, np.uint8); ventre = np.zeros(M, np.float32); ton = np.ones(M, np.float32)
     creux = d["creux"] / np.array([.00030, .0014, .0075])                          # normalisés : 1 = pli marqué
@@ -55,18 +56,21 @@ def dessiner(d, N):
             if rond: t, w = (q[:, 2] / pr[3][2], q[:, 0] / pr[3][0])
             phi = np.arctan2(w, np.abs(n) + .25); larg = pr[3][1] if not rond else pr[3][0]; pas = larg / .0042                       # un faisceau tous les 4 mm environ
             a = bruit(phi * pas + 17 * i, t * 1.6 + 5 * i); a2 = bruit(phi * pas * 2.3 + 31 * i, t * 2.6 + 9 * i)
-            fib[m] = 1 - .15 * marche(.45, .98, a) - .06 * marche(.5, .95, a2); ven[m] = 1 - marche(.62, 1.02, np.abs(t))
+            fib[m] = 1 - (.03 if rond else .13) * marche(.45, .98, a) - (0 if rond else .05) * marche(.5, .95, a2); ven[m] = 1 - marche(.62, 1.02, np.abs(t))
+        ZP = np.array([a for a, _ in PRIMS] + [0]); meme = (ZP[o[:, 0]] == ZP[o[:, 1]]) & (ZP[o[:, 0]] != C.Z["abdos"])       # deux faisceaux du même muscle : trait plus discret
         nu = o[:, 0] == len(PRIMS); force = libre * (1 - .75 * nu)
         plein = .22 + .78 * ven                                                    # les traits s'effacent vers les tendons
-        trait = 1 - .26 * np.exp(-(bord / .0019) ** 2) * libre * np.where(nu | (o[:, 1] == len(PRIMS)), .40, 1) * plein
-        ombre = 1 - .24 * np.exp(-bord / .0095) * libre * np.where(nu, .30, 1) * plein
-        c = c * (1 + np.array([1.5, 1.1, .3]) * (1 - libre)[:, None])                         # visage, mains, pieds : seul le modelé dessine
+        trait = 1 - .20 * np.exp(-(bord / .0024) ** 2) * libre * np.where(nu | (o[:, 1] == len(PRIMS)), .40, 1) * plein
+        ombre = 1 - .22 * np.exp(-bord / .0110) * libre * np.where(nu, .30, 1) * plein
+        c = c * (1 + np.array([1.5, 1.1, .3]) * (1 - libre)[:, None]) * np.where(v[:, 2] < .14, .35, 1)[:, None]                         # visage, mains, pieds : seul le modelé dessine
         plis = (1 - .34 * marche(.2, 2.2, c[:, 0])) * (1 - .36 * marche(.15, 1.9, c[:, 1])) * (1 - .30 * marche(.1, 1.5, c[:, 2]))
         plis = 1 - (1 - plis) * (1 - .58 * libre)                            # le corps a déjà ses traits : creux adoucis
+        trait, ombre = (1 - (1 - w) * np.where(meme, .35, 1) for w in (trait, ombre))
         e = trait * ombre * (1 - (1 - fib) * force) * plis
+        if lisse: e = (1 - .06 * np.exp(-(bord / .0065) ** 2) * libre * np.where(nu, .2, 1) * plein * np.where(meme, .2, 1)) * (1 - .7 * (1 - plis))
         # short noir moulant, avec un ourlet ; cheveux ras
         T = marche(-.0006, .0006, -sh); ourlet = np.exp(-((sh - .009) / .0012) ** 2) * (sh > 0)
-        t, fonce = visage(v, d["yeux"], bool(d["sans"])); e = e * (1 - fonce)
+        t, fonce = visage(v, d["yeux"], bool(d["sans"])); fonce = fonce * (not lisse); e = e * (1 - fonce)
         ton[k] = np.where(sh > -.0006, T, t); e = np.where(sh > 0, (.80 + .20 * e) * (1 + .9 * ourlet), e)
         encre[k] = e; zone[k] = z; ventre[k] = ven
     def image(val, fond, t=np.float32):
@@ -111,4 +115,5 @@ if __name__ == "__main__":
     Image.fromarray(np.uint8(np.clip(encre, 0, 1) * 255 + .5)).convert("RGB").save(os.path.join(SORTIE, "peau.webp"), quality=80, method=6)
     p = N // 2; q = lambda a: np.uint8(np.round(np.asarray(Image.fromarray(np.uint8(np.clip(a, 0, 1) * 255)).resize((p, p), 4)) / 17) * 17)
     Image.fromarray(np.stack([zone[::2, ::2], q(ventre), q(ton)], 2)).save(os.path.join(SORTIE, "zones.png"), optimize=True)
-    for n in ("peau.webp", "zones.png"): print(n, os.path.getsize(os.path.join(SORTIE, n)) // 1024, "Ko")
+    lis = dessiner(d, N // 2, True)[0]; Image.fromarray(np.uint8(np.clip(lis, 0, 1) * 255 + .5)).convert("RGB").save(os.path.join(SORTIE, "peau-lisse.webp"), quality=84, method=6)
+    for n in ("peau.webp", "peau-lisse.webp", "zones.png"): print(n, os.path.getsize(os.path.join(SORTIE, n)) // 1024, "Ko")
