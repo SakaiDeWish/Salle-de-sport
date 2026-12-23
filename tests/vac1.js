@@ -1,13 +1,13 @@
 /* Mode vacances : série conservée, proposition après 2 séances manquées (objectif 3/sem.), refus, retour,
    et série intacte au passage à l'heure d'hiver (fuseau de Paris). */
-const { chromium, EXE, URL } = require('./lib.js');
+const { chromium, EXE, servir } = require('./lib.js');
 (async () => {
   const b = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Paris' });
   const p = await ctx.newPage();
   const err = []; p.on('pageerror', e => err.push(String(e)));
   await p.addInitScript(() => { try { sessionStorage.setItem('gymcoach.intro', '1'); } catch (e) {} });
-  await p.goto(URL); await p.waitForTimeout(700);
+  await p.goto(await servir()); await p.waitForTimeout(700);
   if (await p.locator('#ob-skip').count()) { await p.evaluate(s => document.querySelector(s).click(), '#ob-skip'); await p.waitForTimeout(250); }
   const pb = [];
   const verif = (cond, msg) => { if (!cond) pb.push(msg); };
