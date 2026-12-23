@@ -157,7 +157,7 @@ Fait, sans serveur ni compte développeur :
 - [x] Développé couché, soulevé de terre et curl barre : choix « Schéma / 3D / Vidéo » dans la fiche. Le schéma reste la vue par défaut
 - [x] 3D en direct : rotation au doigt, zoom à deux doigts, angles, pause, vitesse, muscles à la couleur du thème, hors ligne après la première ouverture
 - [x] Style « planche d'anatomie » (v160) : peau dessinée avec fibres, muscle visé en orange, fond blanc
-- [ ] Vidéo Blender : mêmes mouvements, angle fixe, connexion nécessaire (onglet affiché quand la vidéo est prête, `VUE3D_VIDEOS`)
+- [x] Vidéo Blender : mêmes mouvements, angle fixe, connexion nécessaire (onglet affiché quand la vidéo est prête, `VUE3D_VIDEOS`)
 - [x] Test `tests/v3d1.js`
 - [ ] Essayer sur iPhone (fluidité, chauffe) et choisir entre 3D et vidéo
 - [ ] Convertir les 179 autres exercices, famille par famille, une fois le rendu choisi
