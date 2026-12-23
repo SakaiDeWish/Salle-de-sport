@@ -1,6 +1,5 @@
 /* =========================================================
-   Carat — Suivi, gamification & thèmes
-   - Bascule de thème Épuré / Gamifié (mémorisée)
+   Carat — Suivi et gamification
    - Tableau de bord : stats, ta pierre (js/polissage.js), badges, PR + graphes
    - Mes séances : liste/tableau, recherche, éditer/dupliquer
    - Calendrier mensuel + objectif hebdo vérifié + streak
@@ -18,24 +17,6 @@ STORAGE_KEYS.schema = "gymcoach.schema";
 if (!localStorage.getItem(STORAGE_KEYS.schema)) {
   localStorage.setItem(STORAGE_KEYS.schema, "2");
 }
-
-/* ---------- Thème ---------- */
-const THEME_KEY = "gymcoach.theme";
-
-function currentTheme() { return localStorage.getItem(THEME_KEY) || "gamifie"; }
-
-function applyTheme(theme) {
-  document.documentElement.className = "theme-" + theme;
-  localStorage.setItem(THEME_KEY, theme);
-  document.getElementById("theme-toggle-label").textContent =
-    theme === "gamifie" ? "Clair" : "Sombre"; // le bouton propose l'AUTRE thème
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = theme === "gamifie" ? "#141210" : "#f6f1e7";
-}
-
-document.getElementById("theme-toggle").addEventListener("click", () =>
-  applyTheme(currentTheme() === "gamifie" ? "epure" : "gamifie"));
-applyTheme(currentTheme());
 
 /* ---------- Accès aux données ---------- */
 function getHistory() { return loadJSON(STORAGE_KEYS.history, []); }

@@ -15,8 +15,8 @@ const { ouvrir } = require('./lib.js');
   console.log('gratuit :', await p.evaluate(() => estPremium()));
   // thèmes
   await p.evaluate(() => openSettings()); await p.waitForTimeout(500);
-  await p.evaluate(() => document.querySelector('[data-theme="opale"]').click()); await p.waitForTimeout(400);
-  console.log('thème Opale refusé -> page premium :', await sheet(), '| thème actuel', await p.evaluate(() => currentTheme()));
+  await p.evaluate(() => document.querySelector('[data-theme="mono"]').click()); await p.waitForTimeout(400);
+  console.log('thème Mono refusé -> page premium :', await sheet(), '| thème actuel', await p.evaluate(() => currentTheme()));
   await p.evaluate(() => closeSheet()); await p.waitForTimeout(400);
   // limite de programmes
   await p.evaluate(() => { for (const o of ['masse', 'forme']) registerGeneratedProgram(generateProgram({ prenom: 'T', objectif: o, niveau: 'debutant', jours: 3, materiel: 'salle', priorite: null, split: 'fullbody' })); });
@@ -34,7 +34,7 @@ const { ouvrir } = require('./lib.js');
   await p.evaluate(() => document.getElementById('prem-go').click()); await p.waitForTimeout(500);
   console.log('premium :', await p.evaluate(() => estPremium()));
   await p.evaluate(() => closeSheet()); await p.waitForTimeout(300);
-  await p.evaluate(() => { document.querySelector('[data-theme="opale"]').click(); }); await p.waitForTimeout(300);
+  await p.evaluate(() => { document.querySelector('[data-theme="mono"]').click(); }); await p.waitForTimeout(300);
   console.log('thème après essai :', await p.evaluate(() => currentTheme()));
   console.log('3e programme autorisé :', await p.evaluate(() => programmeAutorise()));
   const [dl] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => document.getElementById('set-csv').click())]);

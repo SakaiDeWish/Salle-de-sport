@@ -13,14 +13,14 @@
 const PREMIUM_VERROUILLE = (() => { try { return localStorage.getItem("gymcoach.verrou") === "1"; } catch { return false; } })();
 const PREMIUM_CLE = "gymcoach.premium";
 const LIMITE_PROGRAMMES_GRATUITS = 2;
-const THEMES_PREMIUM = ["figma", "mono", "opale"];
+const THEMES_PREMIUM = ["figma", "mono"];
 
 /* Ce qu'apporte le premium : uniquement ce qui marche déjà (l'App Store refuse une page qui vend des options « à venir »). */
 const PREMIUM_AVANTAGES = [
   { ico: "rotate",   titre: "Tous les exercices en 3D",    txt: `Tourne autour du mouvement : ${VUE3D_EXERCICES.length} exercices. Gratuit : les ${VUE3D_GRATUITS.length} plus connus.` },
   { ico: "chart",    titre: "Analyses avancées",           txt: "Courbe du 1RM par exercice, volume sur 12 semaines, plateaux détectés." },
   { ico: "stack",    titre: "Programmes illimités",        txt: "Gratuit : " + LIMITE_PROGRAMMES_GRATUITS + " programmes." },
-  { ico: "gem",      titre: "Thèmes Studio, Mono, Opale",  txt: "Sombre et Clair restent gratuits." },
+  { ico: "gem",      titre: "Thèmes Studio et Mono",      txt: "Opale, Sombre et Clair restent gratuits." },
   { ico: "gem",      titre: "6 pierres exclusives",        txt: "Aurore, Titane, Diamant, Lagon, Nocturne et Tourmaline : six tailles absentes de la collection gratuite. L'éclat, lui, ne s'achète pas." },
   { ico: "gem",      titre: "Finitions de pierre",         txt: "Prisme, Braise et Givre : le feu de la pierre s'étale, palpite ou se couvre de givre." },
   { ico: "download", titre: "Export CSV",                  txt: "Toutes tes séries dans un tableur." },
@@ -159,7 +159,7 @@ const PREMIUM_COMPARATIF = [
   ["Séances, suivi et records", true, true],
   ["Programmes", String(LIMITE_PROGRAMMES_GRATUITS), "Illimités"],
   ["Exercices en 3D", String(VUE3D_GRATUITS.length), String(VUE3D_EXERCICES.length)],
-  ["Thèmes", "2", "5"],
+  ["Thèmes", "3", "5"],
   ["Analyses avancées (1RM, plateaux)", false, true],
   ["Mode vacances", false, true],
   ["Voix du décompte", false, true],
@@ -299,12 +299,11 @@ function programmeAutorise() {
 
 document.documentElement.classList.toggle("est-premium", estPremium());
 
-/* Sans premium valide (essai terminé, arrêté, sauvegarde importée), les thèmes réservés laissent place au thème Sombre. */
+/* Sans premium valide (essai terminé, arrêté, sauvegarde importée), les thèmes réservés laissent place au thème par défaut. */
 function revenirAuThemeGratuit() {
   if (estPremium() || typeof currentTheme !== "function") return;
-  if (THEMES_PREMIUM.includes(currentTheme()) && typeof applyTheme === "function") applyTheme("gamifie");
+  if (THEMES_PREMIUM.includes(currentTheme()) && typeof applyTheme === "function") applyTheme("opale");
 }
-revenirAuThemeGratuit();
 /* Sans premium valide, des vacances en cours s'arrêtent (les semaines déjà couvertes restent protégées). */
 if (typeof vacancesEnCours === "function" && vacancesEnCours() && !estPremium()) {
   vacancesTerminer();

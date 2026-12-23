@@ -30,7 +30,7 @@ cd native && npm run sync
 - Exports : `Natif.exporterFichier` prépare le fichier et ouvre le menu de partage (plugins Filesystem et Share).
 - Projet iOS réglé sur l'iPhone seul.
 - iOS : textes d'autorisation de l'appareil photo (`Info.plist`), manifeste de confidentialité (`PrivacyInfo.xcprivacy`).
-- Icônes et écrans de démarrage générés depuis `resources/` (`npx capacitor-assets generate`).
+- Icônes et écrans de démarrage générés depuis `resources/` (`node outils/icones.js` puis `npx capacitor-assets generate --ios --android`).
 
 ## Avant de soumettre à l'App Store
 Voir `docs/app-store.md` (fiche, étiquettes de confidentialité, achats intégrés) et `docs/feuille-de-route.md` (paiement réel, synchronisation, Santé).

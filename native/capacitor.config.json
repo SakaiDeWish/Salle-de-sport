@@ -2,10 +2,10 @@
   "appId": "fr.gymcoach.app",
   "appName": "Carat",
   "webDir": "www",
-  "backgroundColor": "#0a0a0b",
+  "backgroundColor": "#070909",
   "ios": { "contentInset": "always", "scrollEnabled": true },
   "plugins": {
-    "SplashScreen": { "launchAutoHide": true, "backgroundColor": "#0a0a0b" },
-    "LocalNotifications": { "smallIcon": "ic_stat_icon", "iconColor": "#ceff00" }
+    "SplashScreen": { "launchAutoHide": true, "backgroundColor": "#070909" },
+    "LocalNotifications": { "smallIcon": "ic_stat_icon", "iconColor": "#2fc4a4" }
   }
 }

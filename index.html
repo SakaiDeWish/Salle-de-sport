@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0a0a0b">
+  <meta name="theme-color" content="#070909">
   <title>Carat — Tu es ta propre pierre</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -16,7 +16,7 @@
     (function () {
       document.documentElement.style.setProperty("--vit", localStorage.getItem("gymcoach.animDouces") === "0" ? "1" : "1.45");
       var t = localStorage.getItem("gymcoach.theme");
-      if (t !== "epure" && t !== "figma" && t !== "mono" && t !== "opale") t = "gamifie";
+      if (t !== "epure" && t !== "figma" && t !== "mono" && t !== "gamifie") t = "opale";
       document.documentElement.className = t === "figma" ? "theme-figma theme-epure"
         : t === "mono" ? "theme-mono theme-gamifie"
         : t === "opale" ? "theme-opale theme-gamifie" : "theme-" + t;

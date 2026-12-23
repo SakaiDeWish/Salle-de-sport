@@ -94,6 +94,10 @@ Fait, sans serveur ni compte développeur :
 - [ ] Vérifier « Carat » dans l'App Store sur iPhone, et sur data.inpi.fr et EUIPO en classes 9 (logiciels) et 41 (sport)
 - [ ] Choisir l'identifiant définitif de l'app juste avant de la créer chez Apple
 
+## Nouvelle icône, Opale par défaut — v184
+
+- [x] Opale devient le thème par défaut, donc gratuit ; Studio et Mono restent premium. Un thème déjà choisi n'est pas changé
+
 ## Une pierre qui se polit sur des années — v183
 
 - [x] Bonus de série : chaque semaine tenue rapporte de 1 à 8 carats selon le nombre de semaines d'affilée ; une série cassée repart à +1 sans rien perdre, le mode vacances la garde
@@ -106,7 +110,7 @@ Fait, sans serveur ni compte développeur :
 - [x] Fin de séance : la pierre se polit sous les yeux, avec les carats gagnés ; carte à partager, toucher de la pierre, parcours de bienvenue et fiche App Store reprennent le message
 - [x] Rappels du niveau : mini-pierre à six facettes (Suivi, séance en cours, carte partagée), éclat sur les séances en progrès (historique, calendrier), pierre du lancement et reflet du bouton de séance à ton niveau, fête au passage d'un état
 - [x] Un seul niveau : la pierre remplace « NIV. / XP » dans le Suivi
-- [ ] Icône : forme C retenue (la roche se fissure) ; choisir la couleur parmi `docs/icones/variantes/fissure-*.svg`, puis remplacer l'haltère partout (web, iPhone, Android, écran de démarrage)
+- [x] Icône : la roche se fissure et libère la pierre (forme C, opale clair) ; `node outils/icones.js` refait toutes les tailles
 
 ## Finitions avant publication — v126
 
