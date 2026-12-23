@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Vues 3D d'un exercice (PROTOTYPE, 127 exercices)
+   GymCoach — Vues 3D d'un exercice (PROTOTYPE, 182 exercices)
    Deux rendus du même mannequin et du même mouvement, à comparer :
    - « 3D »    : en direct (three.js), on tourne autour au doigt ;
    - « Vidéo » : images calculées dans Blender, angle fixe.
@@ -35,7 +35,18 @@ const VUE3D_EXERCICES = [
   "leg-curl-assis", "abduction-machine", "mollets-presse", "hyperextension-inversee", "hip-thrust-machine",
   "adduction-machine", "kickback-fessier-machine", "extension-lombaire-prisonnier", "leg-curl-debout", "elevations-laterales-machine",
   "crunch-machine", "extension-lombaire-lestee", "mollets-ane", "mollets-debout-machine-unilateral", "mollets-smith",
-  "mollets-debout-pointes-ecartees", "mollets-debout-pointes-rentrees"];
+  "mollets-debout-pointes-ecartees", "mollets-debout-pointes-rentrees", "pompes", "dips-pectoraux", "tractions",
+  "dips-banc", "squat-poids-du-corps", "pont-fessier", "planche", "crunch",
+  "releve-jambes-suspendu", "russian-twist", "roulette-abdos", "superman", "rowing-inverse",
+  "pompes-pike", "burpees", "mountain-climbers", "pompes-declinees", "tractions-supination",
+  "tractions-lestees", "handstand-pushup", "pompes-diamant", "sissy-squat", "wall-sit",
+  "squat-jump", "nordic-curl", "mollets-unijambiste", "gainage-lateral", "hollow-hold",
+  "releve-jambes-sol", "v-ups", "dead-bug", "dragon-flag", "sit-ups",
+  "bird-dog", "frog-pumps", "donkey-kicks", "fire-hydrant", "clamshell",
+  "marche-laterale-elastique", "extension-hanche-banc", "l-sit-leste", "l-sit-jambes-tendues", "l-sit-groupe",
+  "planche-genoux", "planche-long-levier", "gainage-lateral-jambe", "hollow-hold-groupe", "wall-sit-une-jambe",
+  "pompes-genoux", "pompes-inclinees", "pistol-squat", "jumping-jacks", "muscle-up",
+  "crunch-inverse", "fentes-laterales"];
 const VUE3D_VIDEOS = [];                                            // option écartée (la 3D est préférée) ; y remettre un exercice si sa vidéo est dans 3d/
 const VUE3D_CLE = "gymcoach.vueExercice";                           // schema | 3d | video : le dernier choix est gardé
 const VUE3D_ANGLES = [["depart", "3/4"], ["profil", "Profil"], ["face", "Face"], ["dos", "Dos"]];
@@ -85,7 +96,7 @@ async function vue3dMonter(racine) {
   const bloc = racine && racine.querySelector(".v3"); if (!bloc) return;
   const scene = bloc.querySelector(".v3-scene"), id = bloc.dataset.v3, c = vue3dChoix(id), tour = vue3dTour;
   scene.innerHTML = ""; if (c === "schema") return;
-  const nom = allExercisesForUI().find(x => x.id === id)?.nom || "", alt = `${nom}. ${EXERCISE_MOTIONS[id].alt || ""}`;
+  const nom = allExercisesForUI().find(x => x.id === id)?.nom || "", alt = `${nom}. ${EXERCISE_MOTIONS[id].alt || EXERCISE_MOTIONS[id].vue2?.alt || ""}`;
   const sombre = !document.documentElement.classList.contains("theme-epure");      // Épuré et Studio sont clairs
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
   scene.innerHTML = `<figure class="motion-wrap v3-fig" data-v3-type="${c}">

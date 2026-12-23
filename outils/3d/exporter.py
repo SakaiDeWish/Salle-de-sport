@@ -13,13 +13,17 @@ def leger(d):
     from mathutils.bvhtree import BVHTree
     nc = int(d["nc"]); f, uv = d["cf"].reshape(-1), d["cuv"].reshape(-1, 2); cle, ix, inv = np.unique(np.concatenate([f[:, None], np.round(uv * 65535)], 1).astype(np.int64), axis=0, return_index=True, return_inverse=True)      # un sommet par couture
     s = f[ix]; v, n = d["v"][:nc], d["n"][:nc]; tri = d["cf"]
-    arbre = BVHTree.FromPolygons(v.tolist(), tri.tolist()); rng = np.random.RandomState(1); R = 40; S = rng.normal(size=(R, 3)); S /= np.linalg.norm(S, axis=1, keepdims=True); ao = np.zeros(nc)
-    for i, (p, m) in enumerate(zip(v, n)):
-        o = p + m * .004; c = 0.
-        for q in S:
-            q = m + q * .98; h = arbre.ray_cast(o.tolist(), q.tolist(), .16)[3]; c += 1 if h is None else (h / .16) ** .8
-        ao[i] = c / R
-    return dict(v=v[s], n=n[s], W=d["W"][:nc][s], uv=uv[ix], ao=np.clip((ao - .25) / .75, 0, 1)[s], f=inv.reshape(-1, 3))
+    rng = np.random.RandomState(1); R = 40; S = rng.normal(size=(R, 3)); S /= np.linalg.norm(S, axis=1, keepdims=True)
+    def creux(v, n, ou):
+        """Part de ciel vue de chaque point : les creux sont assombris."""
+        arbre = BVHTree.FromPolygons(v.tolist(), tri.tolist()); ao = np.zeros(nc)
+        for i in ou:
+            o = v[i] + n[i] * .004; c = 0.
+            for q in S: h = arbre.ray_cast(o.tolist(), (n[i] + q * .98).tolist(), .16)[3]; c += 1 if h is None else (h / .16) ** .8
+            ao[i] = c / R
+        return np.clip((ao - .25) / .75, 0, 1)
+    ao = creux(v, n, range(nc)); main = np.where(np.abs(d["ouv"]).max(1) > 1e-5)[0]; ao2 = ao.copy(); ao2[main] = creux(v + d["ouv"], d["ouvn"], main)[main]
+    return dict(v=v[s], n=n[s], W=d["W"][:nc][s], uv=uv[ix], ao=ao[s], ao2=ao2[s], ouv=d["ouv"][s], ouvn=(d["ouvn"] - n)[s], f=inv.reshape(-1, 3))
 noeuds, mailles, vues, acc, blob = [], [], [], [], bytearray()
 def neuf():
     for l in (noeuds, mailles, vues, acc, blob): l.clear()
@@ -37,6 +41,12 @@ def positions(p):                                                   # 16 bits su
     q = pad(np.round(p / 2 * 32767).astype(np.int16), 4); i = ajoute(q, 5122, "VEC3", True, 34962, pas=8)
     acc[i]["min"], acc[i]["max"] = q[:, :3].min(0).tolist(), q[:, :3].max(0).tolist(); return i
 def norm8(n): return ajoute(pad(np.round(n * 127).astype(np.int8), 4), 5120, "VEC3", True, 34962, pas=4)
+def creuse(a, ou, comp, norm=False):
+    """Écarts nuls presque partout : seuls les sommets `ou` sont écrits."""
+    ajoute(ou.astype(np.uint16), 5123, "SCALAR"); acc.pop(); i = len(vues) - 1; ajoute(a[ou], comp, "VEC3"); acc.pop()
+    r = dict(componentType=comp, count=len(a), type="VEC3", sparse=dict(count=len(ou), indices=dict(bufferView=i, componentType=5123), values=dict(bufferView=i + 1)), min=a.min(0).tolist(), max=a.max(0).tolist())
+    if norm: r["normalized"] = True
+    acc.append(r); return len(acc) - 1
 def octets(a, norm): return ajoute(a.astype(np.uint8), 5121, "VEC4", norm, 34962, pas=4)
 def indices(f):
     f = f.ravel(); g = f.max() > 65535; return ajoute(f.astype(np.uint32 if g else np.uint16), 5125 if g else 5123, "SCALAR", cible=34963)
@@ -78,9 +88,11 @@ def corps(npz):
     for i, n in enumerate(C.NOMS_OS): ibm[i] = np.diag([2, 2, 2, 1]); ibm[i, 3, :3] = -gl(M.REPOS[n])      # colonnes d'abord
     W = d["W"]; o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w8 = np.floor(w / w.sum(1, keepdims=True) * 255).astype(int); w8[:, 0] += 255 - w8.sum(1)
     o = np.where(w8 > 0, o, 0)
+    ou = np.where(np.abs(d["ouv"]).max(1) > 1e-5)[0]                # mains à plat : seconde forme, choisie par l'exercice
     uv = np.stack([d["uv"][:, 0], 1 - d["uv"][:, 1]], 1)
     mailles.append(dict(name="corps", primitives=[dict(attributes=dict(POSITION=positions(gl(d["v"])), NORMAL=norm8(gl(d["n"])), JOINTS_0=octets(o, False), WEIGHTS_0=octets(w8, True),
-        TEXCOORD_0=ajoute(np.round(uv * 65535).astype(np.uint16), 5123, "VEC2", True, 34962), _INFO=octets(np.repeat(np.round(d["ao"] * 255)[:, None], 4, 1), False)), indices=indices(d["f"]), material=0)]))
+        TEXCOORD_0=ajoute(np.round(uv * 65535).astype(np.uint16), 5123, "VEC2", True, 34962), _INFO=octets(np.round(np.stack([d["ao"], d["ao2"], d["ao"], d["ao"]], 1) * 255), False)), indices=indices(d["f"]), material=0,
+        targets=[dict(POSITION=creuse(np.round(gl(d["ouv"]) / 2 * 32767).astype(np.int16), ou, 5122, True), NORMAL=creuse(gl(d["ouvn"]).astype(np.float32), ou, 5126))])], weights=[0], extras=dict(targetNames=["mains-ouvertes"])))
     noeuds.append(dict(name="corps", mesh=0, skin=0))
     ibmi = ajoute(ibm.reshape(-1, 16), 5126, "MAT4"); print("corps", len(d["v"]), "sommets", len(d["f"]), "triangles", ecrire("mannequin.glb", [0, len(noeuds) - 1], skins=[dict(joints=list(range(len(C.NOMS_OS))), inverseBindMatrices=ibmi)]), "Ko")
 
@@ -124,7 +136,7 @@ def exercice(ex):
         if any(x[2] != 1 for x in v): piste(i, "scale", np.array([(2, 2 * x[2], 2) for x in v], np.float32), 5126, "VEC3")          # câble étiré
     anims.append(dict(name=ex, samplers=S, channels=Ca))
     c = E["camera"]; scene = dict(duree=E["dur"], decor=E["decor"], muscles={str(C.Z[k]): p for k, p in E["muscles"].items()},
-        eclat=[round(M.intensite(ex, p), 3) for p in range(0, 101, 2)], camera=dict(azimut=c["azimut"], haut=c["haut"], centre=gl(np.array(c["centre"], float)).tolist(), dist=c["dist"] * c.get("serre", 1)))
+        **({"mains": E["mains"]} if E.get("mains") else {}), eclat=[round(M.intensite(ex, p), 3) for p in range(0, 101, 2)], camera=dict(azimut=c["azimut"], haut=c["haut"], centre=gl(np.array(c["centre"], float)).tolist(), dist=c["dist"] * c.get("serre", 1)))
     return ecrire(f"ex/{ex}.glb", racines, anims, scene)
 if __name__ == "__main__":
     if sys.argv[1] != "-": corps(sys.argv[1])

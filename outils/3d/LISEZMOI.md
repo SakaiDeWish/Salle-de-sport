@@ -4,11 +4,12 @@ Un seul mannequin et un seul jeu de mouvements, deux rendus : en direct dans l'a
 
 Le corps part du modèle humain libre de MakeHuman / MPFB, sous licence **CC0** (domaine public) : usage commercial permis, sans mention obligatoire.
 Style : planche d'anatomie. Corps blanc dessiné au crayon, fibres visibles, muscle visé en orange, fond blanc, dans tous les thèmes.
-Morphologie, poings, relief des muscles, short, dessin de la peau, zones et mouvements sont ajoutés par ces scripts. Le matériel est entièrement maison.
+Morphologie, mains (fermées, ou à plat pour les pompes et les planches), relief des muscles, short, dessin de la peau, zones et mouvements sont ajoutés par ces scripts. Le matériel est entièrement maison.
 
 | Fichier | Rôle |
 |---|---|
 | `humain.py` | Le corps : modèle de base, morphologie (`MORPHO`, `K` = masse), poings, relief, tenue. Écrit `corps.npz` et `squelette.json` |
+| `appuis.json` | Contour de chaque os et des paumes, écrit par `humain.py` : sert à poser le corps au sol sans maillage |
 | `corps.py` | Atlas des muscles : dit à quel muscle appartient chaque point du corps |
 | `peau.py` | Dessine la texture de peau d'après l'atlas : `3d/peau.webp` (encre) et `3d/zones.png` (muscle, tendon, ton). Partagée par les deux rendus |
 | `mouvements.py` | Un exercice = une fonction de l'avancement (0 → 1) + durée, phases, muscles, caméra |
@@ -46,3 +47,8 @@ Les pièces fixes et mobiles sont dans `materiel.py` (`DECORS`), le geste dans `
 ## Fichiers produits
 
 `3d/mannequin.glb` : le corps et son squelette. `3d/ex/<exercice>.glb` : le matériel et le mouvement d'un seul exercice, téléchargés à l'ouverture. `python exporter.py - squat-barre` ne refait que cet exercice.
+
+## Mains à plat
+
+Le mannequin a deux formes de main : le poing (par défaut) et la main ouverte, rangée dans `mannequin.glb` comme cible de déformation.
+Un exercice la demande avec `mains=1` dans `mouvements.py`. Pour refaire ces mains sans refaire le corps : `python humain.py <mpfb2> corps.npz mains`.

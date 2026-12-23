@@ -5,7 +5,7 @@ récupéré dans le paquet pip « anny » (dossier data/mpfb2). On règle sa mor
 on ajoute le relief des muscles et un short moulant, puis on le range sur notre squelette simplifié.
 Les zones musculaires viennent de l'atlas de corps.py, projeté sur cette nouvelle surface.
 
-usage : python humain.py <dossier mpfb2> <sortie.npz>      → écrit aussi squelette.json (positions des os)
+usage : python humain.py <dossier mpfb2> <sortie.npz> [mains]      → écrit aussi squelette.json (positions des os) et appuis.json (contours) ; « mains » : ne refait que les mains ouvertes
 """
 import sys, os, json, gzip, warnings; warnings.filterwarnings("ignore")
 import numpy as np
@@ -100,7 +100,7 @@ def poser_repos(V, rig, W, J, Q):
         for i in range(2, 6):
             f = [J[n(f"finger{i}-{q}")] for q in (1, 2, 3)] + [Q[n(f"finger{i}-3")]]
             for q, (dirs, ang) in enumerate(zip((f[1] - f[0], f[2] - f[1], f[3] - f[2]), CROCHET[i])):
-                a = np.radians(ang); cible = np.cos(a) * d + np.sin(a) * paume                     # phalange dans le plan du crochet
+                a = np.radians(ang); cible = np.cos(a) * d + np.sin(a) * paume + (EVENTAIL[i] * AV if CROCHET is not POING[0] else 0)      # phalange dans le plan du crochet ; main ouverte : doigts en éventail
                 R[n(f"finger{i}-{q + 1}")] = tourne(H @ dirs, cible) @ H
         f = [J[n(f"finger1-{q}")] for q in (1, 2, 3)] + [Q[n("finger1-3")]]
         for q, (a_, b_, c_) in enumerate(POUCE):
@@ -279,10 +279,32 @@ def construire(rep, niveaux=2):
     coin = np.cumsum([0] + [len(q) for q in cage]); tri = [(o, o + a, o + a + 1) for q, o in zip(cage, coin) for a in range(1, len(q) - 1)]; plat = np.array([i for q in cage for i in q]); tri = np.array(tri)
     return dict(v=v.astype(np.float32), f=f, n=n.astype(np.float32), uvf=uvf.astype(np.float32), z=zone, W=W.astype(np.float32), dist=em.astype(np.float32), atlas=lisser(f, len(v), q, 14).astype(np.float32), creux=np.stack(creux, 1).astype(np.float32),
                 libre=libre.astype(np.float32), short=np.where(bras_, -1., np.minimum(haut - v[:, 2] - sol, v[:, 2] + sol - bas)).astype(np.float32), nc=nc, nettete=NETTETE, sans=VISAGE == "sans", yeux=(CO[1] - A(0, 0, sol)).astype(np.float32), cf=plat[tri], cuv=uvc[tri].astype(np.float32)), O, prise
+def mains_ouvertes(rep, d, O):
+    """Même corps, mains à plat : écart de chaque sommet de la cage légère (nul hors des mains). Ajoute aussi les points d'appui de chaque os."""
+    global CROCHET, POUCE
+    V, F, G, rig, WM, J, Q, UV, FU = lire(rep); Fc = [f for f, g in zip(F, G) if g in ("body", "helper-l-eye", "helper-r-eye")]; us = np.array(sorted({i for f in Fc for i in f})); ix = {o: i for i, o in enumerate(us)}
+    cage = [[ix[i] for i in q] for q in Fc]; uv = np.concatenate([UV[q] for q, g in zip(FU, G) if g == "body"] + [np.zeros((sum(len(f) for f, g in zip(F, G) if g.startswith("helper-") and g[7:] in ("l-eye", "r-eye")), 2))]); nc = int(d["nc"]); R = []
+    for g in ((CROCHET, POUCE), (DOIGTS_PLATS, POUCE_PLAT)): CROCHET, POUCE = g; X = poser_repos(V, rig, WM, J, Q)[0]; v, f, _, _ = subdiviser(X[us], cage, np.zeros((len(us), 3)), 2, uv); R.append((v, normales(v, f)))
+    CROCHET, POUCE = POING; m = d["W"][:nc][:, [C.NOMS_OS.index("mainG"), C.NOMS_OS.index("mainD")]].sum(1) > .02; e = R[1][0][:nc] - R[0][0][:nc]; ecart = (d["v"][:nc] - R[0][0][:nc])[m]
+    print("mains : corps retrouvé à", (np.ptp(ecart, axis=0) * 1000).round(2), "mm ; plus grand écart hors des mains", round(float(np.linalg.norm(e[~m], axis=1).max() * 1000), 2), "mm"); e[~m] = 0
+    d["ouv"], d["ouvn"] = e.astype(np.float32), np.where(m[:, None], R[1][1][:nc], d["n"][:nc]).astype(np.float32)
+    # points d'appui : l'enveloppe de chaque os, pour poser le corps au sol sans maillage
+    from scipy.spatial import ConvexHull
+    q = d["v"][:nc].astype(float); W = d["W"][:nc]; som = W.argmax(1); P = {}
+    for i, n in enumerate(C.NOMS_OS):
+        w = (som == i) & (W[:, i] > .55)
+        for nom, x in [(n, q)] + ([(n.replace("main", "paume"), q + e)] if n.startswith("main") else []):
+            x = x[w]
+            if len(x) > 8: x = x[ConvexHull(x).vertices]; D = np.random.RandomState(0).normal(size=(160, 3)); P[nom] = x[np.unique((x @ D.T).argmax(0))].round(4).tolist()
+    return P
+POING = (CROCHET, POUCE)
+EVENTAIL = {2: .11, 3: .02, 4: -.07, 5: -.18}; DOIGTS_PLATS = {2: (9, 16, 20), 3: (10, 17, 21), 4: (10, 17, 21), 5: (9, 16, 20)}; POUCE_PLAT = ((.70, .22, .68), (.80, .20, .55), (.86, .22, .44))
 RELIEF = .0042
 OEIL = 1 / 32                                                        # côté de la vignette de l'œil dans la texture
 
 if __name__ == "__main__":
-    d, O, prise = construire(sys.argv[1]); np.savez(sys.argv[2], **d)
+    if len(sys.argv) > 3 and sys.argv[3] == "mains":                 # seulement les mains à plat, sur un corps déjà fait
+        d = dict(np.load(sys.argv[2])); json.dump(mains_ouvertes(sys.argv[1], d, None), open(os.path.join(ICI, "appuis.json"), "w"), separators=(",", ":")); np.savez(sys.argv[2], **d); sys.exit()
+    d, O, prise = construire(sys.argv[1]); json.dump(mains_ouvertes(sys.argv[1], d, O), open(os.path.join(ICI, "appuis.json"), "w"), separators=(",", ":")); np.savez(sys.argv[2], **d)
     json.dump(dict(os={k: np.round(x, 5).tolist() for k, x in O.items()}, prise=np.round(prise, 5).tolist()), open(os.environ.get("SQUELETTE") or os.path.join(ICI, "squelette.json"), "w"), indent=1)
     print(len(d["v"]), "sommets", len(d["f"]), "triangles"); [print(k, x.round(3)) for k, x in O.items() if not k.endswith("D")]
