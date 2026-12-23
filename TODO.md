@@ -150,3 +150,14 @@ Fait, sans serveur ni compte développeur :
 - [x] Sans premium, le bouton plein écran d'un exercice porte un diamant. Le toucher ouvre la page Premium avec la raison et un aperçu (nom de l'exercice net, charge et repos floutés)
 - [x] Ligne « Mode plein écran » dans le comparatif gratuit / premium et dans la liste des avantages
 - [x] Test dans `tests/prem2.js` (diamant, page premium, plein écran resté fermé)
+
+## Vues 3D des exercices : prototype en v155 (3 exercices)
+
+- [x] Mannequin 3D maison (corps, muscles, squelette, matériel) fabriqué par `outils/3d`, sans modèle acheté
+- [x] Développé couché, soulevé de terre et curl barre : choix « Schéma / 3D / Vidéo » dans la fiche. Le schéma reste la vue par défaut
+- [x] 3D en direct : rotation au doigt, zoom à deux doigts, angles, pause, vitesse, muscles à la couleur du thème, hors ligne après la première ouverture
+- [x] Vidéo Blender : mêmes mouvements, angle fixe, connexion nécessaire
+- [x] Test `tests/v3d1.js`
+- [ ] Essayer sur iPhone (fluidité, chauffe) et choisir entre 3D et vidéo
+- [ ] Convertir les 179 autres exercices, famille par famille, une fois le rendu choisi
+- [ ] Décider si la vue 3D est premium

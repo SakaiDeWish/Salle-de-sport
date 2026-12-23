@@ -321,7 +321,7 @@ function openExercise(id) {
       ${typeof favButton === "function" ? favButton(ex.id, "fav-fiche") : ""}
     </div>
 
-    ${typeof motionSVG === "function" ? motionSVG(ex) : ""}
+    ${typeof vue3dBloc === "function" ? vue3dBloc(ex) : typeof motionSVG === "function" ? motionSVG(ex) : ""}
 
     <p class="ex-desc">${esc(ex.description || "")}</p>
     ${ex.muscles ? `<p class="ex-muscles-line"><strong>Muscles :</strong> ${esc(ex.muscles)}</p>` : ""}
@@ -410,6 +410,7 @@ function openExercise(id) {
      reste visible et pilotable, le chrono continue de tourner. */
   if (typeof openSheet === "function") openSheet();
   else modal.classList.remove("hidden");
+  if (typeof vue3dMonter === "function") vue3dMonter(modalContent);
 }
 
 function closeModal() {

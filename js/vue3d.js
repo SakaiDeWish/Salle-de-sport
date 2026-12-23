@@ -1,0 +1,116 @@
+/* =========================================================
+   GymCoach — Vues 3D d'un exercice (PROTOTYPE, 3 exercices)
+   Deux rendus du même mannequin et du même mouvement, à comparer :
+   - « 3D »    : en direct (three.js), on tourne autour au doigt ;
+   - « Vidéo » : images calculées dans Blender, angle fixe.
+   Le schéma 2D reste la vue par défaut. Rien n'est téléchargé tant
+   qu'on n'a pas ouvert l'onglet : le moteur (js/vue3d-moteur.js) et
+   le mannequin (3d/mannequin.glb) viennent à la demande.
+   Fabrication : outils/3d (voir outils/3d/LISEZMOI.md).
+   ========================================================= */
+const VUE3D_EXERCICES = ["developpe-couche-barre", "souleve-de-terre", "curl-barre"];
+const VUE3D_VIDEOS = [];                                            // exercices dont la vidéo est dans 3d/
+const VUE3D_CLE = "gymcoach.vueExercice";                           // schema | 3d | video : le dernier choix est gardé
+const VUE3D_ANGLES = [["depart", "3/4"], ["profil", "Profil"], ["face", "Face"], ["dos", "Dos"]];
+let vue3dMoteur = null, vue3dActive = null, vue3dTour = 0;
+
+function vue3dChoix(id) {
+  let c = "schema"; try { c = localStorage.getItem(VUE3D_CLE) || c; } catch { /* stockage indisponible */ }
+  return c === "video" && !VUE3D_VIDEOS.includes(id) ? "3d" : c;
+}
+
+/* Le schéma, précédé du choix de la vue si l'exercice existe en 3D. */
+function vue3dBloc(ex) {
+  const schema = motionSVG(ex);
+  if (!VUE3D_EXERCICES.includes(ex.id)) return schema;
+  const c = vue3dChoix(ex.id);
+  return `<div class="v3" data-v3="${esc(ex.id)}">
+    <div class="segmented v3-choix" role="tablist" aria-label="Vue du mouvement">
+      ${[["schema", "Schéma"], ["3d", "3D"], ["video", "Vidéo"]].filter(([k]) => k !== "video" || VUE3D_VIDEOS.includes(ex.id)).map(([k, l]) =>
+        `<button type="button" class="seg${c === k ? " active" : ""}" role="tab" aria-selected="${c === k}" data-v3-vue="${k}">${l}</button>`).join("")}
+    </div>
+    <div class="v3-schema${c === "schema" ? "" : " hidden"}">${schema}</div>
+    <div class="v3-scene${c === "schema" ? " hidden" : ""}"></div>
+  </div>`;
+}
+
+function vue3dArreter() {
+  vue3dTour++;
+  if (vue3dActive) { vue3dActive.detruire(); vue3dActive = null; }
+}
+function vue3dChargerMoteur() {
+  if (window.Vue3D) return Promise.resolve();
+  return vue3dMoteur || (vue3dMoteur = new Promise((ok, ko) => {
+    const s = document.createElement("script"); s.src = "js/vue3d-moteur.js";
+    s.onload = () => window.Vue3D ? ok() : ko(new Error("moteur 3D illisible")); s.onerror = () => { s.remove(); ko(new Error("moteur 3D introuvable")); };
+    document.head.appendChild(s);
+  }).catch(e => { vue3dMoteur = null; throw e; }));
+}
+function vue3dLegende(id) {
+  const spec = EXERCISE_MOTIONS[id];
+  return (spec.muscles || []).map(m => m.nom).concat(collectPartMuscleNames(spec.parts || [])).filter(Boolean)
+    .map(n => `<span class="mo-leg-item">${esc(n)}</span>`).join("");
+}
+
+/* Affiche la vue choisie dans la fiche ouverte. */
+async function vue3dMonter(racine) {
+  vue3dArreter();
+  const bloc = racine && racine.querySelector(".v3"); if (!bloc) return;
+  const scene = bloc.querySelector(".v3-scene"), id = bloc.dataset.v3, c = vue3dChoix(id), tour = vue3dTour;
+  scene.innerHTML = ""; if (c === "schema") return;
+  const nom = allExercisesForUI().find(x => x.id === id)?.nom || "", alt = `${nom}. ${EXERCISE_MOTIONS[id].alt || ""}`;
+  const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  scene.innerHTML = `<figure class="motion-wrap v3-fig" data-v3-type="${c}">
+    <div class="v3-cadre">${c === "3d" ? `<canvas class="v3-toile" role="img" aria-label="Mannequin 3D : ${esc(alt)}"></canvas><p class="v3-etat" role="status">Chargement…</p>`
+      : `<video class="v3-video" src="3d/${id}.mp4" poster="3d/${id}.jpg" muted loop playsinline ${calme ? "" : "autoplay"} preload="auto" aria-label="Vidéo 3D : ${esc(alt)}"></video><p class="v3-etat hidden" role="status"></p>`}</div>
+    <figcaption class="motion-cap"><span class="mo-legend">${vue3dLegende(id)}</span>
+      <span class="mo-ctl">
+        ${c === "3d" ? `<button type="button" class="mo-btn v3-angle" data-v3-act="angle" aria-label="Changer d'angle">3/4</button>` : ""}
+        <button type="button" class="mo-btn" data-v3-act="play" aria-label="${calme ? "Lancer" : "Mettre en pause"}">${icon(calme ? "play" : "pause")}</button>
+        <button type="button" class="mo-btn" data-v3-act="replay" aria-label="Rejouer">${icon("rotate")}</button>
+        <button type="button" class="mo-btn mo-speed" data-v3-act="speed" aria-label="Vitesse">1×</button>
+      </span></figcaption></figure>`;
+  const etat = scene.querySelector(".v3-etat");
+  const panne = txt => { etat.textContent = txt; etat.classList.remove("hidden"); };
+  const boutonLecture = joue => { const b = scene.querySelector('[data-v3-act="play"]'); if (b) { b.innerHTML = icon(joue ? "pause" : "play"); b.setAttribute("aria-label", joue ? "Mettre en pause" : "Lancer"); } };
+
+  if (c === "video") {
+    const v = scene.querySelector("video"); v.muted = true;          // iOS n'accepte la lecture automatique que muette
+    v.addEventListener("play", () => boutonLecture(true)); v.addEventListener("pause", () => boutonLecture(false));
+    v.addEventListener("error", () => panne("Vidéo indisponible. Elle demande une connexion."));
+    if (!calme) v.play().catch(() => boutonLecture(false));          // mode économie d'énergie : on lance à la main
+    vue3dActive = { joue: () => !v.paused, lecture: x => x ? v.play().catch(() => {}) : v.pause(), vitesse: k => { v.playbackRate = k; },
+      rejouer: () => { v.currentTime = 0; v.play().catch(() => {}); }, detruire: () => { v.pause(); v.removeAttribute("src"); v.load(); } };
+    return;
+  }
+  try {
+    await vue3dChargerMoteur(); if (tour !== vue3dTour) return;
+    const m = await Vue3D.monter(scene.querySelector("canvas"), { exercice: id, url: "3d/mannequin.glb", enLecture: !calme, balance: !calme,
+      accent: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
+      auGeste: () => { const b = scene.querySelector(".v3-angle"); if (b) { b.textContent = "Vue"; delete b.dataset.i; } } });
+    if (!m) return;
+    if (tour !== vue3dTour) { m.detruire(); return; }
+    scene.querySelector(".v3-fig").style.setProperty("--v3-muscle", m.teinte);   // la légende prend la couleur du muscle
+    let joue = !calme;
+    vue3dActive = { ...m, joue: () => joue, lecture: x => { joue = x; m.lecture(x); boutonLecture(x); }, rejouer: () => { joue = true; m.rejouer(); boutonLecture(true); } };
+    etat.classList.add("hidden");
+  } catch (e) {
+    if (tour === vue3dTour) panne(navigator.onLine === false ? "La vue 3D demande une connexion la première fois." : "La vue 3D ne peut pas s'afficher ici. Le schéma reste disponible.");
+  }
+}
+
+document.addEventListener("click", e => {
+  const o = e.target.closest && e.target.closest("[data-v3-vue]");
+  if (o) {
+    const bloc = o.closest(".v3"), k = o.dataset.v3Vue; try { localStorage.setItem(VUE3D_CLE, k); } catch { /* stockage indisponible */ }
+    bloc.querySelectorAll("[data-v3-vue]").forEach(b => { const a = b === o; b.classList.toggle("active", a); b.setAttribute("aria-selected", a); });
+    bloc.querySelector(".v3-schema").classList.toggle("hidden", k !== "schema"); bloc.querySelector(".v3-scene").classList.toggle("hidden", k === "schema");
+    vue3dMonter(bloc.parentElement); return;
+  }
+  const b = e.target.closest && e.target.closest("[data-v3-act]"); if (!b || !vue3dActive) return;
+  const act = b.dataset.v3Act;
+  if (act === "play") vue3dActive.lecture(!vue3dActive.joue());
+  else if (act === "replay") vue3dActive.rejouer();
+  else if (act === "speed") { const c = [1, .75, .5], k = c[(c.indexOf(parseFloat(b.dataset.k || "1")) + 1) % 3]; b.dataset.k = k; vue3dActive.vitesse(k); b.textContent = String(k).replace("0.", "0,") + "×"; }
+  else if (act === "angle") { const i = b.dataset.i === undefined ? (b.textContent === "Vue" ? 0 : 1) : (Number(b.dataset.i) + 1) % VUE3D_ANGLES.length; b.dataset.i = i; vue3dActive.vue(VUE3D_ANGLES[i][0]); b.textContent = VUE3D_ANGLES[i][1]; }
+});
