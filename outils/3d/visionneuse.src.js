@@ -2,12 +2,12 @@
    produit par `bash outils/3d/construire.sh`. Expose window.Vue3D.monter(). */
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Vector3, DirectionalLight, HemisphereLight, PMREMGenerator, AnimationMixer,
-  MeshStandardMaterial, BufferAttribute, Mesh, CircleGeometry, ShadowMaterial, PCFSoftShadowMap, NeutralToneMapping, LoopOnce
+  MeshStandardMaterial, BufferAttribute, Mesh, CircleGeometry, ShadowMaterial, PCFSoftShadowMap, NeutralToneMapping, LoopOnce, DoubleSide
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
-const COUL = { peau: [.37, .325, .295], short: [.035, .038, .046], chaussure: [.05, .052, .06], semelle: [.85, .85, .84] };   // linéaire
+const COUL = { peau: [.37, .325, .295], short: [.035, .038, .046], chaussure: [.05, .052, .06] };   // linéaire
 let fichier = null;                                                 // le .glb n'est téléchargé qu'une fois
 const charger = url => fichier || (fichier = fetch(url).then(r => {
   if (!r.ok || /html/.test(r.headers.get("content-type") || "")) throw new Error("modèle 3D indisponible");
@@ -26,7 +26,7 @@ async function monter(canvas, { exercice, url, accent, enLecture = true, balance
   const buf = await charger(url);
   const gltf = await new GLTFLoader().parseAsync(buf.slice(0), "");
   if (!canvas.isConnected) return null;
-  const { exercices, zones } = gltf.scene.userData, E = exercices[exercice];
+  const { exercices, tenues } = gltf.scene.userData, E = exercices[exercice];
   if (!E) throw new Error("exercice sans mouvement 3D");
 
   const rendu = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
@@ -43,22 +43,23 @@ async function monter(canvas, { exercice, url, accent, enLecture = true, balance
     if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; }
     if (o.isSkinnedMesh) corps = o;
   });
-  const g = corps.geometry, info = g.getAttribute("_info"), n = info.count, coul = new Float32Array(n * 3), act = new Float32Array(n * 2);
+  const g = corps.geometry, info = g.getAttribute("_info"), n = info.count, coul = new Float32Array(n * 3), act = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
-    const z = info.getX(i), net = info.getY(i) / 255, hab = zones[info.getZ(i)], ao = info.getW(i) / 255;
-    coul.set(COUL[hab === "short" ? "peau" : hab] || COUL.peau, i * 3);          // le short est tracé au pixel, plus bas
-    act[i * 2] = hab === "chaussure" || hab === "semelle" ? 0 : (E.muscles[z] || 0) * net; act[i * 2 + 1] = ao;
+    /* Distance signée au bord du muscle visé : elle s'interpole sans dents de scie, le bord est tracé au pixel. */
+    const z = info.getX(i), y = info.getY(i), z2 = y & 31, hab = tenues[y >> 5], m = info.getZ(i) / 255, ao = info.getW(i) / 255, f1 = E.muscles[z] || 0, f2 = E.muscles[z2] || 0;
+    coul.set(COUL[hab === "semelle" ? "chaussure" : hab], i * 3);                // la semelle est tracée au pixel, par sa hauteur
+    act[i * 3] = hab === "chaussure" || hab === "semelle" ? -1 : f1 ? (f2 ? Math.max(m, .3) : m) : f2 ? -m : -1; act[i * 3 + 1] = ao; act[i * 3 + 2] = f1 || f2 || 0;
   }
-  g.setAttribute("aCoul", new BufferAttribute(coul, 3)); g.setAttribute("aAct", new BufferAttribute(act, 2));
-  const m = new MeshStandardMaterial({ roughness: .56, metalness: 0 });
+  g.setAttribute("aCoul", new BufferAttribute(coul, 3)); g.setAttribute("aAct", new BufferAttribute(act, 3));
+  const m = new MeshStandardMaterial({ roughness: .56, metalness: 0, side: DoubleSide });
   m.onBeforeCompile = s => {
     s.uniforms.uForce = force; s.uniforms.uTeinte = uTeinte;
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aCoul;attribute vec2 aAct;varying vec3 vCoul;varying vec2 vAct;varying vec3 vRepos;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvCoul=aCoul;vAct=aAct;vRepos=position*2.;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uForce;uniform vec3 uTeinte;varying vec3 vCoul;varying vec2 vAct;varying vec3 vRepos;")
-      .replace("#include <color_fragment>", "#include <color_fragment>\nfloat cx=abs(vRepos.x),bas=vRepos.y-(.765+.02*clamp((cx-.1)/.06,-1.,1.)),hautS=1.035-vRepos.y,bord=min(bas,hautS),fin=max(fwidth(vRepos.y),1e-4);float tissu=cx<.27?clamp(bord/fin+.5,0.,1.):0.;vec3 fond=mix(vCoul,vec3(.035,.038,.046),tissu);float actif=smoothstep(.0,.9,vAct.x)*uForce;diffuseColor.rgb=mix(fond,uTeinte,actif);")
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uTeinte*actif*.22;")
-      .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nfloat creux=mix(.28,1.,vAct.y);reflectedLight.indirectDiffuse*=creux;reflectedLight.indirectSpecular*=creux;reflectedLight.directDiffuse*=mix(.62,1.,vAct.y);");
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aCoul;attribute vec3 aAct;varying float vHaut;varying vec3 vCoul;varying vec3 vAct;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvCoul=aCoul;vAct=aAct;vHaut=position.y*2.;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uForce;uniform vec3 uTeinte;varying float vHaut;varying vec3 vCoul;varying vec3 vAct;")
+      .replace("#include <color_fragment>", "#include <color_fragment>\nfloat fin=max(fwidth(vHaut),1e-4),tissu=clamp((.0205-vHaut)/fin+.5,0.,1.);float actif=smoothstep(-.05,.20,vAct.x)*mix(.62,1.,clamp((vAct.z-.7)/.3,0.,1.))*uForce;diffuseColor.rgb=mix(mix(vCoul,vec3(.85,.85,.84),tissu),uTeinte*mix(.45,.86,vAct.y),actif);")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uTeinte*actif*.05;")
+      .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nfloat creux=mix(.16,1.,vAct.y);reflectedLight.indirectDiffuse*=creux;reflectedLight.indirectSpecular*=creux;reflectedLight.directDiffuse*=mix(.50,1.,vAct.y);");
   };
   corps.material = m;
   gltf.scene.traverse(o => { if (o.isMesh && o.material.name === "accent") { o.material.color.copy(teinte); o.material.emissive.copy(teinte).multiplyScalar(.25); } });

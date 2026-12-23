@@ -1,9 +1,7 @@
-"""GymCoach — mannequin 3D : forme, zones musculaires, squelette et poids de peau.
+"""GymCoach — atlas des muscles : une cinquantaine de volumes simples (os + muscles) sur un corps debout, bras à 45°.
 
-Le corps est décrit par une cinquantaine de volumes (os + muscles) fondus en une
-surface continue. Rien n'est acheté ni téléchargé : pas de licence à gérer.
-Repère : z vers le haut, x vers la gauche du mannequin, il regarde vers -y. Mètres.
-Pose de repos : debout, bras écartés à 45°, poings fermés, pouces devant.
+Il sert à savoir à quel muscle appartient chaque point du mannequin (humain.py projette le vrai corps dessus).
+Il donne aussi la liste des os. Repère : z vers le haut, x vers la gauche du mannequin, il regarde vers -y. Mètres.
 """
 import numpy as np
 
@@ -159,90 +157,3 @@ def champ(p, zones=False):
 def normales(p, e=.0025):
     g = np.stack([champ(p + e * v) - champ(p - e * v) for v in np.eye(3, dtype=np.float32)], -1)
     return g / np.maximum(np.linalg.norm(g, axis=-1, keepdims=True), 1e-9)
-
-def occlusion(p, n):
-    """Creux entre les muscles : combien le corps se rapproche quand on s'éloigne de la surface."""
-    o = 0
-    for h, w in ((.006, .30), (.014, .30), (.03, .22), (.06, .18)): o = o + w * np.clip(champ(p + n * h) / h, 0, 1)
-    return np.clip(o, 0, 1)
-
-def maillage(pas):
-    """Surface complète (les deux côtés) à la maille `pas`."""
-    from skimage.measure import marching_cubes
-    xs = np.arange(0, .74, pas, np.float32); ys = np.arange(-.235, .20, pas, np.float32); zs = np.arange(-.012, 1.83, pas, np.float32)
-    vol = np.empty((len(xs), len(ys), len(zs)), np.float32)
-    gy, gz = np.meshgrid(ys, zs, indexing="ij")
-    def tranche(i):
-        b = xs[i:i + 8]
-        q = np.empty((len(b),) + gy.shape + (3,), np.float32); q[..., 0] = b[:, None, None]; q[..., 1] = gy; q[..., 2] = gz
-        vol[i:i + 8] = champ(q)
-    from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor() as ex: list(ex.map(tranche, range(0, len(xs), 8)))
-    vol = np.concatenate([vol[:0:-1], vol], 0)
-    v, f, _, _ = marching_cubes(vol, 0, spacing=(pas,) * 3)
-    v = v + np.array([-xs[-1], ys[0], zs[0]])
-    n = normales(v)
-    fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
-    if (fn * n[f[:, 0]]).sum() < 0: f = f[:, ::-1]
-    return v.astype(np.float32), f.astype(np.int64)
-
-# ---------- Poids de peau ----------
-def ss(x, a, b):
-    t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
-
-def poids(v, f, lissage=6):
-    W = np.zeros((len(v), len(NOMS_OS)), np.float64); I = {n: i for i, n in enumerate(NOMS_OS)}
-    p = v.astype(np.float64).copy(); cote = np.where(p[:, 0] >= 0, 0, 1); p[:, 0] = np.abs(p[:, 0]); z = p[:, 2]
-    # bras : proche de l'axe du bras au repos, au-delà de l'épaule
-    q = p - EPAULE; t = q @ D45; perp = np.linalg.norm(q - t[:, None] * D45, axis=1)
-    dedans = q @ O45                                                   # négatif : côté aisselle
-    rayon = np.where(t > .13, .12, .075 + .02 * ss(dedans, -.05, .02))
-    A = ss(t, -.045, .075) * (1 - ss(perp, rayon, rayon + .025))
-    A = np.where(t > .17, (perp < .13).astype(float), A)
-    kc = ss(t, L_BRAS - .040, L_BRAS + .040)                           # coude
-    kt = ss(t, L_BRAS + .06, L_BRAS + .20)                             # torsion de l'avant-bras
-    km = ss(t, L_BRAS + L_AVB - .025, L_BRAS + L_AVB + .012)           # poignet
-    # jambe : plan de l'aine oblique (plus haut dehors que dedans)
-    pli = (z - (HANCHE[2] - .012)) - .35 * (p[:, 0] - HANCHE[0]) + .10 * p[:, 1]
-    J = (1 - ss(pli, -.075, .070)) * (p[:, 0] < .30) * (1 - A)     # .30 : la main au repos est à la hauteur des cuisses
-    kg = 1 - ss(z, GENOU[2] - .045, GENOU[2] + .045)
-    kp = 1 - ss(z, .075, .125)
-    tronc = 1 - A - J * (z < 1.12); tronc = np.clip(tronc, 0, 1)
-    l1 = ss(z, .99, 1.12); l2 = ss(z, 1.13, 1.28); l3 = ss(z, 1.49, 1.555); l4 = ss(z, 1.575, 1.625)
-    l3 = l3 * (1 - ss(p[:, 0], .075, .12))
-    for n, w in (("bassin", 1 - l1), ("lombes", l1 * (1 - l2)), ("thorax", l2 * (1 - l3)), ("cou", l3 * (1 - l4)), ("tete", l4)): W[:, I[n]] = w * tronc
-    for c, n in ((0, "G"), (1, "D")):
-        s = cote == c; J2 = J * (z < 1.12)
-        for nom, w in (("bras", A * (1 - kc)), ("avb", A * kc * (1 - kt)), ("torsion", A * kt * (1 - km)), ("main", A * km),
-                       ("cuisse", J2 * (1 - kg)), ("tibia", J2 * kg * (1 - kp)), ("pied", J2 * kp)): W[s, I[nom + n]] = w[s]
-    import scipy.sparse as sp
-    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]])
-    M = sp.csr_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(len(v),) * 2); M.data[:] = 1
-    M = sp.diags(1 / np.maximum(np.asarray(M.sum(1)).ravel(), 1)) @ M
-    fige = (kp > .99) | (km > .99) | (z > 1.66)
-    for _ in range(lissage):
-        N = .5 * W + .5 * (M @ W); W = np.where(fige[:, None], W, N)
-    # 4 os au plus par sommet
-    seuil = np.sort(W, 1)[:, -4][:, None]; W = np.where(W >= seuil, W, 0)
-    return (W / W.sum(1, keepdims=True)).astype(np.float32)
-
-def relaxe(v, f, tours=4):
-    """Égalise les triangles en faisant glisser les sommets sur la surface (évite les points sombres)."""
-    import scipy.sparse as sp
-    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]])
-    M = sp.csr_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(len(v),) * 2); M.data[:] = 1
-    M = sp.diags(1 / np.maximum(np.asarray(M.sum(1)).ravel(), 1)) @ M
-    for _ in range(tours):
-        n = normales(v); d = M @ v - v; v = (v + .7 * (d - (d * n).sum(1, keepdims=True) * n)).astype(np.float32)
-    return (v - np.clip(champ(v), -.003, .003)[:, None] * normales(v)).astype(np.float32)
-
-def complet(pas, cible=None, lissage=12):
-    """Maillage prêt à l'emploi ; `cible` : nombre de triangles voulu (version légère pour l'app)."""
-    v, f = maillage(pas)
-    if cible:
-        import fast_simplification as fs
-        v = relaxe(v, f, 2); v, f = fs.simplify(v, f.astype(np.int32), target_count=cible, agg=3); v, f = v.astype(np.float32), f.astype(np.int64)
-        v = relaxe(v, f, 1)
-    else: v = relaxe(v, f)
-    n = normales(v); _, z, net, hab = champ(v, True)
-    return dict(v=v, f=f, n=n, z=z, net=net, hab=hab, W=poids(v, f, lissage if not cible else 2), ao=occlusion(v, n))
