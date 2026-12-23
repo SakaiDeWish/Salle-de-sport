@@ -94,6 +94,11 @@ Fait, sans serveur ni compte développeur :
 - [ ] Vérifier « Carat » dans l'App Store sur iPhone, et sur data.inpi.fr et EUIPO en classes 9 (logiciels) et 41 (sport)
 - [ ] Choisir l'identifiant définitif de l'app juste avant de la créer chez Apple
 
+## Rappel de sauvegarde — v185
+
+- [x] L'accueil propose d'enregistrer un fichier après 3 séances, puis tous les 14 jours (7, 14, 30 ou jamais) s'il y a du nouveau ; gratuit (`js/sauvegarde.js`, `tests/sauv1.js`)
+- [ ] Le fichier de sauvegarde ne contient pas les photos de progression
+
 ## Nouvelle icône, Opale par défaut — v184
 
 - [x] Opale devient le thème par défaut, donc gratuit ; Studio et Mono restent premium. Un thème déjà choisi n'est pas changé

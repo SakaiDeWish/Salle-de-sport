@@ -496,36 +496,6 @@ function renderDashboard() {
   });
 }
 
-/* ---------- Export / import JSON ---------- */
-function exportData() {
-  const data = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k && k.startsWith("gymcoach.") && k !== "gymcoach.premium" && k !== "gymcoach.essai" && k !== "gymcoach.dejaAbonne") data[k] = localStorage.getItem(k);
-  }
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-  Natif.exporterFichier("carat-sauvegarde-" + new Date().toISOString().slice(0, 10) + ".json", blob);
-}
-
-document.getElementById("import-file").addEventListener("change", e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const data = JSON.parse(reader.result);
-      const keys = Object.keys(data).filter(k => k.startsWith("gymcoach.") && k !== "gymcoach.premium" && k !== "gymcoach.essai" && k !== "gymcoach.dejaAbonne");
-      if (!keys.length) { alert("Fichier invalide : aucune donnée Carat trouvée."); return; }
-      if (!confirm(`Restaurer ${keys.length} clé(s) de données ? Les données actuelles seront remplacées.`)) return;
-      keys.forEach(k => localStorage.setItem(k, data[k]));
-      try { localStorage.setItem("gymcoach.homeEpure", "1"); } catch (e) { /* stockage plein */ }   // ne pas effacer l'accueil restauré
-      location.reload();
-    } catch { alert("Fichier illisible : ce n'est pas un JSON valide."); }
-  };
-  reader.readAsText(file);
-  e.target.value = "";
-});
-
 /* ==================== MES SÉANCES ==================== */
 const sessionsState = { q: "", period: "all", mode: "cartes", sortBy: "date", sortDir: -1 };
 
