@@ -3,20 +3,22 @@
 Un seul mannequin et un seul jeu de mouvements, deux rendus : en direct dans l'app (three.js) et en vidéo (Blender).
 
 Le corps part du modèle humain libre de MakeHuman / MPFB, sous licence **CC0** (domaine public) : usage commercial permis, sans mention obligatoire.
-Morphologie, poings, relief des muscles, short, chaussures, zones et mouvements sont ajoutés par ces scripts. Le matériel est entièrement maison.
+Style : planche d'anatomie. Corps blanc dessiné au crayon, fibres visibles, muscle visé en orange, fond blanc, dans tous les thèmes.
+Morphologie, poings, relief des muscles, short, dessin de la peau, zones et mouvements sont ajoutés par ces scripts. Le matériel est entièrement maison.
 
 | Fichier | Rôle |
 |---|---|
 | `humain.py` | Le corps : modèle de base, morphologie (`MORPHO`, `K` = masse), poings, relief, tenue. Écrit `corps.npz` et `squelette.json` |
 | `corps.py` | Atlas des muscles : dit à quel muscle appartient chaque point du corps |
+| `peau.py` | Dessine la texture de peau d'après l'atlas : `3d/peau.webp` (encre) et `3d/zones.png` (muscle, tendon, ton). Partagée par les deux rendus |
 | `mouvements.py` | Un exercice = une fonction de l'avancement (0 → 1) + durée, phases, muscles, caméra |
 | `materiel.py` | Barres, disques, banc |
 | `exporter.py` | Écrit `3d/mannequin.glb` (option 3D en direct) |
 | `rendu.py` | Calcule les images des vidéos (option vidéo) |
 | `visionneuse.src.js` | Source du moteur ; le fichier servi est `js/vue3d-moteur.js` |
-| `construire.sh` | `moteur`, `corps`, `modele` ou `videos [exercice]` |
+| `construire.sh` | `moteur`, `corps`, `peau`, `modele` ou `videos [exercice]` |
 
-Python : `pip install bpy numpy scipy scikit-image fast-simplification`. Passer son chemin dans `PY`.
+Python : `pip install bpy numpy scipy pillow`. Passer son chemin dans `PY`.
 Corps de base : décompresser le paquet pip `anny` (`pip download --no-deps anny`) et passer son dossier `anny/data/mpfb2` dans `MPFB`.
 
 ## Ajouter un exercice
