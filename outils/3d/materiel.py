@@ -83,7 +83,7 @@ Z_PILE, E_PLAQUE, N_PLAQUES, N_LEVEES = .12, .030, 15, 6
 def galet(y):
     g = tour([(-.014, 0), (-.014, R_POULIE + .006), (-.010, R_POULIE + .006), (-.005, R_POULIE - .003), (.005, R_POULIE - .003), (.010, R_POULIE + .006), (.014, R_POULIE + .006), (.014, 0)], n=36, matiere="caoutchouc")
     return [place(g, (0, y, Z_POULIE))] + [bloc((x, y, Z_POULIE + .035), (.004, .022, .060), .003, "chassis", 3) for x in (-.020, .020)] + [place(tour([(-.027, 0), (-.027, .010), (.027, .010), (.027, 0)], n=16), (0, y, Z_POULIE))]
-def plaque(i): return bloc((0, Y_COLONNE, Z_PILE + (i + .5) * E_PLAQUE), (.130, .050, E_PLAQUE / 2 - .002), .004, "caoutchouc", 2)
+def plaque(i, y=Y_COLONNE): return bloc((0, y, Z_PILE + (i + .5) * E_PLAQUE), (.130, .050, E_PLAQUE / 2 - .002), .004, "caoutchouc", 2)
 def poulie_haute():
     ya, yb = Y_POULIE - R_POULIE, Y_COLONNE + R_POULIE; zh = Z_POULIE + .110; P = galet(ya) + galet(yb)
     P += [bloc((x, Y_COLONNE, zh / 2), (.028, .038, zh / 2), .008, "chassis", 3) for x in (-.190, .190)]
@@ -100,10 +100,39 @@ def barre_tirage():
     c = [(.47, 0, 0)] + [(.47 + .05 * np.sin(a), 0, -.05 * (1 - np.cos(a))) for a in np.linspace(.12, .6, 5)]; f = (c[-1][0] + .115 * np.cos(.6), 0, c[-1][2] - .115 * np.sin(.6))
     d = [(0, 0, 0)] + c + [f]; g = [(-x, y, z) for x, y, z in d[::-1]]
     poignee = tube([c[-1], f], .0165, "caoutchouc"); return [tube(g[:-1] + d, .0135), poignee, miroir(poignee), bloc((0, 0, .022), (.012, .008, .028), .004, "acier", 4), tube([(0, 0, .040), (0, 0, .075)], .008, n=12)]
+# Colonne à poulie réglable : origine au sol, sous l'axe du galet ; mouvements.py la place à la bonne distance et règle la hauteur du chariot.
+Y_PILE, H_COLONNE, R_GALET = -.24, 2.10, .045
+def tige_pile(y): return tube([(0, y, Z_PILE + N_PLAQUES * E_PLAQUE), (0, y, Z_PILE + N_PLAQUES * E_PLAQUE + .05)], .010, n=10)
+def colonne():
+    P = [bloc((x, Y_PILE, H_COLONNE / 2), (.026, .034, H_COLONNE / 2), .008, "chassis", 3) for x in (-.180, .180)] + [bloc((0, -.115, H_COLONNE / 2), (.024, .024, H_COLONNE / 2), .006, "chassis", 3)]
+    P += [bloc((0, Y_PILE + .05, H_COLONNE), (.206, .100, .028), .010, "chassis", 3), bloc((0, Y_PILE, .030), (.330, .036, .030), .010, "chassis", 3)] + [bloc((x, -.10, .028), (.030, .24, .027), .010, "chassis", 3) for x in (-.300, .300)]
+    return P + [bloc((0, -.17, .028), (.024, .080, .024), .006, "chassis", 3)] + [tube([(x, Y_PILE, .05), (x, Y_PILE, H_COLONNE)], .009, n=12) for x in (-.095, .095)] + [plaque(i, Y_PILE) for i in range(N_PLAQUES - N_LEVEES)]
+def chariot():
+    g = tour([(-.012, 0), (-.012, R_GALET + .006), (-.004, R_GALET - .003), (.004, R_GALET - .003), (.012, R_GALET + .006), (.012, 0)], n=30, matiere="caoutchouc")
+    return [g, bloc((0, -.115, 0), (.036, .036, .065), .008, "caoutchouc", 3)] + [bloc((x, -.045, 0), (.004, .060, .020), .003, "acier", 3) for x in (-.019, .019)]
+def barre_poulie():
+    """Barre droite courte, anneau au-dessus."""
+    g = tube([(.135, 0, 0), (.262, 0, 0)], .0160, "caoutchouc", 16); return [tube([(-.265, 0, 0), (.265, 0, 0)], .0135), g, miroir(g), bloc((0, 0, .022), (.012, .008, .028), .004, "acier", 3), tube([(0, 0, .040), (0, 0, .075)], .008, n=10)]
+def triangle():
+    """Poignée triangle : deux prises parallèles à y, réunies à l'anneau (z = .150)."""
+    P = []
+    for x in (-.072, .072): P += [tube([(0, 0, .135), (x * .8, -.070, .030), (x, -.076, 0), (x, .076, 0), (x * .8, .070, .030), (0, 0, .135)], .009, n=12), tube([(x, -.060, 0), (x, .060, 0)], .0145, "caoutchouc", 16)]
+    return P + [tube([(0, 0, .120), (0, 0, .155)], .012, n=12)]
+EMBOUT = [tube([(0, 0, -.075), (0, 0, .055)], .0125, "sellerie", 14), place(bloc((0, 0, 0), (.021, .021, .016), .015, "caoutchouc", 5), (0, 0, -.075))]       # bout de corde tenu dans le poing ; z va vers l'anneau
+def banc_tirage():
+    """Banc du tirage horizontal : assise, rail, cale-pieds inclinés."""
+    P = [bloc((0, .08, .365), (.165, .245, .035), .024, "sellerie", 5), bloc((0, .08, .320), (.10, .20, .010), .006, "chassis", 3), bloc((0, .10, .165), (.030, .030, .150), .008, "chassis", 3), bloc((0, .10, .028), (.220, .034, .027), .010, "chassis", 3), bloc((0, -.52, .150), (.028, .62, .026), .008, "chassis", 3), bloc((0, -1.05, .080), (.026, .026, .080), .006, "chassis", 3)]
+    for x in (-.155, .155):
+        V, N, F, m = bloc((0, 0, 0), (.070, .010, .135), .008, "caoutchouc", 3); c, s = np.cos(.42), np.sin(.42); R = np.array([[1, 0, 0], [0, c, -s], [0, s, c]]); P.append((V @ R.T + np.array([x, Y_CALE, Z_CALE]), N @ R.T, F, m))
+    return P + [tube([(-.20, Y_CALE - .02, Z_CALE - .045), (.20, Y_CALE - .02, Z_CALE - .045)], .014, n=12), bloc((0, Y_CALE - .02, (Z_CALE - .045 + .15) / 2), (.022, .022, (Z_CALE - .045 - .15) / 2 + .01), .006, "chassis", 3)]
+Y_CALE, Z_CALE = -.905, .435
 CABLE = tube([(0, 0, 0), (0, 0, 1)], .0035, "caoutchouc", 8)          # un mètre de câble : étiré à la bonne longueur par le mouvement
 
 DECORS = {
     "machine-poulie-haute": poulie_haute(), "barre-tirage": barre_tirage(), "cable-avant": [CABLE], "cable-arriere": [CABLE],
+    "machine-colonne": colonne(), "machine-chariot": chariot(), "charge-colonne": [plaque(i, Y_PILE) for i in range(N_PLAQUES - N_LEVEES, N_PLAQUES)] + [tige_pile(Y_PILE)],
+    "barre-poulie": barre_poulie(), "triangle": triangle(), "brin-G": [tube([(0, 0, 0), (0, 0, 1)], .0125, "sellerie", 14)], "brin-D": [tube([(0, 0, 0), (0, 0, 1)], .0125, "sellerie", 14)], "embout-G": EMBOUT, "embout-D": EMBOUT,
+    "anneau": [bloc((0, 0, 0), (.016, .010, .016), .008, "acier", 4)], "banc-tirage": banc_tirage(),
     "charge-poulie-haute": [plaque(i) for i in range(N_PLAQUES - N_LEVEES, N_PLAQUES)] + [tube([(0, Y_COLONNE, Z_PILE + N_PLAQUES * E_PLAQUE), (0, Y_COLONNE, Z_PILE + N_PLAQUES * E_PLAQUE + .05)], .010, n=14)],
     "barre-olympique": barre(.655, .30, .025, [(.225, .045), (.170, .032)]),
     "barre-curl": barre(.44, .15, .025, [(.140, .032)]),

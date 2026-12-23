@@ -58,8 +58,9 @@ uv = np.stack([d["uv"][:, 0], 1 - d["uv"][:, 1]], 1)
 mailles.append(dict(name="corps", primitives=[dict(attributes=dict(POSITION=positions(gl(d["v"])), NORMAL=norm8(gl(d["n"])), JOINTS_0=octets(o, False), WEIGHTS_0=octets(w8, True),
     TEXCOORD_0=ajoute(np.round(uv * 65535).astype(np.uint16), 5123, "VEC2", True, 34962), _INFO=octets(np.repeat(np.round(d["ao"] * 255)[:, None], 4, 1), False)), indices=indices(d["f"]), material=0)]))
 noeuds.append(dict(name="corps", mesh=0, skin=0)); racines = [0, len(noeuds) - 1]
+MILIEU = {}
 for nom, pieces in K.DECORS.items():
-    prims = []; tout = np.concatenate([p[0] for p in pieces]); milieu = (tout.min(0) + tout.max(0)) / 2 if np.abs(tout).max() > 1.99 else np.zeros(3); pieces = [(p[0] - milieu, *p[1:]) for p in pieces]      # plus de 2 m : recentré
+    prims = []; tout = np.concatenate([p[0] for p in pieces]); milieu = (tout.min(0) + tout.max(0)) / 2 if np.abs(tout).max() > 1.99 else np.zeros(3); pieces = [(p[0] - milieu, *p[1:]) for p in pieces]; MILIEU[nom] = milieu      # plus de 2 m : recentré
     for mi, m in enumerate(K.MATIERES):
         ps = [p for p in pieces if p[3] == m]
         if not ps: continue
@@ -84,7 +85,7 @@ for ex, E in M.EXERCICES.items():
             p = C.OS[n][0]; R = P.R[n] if not p else P.R[p].T @ P.R[n]; q = quat(CH @ R @ CH.T)
             if Q[n] and q @ Q[n][-1] < 0: q = -q
             Q[n].append(q)
-        for k, x in dec.items(): D.setdefault(k, []).append((gl(x[0]), quat(CH @ x[1] @ CH.T), x[2] if len(x) > 2 else 1.))
+        for k, x in dec.items(): D.setdefault(k, []).append((gl(x[0] + MILIEU[next(z for z in E["decor"] if z.startswith(k))]), quat(CH @ x[1] @ CH.T), x[2] if len(x) > 2 else 1.))
     ti = ajoute(T.astype(np.float32), 5126, "SCALAR", bornes=True); S, Ca = [], []
     def piste(noeud, chemin, sortie): S.append(dict(input=ti, output=sortie, interpolation="LINEAR")); Ca.append(dict(sampler=len(S) - 1, target=dict(node=noeud, path=chemin)))
     piste(0, "translation", ajoute(np.array(B, np.float32), 5126, "VEC3"))
