@@ -7,7 +7,7 @@
    ensemble n'est pas qu'une discipline d'écriture : leur ÉCART est ce
    qui permet à l'app de détecter qu'une page tourne encore sur l'ancien
    code pendant qu'un service worker plus récent a déjà pris la main. */
-const CACHE = "gymcoach-v154";
+const CACHE = "gymcoach-v155";
 const ASSETS = [
   "./",
   "index.html",
@@ -19,6 +19,7 @@ const ASSETS = [
   "js/icons.js",
   "js/motion.js",
   "js/motion-ex.js",
+  "js/vue3d.js",
   "js/program.js",
   "js/app.js",
   "js/unite.js",
@@ -112,6 +113,8 @@ self.addEventListener("fetch", e => {
     return;
   }
   if (url.origin !== location.origin) return; // YouTube, etc. : réseau direct
+  /* Vidéos : Safari les lit par morceaux (réponses 206), que le cache ne sait pas garder. Réseau direct. */
+  if (url.pathname.endsWith(".mp4")) return;
   e.respondWith(
     fetch(e.request)
       .then(res => {

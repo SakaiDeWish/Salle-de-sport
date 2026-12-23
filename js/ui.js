@@ -179,6 +179,7 @@ function closeSheet() {
   const el = sheetEl();
   if (!el) return;
   focusRend("sheet");
+  if (typeof vue3dArreter === "function") vue3dArreter();            // libère la vue 3D ou la vidéo d'une fiche
   el.classList.remove("sheet-in");
   const box = document.getElementById("sheet-box");
   if (box) { box.style.transition = ""; box.style.transform = ""; }
