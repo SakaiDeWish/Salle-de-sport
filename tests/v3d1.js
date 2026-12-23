@@ -23,10 +23,6 @@ const srv = http.createServer((q, r) => { const f = path.join(R, decodeURICompon
     verif(await p.evaluate(() => { const c = document.querySelector('.v3-toile'); return c.getBoundingClientRect().height > 200 && document.querySelector('.v3-etat').classList.contains('hidden'); }), id + ' : toile absente');
     if (shots) for (const [i, t] of (id[0] === 's' ? [0, .7, 1.7] : id[0] === 'c' ? [0, .5, 1.3] : [0, .9, 2.2]).entries()) { await p.evaluate(t => vue3dActive.figer(t), t); await p.waitForTimeout(500); await p.locator('.v3-cadre').screenshot({ path: `v3-${id}-${i}.png` }); }
   }
-  // deux styles : la bascule recharge le mannequin, le choix est gardé
-  for (const st of ['anatomie', 'lisse']) { await p.evaluate(st => { const b = document.querySelector(`[data-v3-style="${st}"]`); if (b.getAttribute('aria-pressed') !== 'true') b.click(); }, st); await pret();
-    verif(await p.evaluate(st => localStorage.getItem('gymcoach.vue3dStyle') === st && document.querySelector(`[data-v3-style="${st}"]`).getAttribute('aria-pressed') === 'true' && document.querySelector('.v3-cadre').classList.contains('v3-sombre') === (st === 'lisse'), st), 'style ' + st);
-    if (shots) { await p.waitForTimeout(500); await p.screenshot({ path: `v3-style-${st}.png` }); } }
   // geste : glisser à l'horizontale tourne le mannequin ; le bouton d'angle le ramène de profil
   const z0 = await p.evaluate(() => { const c = document.querySelector('.v3-toile'); c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
   const a0 = (await p.evaluate(() => vue3dActive.etat())).az; await p.mouse.move(...z0); await p.mouse.down(); await p.mouse.move(z0[0] + 90, z0[1], { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(300);

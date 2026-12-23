@@ -36,8 +36,7 @@ def trame(uv, N):
             tri[y, x] = k[a]; bar[y, x] = np.stack([1 - b1[a, b] - b2[a, b], b1[a, b], b2[a, b]], 1)
     return tri, bar
 
-def dessiner(d, N, lisse=False):
-    """`lisse` : corps sculpté sans traits ni fibres, seulement le modelé."""
+def dessiner(d, N):
     tri, bar = trame(d["uvf"], N); y, x = np.where(tri >= 0); f = d["f"][tri[y, x]]; b = bar[y, x]; M = len(y)
     encre = np.ones(M, np.float32); zone = np.zeros(M, np.uint8); ventre = np.zeros(M, np.float32); ton = np.ones(M, np.float32)
     creux = d["creux"] / np.array([.00030, .0014, .0075])                          # normalisés : 1 = pli marqué
@@ -68,10 +67,9 @@ def dessiner(d, N, lisse=False):
         trait, ombre = (1 - (1 - w) * np.where(meme, .35, 1) for w in (trait, ombre))
         net = float(d["nettete"]); trait, ombre, plis = (1 - (1 - w) * (.25 + .75 * net) for w in (trait, ombre, plis)); force = force * (.4 + .6 * net)     # corps enrobé : dessin plus léger
         e = trait * ombre * (1 - (1 - fib) * force) * plis
-        if lisse: e = (1 - .06 * np.exp(-(bord / .0065) ** 2) * libre * np.where(nu, .2, 1) * plein * np.where(meme, .2, 1)) * (1 - .7 * (1 - plis))
         # short noir moulant, avec un ourlet ; cheveux ras
         T = marche(-.0006, .0006, -sh); ourlet = np.exp(-((sh - .009) / .0012) ** 2) * (sh > 0)
-        t, fonce = visage(v, d["yeux"], bool(d["sans"])); fonce = fonce * (not lisse); e = e * (1 - fonce)
+        t, fonce = visage(v, d["yeux"], bool(d["sans"])); e = e * (1 - fonce)
         ton[k] = np.where(sh > -.0006, T, t); e = np.where(sh > 0, (.80 + .20 * e) * (1 + .9 * ourlet), e)
         encre[k] = e; zone[k] = z; ventre[k] = ven
     def image(val, fond, t=np.float32):
@@ -116,5 +114,4 @@ if __name__ == "__main__":
     Image.fromarray(np.uint8(np.clip(encre, 0, 1) * 255 + .5)).convert("RGB").save(os.path.join(SORTIE, "peau.webp"), quality=80, method=6)
     p = N // 2; q = lambda a: np.uint8(np.round(np.asarray(Image.fromarray(np.uint8(np.clip(a, 0, 1) * 255)).resize((p, p), 4)) / 17) * 17)
     Image.fromarray(np.stack([zone[::2, ::2], q(ventre), q(ton)], 2)).save(os.path.join(SORTIE, "zones.png"), optimize=True)
-    lis = dessiner(d, N // 2, True)[0]; Image.fromarray(np.uint8(np.clip(lis, 0, 1) * 255 + .5)).convert("RGB").save(os.path.join(SORTIE, "peau-lisse.webp"), quality=84, method=6)
-    for n in ("peau.webp", "peau-lisse.webp", "zones.png"): print(n, os.path.getsize(os.path.join(SORTIE, n)) // 1024, "Ko")
+    for n in ("peau.webp", "zones.png"): print(n, os.path.getsize(os.path.join(SORTIE, n)) // 1024, "Ko")
