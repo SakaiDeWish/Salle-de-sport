@@ -37,13 +37,13 @@ const pause = (p, ms) => p.waitForTimeout(ms);
 const seance = p => p.evaluate(() => { const d = loadJSON(STORAGE_KEYS.program).days[0]; startSession(d.titre, exercicesDuJour(d)); activateView('seance'); peOuvrir(0);
   for (const [c, v] of [['poids-0', 82.5], ['reps-0', 9]]) { const f = document.getElementById(c); if (f) { f.value = v; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); } } peRefresh(); });
 const VUES = [
+  ['Tu es ta propre pierre.\nPolis-la.', 'opale', async p => { await p.evaluate(() => activateView('accueil')); }],
   ['Ta séance,\nen grand', 'opale', seance],
   ['Le geste en 3D,\nsous tous les angles', 'opale', async p => { await p.evaluate(() => { localStorage.setItem('gymcoach.vueExercice', '3d'); openExercise('squat-barre'); });
     await p.waitForFunction(() => vue3dActive?.etat?.().triangles > 0, null, { timeout: 60000 }); await p.evaluate(() => vue3dActive.figer(EXERCISE_MOTIONS['squat-barre'].dur * .45)); }],
   ['Le repos,\nà la seconde près', 'opale', async p => { await seance(p); await pause(p, 900); await p.evaluate(() => peValider()); await pause(p, 9000); }],
   ['Vois ta force\nmonter', 'opale', async p => { await p.evaluate(() => { activateView('suivi'); document.querySelector('.an-carte, #an-exo, [data-an]')?.scrollIntoView({ block: 'start' }); }); }],
   ['Ton programme,\ntes règles', 'opale', async p => { await p.evaluate(() => activateView('programme')); }],
-  ['Chaque semaine\ncompte', 'opale', async p => { await p.evaluate(() => activateView('accueil')); }],
   ['182 exercices\ndans ta poche', 'epure', async p => { await p.evaluate(() => activateView('bibliotheque')); }]
 ];
 (async () => {

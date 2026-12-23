@@ -6048,3 +6048,36 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 
 /* App native : iOS n'imprime pas une page ; le programme s'exporte par le menu de partage. */
 [data-natif] #btn-print { display: none; }
+
+/* Ta pierre (js/polissage.js) : une ligne sous le joyau de l'accueil, le gain en fin de séance. */
+.op-carats { margin: -12px 0 22px; font-size: 0.9rem; color: var(--text-soft); }
+.op-carats strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pierre-gain { margin: -8px 0 18px; text-align: center; color: var(--text-soft); font-size: 0.9rem; }
+.pierre-gain strong { color: var(--accent); font-size: 1.15rem; }
+.pierre-gain span { display: block; margin-top: 2px; }
+/* Sans WebGL, la sphère de secours part terne et s'éclaire avec le même polissage. */
+.op-gem:not(.pierre-3d) { filter: saturate(calc(0.2 + 0.8 * var(--poli, 1))) brightness(calc(0.6 + 0.4 * var(--poli, 1))); }
+
+/* — Rappels discrets de ton niveau — */
+.mini-pierre { width: 1.15em; height: 1.15em; vertical-align: -0.18em; fill: color-mix(in srgb, var(--text) 13%, transparent); }
+.mini-pierre .on { fill: var(--accent); opacity: var(--o); }
+.pierre-frise { list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; margin: 14px 0 0; padding: 0; text-align: center; color: var(--text-soft); }
+.pierre-frise li { display: grid; justify-items: center; gap: 3px; font-size: 0.66rem; min-width: 0; opacity: 0.5; }
+.pierre-frise .mini-pierre { width: 26px; height: 26px; }
+.pierre-frise small { font-size: 0.66rem; font-variant-numeric: tabular-nums; }
+.pierre-frise .fait { opacity: 0.8; }
+.pierre-frise .ici { opacity: 1; color: var(--text); font-weight: 700; }
+.pierre-frise .ici .mini-pierre { transform: scale(1.25); filter: drop-shadow(0 0 7px color-mix(in srgb, var(--accent) 60%, transparent)); }
+.eclat-progres { display: inline-block; width: 0.62em; height: 0.62em; background: var(--accent); vertical-align: 0.08em;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.cal-day { position: relative; }
+.cal-day .eclat-progres { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; }
+.live-carat { font-size: 1.15rem; margin: 0 auto 0 8px; }
+.live-carat.neuf { animation: carat-arrive 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes carat-arrive { from { transform: scale(0) rotate(-40deg); } 60% { filter: drop-shadow(0 0 10px var(--accent)); } }
+/* Le reflet du bouton de séance : absent sur une pierre brute, net sur une pierre parfaite. */
+.home-cta { position: relative; overflow: hidden; }
+.home-cta::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: calc(var(--eclat, 0) * 0.5); transform: translateX(-110%);
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.7) 50%, transparent 62%); animation: cta-reflet 1.3s ease-in-out 1.1s both; }
+@keyframes cta-reflet { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
+@media (prefers-reduced-motion: reduce) { .home-cta::after { display: none; } .live-carat.neuf { animation: none; } }

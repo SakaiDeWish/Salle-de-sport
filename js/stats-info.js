@@ -76,12 +76,12 @@ const STAT_INFO = {
     sert: "La semaine en cours ne compte que si elle est déjà validée — le streak ne se casse donc pas un lundi matin. C'est l'indicateur d'assiduité le plus parlant.",
     exemple: "Un streak de 6 veut dire six semaines de suite à l'objectif. Une semaine ratée le remet à zéro, pas les précédentes."
   },
-  xp: {
-    nom: "XP et niveau",
-    quoi: "Un compteur d'assiduité, pas de force.",
-    calcul: "= 50 par séance + 2 par série + 5 par ressenti noté + 100 par semaine à l'objectif",
-    sert: "Il ne mesure pas ce que tu soulèves : il récompense le fait de revenir et de renseigner tes séances. C'est fait pour créer une habitude, rien d'autre.",
-    exemple: "Une séance de 20 séries avec ressenti noté rapporte 50 + 40 + 5 = 95 XP."
+  carats: {
+    nom: "Carats",
+    quoi: "Ta progression : la pierre de l'accueil se polit avec tes carats.",
+    calcul: "= 1 par séance terminée + 1 si tu as progressé sur au moins un exercice",
+    sert: "Progresser, c'est faire mieux que toutes tes séances d'avant : plus lourd, plus de répétitions ou plus longtemps. Tes carats restent acquis pendant une pause, et ils ne s'achètent pas.",
+    exemple: "3 séances dans la semaine, dont 2 avec un progrès, donnent 5 carats."
   },
   muscles: {
     nom: "Répartition par muscle",
