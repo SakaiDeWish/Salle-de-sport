@@ -9,7 +9,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
 /* Style « planche d'anatomie » : corps blanc dessiné au crayon, muscle visé en orange, fond blanc. Le même dans tous les thèmes. */
 /* Deux styles : « anatomie » (dessin au crayon, fond blanc) et « lisse » (mannequin sculpté sans traits, fond sombre). */
-const ORANGE = new Color().setRGB(.92, .150, .026), LEGENDE = "#ee5a24";
+/* Teinte translucide : elle multiplie la couleur de la peau, donc le muscle garde la clarté et le modelé du corps. */
+const ORANGE = new Color().setRGB(1.12, .50, .34), LEGENDE = "#f2a184";
 let fichier = null;                                                 // le .glb n'est téléchargé qu'une fois
 const charger = url => fichier || (fichier = fetch(url).then(r => {
   if (!r.ok || /html/.test(r.headers.get("content-type") || "")) throw new Error("modèle 3D indisponible");
@@ -23,7 +24,7 @@ function masque(img, muscles) {
   const N = img.width, c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0);
   const d = x.getImageData(0, 0, N, N).data, n = N * N, vis = new Float32Array(256); for (const k in muscles) vis[k] = .55 + .45 * Math.min(1, Math.max(0, (muscles[k] - .4) / .6));
   let a = new Float32Array(n), b = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = vis[d[i * 4]] * (.3 + .7 * d[i * 4 + 1] / 255) * 255;
-  for (let t = 0; t < 4; t++) { const p = t % 2 ? N : 1; for (let i = 0; i < n; i++) b[i] = (a[Math.max(0, i - p)] + 2 * a[i] + a[Math.min(n - 1, i + p)]) / 4; [a, b] = [b, a]; }
+  for (let t = 0; t < 14; t++) { const p = t % 2 ? N : 1; for (let i = 0; i < n; i++) b[i] = (a[Math.max(0, i - p)] + 2 * a[i] + a[Math.min(n - 1, i + p)]) / 4; [a, b] = [b, a]; }
   const r = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { r[i * 4] = a[i]; r[i * 4 + 1] = d[i * 4 + 2]; r[i * 4 + 3] = 255; }
   const t = new DataTexture(r, N, N); t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
@@ -59,10 +60,10 @@ async function monter(canvas, { exercice, url, enLecture = true, balance = true,
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uForce;uniform float uLisse;uniform sampler2D uEncre;uniform sampler2D uVise;uniform vec3 uOrange;varying float vCreux;varying vec2 vPeau;")
       /* l'encre et les reflets des fibres restent visibles sous l'orange ; les bords fuyants foncent comme au crayon */
       .replace("#include <color_fragment>", `#include <color_fragment>
-        float e=texture2D(uEncre,vPeau).g;vec2 q=texture2D(uVise,vPeau).rg;float enc=pow(e,1.45),cl=clamp((e-.8)/.2,0.,1.);cl*=cl*.3;
-        vec3 fond=vec3(mix(mix(.016,.030,uLisse),mix(.80,.62,uLisse),pow(q.g,1.6))*enc),orange=mix(uOrange*pow(e,1.2),vec3(1.,.42,.20),cl*(1.-uLisse));
+        float e=texture2D(uEncre,vPeau).g;vec2 q=texture2D(uVise,vPeau).rg;float enc=pow(e,1.45),v=clamp(q.r,0.,1.);
+        vec3 fond=vec3(mix(mix(.016,.030,uLisse),mix(.80,.62,uLisse),pow(q.g,1.6))*enc),peau=vec3(mix(.80,.62,uLisse)*enc),orange=mix(fond,peau,mix(1.,.88,step(q.g,.5)))*mix(uOrange,vec3(1.08,.64,.52),step(q.g,.5));
         float fuite=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));
-        diffuseColor.rgb=mix(fond,orange,clamp(q.r,0.,1.)*mix(.74,.96,uForce)*mix(.8,1.,q.g))*(1.-mix(.62,.20,uLisse)*smoothstep(.45,1.,fuite));`)
+        diffuseColor.rgb=mix(fond,orange,v*mix(mix(.86,.66,q.g),.92,uForce))*(1.-mix(.62,.20,uLisse)*smoothstep(.45,1.,fuite));`)
       .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nfloat creux=mix(.30,1.,vCreux);reflectedLight.indirectDiffuse*=creux;reflectedLight.indirectSpecular*=creux;reflectedLight.directDiffuse*=mix(.55,1.,vCreux);");
   };
   corps.material = m;
