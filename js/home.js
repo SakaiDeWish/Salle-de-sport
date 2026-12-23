@@ -378,6 +378,7 @@ function renderHome() {
 
   const pierre = majEclat(maPierre());
   const vacCarte = typeof vacancesCarteHtml === "function" ? vacancesCarteHtml(gs) : "";
+  const sauvCarte = vacCarte ? "" : sauvCarteHtml();          // une seule demande à la fois
   document.getElementById("home-content").innerHTML = `
     <section class="hero home-hero">
       <div class="home-hero-text">
@@ -403,7 +404,7 @@ function renderHome() {
         <div class="op-stat"><span class="op-k">Volume</span>
           <span class="op-v"><span class="chrono-value">${Math.round(versAff(moisVolume)).toLocaleString("fr-FR")}</span>${moisVolume > precVolume ? '<i class="op-up">▲</i>' : moisVolume < precVolume ? '<i class="op-down">▼</i>' : ""}</span><span class="op-d">${uPoids()} ce mois</span></div>
       </div>
-      ${/* juste sous les trois chiffres, avant la semaine et les défis ajoutés ensuite dans ce bloc */ vacCarte}
+      ${/* juste sous les trois chiffres, avant la semaine et les défis ajoutés ensuite dans ce bloc */ vacCarte || sauvCarte}
     </section>
     ${rendered.join("")}
     <div class="home-maj">
@@ -413,6 +414,7 @@ function renderHome() {
     </div>
   `;
   if (vacCarte) vacancesLier(document.getElementById("home-content"));
+  if (sauvCarte) sauvLier(document.getElementById("home-content"));
   const majBtn = document.getElementById("home-maj");
   if (majBtn) majBtn.addEventListener("click", () => rechargerApp(majBtn));
   /* Dit si la page tourne sur l'ancien code : le service worker actif

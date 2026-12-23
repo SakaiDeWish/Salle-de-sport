@@ -179,7 +179,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v184";
+const APP_VERSION = "v185";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -254,7 +254,7 @@ function settingsHtml() {
         <button class="btn btn-ghost" id="set-import" title="Importer" aria-label="Importer une sauvegarde">${icon("upload")} Importer</button>
         <button class="btn btn-ghost" id="set-csv-in" title="Importer depuis Strong ou Hevy" aria-label="Importer l'historique d'un export Strong ou Hevy (CSV)">${icon("upload")} Strong / Hevy</button>
         <button class="btn btn-ghost" id="set-csv" title="Export CSV (premium)" aria-label="Exporter en CSV, réservé au premium">${icon("download")} CSV</button>
-      </div>
+      </div>${sauvReglagesHtml()}
     </div>
 
     <div class="card set-card">
@@ -426,6 +426,7 @@ function openSettings() {
     location.reload();
   });
   document.getElementById("set-export").addEventListener("click", exportData);
+  sauvReglagesLier();
   document.getElementById("set-import").addEventListener("click", () => document.getElementById("import-file").click());
   const s = document.getElementById("set-sound");
   const v = document.getElementById("set-vibrate");
