@@ -2,7 +2,7 @@
 
 Base : le corps libre de MakeHuman / MPFB (licence CC0, domaine public : usage commercial permis, sans mention obligatoire),
 récupéré dans le paquet pip « anny » (dossier data/mpfb2). On règle sa morphologie, on lui ferme les poings,
-on ajoute le relief des muscles, un short et des chaussures, puis on le range sur notre squelette simplifié.
+on ajoute le relief des muscles et un short moulant, puis on le range sur notre squelette simplifié.
 Les zones musculaires viennent de l'atlas de corps.py, projeté sur cette nouvelle surface.
 
 usage : python humain.py <dossier mpfb2> <sortie.npz>      → écrit aussi squelette.json (positions des os)
@@ -36,11 +36,12 @@ def fraction(R, k):
     a = np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1)); return np.eye(3) if a < 1e-6 else rot(A(R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]), a * k)
 
 def lire(rep):
-    V, F, G, g = [], [], [], ""
+    V, F, G, g, UV, FU = [], [], [], "", [], []
     for l in open(os.path.join(rep, "3dobjs/base.obj")):
         if l.startswith("v "): V.append([float(x) for x in l.split()[1:4]])
+        elif l.startswith("vt "): UV.append([float(x) for x in l.split()[1:3]])
         elif l.startswith("g "): g = l.split()[1]
-        elif l.startswith("f "): F.append([int(x.split("/")[0]) - 1 for x in l.split()[1:]]); G.append(g)
+        elif l.startswith("f "): F.append([int(x.split("/")[0]) - 1 for x in l.split()[1:]]); FU.append([int(x.split("/")[1]) - 1 for x in l.split()[1:]]); G.append(g)
     V = np.array(V)
     for nom, k in MORPHO:
         for l in gzip.open(os.path.join(rep, "targets", nom + ".target.gz"), "rt"):
@@ -55,7 +56,7 @@ def lire(rep):
     def pt(d):
         s = d["strategy"]; return V[list(cubes[d["cube_name"]])].mean(0) if s == "CUBE" else V[d["vertex_indices"]].mean(0) if s == "MEAN" else V[d["vertex_index"]]
     J = {n: pt(b["head"]) for n, b in rig.items()}; Q = {n: pt(b["tail"]) for n, b in rig.items()}
-    return V, F, G, rig, W, J, Q
+    return V, F, G, rig, W, J, Q, np.array(UV), FU
 
 def poser_repos(V, rig, W, J, Q):
     """Amène le corps dans notre pose de repos : bras tendus à 45°, pieds droit devant, poings fermés autour d'une barre."""
@@ -128,19 +129,21 @@ def normales(v, f):
     for i in range(3): np.add.at(n, f[:, i], g)
     return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
 
-def subdiviser(X, F, W, niveaux):
+def subdiviser(X, F, W, niveaux, uv):
     """Catmull-Clark par Blender ; les poids suivent, rangés dans des attributs."""
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True); me = bpy.data.meshes.new("b"); me.from_pydata(X.tolist(), [], F); m = W.shape[1]; W3 = np.pad(W, ((0, 0), (0, -m % 3)))
     for i in range(0, W3.shape[1], 3): me.attributes.new(f"w{i}", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", W3[:, i:i + 3].astype(np.float32).ravel())
+    me.uv_layers.new(name="uv").data.foreach_set("uv", uv.astype(np.float32).ravel())
     o = bpy.data.objects.new("b", me); bpy.context.collection.objects.link(o); s = o.modifiers.new("s", "SUBSURF"); s.levels = niveaux; s.subdivision_type = "CATMULL_CLARK"
     e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles(); n = len(e.vertices)
     v = np.empty(n * 3, np.float32); e.vertices.foreach_get("co", v); t = np.empty(len(e.loop_triangles) * 3, np.int32); e.loop_triangles.foreach_get("vertices", t); w = []
+    lt = np.empty(len(e.loop_triangles) * 3, np.int32); e.loop_triangles.foreach_get("loops", lt); lu = np.empty(len(e.loops) * 2, np.float32); e.uv_layers["uv"].data.foreach_get("uv", lu)
     for i in range(0, W3.shape[1], 3): b = np.empty(n * 3, np.float32); e.attributes[f"w{i}"].data.foreach_get("vector", b); w.append(b.reshape(-1, 3))
-    return v.reshape(-1, 3).astype(float), t.reshape(-1, 3).astype(np.int64), np.concatenate(w, 1)[:, :m].astype(float)
+    return v.reshape(-1, 3).astype(float), t.reshape(-1, 3).astype(np.int64), np.concatenate(w, 1)[:, :m].astype(float), lu.reshape(-1, 2)[lt].reshape(-1, 3, 2)
 
 def construire(rep, niveaux=2):
-    V, F, G, rig, WM, J, Q = lire(rep); X, T, GR = poser_repos(V, rig, WM, J, Q)
+    V, F, G, rig, WM, J, Q, UV, FU = lire(rep); X, T, GR = poser_repos(V, rig, WM, J, Q)
     # squelette simplifié
     O = {"bassin": (T["upperleg01.L"] + T["upperleg01.R"]) / 2 + A(0, 0, .03), "lombes": T["spine04"], "thorax": T["spine02"], "cou": T["neck01"], "tete": T["head"]}
     for s, c, k in (("G", "L", 1), ("D", "R", -1)):
@@ -163,7 +166,9 @@ def construire(rep, niveaux=2):
         if len(l):
             for b, k in cible_os(n).items(): W[l[:, 0].astype(int), C.NOMS_OS.index(b)] += k * l[:, 1]
     W[W.sum(1) < .01, C.NOMS_OS.index("tete")] = 1; W /= W.sum(1, keepdims=True)
-    v, f, W = subdiviser(X[us], [[ix[i] for i in q] for q in Fc], W[us], niveaux)
+    # les yeux n'ont pas de place dans la texture du corps : ils pointent vers un coin vide (blanc)
+    cage = [[ix[i] for i in q] for q in Fc]; uvc = np.concatenate([UV[q] if g == "body" else np.full((len(q), 2), .001) for q, g in zip(FU, G) if g in ("body", "helper-l-eye", "helper-r-eye")]); nc = len(us)
+    v, f, W, uvf = subdiviser(X[us], cage, W[us], niveaux, uvc)
     I = C.NOMS_OS.index; poids = lambda *n: W[:, [I(a) for a in n]].sum(1)
     # ---- atlas : chaque point ramené dans l'ancien repère, posé sur l'ancienne surface
     vieux = {n: p.astype(float) for n, (_, p) in C.OS.items()}; q = np.zeros_like(v); ez = (vieux["brasG"][2] - vieux["cuisseG"][2]) / (O["brasG"][2] - O["cuisseG"][2]); ex = vieux["brasG"][0] / O["brasG"][0]
@@ -179,45 +184,26 @@ def construire(rep, niveaux=2):
     for _ in range(8): d = C.champ(q); q = q - .8 * np.clip(d, -.03, .03)[:, None] * C.normales(q)
     p = q.astype(np.float32).copy(); p[:, 0] = np.abs(p[:, 0]); e = np.stack([C._ev(p, pr) for z, k, pr in C.F], 0); zp = np.array([z for z, k, pr in C.F]); e[zp == 0] += .024
     par = np.stack([e[zp == z].min(0) if (zp == z).any() else np.full(len(v), 1e3) for z in range(len(C.ZONES))]); par = lisser(f, len(v), np.minimum(par, .2).T, 40).T; o = np.argsort(par, 0)[:2]; ea = np.take_along_axis(par, o, 0)
-    zone = o[0]; z2 = o[1]; marge = ea[1] - ea[0]; net = lisser(f, len(v), np.clip((ea[1] - ea[0]) / .007, 0, 1), 2)
+    zone = o[0]
     # ---- relief : un sillon là où deux muscles se touchent, un léger galbe au milieu
     e = lisser(f, len(v), np.minimum(e, .2).T, 5).T; s2 = np.sort(e, 0)[:2]; sillon = np.exp(-((s2[1] - s2[0]) / .0055) ** 2) * np.clip((.02 - s2[0]) / .008, 0, 1); galbe = np.clip((s2[1] - s2[0]) / .03, 0, 1) * (zone > 0)
     libre = 1 - np.clip(poids("mainG", "mainD", "piedG", "piedD", "tete") * 1.5, 0, 1); n = normales(v, f)
     dep = lisser(f, len(v), (RELIEF * np.where(np.isin(zone, [C.Z["abdos"], C.Z["obliques"], C.Z["lombaires"]]), 1.5, 1.) * (.55 * galbe - 1. * sillon)) * libre, 3); v = v + dep[:, None] * n
-    # ---- tenue : short (coque posée sur le corps) et chaussures
-    hab = np.zeros(len(v), int); taille = O["cuisseG"][2] + .135; ourlet = O["cuisseG"][2] - .175
-    zf = v[f].mean(1); bras_ = poids("brasG", "brasD", "avbG", "avbD", "torsionG", "torsionD", "mainG", "mainD") > .3
-    dans = (zf[:, 2] < taille) & (zf[:, 2] > ourlet) & ~bras_[f].any(1); us = np.unique(f[dans]); re = np.full(len(v), -1); re[us] = np.arange(len(us)); fs = re[f[dans]]; vs = lisser(fs, len(us), v[us], 25)
-    bas = np.clip((taille - vs[:, 2]) / (taille - ourlet), 0, 1); nl = lisser(fs, len(us), normales(vs, fs), 12); nl /= np.linalg.norm(nl, axis=1, keepdims=True)
-    epais = .0075 + .015 * bas ** 1.6; vs = np.where((np.sum((vs - v[us]) * n[us], 1) < 0)[:, None], v[us] * .6 + vs * .4, vs) + epais[:, None] * nl
-    ar = np.sort(np.concatenate([fs[:, [0, 1]], fs[:, [1, 2]], fs[:, [2, 0]]]), 1); ar, nb = np.unique(ar, axis=0, return_counts=True); ar = ar[nb == 1]; bord = np.unique(ar)
-    # entrejambe : l'épaisseur du tissu se croiserait entre les cuisses ; on le détend, forme et poids de peau
-    pli = np.clip((.085 - np.abs(vs[:, 0])) / .04, 0, 1) * np.clip((O["cuisseG"][2] + .02 - vs[:, 2]) / .05, 0, 1); pli = pli[:, None]; Ws = W[us].copy()
-    for _ in range(70): vs = vs + pli * (lisser(fs, len(vs), vs, 1, 1.) - vs) * .6; Ws = Ws + pli * (lisser(fs, len(vs), Ws, 1, 1.) - Ws) * .6
-    haut_ = vs[bord, 2] > (taille + ourlet) / 2; vs[bord, 2] = np.where(haut_, taille, ourlet)      # bords nets, puis lissés le long du contour
-    vois = np.zeros((len(vs), 3)); nv = np.zeros(len(vs))
-    for _ in range(12):
-        vois[:] = 0; nv[:] = 0; np.add.at(vois, ar[:, 0], vs[ar[:, 1]]); np.add.at(vois, ar[:, 1], vs[ar[:, 0]]); np.add.at(nv, ar.ravel(), 1); vs[bord] = .5 * vs[bord] + .5 * vois[bord] / nv[bord, None]
-    # chaussure moulée sur le pied : enveloppe épaissie et adoucie, semelle plate dessous
-    from skimage.measure import marching_cubes; from scipy.spatial import cKDTree; from scipy.ndimage import gaussian_filter
-    pi = (poids("piedG", "tibiaG") > .6) & (v[:, 2] < .16); pv, pn = v[pi], n[pi]; pas = .0035; lo, hi = pv.min(0) - .03, pv.max(0) + .03; ax_ = [np.arange(lo[i], hi[i], pas) for i in range(3)]
-    gr = np.stack(np.meshgrid(*ax_, indexing="ij"), -1); di, ii = cKDTree(pv).query(gr.reshape(-1, 3), k=4); sd = ((gr.reshape(-1, 3)[:, None] - pv[ii]) * pn[ii]).sum(2).mean(1); sd = np.where(np.abs(sd) < di[:, 0] * .5, np.sign(sd) * di[:, 0], sd).reshape(gr.shape[:3])
-    sd = gaussian_filter(np.clip(sd, -.03, .03), 2.6); zg = gr[..., 2]; k0 = int(np.argmin(np.abs(ax_[2] - .022))); plan = sd[:, :, k0:k0 + 1]
-    dessus = np.maximum(sd - .0075, np.maximum(zg - (.108 + .10 * np.clip(gr[..., 1] - O["piedG"][1], -.05, .05)), .010 - zg)); semelle_ = np.maximum(np.minimum(plan, sd[:, :, max(k0 - 3, 0):k0 + 1].min(2, keepdims=True)) - .0125, np.maximum(zg - .021, -.004 - zg))
-    tout = gaussian_filter(np.minimum(dessus, semelle_), .6); vc, fc, _, _ = marching_cubes(tout, 0, spacing=(pas,) * 3); vc = vc + lo; hc = np.where(vc[:, 2] < .0205, C.Z["semelle"], C.Z["chaussure"]); vc = lisser(fc, len(vc), vc, 2)
-    if np.einsum("ij,ij->", vc[fc[:, 0]], np.cross(vc[fc[:, 1]], vc[fc[:, 2]])) < 0: fc = fc[:, ::-1]
-    garde = ~((v[:, 2] < .092) & (poids("piedG", "piedD") > .4)); f = f[garde[f].all(1)]      # le pied nu disparaît sous la chaussure
-    mince = np.zeros(len(v), bool); mince[us] = True; v = v - (mince * np.clip((taille - .012 - v[:, 2]) / .01, 0, 1) * np.clip((v[:, 2] - ourlet - .012) / .01, 0, 1) * .006)[:, None] * n      # le corps se retire sous le tissu
-    f = f[~((mince[f]).all(1) & (v[f][:, :, 2] < taille - .03).all(1) & (v[f][:, :, 2] > ourlet + .05).all(1))]
-    Wp = np.zeros((len(vc), W.shape[1])); Wg = Wp.copy(); Wg[:, I("piedG")] = 1; Wd = Wp.copy(); Wd[:, I("piedD")] = 1
-    N = len(v); M = len(vs); vf = np.concatenate([v, vs, vc, vc * A(-1, 1, 1)]); ff = np.concatenate([f, fs + N, fc + N + M, fc[:, ::-1] + N + M + len(vc)])
-    W = np.concatenate([W, Ws, Wg, Wd]); zone = np.concatenate([zone, zone[us], np.zeros(2 * len(vc), int)]); net = np.concatenate([net, net[us], np.zeros(2 * len(vc))]); z2 = np.concatenate([z2, z2[us], np.zeros(2 * len(vc), int)]); marge = np.concatenate([marge, marge[us], np.zeros(2 * len(vc))])
-    hab = np.concatenate([hab, np.full(M, C.Z["short"]), hc, hc])
-    ut = np.unique(ff); re = np.full(len(vf), -1); re[ut] = np.arange(len(ut)); ff = re[ff]; vf, W, zone, net, hab, z2, marge = vf[ut], W[ut], zone[ut], net[ut], hab[ut], z2[ut], marge[ut]
+    # ---- short moulant : même surface, tendue sur les plis et à peine épaissie ; sa couleur est dans la texture
+    haut, bas = O["cuisseG"][2] + .135, O["cuisseG"][2] - .125; bras_ = poids("brasG", "brasD", "avbG", "avbD", "torsionG", "torsionD", "mainG", "mainD") > .3
+    dedans = np.minimum(haut - v[:, 2], v[:, 2] - bas) * ~bras_; tendu = np.clip(dedans / .02, 0, 1)[:, None]
+    for _ in range(30): v = v + .5 * tendu * (lisser(f, len(v), v, 1, 1.) - v)
+    v = v + .0022 * np.clip(dedans / .003, 0, 1)[:, None] * normales(v, f)
+    # ---- ce qu'il faut pour dessiner la peau (peau.py) : distances aux muscles, position dans l'atlas, creux et bosses
+    n = normales(v, f); creux = [((lisser(f, len(v), v, t) - v) * n).sum(1) for t in (4, 16, 60)]
+    peau_ = e[zp == 0].min(0); em = np.concatenate([e[zp > 0], peau_[None]]); em = lisser(f, len(v), em.T, 26)
     s = np.sort(W, 1)[:, -4][:, None]; W = np.where(W >= s, W, 0); W /= W.sum(1, keepdims=True)
-    sol = vf[:, 2].min(); vf[:, 2] -= sol
+    sol = v[:, 2].min(); v[:, 2] -= sol
     for a in O: O[a] = O[a] - A(0, 0, sol)
-    return dict(v=vf.astype(np.float32), f=ff, n=normales(vf, ff).astype(np.float32), z=zone, net=net.astype(np.float32), z2=z2, marge=marge.astype(np.float32), hab=hab, W=W.astype(np.float32)), O, prise
+    # version légère : la cage d'origine, posée sur la surface finie (les premiers sommets de la subdivision sont les siens)
+    coin = np.cumsum([0] + [len(q) for q in cage]); tri = [(o, o + a, o + a + 1) for q, o in zip(cage, coin) for a in range(1, len(q) - 1)]; plat = np.array([i for q in cage for i in q]); tri = np.array(tri)
+    return dict(v=v.astype(np.float32), f=f, n=n.astype(np.float32), uvf=uvf.astype(np.float32), z=zone, W=W.astype(np.float32), dist=em.astype(np.float32), atlas=lisser(f, len(v), q, 14).astype(np.float32), creux=np.stack(creux, 1).astype(np.float32),
+                libre=libre.astype(np.float32), short=np.where(bras_, -1., np.minimum(haut - v[:, 2] - sol, v[:, 2] + sol - bas)).astype(np.float32), nc=nc, cf=plat[tri], cuv=uvc[tri].astype(np.float32)), O, prise
 RELIEF = .0042
 
 if __name__ == "__main__":

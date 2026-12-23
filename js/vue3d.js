@@ -86,7 +86,6 @@ async function vue3dMonter(racine) {
   try {
     await vue3dChargerMoteur(); if (tour !== vue3dTour) return;
     const m = await Vue3D.monter(scene.querySelector("canvas"), { exercice: id, url: "3d/mannequin.glb", enLecture: !calme, balance: !calme,
-      accent: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
       auGeste: () => { const b = scene.querySelector(".v3-angle"); if (b) { b.textContent = "Vue"; delete b.dataset.i; } } });
     if (!m) return;
     if (tour !== vue3dTour) { m.detruire(); return; }

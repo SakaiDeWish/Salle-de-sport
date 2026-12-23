@@ -156,6 +156,7 @@ Fait, sans serveur ni compte développeur :
 - [x] Mannequin 3D fabriqué par `outils/3d` ; corps massif et naturel depuis la v156, à partir du modèle libre MakeHuman (CC0, usage commercial permis)
 - [x] Développé couché, soulevé de terre et curl barre : choix « Schéma / 3D / Vidéo » dans la fiche. Le schéma reste la vue par défaut
 - [x] 3D en direct : rotation au doigt, zoom à deux doigts, angles, pause, vitesse, muscles à la couleur du thème, hors ligne après la première ouverture
+- [x] Style « planche d'anatomie » (v160) : peau dessinée avec fibres, muscle visé en orange, fond blanc
 - [ ] Vidéo Blender : mêmes mouvements, angle fixe, connexion nécessaire (onglet affiché quand la vidéo est prête, `VUE3D_VIDEOS`)
 - [x] Test `tests/v3d1.js`
 - [ ] Essayer sur iPhone (fluidité, chauffe) et choisir entre 3D et vidéo

@@ -1,5 +1,5 @@
 """Option 2 : écrit 3d/mannequin.glb (corps + squelette + matériel + mouvements) pour three.js.
-usage : python exporter.py corps.npz [triangles]     (corps.npz : écrit par humain.py)"""
+usage : python exporter.py corps.npz     (corps.npz : écrit par humain.py)"""
 import sys, os, json, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, corps as C, mouvements as M, materiel as K
@@ -7,35 +7,20 @@ ICI = os.path.dirname(os.path.abspath(__file__)); SORTIE = os.path.join(ICI, "..
 gl = lambda p: np.stack([p[..., 0], p[..., 2], -p[..., 1]], -1)     # z en haut → y en haut
 CH = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)
 
-def leger(d, cible):
-    """Version pour téléphone : peu de triangles, mais les normales et les creux du corps détaillé."""
-    import fast_simplification as fs
-    from scipy.spatial import cKDTree
+def leger(d):
+    """Version pour téléphone : la cage d'origine du corps (quadrillage régulier), posée sur la surface détaillée ; le dessin est dans la texture."""
     import bpy  # noqa : rend mathutils disponible
     from mathutils.bvhtree import BVHTree
-    # le short, fin et replié à l'entrejambe, se déchire si on l'allège autant que la peau : il garde sa propre part
-    court = d["hab"][d["f"][:, 0]] == C.Z["short"]; part = 6000; L = []; o = 0
-    for g, t in ((d["f"][~court], cible - part), (d["f"][court], part)):
-        q, g = np.unique(g, return_inverse=True); vv, ff = fs.simplify(d["v"][q], g.reshape(-1, 3).astype(np.int32), target_count=t, agg=4); L.append((vv, ff + o, np.full(len(vv), len(L)))); o += len(vv)
-    v, f, lot = (np.concatenate(x) for x in zip(*L)); v, f = v.astype(np.float32), f.astype(np.int64)
-    # voisin le plus proche, dans la même matière et du même côté de la surface
-    g = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); n = np.zeros_like(v)
-    for i in range(3): np.add.at(n, f[:, i], g)
-    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); di, ii = cKDTree(d["v"]).query(v, k=12); accord = (d["n"][ii] * n[:, None]).sum(2) - 2. * ((d["hab"][ii] == C.Z["short"]) != (lot[:, None] == 1)); j = ii[np.arange(len(v)), np.argmin(di + (accord < .5) * .05, 1)]
-    r = {k: d[k][j] for k in ("z", "z2", "marge", "hab", "W")}
-    # normales : moyenne des voisins, puis relief accentué (écart à la forme lissée), sinon les muscles s'effacent en petit
-    import humain as H
-    doux = H.lisser(d["f"], len(d["v"]), d["n"].astype(float), 40); vif = d["n"] + .9 * (d["n"] - doux); w = np.where(accord > .5, 1 / (di + .002), 1e-6)[:, :6, None]
-    r["n"] = (vif[ii[:, :6]] * w).sum(1); r["n"] /= np.linalg.norm(r["n"], axis=1, keepdims=True)
-    arbre = BVHTree.FromPolygons(d["v"][::1].tolist(), d["f"].tolist()); rng = np.random.RandomState(1); ao = np.zeros(len(v)); R = 40
-    s = rng.normal(size=(R, 3)); s /= np.linalg.norm(s, axis=1, keepdims=True)
-    for i, (p, m) in enumerate(zip(v, r["n"])):
-        o = p + m * .003; c = 0.
-        for q in s:
+    nc = int(d["nc"]); f, uv = d["cf"].reshape(-1), d["cuv"].reshape(-1, 2); cle, ix, inv = np.unique(np.concatenate([f[:, None], np.round(uv * 65535)], 1).astype(np.int64), axis=0, return_index=True, return_inverse=True)      # un sommet par couture
+    s = f[ix]; v, n = d["v"][:nc], d["n"][:nc]; tri = d["cf"]
+    arbre = BVHTree.FromPolygons(v.tolist(), tri.tolist()); rng = np.random.RandomState(1); R = 40; S = rng.normal(size=(R, 3)); S /= np.linalg.norm(S, axis=1, keepdims=True); ao = np.zeros(nc)
+    for i, (p, m) in enumerate(zip(v, n)):
+        o = p + m * .004; c = 0.
+        for q in S:
             q = m + q * .98; h = arbre.ray_cast(o.tolist(), q.tolist(), .16)[3]; c += 1 if h is None else (h / .16) ** .8
         ao[i] = c / R
-    return dict(v=v, f=f, ao=np.clip((ao - .25) / .75, 0, 1), **r)
-d = leger(dict(np.load(sys.argv[1])), int(sys.argv[2]) if len(sys.argv) > 2 else 30000)
+    return dict(v=v[s], n=n[s], W=d["W"][:nc][s], uv=uv[ix], ao=np.clip((ao - .25) / .75, 0, 1)[s], f=inv.reshape(-1, 3))
+d = leger(dict(np.load(sys.argv[1])))
 blob = bytearray(); vues, acc = [], []
 def ajoute(a, comp, typ, norm=False, cible=None, bornes=False, pas=0):
     while len(blob) % 4: blob.append(0)
@@ -69,10 +54,9 @@ ibm = np.zeros((len(C.NOMS_OS), 4, 4), np.float32)
 for i, n in enumerate(C.NOMS_OS): ibm[i] = np.diag([2, 2, 2, 1]); ibm[i, 3, :3] = -gl(M.REPOS[n])      # colonnes d'abord
 W = d["W"]; o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w8 = np.floor(w / w.sum(1, keepdims=True) * 255).astype(int); w8[:, 0] += 255 - w8.sum(1)
 o = np.where(w8 > 0, o, 0)
-# par sommet : zone, zone voisine (+ 32 × tenue), distance à leur frontière (0-255 = 0-25 mm), creux
-TENUES = ["peau", "short", "chaussure", "semelle"]; tenue = np.array([TENUES.index(C.ZONES[h]) for h in d["hab"]])
-info = np.stack([d["z"], d["z2"] + 32 * tenue, np.round(np.clip(d["marge"] / .025, 0, 1) * 255), np.round(d["ao"] * 255)], 1)
-mailles.append(dict(name="corps", primitives=[dict(attributes=dict(POSITION=positions(gl(d["v"])), NORMAL=norm8(gl(d["n"])), JOINTS_0=octets(o, False), WEIGHTS_0=octets(w8, True), _INFO=octets(info, False)), indices=indices(d["f"]), material=0)]))
+uv = np.stack([d["uv"][:, 0], 1 - d["uv"][:, 1]], 1)
+mailles.append(dict(name="corps", primitives=[dict(attributes=dict(POSITION=positions(gl(d["v"])), NORMAL=norm8(gl(d["n"])), JOINTS_0=octets(o, False), WEIGHTS_0=octets(w8, True),
+    TEXCOORD_0=ajoute(np.round(uv * 65535).astype(np.uint16), 5123, "VEC2", True, 34962), _INFO=octets(np.repeat(np.round(d["ao"] * 255)[:, None], 4, 1), False)), indices=indices(d["f"]), material=0)]))
 noeuds.append(dict(name="corps", mesh=0, skin=0)); racines = [0, len(noeuds) - 1]
 for nom, pieces in K.DECORS.items():
     prims = []
@@ -112,8 +96,8 @@ for ex, E in M.EXERCICES.items():
 ibmi = ajoute(ibm.reshape(-1, 16), 5126, "MAT4")
 mat = lambda n, c, m, r: dict(name=n, pbrMetallicRoughness=dict(baseColorFactor=[*c, 1], metallicFactor=m, roughnessFactor=r))
 g = dict(asset=dict(version="2.0", generator="GymCoach outils/3d"), extensionsUsed=["KHR_mesh_quantization"], extensionsRequired=["KHR_mesh_quantization"], scene=0,
-         scenes=[dict(nodes=racines, extras=dict(exercices=scenes, tenues=TENUES))], nodes=noeuds, meshes=mailles, skins=[dict(joints=list(range(len(C.NOMS_OS))), inverseBindMatrices=ibmi)], animations=anims,
-         materials=[mat("corps", (1, 1, 1), 0, .55), mat("acier", (.62, .63, .66), 1, .28), mat("caoutchouc", (.018, .018, .02), 0, .55), mat("accent", (.8, .1, .02), 0, .45), mat("sellerie", (.024, .024, .028), 0, .45), mat("chassis", (.11, .11, .12), .7, .4)],
+         scenes=[dict(nodes=racines, extras=dict(exercices=scenes))], nodes=noeuds, meshes=mailles, skins=[dict(joints=list(range(len(C.NOMS_OS))), inverseBindMatrices=ibmi)], animations=anims,
+         materials=[mat("corps", (1, 1, 1), 0, .55), mat("acier", (.42, .42, .43), 1, .34), mat("caoutchouc", (.022, .022, .023), 0, .6), mat("accent", (.16, .16, .165), 0, .5), mat("sellerie", (.020, .020, .021), 0, .5), mat("chassis", (.20, .20, .205), 0, .5)],
          accessors=acc, bufferViews=vues, buffers=[dict(byteLength=0)])
 while len(blob) % 4: blob.append(0)
 g["buffers"][0]["byteLength"] = len(blob); j = json.dumps(g, separators=(",", ":"), ensure_ascii=False).encode(); j += b" " * (-len(j) % 4)
