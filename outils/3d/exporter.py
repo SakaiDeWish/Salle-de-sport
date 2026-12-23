@@ -13,11 +13,15 @@ def leger(d, cible):
     from scipy.spatial import cKDTree
     import bpy  # noqa : rend mathutils disponible
     from mathutils.bvhtree import BVHTree
-    v, f = fs.simplify(d["v"], d["f"].astype(np.int32), target_count=cible, agg=4); v, f = v.astype(np.float32), f.astype(np.int64)
+    # le short, fin et replié à l'entrejambe, se déchire si on l'allège autant que la peau : il garde sa propre part
+    court = d["hab"][d["f"][:, 0]] == C.Z["short"]; part = 6000; L = []; o = 0
+    for g, t in ((d["f"][~court], cible - part), (d["f"][court], part)):
+        q, g = np.unique(g, return_inverse=True); vv, ff = fs.simplify(d["v"][q], g.reshape(-1, 3).astype(np.int32), target_count=t, agg=4); L.append((vv, ff + o, np.full(len(vv), len(L)))); o += len(vv)
+    v, f, lot = (np.concatenate(x) for x in zip(*L)); v, f = v.astype(np.float32), f.astype(np.int64)
     # voisin le plus proche, dans la même matière et du même côté de la surface
     g = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); n = np.zeros_like(v)
     for i in range(3): np.add.at(n, f[:, i], g)
-    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); di, ii = cKDTree(d["v"]).query(v, k=12); accord = (d["n"][ii] * n[:, None]).sum(2); j = ii[np.arange(len(v)), np.argmin(di + (accord < .5) * .05, 1)]
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); di, ii = cKDTree(d["v"]).query(v, k=12); accord = (d["n"][ii] * n[:, None]).sum(2) - 2. * ((d["hab"][ii] == C.Z["short"]) != (lot[:, None] == 1)); j = ii[np.arange(len(v)), np.argmin(di + (accord < .5) * .05, 1)]
     r = {k: d[k][j] for k in ("z", "z2", "marge", "hab", "W")}
     # normales : moyenne des voisins, puis relief accentué (écart à la forme lissée), sinon les muscles s'effacent en petit
     import humain as H

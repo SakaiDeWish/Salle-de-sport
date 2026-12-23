@@ -10,7 +10,7 @@ import corps as C, mouvements as M, materiel as K
 IPS = 24
 ACCENT = (1.0, .16, .035)                                           # rouge-orangé des planches d'anatomie
 def scene(npz, ex, taille, ech):
-    d = np.load(npz); v, f, n, z, net, hab, W = (d[k] for k in ("v", "f", "n", "z", "net", "hab", "W"))
+    d = np.load(npz); v, f, n, z, z2, marge, hab, W = (d[k] for k in ("v", "f", "n", "z", "z2", "marge", "hab", "W"))
     E = M.EXERCICES[ex]; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
     def mat(nom, coul, rough, metal=0., **kw):
         m = bpy.data.materials.new(nom); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
@@ -22,11 +22,16 @@ def scene(npz, ex, taille, ech):
         if N is not None: me.normals_split_custom_set_from_vertices(np.asarray(N).tolist())
         me.materials.append(m); o = bpy.data.objects.new(nom, me); bpy.context.collection.objects.link(o); return o
     # corps : peau mate, muscles visés en couleur, short, chaussures
-    act = np.zeros(len(v))
-    for k, p in E["muscles"].items(): act = np.where(z == C.Z[k], np.maximum(act, p * net), act)
-    col = np.tile([.36, .315, .285], (len(v), 1)); rg = np.full(len(v), .46)
+    # corps gris clair neutre : le rouge ressort par la luminosité autant que par la teinte (mêmes règles que la vue 3D)
+    vis = np.zeros(len(C.ZONES))
+    for k, p in E["muscles"].items(): vis[C.Z[k]] = p
+    f1, f2 = vis[z], vis[z2]; bord = np.where(f1 > 0, np.where(f2 > 0, 1, marge / .025), np.where(f2 > 0, -marge / .025, -1)).clip(-1, 1)
+    act = np.clip(bord / .04 + .5, 0, 1) * (.72 + .28 * np.clip((np.maximum(f1, f2) - .4) / .6, 0, 1))
+    trait = 1 - .55 * np.clip(1 - np.abs(bord) / .12, 0, 1)             # fin contour sombre autour du muscle
+    col = np.tile([.40, .40, .397], (len(v), 1)); rg = np.full(len(v), .60)
     for k, c, r in (("short", (.018, .020, .026), .72), ("chaussure", (.030, .032, .038), .55), ("semelle", (.75, .75, .74), .6)):
         col[hab == C.Z[k]] = c; rg[hab == C.Z[k]] = r
+    col *= np.where((hab == C.Z["chaussure"]) | (hab == C.Z["semelle"]), 1, trait)[:, None]
     act = np.where((hab == C.Z["chaussure"]) | (hab == C.Z["semelle"]), 0, act)
     corps = objet("corps", v, None, f, mat("peau", (1, 1, 1), .5)); me = corps.data; corps.cycles.shadow_terminator_geometry_offset = .15
     a = me.color_attributes.new("Coul", "FLOAT_COLOR", "POINT"); a.data.foreach_set("color", np.c_[col, rg].ravel())
@@ -39,9 +44,9 @@ def scene(npz, ex, taille, ech):
     ent = [i for i in mix.inputs if i.type == "RGBA"]; ent[1].default_value = (.80, .045, .012, 1)
     nt.links.new(mul.outputs[0], mix.inputs[0]); nt.links.new(vc.outputs["Color"], ent[0])
     nt.links.new([o for o in mix.outputs if o.type == "RGBA"][0], b.inputs["Base Color"]); nt.links.new(vc.outputs["Alpha"], b.inputs["Roughness"])
-    b.inputs["Emission Color"].default_value = (*ACCENT, 1); em = nt.nodes.new("ShaderNodeMath"); em.operation = "MULTIPLY"; em.inputs[1].default_value = .16
+    b.inputs["Emission Color"].default_value = (*ACCENT, 1); em = nt.nodes.new("ShaderNodeMath"); em.operation = "MULTIPLY"; em.inputs[1].default_value = .07
     nt.links.new(mul.outputs[0], em.inputs[0]); nt.links.new(em.outputs[0], b.inputs["Emission Strength"])
-    b.inputs["Subsurface Weight"].default_value = .06; b.inputs["Subsurface Radius"].default_value = (.02, .008, .005); b.inputs["Coat Weight"].default_value = .12; b.inputs["Coat Roughness"].default_value = .35
+    b.inputs["Subsurface Weight"].default_value = .06; b.inputs["Subsurface Radius"].default_value = (.02, .008, .005); b.inputs["Coat Weight"].default_value = .05; b.inputs["Coat Roughness"].default_value = .35
     mats = dict(acier=mat("acier", (.62, .63, .66), .24, 1.), caoutchouc=mat("caoutchouc", (.016, .016, .018), .50), accent=mat("accent", (.85, .09, .02), .4),
                 sellerie=mat("sellerie", (.022, .022, .026), .42), chassis=mat("chassis", (.10, .10, .11), .35, .8))
     mob = []
@@ -70,7 +75,8 @@ def scene(npz, ex, taille, ech):
     sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.compression = 20
     def image(pct, chemin):
         s = M.avancement(ex, pct); P, dec = E["f"](s); vo, _ = M.deforme(P, v, n, W)
-        me.vertices.foreach_set("co", vo.astype(np.float32).ravel()); me.update(); force.outputs[0].default_value = M.intensite(ex, pct)
+        me.vertices.foreach_set("co", vo.astype(np.float32).ravel()); me.update(); e = M.intensite(ex, pct); force.outputs[0].default_value = 1.
+        ent[1].default_value = (.34 + .34 * e, .012 + .016 * e, .004 + .004 * e, 1)      # rouge plein, plus vif à l'effort (jamais mêlé de gris : il virait au rose)
         for o in mob: o.location = dec["barre"][0]
         sc.render.filepath = chemin; bpy.ops.render.render(write_still=True)
     return image

@@ -7,7 +7,10 @@ import {
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
-const COUL = { peau: [.37, .325, .295], short: [.035, .038, .046], chaussure: [.05, .052, .06] };   // linéaire
+/* Corps gris neutre, pour que seule la couleur du muscle attire l'œil. Il s'oppose à elle en luminosité :
+   graphite sous une couleur claire (menthe, citron), plâtre sous une couleur soutenue (rouge, bleu). Linéaire. */
+const CORPS = { graphite: [.125, .131, .142], platre: [.45, .45, .445] };
+const COUL = { short: [.022, .024, .029], chaussure: [.030, .032, .037] };
 let fichier = null;                                                 // le .glb n'est téléchargé qu'une fois
 const charger = url => fichier || (fichier = fetch(url).then(r => {
   if (!r.ok || /html/.test(r.headers.get("content-type") || "")) throw new Error("modèle 3D indisponible");
@@ -37,6 +40,7 @@ async function monter(canvas, { exercice, url, accent, enLecture = true, balance
 
   /* --- Corps : couleurs par zone, muscles visés, creux assombris --- */
   const teinte = couleurMuscle(accent), force = { value: 1 }, uTeinte = { value: teinte };
+  const lum = .2126 * teinte.r + .7152 * teinte.g + .0722 * teinte.b, clair = lum > .36, peau = clair ? CORPS.graphite : CORPS.platre;
   let corps = null; const noeuds = {};
   gltf.scene.traverse(o => {
     noeuds[o.name] = o;
@@ -47,7 +51,7 @@ async function monter(canvas, { exercice, url, accent, enLecture = true, balance
   for (let i = 0; i < n; i++) {
     /* Distance signée au bord du muscle visé : elle s'interpole sans dents de scie, le bord est tracé au pixel. */
     const z = info.getX(i), y = info.getY(i), z2 = y & 31, hab = tenues[y >> 5], m = info.getZ(i) / 255, ao = info.getW(i) / 255, f1 = E.muscles[z] || 0, f2 = E.muscles[z2] || 0;
-    coul.set(COUL[hab === "semelle" ? "chaussure" : hab], i * 3);                // la semelle est tracée au pixel, par sa hauteur
+    coul.set(COUL[hab === "semelle" ? "chaussure" : hab] || peau, i * 3);                // la semelle est tracée au pixel, par sa hauteur
     act[i * 3] = hab === "chaussure" || hab === "semelle" ? -1 : f1 ? (f2 ? Math.max(m, .3) : m) : f2 ? -m : -1; act[i * 3 + 1] = ao; act[i * 3 + 2] = f1 || f2 || 0;
   }
   g.setAttribute("aCoul", new BufferAttribute(coul, 3)); g.setAttribute("aAct", new BufferAttribute(act, 3));
@@ -57,8 +61,8 @@ async function monter(canvas, { exercice, url, accent, enLecture = true, balance
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aCoul;attribute vec3 aAct;varying float vHaut;varying vec3 vCoul;varying vec3 vAct;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvCoul=aCoul;vAct=aAct;vHaut=position.y*2.;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uForce;uniform vec3 uTeinte;varying float vHaut;varying vec3 vCoul;varying vec3 vAct;")
-      .replace("#include <color_fragment>", "#include <color_fragment>\nfloat fin=max(fwidth(vHaut),1e-4),tissu=clamp((.0205-vHaut)/fin+.5,0.,1.);float actif=smoothstep(-.05,.20,vAct.x)*mix(.62,1.,clamp((vAct.z-.7)/.3,0.,1.))*uForce;diffuseColor.rgb=mix(mix(vCoul,vec3(.85,.85,.84),tissu),uTeinte*mix(.45,.86,vAct.y),actif);")
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uTeinte*actif*.05;")
+      .replace("#include <color_fragment>", "#include <color_fragment>\nfloat fin=max(fwidth(vHaut),1e-4),tissu=clamp((.0205-vHaut)/fin+.5,0.,1.);float bord=max(fwidth(vAct.x),.02),dedans=smoothstep(-bord,bord,vAct.x),role=clamp((vAct.z-.4)/.6,0.,1.);float actif=dedans*mix(.55,1.,role)*mix(.66,1.,uForce);float lisere=(1.-smoothstep(0.,.10+bord,abs(vAct.x)))*step(-.99,vAct.x);diffuseColor.rgb=mix(mix(vCoul,vec3(.85,.85,.84),tissu),uTeinte*mix(.16,.84,smoothstep(.1,1.,vAct.y)),actif)*(1.-.62*lisere);")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uTeinte*actif*.03;")
       .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nfloat creux=mix(.16,1.,vAct.y);reflectedLight.indirectDiffuse*=creux;reflectedLight.indirectSpecular*=creux;reflectedLight.directDiffuse*=mix(.50,1.,vAct.y);");
   };
   corps.material = m;
@@ -72,7 +76,8 @@ async function monter(canvas, { exercice, url, accent, enLecture = true, balance
   const az0 = E.camera.azimut * Math.PI / 180;
   const cle = lampe(az0 - .85, 3.9, 1.9, 2.5, 0xfff3e4); cle.castShadow = true; cle.shadow.mapSize.set(1024, 1024); cle.shadow.radius = 5; cle.shadow.bias = -.0004; cle.shadow.normalBias = .012;
   Object.assign(cle.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: .5, far: 7 });
-  lampe(az0 + 2.5, 2.4, 2.2, 2.0, 0xdbe8ff); lampe(az0 - 2.4, 1.8, 2.2, 1.0, 0xffe6d2); scene.add(new HemisphereLight(0xeaf0ff, 0x3a3634, .55));
+  const contre = clair ? 1.9 : 1;                                     // corps foncé : contre-jour plus fort, pour le détacher du fond
+  lampe(az0 + 2.5, 2.4, 2.2, 2.0 * contre, 0xdbe8ff); lampe(az0 - 2.4, 1.8, 2.2, 1.0 * contre, clair ? 0xe6ecff : 0xffe6d2); scene.add(new HemisphereLight(0xeaf0ff, 0x3a3634, .55));
   const sol = new Mesh(new CircleGeometry(3, 48), new ShadowMaterial({ opacity: .34 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
 
   /* --- Mouvement --- */
