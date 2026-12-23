@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Vues 3D d'un exercice (PROTOTYPE, 12 exercices)
+   GymCoach — Vues 3D d'un exercice (PROTOTYPE, 25 exercices)
    Deux rendus du même mannequin et du même mouvement, à comparer :
    - « 3D »    : en direct (three.js), on tourne autour au doigt ;
    - « Vidéo » : images calculées dans Blender, angle fixe.
@@ -10,7 +10,10 @@
    ========================================================= */
 const VUE3D_EXERCICES = ["developpe-couche-barre", "souleve-de-terre", "curl-barre",
   "tirage-vertical", "tirage-vertical-prise-serree", "tirage-horizontal-poulie", "tirage-bras-tendus", "face-pull",
-  "extension-poulie", "extension-corde-poulie-haute", "curl-poulie-basse", "curl-marteau-corde"];
+  "extension-poulie", "extension-corde-poulie-haute", "curl-poulie-basse", "curl-marteau-corde",
+  "ecarte-poulie-vis-a-vis", "ecarte-poulie-basse", "elevations-laterales-poulie", "extension-un-bras-poulie", "extension-corde-nuque-poulie",
+  "curl-poulie-incline", "kickback-fessier-poulie", "crunch-poulie", "pallof-press", "pull-through-poulie",
+  "abduction-hanche-poulie", "adduction-hanche-poulie", "flexion-hanche-poulie"];
 const VUE3D_VIDEOS = [];                                            // option écartée (la 3D est préférée) ; y remettre un exercice si sa vidéo est dans 3d/
 const VUE3D_CLE = "gymcoach.vueExercice";                           // schema | 3d | video : le dernier choix est gardé
 const VUE3D_ANGLES = [["depart", "3/4"], ["profil", "Profil"], ["face", "Face"], ["dos", "Dos"]];
