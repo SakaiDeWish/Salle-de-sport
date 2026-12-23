@@ -31,4 +31,4 @@ three.js est sous licence MIT (mention gardée dans le fichier). Blender n'impos
 
 ## Visage
 
-`humain.py` lit la variable `VISAGE` : `neutre` (par défaut, traits sobres et marqués) ou `sans` (tête lisse de mannequin). `SORTIE3D=<dossier>` fait écrire `peau.py` et `exporter.py` ailleurs que dans `3d/`, pour comparer sans toucher à l'app.
+`humain.py` lit la variable `VISAGE` : `sans` (par défaut, celle de l'app : tête lisse de mannequin, sans cheveux) ou `neutre` (traits sobres et marqués, cheveux ras). `SORTIE3D=<dossier>` fait écrire `peau.py` et `exporter.py` ailleurs que dans `3d/`, pour comparer sans toucher à l'app.

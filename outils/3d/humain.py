@@ -26,8 +26,8 @@ MORPHO += [(f"{d}/{c}-{n}", k * K) for c in "lr" for d, n, k in (
     ("arms", "upperarm-muscle-incr", 1.1), ("arms", "upperarm-shoulder-muscle-incr", 1.1), ("arms", "lowerarm-muscle-incr", 1.), ("arms", "upperarm-scale-depth-incr", .3), ("arms", "lowerarm-scale-horiz-incr", .3),
     ("legs", "upperleg-muscle-incr", 1.1), ("legs", "lowerleg-muscle-incr", 1.), ("legs", "upperleg-scale-horiz-incr", .35), ("legs", "upperleg-scale-depth-incr", .35))]
 
-# Visage : « neutre » (traits sobres, mâchoire, pommettes et arcades marquées) ou « sans » (tête lisse de mannequin)
-VISAGE = os.environ.get("VISAGE", "neutre")
+# Visage : « sans » (tête lisse de mannequin, sans cheveux : celle de l'app) ou « neutre » (traits sobres, mâchoire, pommettes et arcades marquées)
+VISAGE = os.environ.get("VISAGE", "sans")
 TRAITS = [("head/head-square", .22), ("head/head-fat-decr", .4), ("chin/chin-width-incr", .3), ("chin/chin-bones-incr", .6), ("chin/chin-prominent-incr", .3), ("eyebrows/eyebrows-trans-forward", .4),
           ("nose/nose-scale-horiz-decr", .3), ("nose/nose-flaring-decr", .35), ("mouth/mouth-lowerlip-volume-decr", .35), ("mouth/mouth-upperlip-volume-decr", .25), ("mouth/mouth-angles-up", .25)]
 TRAITS += [(f"{d}/{c}-{n}", k) for c in "lr" for d, n, k in (("cheek", "cheek-bones-incr", .6), ("cheek", "cheek-volume-decr", .12), ("eyes", "eye-corner2-up", .45), ("eyes", "eye-height2-incr", .35))]
