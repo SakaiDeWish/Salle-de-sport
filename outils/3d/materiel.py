@@ -2,7 +2,7 @@
 import numpy as np
 MATIERES = ["acier", "caoutchouc", "accent", "sellerie", "chassis"]
 
-def tour(profil, x0=0., n=60, matiere="acier"):
+def tour(profil, x0=0., n=46, matiere="acier"):
     """Solide de révolution autour de x ; profil = [(x, rayon)…]. Arêtes vives : chaque facette a ses sommets."""
     a = np.linspace(0, 2 * np.pi, n + 1); cs = np.stack([np.zeros_like(a), np.cos(a), np.sin(a)], 1)
     V, N, F = [], [], []; k = 0
@@ -40,7 +40,7 @@ def tube(points, r, matiere="acier", n=20):
     """Tube rond le long d'une ligne brisée (barre coudée), bouts fermés."""
     P = np.array(points, float); d = np.diff(P, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True)
     T = np.concatenate([d[:1], d[:-1] + d[1:], d[-1:]]); T /= np.linalg.norm(T, axis=1, keepdims=True); a = np.linspace(0, 2 * np.pi, n + 1)
-    ref = np.array([0, 1., 0]) if abs(T[0][1]) < .9 else np.array([1., 0, 0]); V, N, F = [], [], []; k = 0
+    ref = np.eye(3)[int(np.argmin(np.abs(T).max(0)))]; V, N, F = [], [], []; k = 0
     for i, (p, t) in enumerate(zip(P, T)):
         e1 = ref - (ref @ t) * t; e1 /= np.linalg.norm(e1); m = np.cos(a)[:, None] * e1 + np.sin(a)[:, None] * np.cross(t, e1); V.append(p + r * m); N.append(m)
         if i: j = np.arange(n); A, B = k - n - 1 + j, k + j; F += [np.stack([A, A + 1, B + 1], 1), np.stack([A, B + 1, B], 1)]
@@ -140,11 +140,34 @@ SANGLE = [tourne(tour([(-.030, .046), (-.030, .056), (-.024, .060), (.024, .060)
 APPUI_Y, APPUI_Z = .24, 1.10
 APPUI = [tube([(-.20, APPUI_Y, APPUI_Z), (.20, APPUI_Y, APPUI_Z)], .0150, "caoutchouc", 16)] + [tube([(x, APPUI_Y, APPUI_Z), (x * .3, -.10, APPUI_Z - .06)], .011, "chassis", 12) for x in (-.13, .13)] + [bloc((0, -.115, APPUI_Z - .06), (.045, .040, .040), .008, "chassis", 3)]        # barre d'appui fixée à la colonne
 PIED_APPUI = [bloc((0, 0, .012), (.17, .17, .012), .008, "chassis", 3), tube([(0, 0, .02), (0, 0, 1.03)], .020, "chassis", 16), tube([(0, -.13, 1.04), (0, .13, 1.04)], .0155, "caoutchouc", 16)]                                    # support posé au sol, poignée le long de y
-def banc_incline():
-    """Dossier incliné de 40° vers l'arrière ; la hanche du mannequin est en (0, 0, .535)."""
-    a = np.radians(40); s, c = np.sin(a), np.cos(a); m = np.array([0, .40 * s + .137 * c, .535 + .40 * c - .137 * s])
-    P = [tourne(bloc((0, 0, 0), (.140, .035, .40), .024, "sellerie", 5), "x", -40, m), tourne(bloc((0, .045, 0), (.09, .010, .33), .006, "chassis", 3), "x", -40, m), bloc((0, -.07, .405), (.150, .170, .035), .024, "sellerie", 5), bloc((0, -.05, .360), (.09, .13, .010), .006, "chassis", 3)]
-    return P + [bloc((0, .02, .19), (.026, .026, .17), .008, "chassis", 3), tube([(0, .34, .05), (0, .402, .725)], .022, "chassis", 14), bloc((0, .15, .045), (.026, .40, .024), .008, "chassis", 3), bloc((0, -.24, .026), (.20, .030, .025), .010, "chassis", 3), bloc((0, .54, .026), (.20, .030, .025), .010, "chassis", 3)]
+def banc_incline(deg=40):
+    """Dossier incliné de `deg` degrés depuis la verticale ; la hanche du mannequin est en (0, 0, .535)."""
+    a = np.radians(deg); s, c = np.sin(a), np.cos(a); m = np.array([0, .40 * s + .137 * c, .535 + .40 * c - .137 * s]); d = m + np.array([0, .055 * c, -.055 * s])
+    P = [tourne(bloc((0, 0, 0), (.140, .035, .40), .024, "sellerie", 5), "x", -deg, m), tourne(bloc((0, .045, 0), (.09, .010, .33), .006, "chassis", 3), "x", -deg, m), bloc((0, -.07, .405), (.150, .170, .035), .024, "sellerie", 5), bloc((0, -.05, .360), (.09, .13, .010), .006, "chassis", 3)]
+    L = max(.54, d[1] + .10); return P + [bloc((0, .02, .19), (.026, .026, .17), .008, "chassis", 3), tube([(0, d[1] - .06, .05), d], .022, "chassis", 14), bloc((0, (L - .24) / 2, .045), (.026, (L + .24) / 2, .024), .008, "chassis", 3)] + [bloc((0, y, .026), (.20, .030, .025), .010, "chassis", 3) for y in (-.24, L)]
+def banc_decline(deg=15):
+    """Banc décliné : la tête (+y) est plus basse que le bassin ; boudins pour les chevilles. Hanche en (0, -.25, .620)."""
+    a = np.radians(deg); u_ = np.array([0, np.cos(a), -np.sin(a)]); n_ = np.array([0, np.sin(a), np.cos(a)]); m = np.array([0, -.25, .620]) + .27 * u_ - .137 * n_; g = -deg
+    P = [tourne(bloc((0, 0, 0), (.145, .60, .035), .024, "sellerie", 5), "x", g, m), tourne(bloc((0, 0, -.047), (.09, .52, .012), .006, "chassis", 3), "x", g, m)]
+    for t, y in ((-.45, 0), (.45, 0)): q = m + t * u_ - .06 * n_; P += [bloc((0, q[1], q[2] / 2), (.026, .026, q[2] / 2), .008, "chassis", 3), bloc((0, q[1], .026), (.22, .030, .025), .010, "chassis", 3)]
+    q = m - .45 * u_; P += [bloc((0, q[1] + .45, .06), (.022, .45, .022), .008, "chassis", 3), bloc((0, -.85, .24), (.022, .30, .020), .006, "chassis", 3)]
+    return P + [tube([(-.24, -.895, .375), (.24, -.895, .375)], .012, n=12), bloc((0, -.895, .30), (.018, .018, .09), .005, "chassis", 3)] + [place(tour([(-.085, .012), (-.085, .036), (-.077, .045), (.077, .045), (.085, .036), (.085, .012)], n=28, matiere="sellerie"), (x, -.895, .375)) for x in (-.135, .135)]
+def barre_ez():
+    """Barre EZ : prises inclinées, centrées en x = ±.155."""
+    d = [(.050, 0, 0), (.100, 0, .018), (.210, 0, -.018), (.260, 0, 0), (.430, 0, 0)]; p = [(-x, y, z) for x, y, z in d[::-1]] + d; return [tube(p, .0130)] + barre(.43, .15, .025, [(.140, .032)])[1:]
+def barre_hexagonale():
+    """Cadre hexagonal autour du corps ; prises hautes le long de y, en x = ±.310, z = +.075."""
+    c = [(.62, 0, 0), (.34, .36, 0), (-.34, .36, 0), (-.62, 0, 0), (-.34, -.36, 0), (.34, -.36, 0), (.62, 0, 0)]; P = [tube(c, .0165, n=16)]; m = barre(.62, .30, .025, [(.225, .045), (.170, .032)])[1:]
+    for x in (-.310, .310): P += [tube([(x, -.355, 0), (x, .355, 0)], .0140, n=14), tube([(x, -.105, 0), (x, -.090, .055), (x, -.072, .075), (x, .072, .075), (x, .090, .055), (x, .105, 0)], .0130, n=14), tube([(x, -.066, .075), (x, .066, .075)], .0155, "caoutchouc", 14)]
+    return P + m
+def securites(z):
+    """Deux chandelles basses : la barre repose dessus à la hauteur z (axe)."""
+    P = []
+    for x in (-.54, .54): P += [bloc((x, 0, z - .0135 - .020), (.024, .34, .020), .006, "chassis", 3), bloc((x, 0, .026), (.032, .40, .025), .010, "chassis", 3)] + [bloc((x, y, (z - .05) / 2), (.024, .024, (z - .05) / 2), .008, "chassis", 3) for y in (-.28, .28)]
+    return P
+CALE = [bloc((0, -.170, .050), (.30, .085, .050), .010, "caoutchouc", 4)]
+BANC_TRAVERS = [bloc((0, .150, .385), (.60, .150, .035), .024, "sellerie"), bloc((0, .150, .340), (.54, .10, .012), .008, "chassis", 3)] + [bloc((x, .150, .17), (.026, .026, .16), .008, "chassis", 3) for x in (-.45, .45)] + [bloc((x, .150, .022), (.030, .20, .021), .010, "chassis", 3) for x in (-.45, .45)]
+MANCHON = [tour([(-.20, .0135), (-.20, .038), (-.194, .044), (.194, .044), (.20, .038), (.20, .0135)], n=32, matiere="sellerie")]
 POULIE_SOL = [bloc((0, 0, .010), (.055, .085, .010), .005, "chassis", 3), place(tour([(-.012, 0), (-.012, R_GALET + .006), (-.004, R_GALET - .003), (.004, R_GALET - .003), (.012, R_GALET + .006), (.012, 0)], n=30, matiere="caoutchouc"), (0, 0, .085))] + [bloc((x, 0, .055), (.004, .018, .045), .003, "acier", 3) for x in (-.019, .019)]
 CABLE = tube([(0, 0, 0), (0, 0, 1)], .0035, "caoutchouc", 8)          # un mètre de câble : étiré à la bonne longueur par le mouvement
 
@@ -154,6 +177,7 @@ DECORS = {
     "barre-poulie": barre_poulie(), "triangle": triangle(), "brin-G": [tube([(0, 0, 0), (0, 0, 1)], .0125, "sellerie", 14)], "brin-D": [tube([(0, 0, 0), (0, 0, 1)], .0125, "sellerie", 14)], "embout-G": EMBOUT, "embout-D": EMBOUT,
     "anneau": [bloc((0, 0, 0), (.016, .010, .016), .008, "acier", 4)], "banc-tirage": banc_tirage(),
     "poignee-G": poignee(), "poignee-D": poignee(), "poignee-double": poignee(.100), "sangle": SANGLE, "appui-colonne": APPUI, "appui-sol": PIED_APPUI, "banc-incline": banc_incline(), "poulie-sol": POULIE_SOL, "cable-sol": [CABLE],
+    "banc-incline-55": banc_incline(55), "banc-incline-60": banc_incline(60), "banc-decline": banc_decline(), "barre-ez": barre_ez(), "hexagonale": barre_hexagonale(), "securites": securites(.53), "cale": CALE, "banc-travers": BANC_TRAVERS, "manchon": MANCHON,
     "charge-poulie-haute": [plaque(i) for i in range(N_PLAQUES - N_LEVEES, N_PLAQUES)] + [tube([(0, Y_COLONNE, Z_PILE + N_PLAQUES * E_PLAQUE), (0, Y_COLONNE, Z_PILE + N_PLAQUES * E_PLAQUE + .05)], .010, n=14)],
     "barre-olympique": barre(.655, .30, .025, [(.225, .045), (.170, .032)]),
     "barre-curl": barre(.44, .15, .025, [(.140, .032)]),
