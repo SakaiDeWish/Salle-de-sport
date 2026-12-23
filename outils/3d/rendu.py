@@ -44,10 +44,10 @@ def scene(npz, ex, taille, ech):
     ent = [i for i in mix.inputs if i.type == "RGBA"]; ent[1].default_value = (.80, .045, .012, 1)
     nt.links.new(mul.outputs[0], mix.inputs[0]); nt.links.new(vc.outputs["Color"], ent[0])
     nt.links.new([o for o in mix.outputs if o.type == "RGBA"][0], b.inputs["Base Color"]); nt.links.new(vc.outputs["Alpha"], b.inputs["Roughness"])
-    b.inputs["Emission Color"].default_value = (*ACCENT, 1); em = nt.nodes.new("ShaderNodeMath"); em.operation = "MULTIPLY"; em.inputs[1].default_value = .07
+    b.inputs["Emission Color"].default_value = (*ACCENT, 1); em = nt.nodes.new("ShaderNodeMath"); em.operation = "MULTIPLY"; em.inputs[1].default_value = .0
     nt.links.new(mul.outputs[0], em.inputs[0]); nt.links.new(em.outputs[0], b.inputs["Emission Strength"])
     b.inputs["Subsurface Weight"].default_value = .06; b.inputs["Subsurface Radius"].default_value = (.02, .008, .005); b.inputs["Coat Weight"].default_value = .05; b.inputs["Coat Roughness"].default_value = .35
-    mats = dict(acier=mat("acier", (.62, .63, .66), .24, 1.), caoutchouc=mat("caoutchouc", (.016, .016, .018), .50), accent=mat("accent", (.85, .09, .02), .4),
+    mats = dict(acier=mat("acier", (.62, .63, .66), .24, 1.), caoutchouc=mat("caoutchouc", (.016, .016, .018), .50), accent=mat("accent", (.42, .07, .035), .45),
                 sellerie=mat("sellerie", (.022, .022, .026), .42), chassis=mat("chassis", (.10, .10, .11), .35, .8))
     mob = []
     for nom in E["decor"]:
@@ -76,7 +76,7 @@ def scene(npz, ex, taille, ech):
     def image(pct, chemin):
         s = M.avancement(ex, pct); P, dec = E["f"](s); vo, _ = M.deforme(P, v, n, W)
         me.vertices.foreach_set("co", vo.astype(np.float32).ravel()); me.update(); e = M.intensite(ex, pct); force.outputs[0].default_value = 1.
-        ent[1].default_value = (.34 + .34 * e, .012 + .016 * e, .004 + .004 * e, 1)      # rouge plein, plus vif à l'effort (jamais mêlé de gris : il virait au rose)
+        ent[1].default_value = (.20 + .15 * e, .036 + .022 * e, .022 + .012 * e, 1)      # rouge brique plein, un peu plus vif à l'effort (jamais mêlé de gris : il virait au rose)
         for o in mob: o.location = dec["barre"][0]
         sc.render.filepath = chemin; bpy.ops.render.render(write_still=True)
     return image

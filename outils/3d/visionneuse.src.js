@@ -17,11 +17,14 @@ const charger = url => fichier || (fichier = fetch(url).then(r => {
   return r.arrayBuffer();
 }).catch(e => { fichier = null; throw e; }));
 
-/* Couleur du muscle : celle du thème, ramenée à un ton franc ; rouge anatomique si le thème est gris. */
+/* Couleur du muscle : celle du thème, adoucie (ni fluo ni pastel) ; terre cuite si le thème est gris.
+   `clair` dit si la couleur du thème est lumineuse : le corps prend alors le ton foncé. */
 function couleurMuscle(css) {
-  const c = new Color(css || "#ff5a1f"), h = {}; c.getHSL(h);
-  if (h.s < .3) return new Color("#ff4a17");
-  return c.setHSL(h.h, Math.max(h.s, .8), Math.min(h.l, .47));
+  const c = new Color(css || "#d1583a"), h = {}; c.getHSL(h);
+  if (h.s < .3) { c.set("#d1583a"); c.getHSL(h); }
+  const clair = .2126 * c.r + .7152 * c.g + .0722 * c.b > .36;
+  c.setHSL(h.h, clair ? .46 : .62, clair ? .36 : .24);
+  return { teinte: c, clair };
 }
 
 /** Monte la vue dans `canvas`. Rend { lecture(bool), vitesse(k), vue(nom), rejouer(), detruire() }. */
@@ -39,8 +42,8 @@ async function monter(canvas, { exercice, url, accent, enLecture = true, balance
   const pm = new PMREMGenerator(rendu), env = pm.fromScene(new RoomEnvironment(), .04); scene.environment = env.texture; scene.environmentIntensity = .42; pm.dispose();
 
   /* --- Corps : couleurs par zone, muscles visés, creux assombris --- */
-  const teinte = couleurMuscle(accent), force = { value: 1 }, uTeinte = { value: teinte };
-  const lum = .2126 * teinte.r + .7152 * teinte.g + .0722 * teinte.b, clair = lum > .36, peau = clair ? CORPS.graphite : CORPS.platre;
+  const { teinte, clair } = couleurMuscle(accent), force = { value: 1 }, uTeinte = { value: teinte };
+  const peau = clair ? CORPS.graphite : CORPS.platre;
   let corps = null; const noeuds = {};
   gltf.scene.traverse(o => {
     noeuds[o.name] = o;
@@ -62,11 +65,11 @@ async function monter(canvas, { exercice, url, accent, enLecture = true, balance
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvCoul=aCoul;vAct=aAct;vHaut=position.y*2.;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uForce;uniform vec3 uTeinte;varying float vHaut;varying vec3 vCoul;varying vec3 vAct;")
       .replace("#include <color_fragment>", "#include <color_fragment>\nfloat fin=max(fwidth(vHaut),1e-4),tissu=clamp((.0205-vHaut)/fin+.5,0.,1.);float bord=max(fwidth(vAct.x),.02),dedans=smoothstep(-bord,bord,vAct.x),role=clamp((vAct.z-.4)/.6,0.,1.);float actif=dedans*mix(.55,1.,role)*mix(.66,1.,uForce);float lisere=(1.-smoothstep(0.,.10+bord,abs(vAct.x)))*step(-.99,vAct.x);diffuseColor.rgb=mix(mix(vCoul,vec3(.85,.85,.84),tissu),uTeinte*mix(.16,.84,smoothstep(.1,1.,vAct.y)),actif)*(1.-.62*lisere);")
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uTeinte*actif*.03;")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uTeinte*actif*.01;")
       .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nfloat creux=mix(.16,1.,vAct.y);reflectedLight.indirectDiffuse*=creux;reflectedLight.indirectSpecular*=creux;reflectedLight.directDiffuse*=mix(.50,1.,vAct.y);");
   };
   corps.material = m;
-  gltf.scene.traverse(o => { if (o.isMesh && o.material.name === "accent") { o.material.color.copy(teinte); o.material.emissive.copy(teinte).multiplyScalar(.25); } });
+  gltf.scene.traverse(o => { if (o.isMesh && o.material.name === "accent") { o.material.color.copy(teinte); o.material.emissive.copy(teinte).multiplyScalar(.08); } });
   for (const nom of Object.keys(noeuds)) if (/^(barre|banc)/.test(nom) && noeuds[nom].parent === gltf.scene) noeuds[nom].visible = E.decor.includes(nom);
   scene.add(gltf.scene);
 
