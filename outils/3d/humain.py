@@ -150,10 +150,9 @@ def subdiviser(X, F, W, niveaux, uv):
 def forme_tete(p):
     """Tête de mannequin (distance signée, repère centré entre les yeux) : crâne rond, visage lisse qui descend vers un menton arrondi, cou."""
     c, s_ = np.cos(.24), np.sin(.24); d = C.ell(p, A(0, .090, .010), np.eye(3), A(.0765, .095, .0965))
-    d = C.smin(d, C.ell(p, A(0, .034, -.052), (A(1, 0, 0), A(0, c, -s_), A(0, s_, c)), A(.055, .051, .072)), .055)
+    d = C.smin(d, C.ell(p, A(0, .034, -.052), (A(1, 0, 0), A(0, c, -s_), A(0, s_, c)), A(.048, .050, .078)), .055)
     g = p * A(0, 1, 1) + A(1, 0, 0) * np.sqrt(p[:, :1] ** 2 + 1e-5)                                    # symétrique
-    d = C.smin(d, C.cone(g, A(.050, .062, -.066), A(.022, .018, -.104), .0125, .0140), .048)            # mâchoire : de l'angle, sous l'oreille, jusqu'au menton
-    d = C.smin(d, C.cone(g, A(.0, .015, -.101), A(.013, .017, -.101), .0160, .0145), .048)              # menton
+    d = C.smin(d, C.cone(g, A(.044, .062, -.062), A(.003, .014, -.108), .0100, .0125), .052)            # mâchoire douce, de sous l'oreille à la pointe du menton
     return C.smin(d, C.cone(p, A(0, .104, -.05), A(0, .112, -.24), .054, .062), .030)
 def effacer(v, oe, tri):
     """Remplace la tête du modèle par celle de mannequin : chaque point est amené sur la nouvelle surface, vue du centre du crâne."""
