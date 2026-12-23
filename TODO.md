@@ -171,4 +171,4 @@ Fait, sans serveur ni compte développeur :
 - [x] v176 : exercices sur machine (42)
 - [x] v177 : exercices au poids du corps (55)
 - [ ] Ensuite : les autres exercices famille par famille
-- [ ] Décider si la vue 3D est premium
+- [x] v178 : 3D gratuite pour les 10 exercices les plus connus (`VUE3D_GRATUITS`, js/vue3d.js), réservée au premium pour les 172 autres (diamant, exemple dans la fiche, bouton Débloquer). Le verrou ne s'applique qu'avec `PREMIUM_VERROUILLE`

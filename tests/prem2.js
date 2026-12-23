@@ -94,6 +94,22 @@ const { ouvrir } = require('./lib.js');
   verif(/plein écran/i.test(fpe || '') && !!(await p.evaluate(() => document.querySelector('#modal-content .prem-ap-pe'))), 'plein écran : page premium ou aperçu absent');
   verif(await p.evaluate(() => !pe.open && document.getElementById('plein-ecran').classList.contains('hidden')), 'plein écran : ouvert sans premium');
   await p.evaluate(() => { closeSheet(); clearLive(); activateView('accueil'); }); await p.waitForTimeout(300);
+  // vue 3D : 10 exercices gratuits, les autres montrent un exemple ; le dernier choix « 3D » ne force pas l'écran premium
+  const vue3 = () => p.evaluate(() => { const b = document.querySelector('[data-v3-vue="3d"]'), s = document.querySelector('.v3-scene'), i = s.querySelector('.v3-exemple img');
+    return { gem: !!b.querySelector('svg'), label: b.getAttribute('aria-label'), schema: !document.querySelector('.v3-schema').classList.contains('hidden'), toile: !!s.querySelector('.v3-toile'), exemple: !!i && i.complete && i.naturalWidth > 0, bouton: !!s.querySelector('[data-premium-pour="vue3d"]'), deborde: [...s.querySelectorAll('*')].some(e => e.getBoundingClientRect().right > innerWidth + 1) }; });
+  verif(await p.evaluate(() => VUE3D_GRATUITS.length === 10 && VUE3D_GRATUITS.every(id => VUE3D_EXERCICES.includes(id) && vue3dOuverte(id)) && VUE3D_EXERCICES.filter(id => !vue3dOuverte(id)).length === VUE3D_EXERCICES.length - 10), 'vue 3D : liste des exercices gratuits');
+  await p.evaluate(() => { localStorage.setItem('gymcoach.vueExercice', '3d'); openExercise('squat-barre'); }); await p.waitForTimeout(400);
+  const v3g = await vue3(); verif(!v3g.gem && !v3g.label && v3g.toile && !v3g.bouton, 'vue 3D : un exercice gratuit est verrouillé ' + JSON.stringify(v3g));
+  await p.evaluate(() => openExercise('hip-thrust')); await p.waitForTimeout(400);
+  const v3a = await vue3(); verif(v3a.gem && /premium/.test(v3a.label) && v3a.schema && !v3a.toile, 'vue 3D : exercice réservé mal ouvert ' + JSON.stringify(v3a));
+  await p.evaluate(() => document.querySelector('[data-v3-vue="3d"]').click()); await p.waitForTimeout(500);
+  const v3b = await vue3(); console.log('3D réservée', JSON.stringify(v3b)); verif(!v3b.schema && !v3b.toile && v3b.exemple && v3b.bouton && !v3b.deborde, 'vue 3D : exemple absent ' + JSON.stringify(v3b));
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + '/3d-reserve.png' });
+  await p.evaluate(() => document.querySelector('.v3-scene [data-premium-pour="vue3d"]').click()); await p.waitForTimeout(400);
+  verif(/3D/.test((await feuille()) || '') && await p.evaluate(() => !!document.querySelector('#modal-content .v3-exemple')), 'vue 3D : page premium ou exemple absent');
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + '/3d-premium.png' });
+  verif(await p.evaluate(() => { premiumSet({ actif: true, plan: 'mensuel', jusqua: Date.now() + 864e5 }); openExercise('hip-thrust'); const ok = !document.querySelector('[data-v3-vue="3d"] svg') && !!document.querySelector('.v3-toile'); premiumSet(null); return ok; }), 'vue 3D : toujours verrouillée avec le premium');
+  await p.evaluate(() => { localStorage.removeItem('gymcoach.vueExercice'); closeSheet(); }); await p.waitForTimeout(300);
   // vacances : proposition -> page premium, rien d'activé ; menu + et Réglages aussi
   await p.evaluate(() => { const h = []; for (let i = 0; i < 6; i++) h.push({ id: 'v' + i, nom: 'S', date: Date.now() - (9 + i * 2) * 86400000, dureeMs: 3e6, nbSeries: 10, volume: 3000, exercises: [] });
     localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(h)); localStorage.removeItem('gymcoach.vacancesRefus'); activateView('accueil'); renderHome(); });

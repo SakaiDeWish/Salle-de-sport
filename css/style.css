@@ -6038,3 +6038,8 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 .v3-video { width: 100%; height: 100%; display: block; object-fit: cover; background: #fff; }
 .v3-etat { position: absolute; inset: auto 16px 50%; margin: 0; text-align: center; color: var(--text-soft); font-size: .85rem; pointer-events: none; }
 .v3-angle { min-width: 52px; }
+.v3-choix .seg[aria-label] { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.v3-choix .seg svg { width: 13px; height: 13px; margin: 0; color: var(--accent); }
+.v3-choix .seg.active svg { color: inherit; }
+.v3-exemple { aspect-ratio: 4 / 3; max-height: 34vh; border-radius: 12px; display: grid; place-items: center; }
+.v3-exemple img { width: auto; height: 90%; max-width: 92%; object-fit: contain; min-height: 0; }

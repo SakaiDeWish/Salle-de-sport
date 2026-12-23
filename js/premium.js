@@ -17,6 +17,7 @@ const THEMES_PREMIUM = ["figma", "mono", "opale"];
 
 /* Ce qu'apporte le premium. `dispo` : déjà dans l'app ; sinon « à venir » (demande un serveur ou l'app native). */
 const PREMIUM_AVANTAGES = [
+  { ico: "rotate",   titre: "Tous les exercices en 3D",    txt: `Tourne autour du mouvement : ${VUE3D_EXERCICES.length} exercices. Gratuit : les ${VUE3D_GRATUITS.length} plus connus.`, dispo: true },
   { ico: "chart",    titre: "Analyses avancées",           txt: "Courbe du 1RM par exercice, volume sur 12 semaines, plateaux détectés.", dispo: true },
   { ico: "stack",    titre: "Programmes illimités",        txt: "Gratuit : " + LIMITE_PROGRAMMES_GRATUITS + " programmes.", dispo: true },
   { ico: "gem",      titre: "Thèmes Studio, Mono, Opale",  txt: "Sombre et Clair restent gratuits.", dispo: true },
@@ -41,6 +42,7 @@ const PREMIUM_RAISONS = {
   mensurations: "Le suivi des mensurations (bras, taille, cuisses…) est réservé au premium.",
   photos: "Les photos de progression sont réservées au premium : compare ton avant et ton après.",
   pleinEcran: "Le mode plein écran de l'exercice est réservé au premium : tout en grand, sans chercher.",
+  vue3d: `La 3D de cet exercice est réservée au premium. Les ${VUE3D_GRATUITS.length} plus connus restent gratuits.`,
   accueil: "La personnalisation de l'accueil est réservée au premium.",
   analyses: "Les analyses avancées sont réservées au premium : courbe du 1RM, volume, plateaux.",
   csv: "L'export CSV est réservé au premium : toutes tes séries dans un tableur."
@@ -84,6 +86,7 @@ const PREMIUM_APERCUS = {
     cache: `<p class="prem-ap-chiffres"><strong>2</strong><strong>1</strong><strong>Go</strong></p>`
   }),
   photos: () => photosExemple(),
+  vue3d: () => vue3dExemple(),
   pleinEcran: () => ({
     vu: `<div class="prem-ap-pe"><p class="prem-ap-pe-nom">Développé couché</p>
       <p class="prem-ap-pe-serie">Série 2 / 4</p></div>`,
@@ -158,6 +161,7 @@ window.Facturation = window.Facturation || {
 const PREMIUM_COMPARATIF = [
   ["Séances, suivi et records", true, true],
   ["Programmes", String(LIMITE_PROGRAMMES_GRATUITS), "Illimités"],
+  ["Exercices en 3D", String(VUE3D_GRATUITS.length), String(VUE3D_EXERCICES.length)],
   ["Thèmes", "2", "5"],
   ["Analyses avancées (1RM, plateaux)", false, true],
   ["Mode vacances", false, true],
