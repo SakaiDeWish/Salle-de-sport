@@ -1,19 +1,19 @@
-# Fiche App Store — GymCoach
+# Fiche App Store — Carat
 
 À relire et adapter. Les limites de caractères sont celles d'App Store Connect (à confirmer au moment de la saisie).
 
 ## Identité
-- **Nom** (30 car. max) : `GymCoach`
+- **Nom** (30 car. max) : `Carat : Carnet de muscu` (« Carat » seul est déjà porté par une app d'images par IA ; sous l'icône, le nom affiché reste « Carat »)
 - **Sous-titre** (30 car.) : `Séances, repos et progression`
 - **Catégorie principale** : Forme et santé · **secondaire** : Sports
 - **Langue** : français (France)
-- **Identifiant de l'app** : `fr.gymcoach.app` (à changer dans `native/capacitor.config.json` si tu as un autre identifiant)
+- **Identifiant de l'app** : `fr.gymcoach.app` (ancien nom de l'app ; invisible sur l'App Store mais définitif une fois l'app créée : à choisir juste avant, dans `native/capacitor.config.json` et les projets iOS et Android)
 
 ## Texte promotionnel (170 car.)
 Ton programme, un chrono de repos précis, les charges de la dernière fois et 182 exercices, dont la vue 3D tourne au doigt. Tout reste sur ton téléphone.
 
 ## Description
-GymCoach t'accompagne pendant toute ta séance de musculation.
+Carat t'accompagne pendant toute ta séance de musculation.
 
 SÉANCE EN DIRECT
 • Chrono de séance, repos calculé par exercice
@@ -43,7 +43,7 @@ PREMIUM (optionnel)
 • Photos de progression et mensurations
 • Programmes illimités, thèmes et pierres exclusifs, accueil personnalisé, export CSV
 
-GymCoach est un outil de suivi, pas un avis médical. Consulte un professionnel de santé en cas de doute.
+Carat est un outil de suivi, pas un avis médical. Consulte un professionnel de santé en cas de doute.
 
 ## Captures d'écran
 Prêtes dans `docs/captures/` : 7 pour iPhone 6,9 pouces (1320 × 2868). Les tailles demandées changent parfois : à confirmer dans App Store Connect.

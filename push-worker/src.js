@@ -1,4 +1,4 @@
-/* GymCoach — envoi différé d'une notification de fin de repos (Web Push).
+/* Carat — envoi différé d'une notification de fin de repos (Web Push).
    Un Durable Object par appareil : /programmer pose une alarme à l'heure
    exacte, /annuler l'efface. Aucune donnée n'est gardée après l'envoi. */
 import { buildPushPayload } from "@block65/webcrypto-web-push";

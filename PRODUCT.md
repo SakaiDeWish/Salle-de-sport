@@ -12,7 +12,7 @@ Un pratiquant de musculation en salle, sur téléphone, une main occupée ou moi
 
 ## Product Purpose
 
-GymCoach est une application web de musculation : bibliothèque de plus de 180 exercices avec fiches, programmes personnalisés ou créés à la main, séance en direct chronométrée, suivi et historique. Le succès, c'est une séance enregistrée telle qu'elle s'est vraiment passée, sans friction pendant l'effort.
+Carat est une application web de musculation : bibliothèque de plus de 180 exercices avec fiches, programmes personnalisés ou créés à la main, séance en direct chronométrée, suivi et historique. Le succès, c'est une séance enregistrée telle qu'elle s'est vraiment passée, sans friction pendant l'effort.
 
 ## Positioning
 

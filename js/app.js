@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Logique de l'interface
+   Carat — Logique de l'interface
    (design NTC : chips, cartes-posters, collections)
    ========================================================= */
 

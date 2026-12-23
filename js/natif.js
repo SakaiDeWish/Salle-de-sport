@@ -1,4 +1,4 @@
-/* GymCoach — pont vers l'application native (Capacitor).
+/* Carat — pont vers l'application native (Capacitor).
    Dans le navigateur, rien ne change : estNatif() est faux et chaque fonction rend la main.
    Dans l'enveloppe iOS / Android, les retours tactiles et les notifications de fin de repos passent
    par les plugins natifs (Haptics, LocalNotifications), à la place du Web Push et de l'astuce iPhone. */

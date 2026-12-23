@@ -1,4 +1,4 @@
-/* GymCoach — aucune téléportation entre deux états de l'interface.
+/* Carat — aucune téléportation entre deux états de l'interface.
    1. La liste des exercices de la séance se redessine d'un bloc (innerHTML) :
       chaque carte est donc suivie, puis glisse et change de hauteur de
       son ancienne place à la nouvelle (technique FLIP) — déplier un

@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Vues 3D d'un exercice (PROTOTYPE, 182 exercices)
+   Carat — Vues 3D d'un exercice (PROTOTYPE, 182 exercices)
    Deux rendus du même mannequin et du même mouvement, à comparer :
    - « 3D »    : en direct (three.js), on tourne autour au doigt ;
    - « Vidéo » : images calculées dans Blender, angle fixe.

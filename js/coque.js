@@ -1,4 +1,4 @@
-/* GymCoach — « coque » de l'app installée sur iPhone.
+/* Carat — « coque » de l'app installée sur iPhone.
 
    LE BUG : sur iPhone, dans l'app posée sur l'écran d'accueil, la barre du bas (position: fixed) se
    retrouve parfois à mi-hauteur, avec la page visible dessous. Les mesures faites dans la page

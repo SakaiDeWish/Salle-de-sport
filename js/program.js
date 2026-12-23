@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Générateur de programme personnalisé
+   Carat — Générateur de programme personnalisé
    Adapte le split, les exercices, les séries, les répétitions
    et les temps de repos à l'objectif, au niveau, au nombre de
    séances et au matériel disponible.

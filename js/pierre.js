@@ -1,4 +1,4 @@
-/* GymCoach — la pierre taillée.
+/* Carat — la pierre taillée.
    Remplace la sphère en dégradés (.op-gem) par un vrai modèle 3D : une pierre à facettes
    (table, couronne, pavillon), éclairée par un studio de boîtes à lumière, avec reflet,
    réfraction, dispersion des couleurs et éclats qui passent d'une facette à l'autre.

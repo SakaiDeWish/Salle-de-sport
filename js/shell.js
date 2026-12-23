@@ -176,7 +176,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v180";
+const APP_VERSION = "v181";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -359,7 +359,7 @@ function settingsHtml() {
           <span class="set-sub" id="set-version-sub">Celle qui tourne en ce moment sur cet appareil.</span></span>
         <span class="set-version" id="set-version">${esc(APP_VERSION)}</span>
       </div>
-      <p class="set-sub">GYMCOACH — Échauffe-toi avant chaque séance ; en cas de doute,
+      <p class="set-sub">CARAT — Échauffe-toi avant chaque séance ; en cas de doute,
         consulte un professionnel de santé.</p>
       <p class="set-sub"><a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p>
       ${(() => { let n = 0; try { n = (JSON.parse(localStorage.getItem("gymcoach.diag")) || []).length; } catch { /* rien */ } return n

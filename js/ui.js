@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Socle d'interface partagé
+   Carat — Socle d'interface partagé
    - Disclosure progressive : résumé court visible + « Détails »
      qui explique ce que c'est ET à quoi ça sert. État mémorisé.
    - Favoris d'exercices (remontés en tête des sélecteurs)

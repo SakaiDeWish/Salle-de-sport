@@ -1,4 +1,4 @@
-/* GymCoach — mouvement doux et retours tactiles.
+/* Carat — mouvement doux et retours tactiles.
    1. VITESSE : tous les mouvements de l'app sont multipliés par `--vit`
       (1,45 en « animations douces », 1 sinon). Le CSS lit la variable ; le JS
       appelle vit() pour ses propres durées.

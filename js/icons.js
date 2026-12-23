@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Système d'icônes SVG maison
+   Carat — Système d'icônes SVG maison
    Un seul jeu de glyphes (sprite <symbol>), DEUX rendus :
    - thème CLAIR  : trait fin (1.5), élégant, discret
    - thème SOMBRE : trait épais (2.6), bouts ronds, accents

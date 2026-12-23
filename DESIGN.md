@@ -1,5 +1,5 @@
 ---
-name: GymCoach
+name: Carat
 description: Coach de salle sur téléphone, lu en une seconde entre deux séries. Charbon chaud, volt, chiffres Anton.
 colors:
   charbon: "#141210"
@@ -79,13 +79,13 @@ components:
     height: "48px"
 ---
 
-# Design System: GymCoach
+# Design System: Carat
 
 ## Overview
 
 **Creative North Star: "Le tableau de bord de salle"**
 
-GymCoach se lit comme un afficheur : on le regarde une seconde entre deux séries, une main libre, les doigts moites. Les chiffres (chrono, poids, répétitions) sont grands, en Anton, et c'est le seul endroit où la typographie crie. Tout le reste reste calme et lisible. Le volt est un signal, pas une peinture : il marque l'action en cours et le chiffre qui compte.
+Carat se lit comme un afficheur : on le regarde une seconde entre deux séries, une main libre, les doigts moites. Les chiffres (chrono, poids, répétitions) sont grands, en Anton, et c'est le seul endroit où la typographie crie. Tout le reste reste calme et lisible. Le volt est un signal, pas une peinture : il marque l'action en cours et le chiffre qui compte.
 
 Le fond est un charbon chaud, pas un noir d'écran. Les surfaces se distinguent par la teinte (`carte` sur `charbon`) plus que par les ombres. La densité est moyenne : peu de choses à l'écran, chacune à portée du pouce.
 

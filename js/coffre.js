@@ -1,4 +1,4 @@
-/* GymCoach — « coffre » : copie de secours des données dans l'application native (iPhone, Android).
+/* Carat — « coffre » : copie de secours des données dans l'application native (iPhone, Android).
 
    L'app range tout dans le stockage de la page (localStorage, et IndexedDB pour les photos). Dans une
    application native, le système peut vider ce stockage quand l'appareil manque de place. Le coffre en garde

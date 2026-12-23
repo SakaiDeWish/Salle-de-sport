@@ -1,4 +1,4 @@
-/* GymCoach — moteur de la vue 3D (three.js). Source ; le fichier servi est js/vue3d-moteur.js,
+/* Carat — moteur de la vue 3D (three.js). Source ; le fichier servi est js/vue3d-moteur.js,
    produit par `bash outils/3d/construire.sh`. Expose window.Vue3D.monter(). */
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Vector3, DirectionalLight, HemisphereLight, PMREMGenerator, AnimationMixer,

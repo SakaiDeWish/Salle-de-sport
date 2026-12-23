@@ -1,4 +1,4 @@
-/* GymCoach — saisie personnalisée du poids, des reps, du RIR et du temps.
+/* Carat — saisie personnalisée du poids, des reps, du RIR et du temps.
    1. PAS réglable par exercice (puce « ±2,5 » sur le champ poids) : la
       curl aux haltères avance de 1 kg, le squat de 5 kg, et l'app s'en
       souvient exercice par exercice.

@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Moteur de schémas animés
+   Carat — Moteur de schémas animés
    Deux niveaux :
    1. ANIMATION DÉDIÉE (js/motion-ex.js) : un schéma construit
       exercice par exercice — bonne position du corps, bon

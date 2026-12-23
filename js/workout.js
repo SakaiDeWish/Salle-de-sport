@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Séance en direct (style Nike Training Club)
+   Carat — Séance en direct (style Nike Training Club)
    Chronomètre global, chrono par exercice, minuteur de repos
    avec anneau de progression, journal exact et historique.
    Tous les temps sont basés sur des horodatages réels
@@ -215,7 +215,7 @@ async function garderEcranAllume() {
     verrouEcran.addEventListener("release", () => { verrouEcran = null; });
   } catch (e) {
     verrouEcran = null;
-    console.info("GymCoach : écran allumé refusé par le navigateur", e && e.name);
+    console.info("Carat : écran allumé refusé par le navigateur", e && e.name);
   }
 }
 function libererEcran() {

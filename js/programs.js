@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Créateur & gestionnaire de programmes
+   Carat — Créateur & gestionnaire de programmes
    - Plusieurs programmes enregistrés (générés, persos,
      modèles, créés depuis une séance passée)
    - Un programme ACTIF : c'est lui qui alimente l'accueil,
@@ -246,7 +246,7 @@ document.getElementById("import-program-file").addEventListener("change", e => {
     try {
       const data = JSON.parse(reader.result);
       const p = data.gymcoachProgram ? data.program : data;
-      if (!p || !p.nom || !Array.isArray(p.days)) { alert("Fichier invalide : ce n'est pas un programme GymCoach."); return; }
+      if (!p || !p.nom || !Array.isArray(p.days)) { alert("Fichier invalide : ce n'est pas un programme Carat."); return; }
       p.id = "prog-" + Date.now();
       p.source = p.source || "perso";
       upsertProgram(p);

@@ -1,4 +1,4 @@
-/* GymCoach — service worker : RÉSEAU D'ABORD, cache en secours.
+/* Carat — service worker : RÉSEAU D'ABORD, cache en secours.
    En ligne : le site est toujours à jour (chaque réponse rafraîchit le cache).
    Hors ligne : tout est servi depuis le cache (usage en salle).
 
@@ -7,7 +7,7 @@
    ensemble n'est pas qu'une discipline d'écriture : leur ÉCART est ce
    qui permet à l'app de détecter qu'une page tourne encore sur l'ancien
    code pendant qu'un service worker plus récent a déjà pris la main. */
-const CACHE = "gymcoach-v180";
+const CACHE = "gymcoach-v181";
 const ASSETS = [
   "./",
   "index.html",

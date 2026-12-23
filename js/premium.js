@@ -1,4 +1,4 @@
-/* GymCoach — compte premium.
+/* Carat — compte premium.
    Rien n'est encore vendu : l'état premium est local et s'active en « mode essai ».
    Le jour où les achats des stores sont branchés (StoreKit, Google Play Billing ou RevenueCat),
    il suffit de remplacer `window.Facturation` par un adaptateur qui respecte la même interface :
@@ -332,5 +332,5 @@ function exporterCsv() {
   for (const r of getHistory()) for (const ex of (r.exercises || [])) (ex.sets || []).forEach((s, i) =>
     lignes.push([new Date(r.date).toISOString().slice(0, 10), r.nom, ex.nom, i + 1, s.poids ?? "", s.reps ?? "", s.secondes ?? "", s.rir ?? "", s.restAfter ?? "", s.note ?? ""]));
   const blob = new Blob(["﻿" + lignes.map(l => l.map(echap).join(";")).join("\n")], { type: "text/csv;charset=utf-8" });
-  Natif.exporterFichier("gymcoach-seances-" + new Date().toISOString().slice(0, 10) + ".csv", blob);
+  Natif.exporterFichier("carat-seances-" + new Date().toISOString().slice(0, 10) + ".csv", blob);
 }

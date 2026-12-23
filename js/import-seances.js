@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Importer son historique depuis Strong ou Hevy
+   Carat — Importer son historique depuis Strong ou Hevy
 
    Le frein n°1 pour quitter une autre appli de musculation : perdre
    des mois de séances. Les deux plus utilisées exportent un CSV
@@ -9,7 +9,7 @@
 
    CE QUI EST FAIT, ET CE QUI EST ÉCARTÉ, EST DIT À L'ÉCRAN AVANT DE
    VALIDER :
-   - les séries d'échauffement sont écartées (GymCoach ne distingue
+   - les séries d'échauffement sont écartées (Carat ne distingue
      pas encore les types de série : les compter fausserait volume et
      records) ; séries dégressives et à l'échec sont gardées ;
    - un exercice que la bibliothèque ne connaît pas est gardé dans
