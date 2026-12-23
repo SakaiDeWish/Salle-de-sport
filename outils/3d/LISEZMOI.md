@@ -42,3 +42,7 @@ three.js est sous licence MIT (mention gardée dans le fichier). Blender n'impos
 Les pièces fixes et mobiles sont dans `materiel.py` (`DECORS`), le geste dans `mouvements.py`. Un geste rend, pour chaque pièce mobile, sa position, sa rotation et, pour un câble, sa longueur. Une pièce dont le nom commence par `machine`, `charge` ou `cable-arriere` s'efface quand elle passe devant le mannequin (vue de face). Le fond est foncé dans les thèmes sombres, blanc dans les autres (`sombre` dans `Vue3D.monter`).
 
 `python controle.py corps.npz [exercice…]` vérifie chaque geste : prise dans les poings, matériel qui ne traverse pas le corps, semelles au sol, coudes sans à-coup. À lancer avant toute publication.
+
+## Fichiers produits
+
+`3d/mannequin.glb` : le corps et son squelette. `3d/ex/<exercice>.glb` : le matériel et le mouvement d'un seul exercice, téléchargés à l'ouverture. `python exporter.py - squat-barre` ne refait que cet exercice.

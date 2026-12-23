@@ -1,11 +1,12 @@
 /* =========================================================
-   GymCoach — Vues 3D d'un exercice (PROTOTYPE, 25 exercices)
+   GymCoach — Vues 3D d'un exercice (PROTOTYPE, 47 exercices)
    Deux rendus du même mannequin et du même mouvement, à comparer :
    - « 3D »    : en direct (three.js), on tourne autour au doigt ;
    - « Vidéo » : images calculées dans Blender, angle fixe.
    Le schéma 2D reste la vue par défaut. Rien n'est téléchargé tant
-   qu'on n'a pas ouvert l'onglet : le moteur (js/vue3d-moteur.js) et
-   le mannequin (3d/mannequin.glb) viennent à la demande.
+   qu'on n'a pas ouvert l'onglet : le moteur (js/vue3d-moteur.js), le
+   mannequin (3d/mannequin.glb) et le geste (3d/ex/<exercice>.glb)
+   viennent à la demande.
    Fabrication : outils/3d (voir outils/3d/LISEZMOI.md).
    ========================================================= */
 const VUE3D_EXERCICES = ["developpe-couche-barre", "souleve-de-terre", "curl-barre",
@@ -13,7 +14,12 @@ const VUE3D_EXERCICES = ["developpe-couche-barre", "souleve-de-terre", "curl-bar
   "extension-poulie", "extension-corde-poulie-haute", "curl-poulie-basse", "curl-marteau-corde",
   "ecarte-poulie-vis-a-vis", "ecarte-poulie-basse", "elevations-laterales-poulie", "extension-un-bras-poulie", "extension-corde-nuque-poulie",
   "curl-poulie-incline", "kickback-fessier-poulie", "crunch-poulie", "pallof-press", "pull-through-poulie",
-  "abduction-hanche-poulie", "adduction-hanche-poulie", "flexion-hanche-poulie"];
+  "abduction-hanche-poulie", "adduction-hanche-poulie", "flexion-hanche-poulie",
+  "squat-barre", "front-squat", "squat-sumo", "good-morning", "mollets-debout-barre",
+  "souleve-terre-roumain", "rack-pull", "souleve-terre-sumo", "souleve-de-terre-barre-hexagonale", "shrugs-barre",
+  "rowing-menton", "rowing-barre", "rowing-pendlay", "developpe-militaire", "clean-and-press",
+  "developpe-couche-prise-serree", "developpe-incline-barre", "developpe-decline-barre", "barre-au-front", "barre-au-front-incline",
+  "hip-thrust", "curl-inverse"];
 const VUE3D_VIDEOS = [];                                            // option écartée (la 3D est préférée) ; y remettre un exercice si sa vidéo est dans 3d/
 const VUE3D_CLE = "gymcoach.vueExercice";                           // schema | 3d | video : le dernier choix est gardé
 const VUE3D_ANGLES = [["depart", "3/4"], ["profil", "Profil"], ["face", "Face"], ["dos", "Dos"]];

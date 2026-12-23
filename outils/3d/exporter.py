@@ -1,9 +1,9 @@
-"""Option 2 : écrit 3d/mannequin.glb (corps + squelette + matériel + mouvements) pour three.js.
-usage : python exporter.py corps.npz     (corps.npz : écrit par humain.py)"""
+"""Écrit pour three.js : 3d/mannequin.glb (corps et squelette) et 3d/ex/<exercice>.glb (matériel et mouvement de chacun).
+usage : python exporter.py corps.npz [exercice…]     (corps.npz : écrit par humain.py ; « - » à sa place : ne refait pas le corps ; sans exercice : tous)"""
 import sys, os, json, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, corps as C, mouvements as M, materiel as K
-ICI = os.path.dirname(os.path.abspath(__file__)); SORTIE = os.path.join(os.environ.get("SORTIE3D") or os.path.join(ICI, "..", "..", "3d"), "mannequin.glb")
+ICI = os.path.dirname(os.path.abspath(__file__)); DOSSIER = os.environ.get("SORTIE3D") or os.path.join(ICI, "..", "..", "3d")
 gl = lambda p: np.stack([p[..., 0], p[..., 2], -p[..., 1]], -1)     # z en haut → y en haut
 CH = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)
 
@@ -20,8 +20,9 @@ def leger(d):
             q = m + q * .98; h = arbre.ray_cast(o.tolist(), q.tolist(), .16)[3]; c += 1 if h is None else (h / .16) ** .8
         ao[i] = c / R
     return dict(v=v[s], n=n[s], W=d["W"][:nc][s], uv=uv[ix], ao=np.clip((ao - .25) / .75, 0, 1)[s], f=inv.reshape(-1, 3))
-d = leger(dict(np.load(sys.argv[1])))
-blob = bytearray(); vues, acc = [], []
+noeuds, mailles, vues, acc, blob = [], [], [], [], bytearray()
+def neuf():
+    for l in (noeuds, mailles, vues, acc, blob): l.clear()
 def ajoute(a, comp, typ, norm=False, cible=None, bornes=False, pas=0):
     while len(blob) % 4: blob.append(0)
     o = len(blob); blob.extend(a.tobytes()); w = dict(buffer=0, byteOffset=o, byteLength=len(blob) - o)
@@ -40,37 +41,6 @@ def octets(a, norm): return ajoute(a.astype(np.uint8), 5121, "VEC4", norm, 34962
 def indices(f):
     f = f.ravel(); g = f.max() > 65535; return ajoute(f.astype(np.uint32 if g else np.uint16), 5125 if g else 5123, "SCALAR", cible=34963)
 
-noeuds, mailles = [], []
-# squelette : au repos toutes les rotations sont nulles
-for n in C.NOMS_OS:
-    p, x = C.OS[n]; noeuds.append(dict(name=n, translation=gl(M.REPOS[n] - (M.REPOS[p] if p else 0)).astype(float).round(5).tolist(), children=[]))
-for i, n in enumerate(C.NOMS_OS):
-    p = C.OS[n][0]
-    if p: noeuds[C.NOMS_OS.index(p)]["children"].append(i)
-for x in noeuds:
-    if not x["children"]: del x["children"]
-# le maillage est quantifié sur ±2 m : la matrice inverse de repos remet à l'échelle
-ibm = np.zeros((len(C.NOMS_OS), 4, 4), np.float32)
-for i, n in enumerate(C.NOMS_OS): ibm[i] = np.diag([2, 2, 2, 1]); ibm[i, 3, :3] = -gl(M.REPOS[n])      # colonnes d'abord
-W = d["W"]; o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w8 = np.floor(w / w.sum(1, keepdims=True) * 255).astype(int); w8[:, 0] += 255 - w8.sum(1)
-o = np.where(w8 > 0, o, 0)
-uv = np.stack([d["uv"][:, 0], 1 - d["uv"][:, 1]], 1)
-mailles.append(dict(name="corps", primitives=[dict(attributes=dict(POSITION=positions(gl(d["v"])), NORMAL=norm8(gl(d["n"])), JOINTS_0=octets(o, False), WEIGHTS_0=octets(w8, True),
-    TEXCOORD_0=ajoute(np.round(uv * 65535).astype(np.uint16), 5123, "VEC2", True, 34962), _INFO=octets(np.repeat(np.round(d["ao"] * 255)[:, None], 4, 1), False)), indices=indices(d["f"]), material=0)]))
-noeuds.append(dict(name="corps", mesh=0, skin=0)); racines = [0, len(noeuds) - 1]
-MILIEU = {}; DEJA = {}
-for nom, pieces in K.DECORS.items():
-    if (jumeau := DEJA.setdefault(id(pieces), nom)) != nom or (nom[-2:] == "-D" and (jumeau := nom[:-1] + "G")):       # même forme, autre place : le maillage est partagé
-        x = next(z for z in noeuds if z["name"] == jumeau); noeuds.append({**x, "name": nom}); racines.append(len(noeuds) - 1); MILIEU[nom] = MILIEU[jumeau]; continue
-    prims = []; tout = np.concatenate([p[0] for p in pieces]); milieu = (tout.min(0) + tout.max(0)) / 2 if np.abs(tout).max() > 1.99 else np.zeros(3); pieces = [(p[0] - milieu, *p[1:]) for p in pieces]; MILIEU[nom] = milieu      # plus de 2 m : recentré
-    for mi, m in enumerate(K.MATIERES):
-        ps = [p for p in pieces if p[3] == m]
-        if not ps: continue
-        dec = np.cumsum([0] + [len(p[0]) for p in ps])
-        prims.append(dict(attributes=dict(POSITION=positions(gl(np.concatenate([p[0] for p in ps]))), NORMAL=norm8(gl(np.concatenate([p[1] for p in ps])))),
-                          indices=indices(np.concatenate([p[2] + k for p, k in zip(ps, dec)])), material=mi + 1))
-    mailles.append(dict(name=nom, primitives=prims)); noeuds.append(dict(name=nom, mesh=len(mailles) - 1, scale=[2, 2, 2], translation=gl(milieu).tolist())); racines.append(len(noeuds) - 1)
-
 def quat(R):
     t = np.trace(R)
     if t > 0: s = np.sqrt(t + 1) * 2; q = [(R[2, 1] - R[1, 2]) / s, (R[0, 2] - R[2, 0]) / s, (R[1, 0] - R[0, 1]) / s, s / 4]
@@ -78,11 +48,62 @@ def quat(R):
         i = int(np.argmax(np.diag(R))); j, k = (i + 1) % 3, (i + 2) % 3; s = np.sqrt(1 + R[i, i] - R[j, j] - R[k, k]) * 2; q = [0] * 4
         q[i] = s / 4; q[j] = (R[j, i] + R[i, j]) / s; q[k] = (R[k, i] + R[i, k]) / s; q[3] = (R[k, j] - R[j, k]) / s
     return np.array(q)
-anims, scenes = [], {}
-for ex, E in M.EXERCICES.items():
-    N = round(E["dur"] * 20); T = np.linspace(0, E["dur"], N + 1); Q = {n: [] for n in C.NOMS_OS}; B = []; D = {}
+
+def squelette():
+    # squelette : au repos toutes les rotations sont nulles
+    for n in C.NOMS_OS:
+        p, x = C.OS[n]; noeuds.append(dict(name=n, translation=gl(M.REPOS[n] - (M.REPOS[p] if p else 0)).astype(float).round(5).tolist(), children=[]))
+    for i, n in enumerate(C.NOMS_OS):
+        p = C.OS[n][0]
+        if p: noeuds[C.NOMS_OS.index(p)]["children"].append(i)
+    for x in noeuds:
+        if not x["children"]: del x["children"]
+mat = lambda n, c, m, r: dict(name=n, pbrMetallicRoughness=dict(baseColorFactor=[*c, 1], metallicFactor=m, roughnessFactor=r))
+MATERIAUX = [mat("corps", (1, 1, 1), 0, .55), mat("acier", (.42, .42, .43), 1, .34), mat("caoutchouc", (.022, .022, .023), 0, .6), mat("accent", (.16, .16, .165), 0, .5), mat("sellerie", (.020, .020, .021), 0, .5), mat("chassis", (.20, .20, .205), 0, .5)]
+def ecrire(nom, racines, anims=None, extras=None, skins=None):
+    while len(blob) % 4: blob.append(0)
+    g = dict(asset=dict(version="2.0", generator="GymCoach outils/3d"), extensionsUsed=["KHR_mesh_quantization"], extensionsRequired=["KHR_mesh_quantization"], scene=0, scenes=[dict(nodes=racines, extras=extras or {})], nodes=noeuds,
+             meshes=mailles, materials=MATERIAUX, accessors=acc, bufferViews=vues, buffers=[dict(byteLength=len(blob))])
+    if anims: g["animations"] = anims
+    if skins: g["skins"] = skins
+    f = os.path.join(DOSSIER, nom); os.makedirs(os.path.dirname(f), exist_ok=True); j = json.dumps(g, separators=(",", ":"), ensure_ascii=False).encode(); j += b" " * (-len(j) % 4)
+    with open(f, "wb") as fo:
+        fo.write(struct.pack("<4sII", b"glTF", 2, 28 + len(j) + len(blob))); fo.write(struct.pack("<II", len(j), 0x4E4F534A)); fo.write(j); fo.write(struct.pack("<II", len(blob), 0x004E4942)); fo.write(blob)
+    return os.path.getsize(f) // 1024
+
+def corps(npz):
+    neuf(); d = leger(dict(np.load(npz))); squelette()
+    # le maillage est quantifié sur ±2 m : la matrice inverse de repos remet à l'échelle
+    ibm = np.zeros((len(C.NOMS_OS), 4, 4), np.float32)
+    for i, n in enumerate(C.NOMS_OS): ibm[i] = np.diag([2, 2, 2, 1]); ibm[i, 3, :3] = -gl(M.REPOS[n])      # colonnes d'abord
+    W = d["W"]; o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w8 = np.floor(w / w.sum(1, keepdims=True) * 255).astype(int); w8[:, 0] += 255 - w8.sum(1)
+    o = np.where(w8 > 0, o, 0)
+    uv = np.stack([d["uv"][:, 0], 1 - d["uv"][:, 1]], 1)
+    mailles.append(dict(name="corps", primitives=[dict(attributes=dict(POSITION=positions(gl(d["v"])), NORMAL=norm8(gl(d["n"])), JOINTS_0=octets(o, False), WEIGHTS_0=octets(w8, True),
+        TEXCOORD_0=ajoute(np.round(uv * 65535).astype(np.uint16), 5123, "VEC2", True, 34962), _INFO=octets(np.repeat(np.round(d["ao"] * 255)[:, None], 4, 1), False)), indices=indices(d["f"]), material=0)]))
+    noeuds.append(dict(name="corps", mesh=0, skin=0))
+    ibmi = ajoute(ibm.reshape(-1, 16), 5126, "MAT4"); print("corps", len(d["v"]), "sommets", len(d["f"]), "triangles", ecrire("mannequin.glb", [0, len(noeuds) - 1], skins=[dict(joints=list(range(len(C.NOMS_OS))), inverseBindMatrices=ibmi)]), "Ko")
+
+def exercice(ex):
+    """Matériel et mouvement. Le squelette n'est là que pour nommer les os animés ; l'app garde celui du corps."""
+    neuf(); squelette(); E = M.EXERCICES[ex]; racines = [0]; MILIEU, DEJA, anims = {}, {}, []
+    for nom in E["decor"]:
+        pieces = K.DECORS[nom]
+        if (jumeau := DEJA.setdefault(id(pieces), nom)) != nom or (nom[-2:] == "-D" and (jumeau := nom[:-1] + "G") in MILIEU):       # même forme, autre place : le maillage est partagé
+            x = next(z for z in noeuds if z["name"] == jumeau); noeuds.append({**x, "name": nom}); racines.append(len(noeuds) - 1); MILIEU[nom] = MILIEU[jumeau]; continue
+        prims = []; tout = np.concatenate([p[0] for p in pieces]); milieu = (tout.min(0) + tout.max(0)) / 2 if np.abs(tout).max() > 1.99 else np.zeros(3); pieces = [(p[0] - milieu, *p[1:]) for p in pieces]; MILIEU[nom] = milieu      # plus de 2 m : recentré
+        for mi, m in enumerate(K.MATIERES):
+            ps = [p for p in pieces if p[3] == m]
+            if not ps: continue
+            dec = np.cumsum([0] + [len(p[0]) for p in ps])
+            prims.append(dict(attributes=dict(POSITION=positions(gl(np.concatenate([p[0] for p in ps]))), NORMAL=norm8(gl(np.concatenate([p[1] for p in ps])))),
+                              indices=indices(np.concatenate([p[2] + k for p, k in zip(ps, dec)])), material=mi + 1))
+        mailles.append(dict(name=nom, primitives=prims)); noeuds.append(dict(name=nom, mesh=len(mailles) - 1, scale=[2, 2, 2], translation=gl(milieu).tolist())); racines.append(len(noeuds) - 1)
+
+    N = round(E["dur"] * 20); T = np.linspace(0, E["dur"], N + 1); Q = {n: [] for n in C.NOMS_OS}; B = []; D = {}; EP = {"brasG": [], "brasD": []}
     for t in T:
         P, dec = E["f"](M.avancement(ex, t / E["dur"] * 100)); B.append(gl(P.pos["bassin"]))
+        for n in EP: EP[n].append(gl(P.R["thorax"].T @ (P.pos[n] - P.pos["thorax"])))
         for n in C.NOMS_OS:
             p = C.OS[n][0]; R = P.R[n] if not p else P.R[p].T @ P.R[n]; q = quat(CH @ R @ CH.T)
             if Q[n] and q @ Q[n][-1] < 0: q = -q
@@ -94,23 +115,17 @@ for ex, E in M.EXERCICES.items():
         fixe = np.ptp(a.astype(float), axis=0).max() < (2 if norm else 1e-5)             # immobile : une seule clé suffit
         S.append(dict(input=t0 if fixe else ti, output=ajoute(a[:1] if fixe else a, comp, typ, norm), interpolation="LINEAR")); Ca.append(dict(sampler=len(S) - 1, target=dict(node=noeud, path=chemin)))
     piste(0, "translation", np.array(B, np.float32), 5126, "VEC3")
+    for n, a in EP.items():
+        if np.abs(np.array(a) - gl(M.REPOS[n] - M.REPOS["thorax"])).max() > 1e-4: piste(C.NOMS_OS.index(n), "translation", np.array(a, np.float32), 5126, "VEC3")      # épaules haussées
     for i, n in enumerate(C.NOMS_OS): piste(i, "rotation", np.round(np.array(Q[n]) * 32767).astype(np.int16), 5122, "VEC4", True)
     for k, v in D.items():
         i = [x["name"] for x in noeuds].index(M.nom_decor(E, k)); piste(i, "translation", np.array([x[0] for x in v], np.float32), 5126, "VEC3")
         if max(abs(x[1][:3]).max() for x in v) > 1e-6: piste(i, "rotation", np.round(np.array([x[1] for x in v]) * 32767).astype(np.int16), 5122, "VEC4", True)
         if any(x[2] != 1 for x in v): piste(i, "scale", np.array([(2, 2 * x[2], 2) for x in v], np.float32), 5126, "VEC3")          # câble étiré
     anims.append(dict(name=ex, samplers=S, channels=Ca))
-    c = E["camera"]; scenes[ex] = dict(duree=E["dur"], decor=E["decor"], muscles={str(C.Z[k]): p for k, p in E["muscles"].items()},
+    c = E["camera"]; scene = dict(duree=E["dur"], decor=E["decor"], muscles={str(C.Z[k]): p for k, p in E["muscles"].items()},
         eclat=[round(M.intensite(ex, p), 3) for p in range(0, 101, 2)], camera=dict(azimut=c["azimut"], haut=c["haut"], centre=gl(np.array(c["centre"], float)).tolist(), dist=c["dist"] * c.get("serre", 1)))
-ibmi = ajoute(ibm.reshape(-1, 16), 5126, "MAT4")
-mat = lambda n, c, m, r: dict(name=n, pbrMetallicRoughness=dict(baseColorFactor=[*c, 1], metallicFactor=m, roughnessFactor=r))
-g = dict(asset=dict(version="2.0", generator="GymCoach outils/3d"), extensionsUsed=["KHR_mesh_quantization"], extensionsRequired=["KHR_mesh_quantization"], scene=0,
-         scenes=[dict(nodes=racines, extras=dict(exercices=scenes))], nodes=noeuds, meshes=mailles, skins=[dict(joints=list(range(len(C.NOMS_OS))), inverseBindMatrices=ibmi)], animations=anims,
-         materials=[mat("corps", (1, 1, 1), 0, .55), mat("acier", (.42, .42, .43), 1, .34), mat("caoutchouc", (.022, .022, .023), 0, .6), mat("accent", (.16, .16, .165), 0, .5), mat("sellerie", (.020, .020, .021), 0, .5), mat("chassis", (.20, .20, .205), 0, .5)],
-         accessors=acc, bufferViews=vues, buffers=[dict(byteLength=0)])
-while len(blob) % 4: blob.append(0)
-g["buffers"][0]["byteLength"] = len(blob); j = json.dumps(g, separators=(",", ":"), ensure_ascii=False).encode(); j += b" " * (-len(j) % 4)
-os.makedirs(os.path.dirname(SORTIE), exist_ok=True)
-with open(SORTIE, "wb") as fo:
-    fo.write(struct.pack("<4sII", b"glTF", 2, 28 + len(j) + len(blob))); fo.write(struct.pack("<II", len(j), 0x4E4F534A)); fo.write(j); fo.write(struct.pack("<II", len(blob), 0x004E4942)); fo.write(blob)
-print(len(d["v"]), "sommets", len(d["f"]), "triangles", os.path.getsize(SORTIE) // 1024, "Ko")
+    return ecrire(f"ex/{ex}.glb", racines, anims, scene)
+if __name__ == "__main__":
+    if sys.argv[1] != "-": corps(sys.argv[1])
+    T_ = [exercice(ex) for ex in (sys.argv[2:] or M.EXERCICES)]; print(len(T_), "exercices", sum(T_), "Ko, le plus lourd", max(T_), "Ko")

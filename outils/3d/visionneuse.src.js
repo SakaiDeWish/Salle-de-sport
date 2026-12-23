@@ -10,11 +10,11 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 /* Style « planche d'anatomie » : corps blanc dessiné au crayon, muscle visé en orange. Fond blanc, ou foncé (`sombre`) dans les thèmes sombres. */
 /* Teinte translucide : elle multiplie la couleur de la peau, donc le muscle garde la clarté et le modelé du corps. */
 const ORANGE = new Color().setRGB(1.12, .50, .34), LEGENDE = "#f2a184";
-let fichier = null;                                                 // le .glb n'est téléchargé qu'une fois
-const charger = url => fichier || (fichier = fetch(url).then(r => {
+const fichiers = new Map();                                         // chaque .glb n'est téléchargé qu'une fois
+const charger = url => { if (!fichiers.has(url)) fichiers.set(url, fetch(url).then(r => {
   if (!r.ok || /html/.test(r.headers.get("content-type") || "")) throw new Error("modèle 3D indisponible");
   return r.arrayBuffer();
-}).catch(e => { fichier = null; throw e; }));
+}).catch(e => { fichiers.delete(url); throw e; })); return fichiers.get(url); };
 
 const chargerImage = u => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error("texture indisponible")); i.src = u; });
 
@@ -30,11 +30,11 @@ function masque(img, muscles) {
 
 /** Monte la vue dans `canvas`. Rend { lecture(bool), vitesse(k), vue(nom), rejouer(), detruire() }. */
 async function monter(canvas, { exercice, url, enLecture = true, balance = true, sombre = false, auGeste }) {
-  const dos = url.replace(/[^/]*$/, ""), [buf, iEncre, iZones] = await Promise.all([charger(url), chargerImage(dos + "peau.webp"), chargerImage(dos + "zones.png")]);
-  const gltf = await new GLTFLoader().parseAsync(buf.slice(0), "");
+  const dos = url.replace(/[^/]*$/, ""), [buf, bufEx, iEncre, iZones] = await Promise.all([charger(url), charger(`${dos}ex/${exercice}.glb`), chargerImage(dos + "peau.webp"), chargerImage(dos + "zones.png")]);
+  const lecteur = new GLTFLoader(), [gltf, geste] = await Promise.all([lecteur.parseAsync(buf.slice(0), ""), lecteur.parseAsync(bufEx.slice(0), "")]);
   if (!canvas.isConnected) return null;
-  const { exercices } = gltf.scene.userData, E = exercices[exercice];
-  if (!E) throw new Error("exercice sans mouvement 3D");
+  const E = geste.scene.userData; if (!E.decor) throw new Error("exercice sans mouvement 3D");
+  for (const nom of E.decor) gltf.scene.add(geste.scene.getObjectByName(nom));              // le matériel rejoint le corps ; l'animation retrouve les os par leur nom
 
   const rendu = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
   rendu.shadowMap.enabled = true; rendu.shadowMap.type = PCFSoftShadowMap;
@@ -66,7 +66,6 @@ async function monter(canvas, { exercice, url, enLecture = true, balance = true,
   };
   corps.material = m;
   if (sombre) { const vus = new Set(); gltf.scene.traverse(o => { if (o.isMesh && o !== corps && !vus.has(o.material)) { vus.add(o.material); o.material.color.lerp(new Color(.30, .32, .35), .55); } }); }   // le matériel noir se perdrait sur le fond foncé
-  for (const nom of new Set(Object.values(exercices).flatMap(x => x.decor))) if (noeuds[nom]) noeuds[nom].visible = E.decor.includes(nom);
   /* Une machine s'efface quand elle passe entre la caméra et le mannequin. */
   const machine = []; for (const nom of E.decor) if (/^(machine|charge|cable-arriere)/.test(nom)) noeuds[nom].traverse(o => { if (o.isMesh) { o.material = o.material.clone(); machine.push({ o, n: noeuds[nom], ref: noeuds["machine-colonne" + (/-2$/.test(nom) ? "-2" : "")] }); } });
   const effacer = a => { for (const { o, n, ref } of machine) {
@@ -85,7 +84,7 @@ async function monter(canvas, { exercice, url, enLecture = true, balance = true,
   const sol = new Mesh(new CircleGeometry(3, 48), new ShadowMaterial({ opacity: sombre ? .42 : .20 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
 
   /* --- Mouvement --- */
-  const mixer = new AnimationMixer(gltf.scene), clip = gltf.animations.find(a => a.name === exercice), action = mixer.clipAction(clip); action.setLoop(LoopOnce); action.clampWhenFinished = true; action.play();
+  const mixer = new AnimationMixer(gltf.scene), clip = geste.animations[0], action = mixer.clipAction(clip); action.setLoop(LoopOnce); action.clampWhenFinished = true; action.play();
   let t = 0, k = 1, joue = enLecture, sale = true;
   const poser = () => { action.time = Math.min(t, clip.duration - 1e-4); action.paused = false; action.enabled = true; mixer.update(0); const p = t / E.duree * (E.eclat.length - 1), i = Math.floor(p), x = E.eclat[i] + ((E.eclat[i + 1] ?? E.eclat[i]) - E.eclat[i]) * (p - i); force.value = Math.min(1, Math.max(0, (x - .6) / .4)); };
 

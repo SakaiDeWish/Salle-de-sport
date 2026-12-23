@@ -13,17 +13,17 @@ const srv = http.createServer((q, r) => { const f = path.join(R, decodeURICompon
   const demandes = []; p.on('request', r => { if (/vue3d-moteur|\.glb|\.mp4/.test(r.url())) demandes.push(r.url().split('/').pop()); });
   const vue = k => p.evaluate(k => document.querySelector(`[data-v3-vue="${k}"]`).click(), k), act = a => p.evaluate(a => document.querySelector(`[data-v3-act="${a}"]`).click(), a);
   const pret = () => p.waitForFunction(() => vue3dActive && vue3dActive.etat && vue3dActive.etat().triangles > 0, null, { timeout: 60000 });
-  await p.evaluate(() => openExercise('squat-barre')); verif(!(await p.$('.v3')), 'choix 3D sur un exercice qui ne l\'a pas');
+  await p.evaluate(() => openExercise('pompes')); verif(!(await p.$('.v3')), 'choix 3D sur un exercice qui ne l\'a pas');
   await p.evaluate(() => openExercise('curl-barre')); await p.waitForTimeout(400);
   verif(await p.evaluate(() => !!document.querySelector('.v3-schema .motion-dedie') && document.querySelector('.v3-scene').classList.contains('hidden')), 'le schéma 2D doit rester la vue par défaut');
   verif(demandes.length === 0, 'téléchargement 3D avant d\'ouvrir l\'onglet : ' + demandes);
   // tous les exercices : geste, durée du schéma, matériel et muscles présents dans le modèle
-  const g = fs.readFileSync(`${R}/3d/mannequin.glb`), modele = JSON.parse(g.subarray(20, 20 + g.readUInt32LE(12)).toString()), scenes = modele.scenes[0].extras.exercices, noms = new Set(modele.nodes.map(n => n.name));
+  const lire = f => { const g = fs.readFileSync(f); return JSON.parse(g.subarray(20, 20 + g.readUInt32LE(12)).toString()); }, os = new Set(lire(`${R}/3d/mannequin.glb`).nodes.map(n => n.name));
   const liste = await p.evaluate(() => VUE3D_EXERCICES.map(id => [id, EXERCISE_MOTIONS[id]?.dur, !!allExercisesForUI().find(x => x.id === id)])); console.log('exercices 3D', liste.length);
-  verif(new Set(liste.map(x => x[0])).size === liste.length && liste.length === Object.keys(scenes).length, 'liste des exercices 3D différente du modèle');
-  for (const [id, dur, connu] of liste) { const e = scenes[id], an = modele.animations.find(x => x.name === id), fin = an && Math.max(...an.samplers.map(x => modele.accessors[x.input].max[0]));
-    verif(connu && e && an && Math.abs(e.duree - dur) < .01 && Math.abs(fin - dur) < .01 && Object.keys(e.muscles).length && e.decor.every(d => noms.has(d)), id + ' : modèle 3D incomplet ou durée différente du schéma'); }
-  for (const id of ['curl-barre', 'souleve-de-terre', 'developpe-couche-barre', 'tirage-vertical', 'ecarte-poulie-vis-a-vis', 'curl-poulie-incline', 'crunch-poulie']) {
+  verif(new Set(liste.map(x => x[0])).size === liste.length && liste.length === fs.readdirSync(`${R}/3d/ex`).length, 'liste des exercices 3D différente des fichiers 3d/ex');
+  for (const [id, dur, connu] of liste) { const f = `${R}/3d/ex/${id}.glb`, modele = fs.existsSync(f) ? lire(f) : { nodes: [], scenes: [{}] }, e = modele.scenes[0].extras, an = modele.animations?.[0], noms = modele.nodes.map(n => n.name), fin = an && Math.max(...an.samplers.map(x => modele.accessors[x.input].max[0]));
+    verif(connu && e && an && Math.abs(e.duree - dur) < .01 && Math.abs(fin - dur) < .01 && Object.keys(e.muscles).length && e.decor.every(d => noms.includes(d)) && an.channels.every(c => os.has(noms[c.target.node]) || e.decor.includes(noms[c.target.node])), id + ' : modèle 3D incomplet ou durée différente du schéma'); }
+  for (const id of ['curl-barre', 'souleve-de-terre', 'developpe-couche-barre', 'tirage-vertical', 'ecarte-poulie-vis-a-vis', 'curl-poulie-incline', 'crunch-poulie', 'squat-barre', 'hip-thrust', 'clean-and-press']) {
     await p.evaluate(id => { localStorage.setItem('gymcoach.vueExercice', '3d'); openExercise(id); }, id); await pret();
     const e = await p.evaluate(() => vue3dActive.etat()); console.log(id, JSON.stringify(e)); verif(e.triangles > 56000, id + ' : mannequin ou matériel incomplet, ' + e.triangles);   // corps seul, avec son ombre : 54 072
     verif(await p.evaluate(() => { const c = document.querySelector('.v3-toile'); return c.getBoundingClientRect().height > 200 && document.querySelector('.v3-etat').classList.contains('hidden'); }), id + ' : toile absente');
@@ -39,7 +39,7 @@ const srv = http.createServer((q, r) => { const f = path.join(R, decodeURICompon
   const a1 = (await p.evaluate(() => vue3dActive.etat())).az; verif(Math.abs(a1 - a0) > .5, 'le geste ne tourne pas le mannequin');
   await act('angle'); await act('angle'); await p.waitForFunction(() => Math.abs(Math.sin(vue3dActive.etat().az - Math.PI / 2)) < .05 && document.querySelector('.v3-angle').textContent === 'Profil', null, { timeout: 20000 }).catch(() => pb.push('angle « Profil »'));
   await act('replay'); await act('play'); verif(!(await p.evaluate(() => vue3dActive.etat().joue)), 'pause'); await act('speed'); verif((await p.evaluate(() => vue3dActive.etat().k)) === .75, 'vitesse');
-  verif(demandes.filter(x => x.endsWith('.glb')).length === 1, 'mannequin téléchargé plusieurs fois');
+  verif(demandes.filter(x => x === 'mannequin.glb').length === 1, 'mannequin téléchargé plusieurs fois');
   // vidéo, puis fermeture : tout est libéré
   const videos = await p.evaluate(() => VUE3D_VIDEOS); console.log('vidéos', videos.join(', ') || 'aucune');
   verif(videos.every(id => ['mp4', 'jpg'].every(x => fs.existsSync(`${R}/3d/${id}.${x}`))), 'fichier vidéo ou affiche manquant');
@@ -48,7 +48,7 @@ const srv = http.createServer((q, r) => { const f = path.join(R, decodeURICompon
     verif(await p.evaluate(id => { const v = document.querySelector('video.v3-video'); return v && v.getAttribute('src') === `3d/${id}.mp4` && v.muted && v.loop; }, videos[0]), 'vidéo absente ou sonore'); }
   await p.evaluate(() => closeSheet()); await p.waitForTimeout(400); verif(await p.evaluate(() => vue3dActive === null), 'vue non libérée à la fermeture');
   // modèle indisponible : message, pas d'écran vide
-  verif(await p.evaluate(async () => !!(await caches.match('3d/mannequin.glb'))), 'mannequin non gardé pour le hors ligne');
+  verif(await p.evaluate(async () => !!(await caches.match('3d/mannequin.glb')) && !!(await caches.match('3d/ex/curl-barre.glb'))), 'mannequin non gardé pour le hors ligne');
   await p.reload(); await p.waitForTimeout(800); await p.evaluate(() => { const f = window.fetch; window.fetch = (u, o) => /glb/.test(u) ? Promise.reject(new Error('coupé')) : f(u, o); localStorage.setItem('gymcoach.vueExercice', '3d'); openExercise('curl-barre'); });
   await p.waitForFunction(() => /ne peut pas|connexion/.test(document.querySelector('.v3-etat')?.textContent || ''), null, { timeout: 20000 }).catch(() => pb.push('panne réseau sans message'));
   console.log('PROBLÈMES', pb.length, pb.join(' | ')); console.log('ERR', JSON.stringify(err)); await b.close(); srv.close();
