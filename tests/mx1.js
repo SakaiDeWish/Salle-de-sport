@@ -1,7 +1,7 @@
-const { chromium, EXE, URL } = require('./lib.js');
+const { chromium, EXE, servir } = require('./lib.js');
 (async () => {
   const b = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] });
-  const url = URL;
+  const url = await servir();
   const themes = ['gamifie', 'epure', 'figma', 'mono', 'opale'];
   const problemes = [];
   for (const w of [320, 390, 768]) {

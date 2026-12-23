@@ -1,9 +1,5 @@
-const { ouvrir } = require('./lib.js'); const http = require('http'), fs = require('fs'), path = require('path');
-/* Servi en http : en file://, Chromium perd parfois tout le stockage local au rechargement (environ 1 fois sur 7), et le test accusait l'app à tort. */
-const R = path.resolve(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
-const srv = http.createServer((q, r) => { const f = path.join(R, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
-  fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : d); }); });
-(async () => { await new Promise(r => srv.listen(0, r)); const { b, p, err } = await ouvrir(`http://localhost:${srv.address().port}/`);
+const { ouvrir } = require('./lib.js');
+(async () => { const { b, p, err } = await ouvrir();
   p.on('dialog', d => { console.log('  [dialogue]', d.message().slice(0, 70)); d.accept(); });
   await p.evaluate(() => { registerGeneratedProgram(generateProgram({ prenom: 'T', objectif: 'masse', niveau: 'debutant', jours: 3, materiel: 'salle', priorite: null, split: 'fullbody' })); const d = loadJSON(STORAGE_KEYS.program).days[0]; startSession('Séance 1 — ' + d.titre, exercicesDuJour(d)); activateView('seance'); expandedIndex = 0; openNext = 0; renderLiveExercises(); });
   await p.waitForTimeout(600);
@@ -36,4 +32,4 @@ const srv = http.createServer((q, r) => { const f = path.join(R, decodeURICompon
   await p.waitForTimeout(500);
   await p.evaluate(() => { activateView('programme'); document.querySelector('[data-ppanel="actuel"]').click(); renderProgram(loadJSON(STORAGE_KEYS.program)); }); await p.waitForTimeout(300);
   console.log('5) injection HTML dans le titre :', await p.evaluate(() => ({ img: !!document.querySelector('#program-output img'), debordement: document.documentElement.scrollWidth > innerWidth })));
-  console.log('ERR', err); await b.close(); srv.closeAllConnections(); srv.close(); })();
+  console.log('ERR', err); await b.close(); })();

@@ -1,7 +1,7 @@
-const { chromium, EXE, URL } = require('./lib.js');
+const { chromium, EXE, servir } = require('./lib.js');
 (async () => {
   const b = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] });
-  const url = URL;
+  const url = await servir();
   // 1) état réaliste
   const ctx0 = await b.newContext({ viewport: { width: 390, height: 844 } });
   const p0 = await ctx0.newPage();
