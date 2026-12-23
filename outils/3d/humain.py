@@ -166,8 +166,11 @@ def construire(rep, niveaux=2):
         if len(l):
             for b, k in cible_os(n).items(): W[l[:, 0].astype(int), C.NOMS_OS.index(b)] += k * l[:, 1]
     W[W.sum(1) < .01, C.NOMS_OS.index("tete")] = 1; W /= W.sum(1, keepdims=True)
-    # les yeux n'ont pas de place dans la texture du corps : ils pointent vers un coin vide (blanc)
-    cage = [[ix[i] for i in q] for q in Fc]; uvc = np.concatenate([UV[q] if g == "body" else np.full((len(q), 2), .001) for q, g in zip(FU, G) if g in ("body", "helper-l-eye", "helper-r-eye")]); nc = len(us)
+    # les yeux n'ont pas de place dans la texture du corps : vus de face, ils occupent une vignette dans un coin vide (peau.py y dessine l'iris)
+    def oeil(q): p = X[q]; c = CO[int(p[:, 0].mean() > 0)]; r = RO; return OEIL * np.stack([.5 + .48 * (p[:, 0] - c[0]) / r, .5 + .48 * (p[:, 2] - c[2]) / r], 1)
+    CO = []
+    for g_ in ("helper-r-eye", "helper-l-eye"): i_ = sorted({i for f_, g in zip(F, G) if g == g_ for i in f_}); CO.append((X[i_].min(0) + X[i_].max(0)) / 2); RO = np.ptp(X[i_][:, 0]) / 2
+    cage = [[ix[i] for i in q] for q in Fc]; uvc = np.concatenate([UV[q] if g == "body" else oeil(p_) for q, p_, g in zip(FU, F, G) if g in ("body", "helper-l-eye", "helper-r-eye")]); nc = len(us)
     v, f, W, uvf = subdiviser(X[us], cage, W[us], niveaux, uvc)
     I = C.NOMS_OS.index; poids = lambda *n: W[:, [I(a) for a in n]].sum(1)
     # ---- atlas : chaque point ramené dans l'ancien repère, posé sur l'ancienne surface
@@ -203,8 +206,9 @@ def construire(rep, niveaux=2):
     # version légère : la cage d'origine, posée sur la surface finie (les premiers sommets de la subdivision sont les siens)
     coin = np.cumsum([0] + [len(q) for q in cage]); tri = [(o, o + a, o + a + 1) for q, o in zip(cage, coin) for a in range(1, len(q) - 1)]; plat = np.array([i for q in cage for i in q]); tri = np.array(tri)
     return dict(v=v.astype(np.float32), f=f, n=n.astype(np.float32), uvf=uvf.astype(np.float32), z=zone, W=W.astype(np.float32), dist=em.astype(np.float32), atlas=lisser(f, len(v), q, 14).astype(np.float32), creux=np.stack(creux, 1).astype(np.float32),
-                libre=libre.astype(np.float32), short=np.where(bras_, -1., np.minimum(haut - v[:, 2] - sol, v[:, 2] + sol - bas)).astype(np.float32), nc=nc, cf=plat[tri], cuv=uvc[tri].astype(np.float32)), O, prise
+                libre=libre.astype(np.float32), short=np.where(bras_, -1., np.minimum(haut - v[:, 2] - sol, v[:, 2] + sol - bas)).astype(np.float32), nc=nc, yeux=(CO[1] - A(0, 0, sol)).astype(np.float32), cf=plat[tri], cuv=uvc[tri].astype(np.float32)), O, prise
 RELIEF = .0042
+OEIL = 1 / 32                                                        # côté de la vignette de l'œil dans la texture
 
 if __name__ == "__main__":
     d, O, prise = construire(sys.argv[1]); np.savez(sys.argv[2], **d)
