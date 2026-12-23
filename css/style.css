@@ -6029,7 +6029,7 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 .v3-choix .seg { flex: 1; }
 .v3-fig { padding: 0 0 8px; overflow: hidden; }
 .v3-fig .motion-cap { padding: 0 8px; }
-.v3-fig .mo-leg-item::before { background: var(--v3-muscle, #ee5a24); }
+.v3-fig .mo-leg-item::before { background: var(--v3-muscle, #f2a184); }
 .v3-cadre { background: radial-gradient(circle at 50% 42%, #fff 55%, #eeeff1); position: relative; aspect-ratio: 1; max-height: 52vh; width: 100%; overflow: hidden; }
 .v3-sombre { background: radial-gradient(circle at 50% 38%, #3a4450, #20262f 62%, #171b22); }
 .v3-sombre .v3-etat { color: #c9d1db; }
