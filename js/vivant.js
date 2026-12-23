@@ -108,7 +108,7 @@ function jaillit(conteneur, cx, cy, n = 10, dist = 40, fixe = false) {
     jaillit(hero, r.left - h.left + r.width / 2, r.top - h.top + r.height / 2, 8, r.width * 0.62);
     const now = performance.now();
     taps = taps.filter(t => now - t < 2600); taps.push(now);
-    if (taps.length === 1) { const e = maPierre(); bulle(gem, [e.carats ? `Pierre ${e.nom.toLowerCase()} · ${enCarats(e.carats)}` : "Tu es une pierre brute", e.carats ? suitePierre(e) : "Ta première séance donne le premier éclat"]); }
+    if (taps.length === 1) { const e = maPierre(), gs = goalStatus(); bulle(gem, e.carats ? [`${e.nom}, ${palierPierre(e).toLowerCase()}`, `${suitePierre(e)} · +${e.etoiles} ★`, gs.vacances || gs.semainePause ? "Série en pause, elle t'attend" : seriePierre(gs).texte] : ["Tu es une pierre brute", "Ta première séance donne le premier éclat"]); }
     if (taps.length >= 5) { taps = []; fusion(gem, hero, r, h); }
   };
   const fusion = (gem, hero, r, h) => {                          // cinq tap : l'opale s'emballe

@@ -2,14 +2,17 @@
 const { ouvrir } = require('./lib.js');
 (async () => {
   const { b, p, err } = await ouvrir(); const pb = [];
-  const joue = (n, poids) => p.evaluate(async ([n, poids]) => {
+  const joue = (but, poids) => p.evaluate(async ([but, poids]) => {   // but : état, palier ou rien, à franchir par la dernière séance
     const S = (id, date, kg) => ({ id, nom: 'Push', date, dureeMs: 3e6, reposMs: 1e6, nbSeries: 1, volume: kg * 8, exercises: [{ exId: 'squat-barre', nom: 'Squat', groupe: 'quadriceps', sets: [{ poids: kg, reps: 8 }] }] });
-    const h = Array.from({ length: n }, (_, i) => S('h' + i, Date.now() - (n - i) * 864e5, 60)), r = S('fin', Date.now(), poids); saveJSON(STORAGE_KEYS.history, [r, ...h]); localStorage.setItem('gymcoach.badgesPayes', JSON.stringify(computeBadges().map(b => b.id)));
+    const r = S('fin', Date.now(), poids), fait = n => Array.from({ length: n }, (_, i) => S('h' + i, Date.now() - (n - i) * 864e5, 60));
+    let n = 1; for (; n < 90; n++) { const a = maPierre(fait(n)), b = maPierre([r, ...fait(n)]), quoi = b.etape > a.etape ? 'etat' : b.rang > a.rang ? 'palier' : 'rien'; if (quoi === but) break; }
+    const h = fait(n); localStorage.setItem('gymcoach.paliersPayes', '0'); encaissePaliers(maPierre(h)); const avant = nbEtoiles(); saveJSON(STORAGE_KEYS.history, [r, ...h]); localStorage.setItem('gymcoach.badgesPayes', JSON.stringify(computeBadges().map(b => b.id)));
     let fete = 0; const vieux = window.__aurore || aurore; window.__aurore = vieux; window.aurore = () => { fete++; vieux(); };
-    activateView('seance'); showSummary(r); await new Promise(f => setTimeout(f, 2500)); return { fete, texte: document.querySelector('.pierre-gain').innerText.replace(/\s+/g, ' ') };
-  }, [n, poids]);
-  const oui = await joue(19, 70); if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + '/poli-fete.png' });
-  const non = await joue(10, 60); console.log(JSON.stringify([oui, non]));
-  if (oui.fete !== 1 || !/maintenant taillée/.test(oui.texte)) pb.push('pas de fête au changement d\'état'); if (non.fete || non.texte !== '+1 carat Encore 9 carats avant « Taillée »') pb.push('fête ou texte de trop');
+    activateView('seance'); showSummary(r); await new Promise(f => setTimeout(f, 2500)); return { fete, etoiles: nbEtoiles() - avant, encore: encaissePaliers(), texte: document.querySelector('.pierre-gain').innerText.replace(/\s+/g, ' ') };
+  }, [but, poids]);
+  const etat = await joue('etat', 70); if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + '/poli-fete.png' });
+  const palier = await joue('palier', 60), rien = await joue('rien', 60); console.log(JSON.stringify([etat, palier, rien]));
+  if (etat.fete !== 1 || etat.etoiles !== 15 || !/maintenant dégrossie · \+15 ★/.test(etat.texte)) pb.push('changement d\'état'); if (palier.fete || palier.etoiles !== 3 || !/Palier \d sur \d+ atteint · \+3 ★/.test(palier.texte)) pb.push('palier'); if (rien.fete || rien.etoiles || /★/.test(rien.texte)) pb.push('récompense de trop');
+  if (etat.encore || palier.encore || rien.encore) pb.push('palier payé deux fois');
   console.log('PROBLÈMES', pb.length, pb.join(' | ')); console.log('ERR', JSON.stringify(err)); await b.close();
 })();

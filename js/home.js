@@ -120,7 +120,7 @@ function serieCardHtml(gs) {
 
   const bande = semaines.map(wk => {
     const avant = wk < debutSuivi;
-    const atteinte = (gs.perWeek.get(wk) || 0) >= gs.goal;
+    const atteinte = gs.tenue(wk);
     const pause = !avant && !atteinte && gs.enPause && gs.enPause(wk);
     const courante = wk === thisWeek;
     const cls = ["serie-cell"];
@@ -393,8 +393,8 @@ function renderHome() {
     </section>
     <!-- Hero du thème Opale : joyau + trois colonnes. Invisible dans les autres thèmes. -->
     <section class="op-hero" aria-label="Résumé de ton entraînement">
-      <div class="op-gem op-gem-hero" style="--poli:${pierre.poli.toFixed(4)}" aria-hidden="true"></div>
-      ${pierreLigneHtml(pierre)}
+      <div class="op-gem op-gem-hero" style="--poli:${pierre.poli.toFixed(4)}" aria-hidden="true">${pierreAuraHtml(pierre, gs)}</div>
+      ${pierreLigneHtml(pierre, gs)}
       <div class="op-stats">
         <div class="op-stat"><span class="op-k">Semaines</span>
           <span class="op-v"><span class="chrono-value">${gs.streak}</span></span><span class="op-d">d'affilée</span></div>

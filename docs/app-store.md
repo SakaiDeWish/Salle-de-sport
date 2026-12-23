@@ -15,7 +15,7 @@ Tu es ta propre pierre. Brute au départ, elle se polit facette par facette à c
 ## Description
 Tu es ta propre pierre. À toi de la polir.
 
-Au premier jour, la pierre de ton accueil est brute. Chaque séance terminée lui donne un carat, chaque progrès un de plus. Facette après facette, elle devient taillée, polie, éclatante… et elle ne perd jamais son éclat, même pendant une pause. Il ne s'achète pas : il se gagne à l'entraînement.
+Au premier jour, la pierre de ton accueil est brute. Chaque séance lui donne des carats, chaque progrès aussi, et chaque semaine tenue d'affilée de plus en plus. Palier après palier, sur des mois et des années, elle devient taillée, polie, éclatante… et elle ne perd jamais son éclat, même pendant une pause. Il ne s'achète pas : il se gagne à l'entraînement.
 
 Pour y arriver, Carat t'accompagne pendant toute ta séance de musculation.
 
@@ -55,7 +55,7 @@ Pour les refaire après un changement de l'app : `node outils/captures-store.js`
 Lancement sur iPhone seul (décidé en v180). Pour ajouter l'iPad plus tard : `TARGETED_DEVICE_FAMILY = "1,2"` dans le projet Xcode, puis `node outils/captures-store.js ipad`.
 
 ## Le message
-« Tu es ta propre pierre. » Les six états : brute, dégrossie (5 carats), taillée (20), polie (50), éclatante (100), parfaite (200). Règle : 1 carat par séance, 1 de plus si on a progressé sur au moins un exercice (`js/polissage.js`).
+« Tu es ta propre pierre. » Les six états : brute, dégrossie (40 carats), taillée (150), polie (500), éclatante (1 100), parfaite (1 800). Règle (`js/polissage.js`) : 1 carat par séance, 1 de plus en cas de progrès, et un bonus de 1 à 8 par semaine tenue d'affilée. À 3 séances par semaine sans interruption, « Polie » demande environ 11 mois et « Parfaite » 3 ans.
 
 ## Mots-clés (100 car., séparés par des virgules, sans espaces inutiles)
 `musculation,salle,programme,3D,chrono,fitness,entraînement,suivi,haltères,force,exercices,muscles`

@@ -94,13 +94,19 @@ Fait, sans serveur ni compte développeur :
 - [ ] Vérifier « Carat » dans l'App Store sur iPhone, et sur data.inpi.fr et EUIPO en classes 9 (logiciels) et 41 (sport)
 - [ ] Choisir l'identifiant définitif de l'app juste avant de la créer chez Apple
 
+## Une pierre qui se polit sur des années — v183
+
+- [x] Bonus de série : chaque semaine tenue rapporte de 1 à 8 carats selon le nombre de semaines d'affilée ; une série cassée repart à +1 sans rien perdre, le mode vacances la garde
+- [x] Six états étalés sur environ 3 ans, 45 paliers puis un tous les 50 carats ; 3 étoiles par palier, 15 par état, et un effet visuel par état
+- [x] Objectif de chaque semaine gardé en mémoire (`gymcoach.objectifs`) : le relever n'annule plus les semaines déjà tenues
+
 ## Tu es ta propre pierre — v182
 
 - [x] La pierre de l'accueil part brute et se polit facette par facette (`js/polissage.js`, shader de `js/pierre.js`) : 1 carat par séance, 1 de plus en cas de progrès ; six états, de brute à parfaite. Calculé depuis l'historique, ne baisse jamais pendant une pause
 - [x] Fin de séance : la pierre se polit sous les yeux, avec les carats gagnés ; carte à partager, toucher de la pierre, parcours de bienvenue et fiche App Store reprennent le message
 - [x] Rappels du niveau : mini-pierre à six facettes (Suivi, séance en cours, carte partagée), éclat sur les séances en progrès (historique, calendrier), pierre du lancement et reflet du bouton de séance à ton niveau, fête au passage d'un état
 - [x] Un seul niveau : la pierre remplace « NIV. / XP » dans le Suivi
-- [ ] Icône : huit pistes avec une pierre taillée dans `docs/icones/` ; en choisir une, puis remplacer l'haltère partout (web, iPhone, Android, écran de démarrage)
+- [ ] Icône : la 2 (moitié brute, moitié polie) est retenue ; choisir la forme et la couleur dans `docs/icones/variantes/`, puis remplacer l'haltère partout (web, iPhone, Android, écran de démarrage)
 
 ## Finitions avant publication — v126
 
