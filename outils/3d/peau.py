@@ -60,37 +60,51 @@ def dessiner(d, N):
         plein = .22 + .78 * ven                                                    # les traits s'effacent vers les tendons
         trait = 1 - .26 * np.exp(-(bord / .0019) ** 2) * libre * np.where(nu | (o[:, 1] == len(PRIMS)), .40, 1) * plein
         ombre = 1 - .24 * np.exp(-bord / .0095) * libre * np.where(nu, .30, 1) * plein
-        c = c * (1 + 2.4 * (1 - libre))[:, None]                         # visage, mains, pieds : seul le modelé dessine
+        c = c * (1 + np.array([1.5, 1.1, .3]) * (1 - libre)[:, None])                         # visage, mains, pieds : seul le modelé dessine
         plis = (1 - .34 * marche(.2, 2.2, c[:, 0])) * (1 - .36 * marche(.15, 1.9, c[:, 1])) * (1 - .30 * marche(.1, 1.5, c[:, 2]))
         plis = 1 - (1 - plis) * (1 - .58 * libre)                            # le corps a déjà ses traits : creux adoucis
         e = trait * ombre * (1 - (1 - fib) * force) * plis
         # short noir moulant, avec un ourlet ; cheveux ras
         T = marche(-.0006, .0006, -sh); ourlet = np.exp(-((sh - .009) / .0012) ** 2) * (sh > 0)
-        tete = d["_tete"]; h = v - tete; ligne = .083 - .062 * marche(-.075, .01, h[:, 1]) - .085 * marche(.01, .075, h[:, 1]) + .006 * (bruit(v[:, 0] * 180, v[:, 1] * 180) - .5); cote = marche(.045, .062, np.abs(h[:, 0])) * marche(-.045, -.02, h[:, 1])
-        grain_ = bruit(v[:, 0] * 900 + v[:, 1] * 500, v[:, 2] * 700 + v[:, 1] * 300)
-        ch = marche(-.012, .016, h[:, 2] - ligne + .012 * cote + .010 * (grain_ - .5)) * (h[:, 2] > -.10); grain = .75 + .5 * bruit(v[:, 0] * 700, v[:, 2] * 500 + v[:, 1] * 420)
-        if d["_yeux"] is not None:                                           # sourcils : un arc léger au-dessus de chaque œil
-            y0 = d["_yeux"]; sx = (np.abs(v[:, 0]) - y0[0]) / .021; arc = y0[2] + .0185 + .003 * (1 - sx ** 2) - .002 * sx; brun = np.exp(-((v[:, 2] - arc) / (.0032 * (1.15 - .35 * np.clip(sx, -1, 1)))) ** 2) * marche(1.15, .75, np.abs(sx)) * (v[:, 1] < y0[1] + .02)
-            ch = np.maximum(ch, brun * (.62 + .3 * grain_))
-        ton[k] = np.where(sh > -.0006, T, 1 - ch * (.70 - .22 * grain)); e = np.where(sh > 0, (.80 + .20 * e) * (1 + .9 * ourlet), e)
+        t, fonce = visage(v, d["yeux"]); e = e * (1 - fonce)
+        ton[k] = np.where(sh > -.0006, T, t); e = np.where(sh > 0, (.80 + .20 * e) * (1 + .9 * ourlet), e)
         encre[k] = e; zone[k] = z; ventre[k] = ven
     def image(val, fond, t=np.float32):
         im = np.full((N, N), fond, t); im[y, x] = val; return im
     vide = tri < 0; i = nd.distance_transform_edt(vide, return_distances=False, return_indices=True); deborde = lambda im: im[tuple(i)]     # les bords débordent : pas de couture visible
     return deborde(image(encre, 1)), deborde(image(zone, 0, np.uint8)), deborde(image(ventre, 0)), deborde(image(ton, 1))
 
-def tete(d):
-    """Centre du crâne, d'après les sommets du haut du corps."""
-    v = d["v"]; h = v[v[:, 2] > v[:, 2].max() - .14]; return np.array([0, (h[:, 1].min() + h[:, 1].max()) / 2, v[:, 2].max() - .10])
+# Naissance des cheveux vue de profil : (recul depuis l'œil, hauteur au-dessus de l'œil), du front à la nuque
+CHEVEUX = np.array([(-.06, .066), (.008, .066), (.024, .060), (.036, .046), (.046, .030), (.053, .010), (.058, -.012), (.070, -.014), (.078, .008), (.092, .015), (.108, .010), (.118, -.012), (.128, -.036), (.150, -.050), (.26, -.054)])
+def visage(v, oe):
+    """Tête et cou : cheveux ras, sourcils, lèvres, muscles du cou. Rend le ton et ce qui assombrit."""
+    x, y, z = np.abs(v[:, 0]), v[:, 1] - oe[1], v[:, 2] - oe[2]; haut = z > -.08; t = np.ones(len(v), np.float32); fonce = np.zeros(len(v), np.float32)
+    g = bruit(v[:, 0] * 2600 + v[:, 1] * 900, v[:, 2] * 1100 + v[:, 1] * 700); q = np.stack([y, z], 1); d = np.full(len(v), 9.)
+    for a, b in zip(CHEVEUX, CHEVEUX[1:]):
+        h = np.clip(((q - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1); d = np.minimum(d, np.linalg.norm(q - a - h[:, None] * (b - a), axis=1))
+    d = np.where(z > np.interp(y, CHEVEUX[:, 0], CHEVEUX[:, 1]), d, -d) + .007 * marche(.050, .0, x) * (y < .05) - .003 + .004 * (g - .5)
+    oreille = marche(.0755, .079, x) * (y > .055) * (y < .125) * (z < .03)                          # l'oreille reste nue
+    ch = marche(-.005, .008, d) * (.45 + .55 * marche(0, .030, d)) * (1 - oreille) * haut; t = t - ch * (.54 + .07 * (g - .5))
+    # sourcils : presque droits, épais côté nez, sommet aux deux tiers
+    s = (x - .0125) / .041; arc = .0168 + .0030 * np.sin(np.clip(s, 0, 1) ** 1.25 * np.pi * .80); ep = .0040 * (1.10 - .50 * np.clip(s, 0, 1))
+    t = t - .46 * np.exp(-((z - arc) / ep) ** 2) * marche(-.06, .12, s) * marche(1.04, .80, s) * (y < .035) * (.82 + .36 * g)
+    # lèvres, à peine teintées
+    l = np.where(z > -.0735, (z + .0735) / .0075, (z + .0735) / .0095); t = t - .13 * marche(1.05, .55, np.hypot(x / .0255, l)) * (y < .01)
+    # cou : le muscle qui va de l'oreille au sternum, par ses deux bords
+    a, b = np.array([.066, -.062]), np.array([.011, -.172]); u = (b - a) / np.linalg.norm(b - a); r = np.stack([x, z], 1) - a; h = (r @ u) / np.linalg.norm(b - a); c = r @ np.array([-u[1], u[0]]); larg = .0125 - .005 * np.clip(h, 0, 1)
+    bout = marche(-.02, .22, h) * marche(1.04, .86, h) * marche(.105, .07, y) * marche(-.002, -.014, z - np.interp(y, [.035, .085], [-.122, -.068]))   # jamais sur la mâchoire
+    fonce = np.maximum(fonce, bout * (.20 * np.exp(-((np.abs(c) - larg) / .0016) ** 2) + .13 * np.exp(-np.abs(np.abs(c) - larg) / .006)))
+    return np.clip(t, 0, 1), fonce
 
-def yeux(d):
-    """Centre de l'œil gauche : les globes sont les seuls points rangés dans le coin vide de la texture."""
-    i = np.unique(d["cf"][(d["cuv"] < .002).all((1, 2))]); g = d["v"][i]; g = g[g[:, 0] > 0]; return g.mean(0) if len(g) else None
+def oeil(n):
+    """Vignette de l'œil : blanc légèrement grisé, iris, pupille, ombre de la paupière."""
+    x, y = np.meshgrid(np.arange(n), np.arange(n)); x = (x + .5) / n * 2 - 1; y = (y + .5) / n * 2 - 1; r = np.hypot(x, y); b = 2.2 / n; m = lambda R: np.clip((R - r) / b + .5, 0, 1)
+    e = np.full((n, n), .93); e = e * (1 - m(.47)) + m(.47) * (.50 - .16 * marche(.30, .47, r)); e = e * (1 - m(.21)) + .16 * m(.21); e = np.maximum(e, .95 * np.clip((.075 - np.hypot(x + .13, y + .15)) / b + .5, 0, 1)); return e * (1 - .35 * marche(-.05, -.60, y))
 
 if __name__ == "__main__":
-    d = dict(np.load(sys.argv[1])); d["_tete"] = tete(d); d["_yeux"] = yeux(d); print("œil", d["_yeux"]); N = int(sys.argv[2]) if len(sys.argv) > 2 else 2048
-    encre, zone, ventre, ton = dessiner(d, N); os.makedirs(SORTIE, exist_ok=True)
-    encre[:N // 128, :] = np.where(np.arange(N) < N // 128, .97, encre[:N // 128, :]); encre[-(N // 128):, :N // 128] = .97; ton[-(N // 128):, :N // 128] = 1; zone[-(N // 128):, :N // 128] = 0      # coin des yeux
+    d = dict(np.load(sys.argv[1])); N = int(sys.argv[2]) if len(sys.argv) > 2 else 2048
+    encre, zone, ventre, ton = dessiner(d, N); os.makedirs(SORTIE, exist_ok=True); n = N // 32
+    encre[-n:, :n] = oeil(n); ton[-n:, :n] = 1; zone[-n:, :n] = 0
     Image.fromarray(np.uint8(np.clip(encre, 0, 1) * 255 + .5)).convert("RGB").save(os.path.join(SORTIE, "peau.webp"), quality=80, method=6)
     p = N // 2; q = lambda a: np.uint8(np.round(np.asarray(Image.fromarray(np.uint8(np.clip(a, 0, 1) * 255)).resize((p, p), 4)) / 17) * 17)
     Image.fromarray(np.stack([zone[::2, ::2], q(ventre), q(ton)], 2)).save(os.path.join(SORTIE, "zones.png"), optimize=True)
