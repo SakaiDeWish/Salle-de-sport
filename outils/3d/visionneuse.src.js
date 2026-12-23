@@ -7,7 +7,7 @@ import {
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
-/* Style « planche d'anatomie » : corps blanc dessiné au crayon, muscle visé en orange, fond blanc. Le même dans tous les thèmes. */
+/* Style « planche d'anatomie » : corps blanc dessiné au crayon, muscle visé en orange. Fond blanc, ou foncé (`sombre`) dans les thèmes sombres. */
 /* Teinte translucide : elle multiplie la couleur de la peau, donc le muscle garde la clarté et le modelé du corps. */
 const ORANGE = new Color().setRGB(1.12, .50, .34), LEGENDE = "#f2a184";
 let fichier = null;                                                 // le .glb n'est téléchargé qu'une fois
@@ -29,7 +29,7 @@ function masque(img, muscles) {
 }
 
 /** Monte la vue dans `canvas`. Rend { lecture(bool), vitesse(k), vue(nom), rejouer(), detruire() }. */
-async function monter(canvas, { exercice, url, enLecture = true, balance = true, auGeste }) {
+async function monter(canvas, { exercice, url, enLecture = true, balance = true, sombre = false, auGeste }) {
   const dos = url.replace(/[^/]*$/, ""), [buf, iEncre, iZones] = await Promise.all([charger(url), chargerImage(dos + "peau.webp"), chargerImage(dos + "zones.png")]);
   const gltf = await new GLTFLoader().parseAsync(buf.slice(0), "");
   if (!canvas.isConnected) return null;
@@ -65,7 +65,11 @@ async function monter(canvas, { exercice, url, enLecture = true, balance = true,
       .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nfloat creux=mix(.30,1.,vCreux);reflectedLight.indirectDiffuse*=creux;reflectedLight.indirectSpecular*=creux;reflectedLight.directDiffuse*=mix(.55,1.,vCreux);");
   };
   corps.material = m;
-  for (const nom of Object.keys(noeuds)) if (/^(barre|banc)/.test(nom) && noeuds[nom].parent === gltf.scene) noeuds[nom].visible = E.decor.includes(nom);
+  if (sombre) { const vus = new Set(); gltf.scene.traverse(o => { if (o.isMesh && o !== corps && !vus.has(o.material)) { vus.add(o.material); o.material.color.lerp(new Color(.30, .32, .35), .55); } }); }   // le matériel noir se perdrait sur le fond foncé
+  for (const nom of new Set(Object.values(exercices).flatMap(x => x.decor))) if (noeuds[nom]) noeuds[nom].visible = E.decor.includes(nom);
+  /* La machine s'efface quand elle passe devant le mannequin (vue de face). */
+  const machine = []; for (const nom of E.decor) if (/^(machine|charge|cable-arriere)/.test(nom)) noeuds[nom].traverse(o => { if (o.isMesh) { o.material = o.material.clone(); machine.push(o); } });
+  const effacer = a => { const c = Math.cos(a), x = Math.min(1, Math.max(0, (c - .35) / .35)), op = 1 - .86 * x * x * (3 - 2 * x); for (const o of machine) { const tr = op < .99; if (o.material.transparent !== tr) { o.material.transparent = tr; o.material.depthWrite = !tr; o.material.needsUpdate = true; } o.material.opacity = op; o.receiveShadow = !tr; } };
   scene.add(gltf.scene);
 
   /* --- Lumières et sol --- */
@@ -74,8 +78,8 @@ async function monter(canvas, { exercice, url, enLecture = true, balance = true,
   const az0 = E.camera.azimut * Math.PI / 180;
   const cle = lampe(az0 - .8, 3.9, 1.9, 1.9, 0xfffaf4); cle.castShadow = true; cle.shadow.mapSize.set(1024, 1024); cle.shadow.radius = 6; cle.shadow.bias = -.0004; cle.shadow.normalBias = .014;
   Object.assign(cle.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: .5, far: 7 });
-  lampe(az0 + 1.0, 1.8, 2.4, .5, 0xf4f8ff); lampe(az0 + 2.5, 2.4, 2.2, .7, 0xffffff); scene.add(new HemisphereLight(0xffffff, 0xd8d8d8, 1.25));
-  const sol = new Mesh(new CircleGeometry(3, 48), new ShadowMaterial({ opacity: .20 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
+  lampe(az0 + 1.0, 1.8, 2.4, .5, 0xf4f8ff); lampe(az0 + 2.5, 2.4, 2.2, sombre ? 1.6 : .7, sombre ? 0xdfe8ff : 0xffffff); scene.add(new HemisphereLight(0xffffff, sombre ? 0x6a7482 : 0xd8d8d8, sombre ? .85 : 1.25)); if (sombre) scene.environmentIntensity = .34;
+  const sol = new Mesh(new CircleGeometry(3, 48), new ShadowMaterial({ opacity: sombre ? .42 : .20 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
 
   /* --- Mouvement --- */
   const mixer = new AnimationMixer(gltf.scene), clip = gltf.animations.find(a => a.name === exercice), action = mixer.clipAction(clip); action.setLoop(LoopOnce); action.clampWhenFinished = true; action.play();
@@ -123,7 +127,7 @@ async function monter(canvas, { exercice, url, enLecture = true, balance = true,
     poser();
     const d = E.camera.dist * 2 * zoom / Math.min(1, cam.aspect);
     cam.position.set(c0.x + Math.sin(a) * Math.cos(ht) * d, c0.y + Math.sin(ht) * d, c0.z + Math.cos(a) * Math.cos(ht) * d); cam.lookAt(c0);
-    rendu.render(scene, cam);
+    if (machine.length) effacer(a); rendu.render(scene, cam);
   }
   raf = requestAnimationFrame(image);
   return {

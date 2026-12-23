@@ -36,6 +36,24 @@ def bloc(c, h, r, matiere, n=7):
     g = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); inv = (g * N[F[:, 0]]).sum(1) < 0
     F[inv] = F[inv][:, ::-1]; return V, N, F, matiere
 
+def tube(points, r, matiere="acier", n=20):
+    """Tube rond le long d'une ligne brisée (barre coudée), bouts fermés."""
+    P = np.array(points, float); d = np.diff(P, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True)
+    T = np.concatenate([d[:1], d[:-1] + d[1:], d[-1:]]); T /= np.linalg.norm(T, axis=1, keepdims=True); a = np.linspace(0, 2 * np.pi, n + 1)
+    ref = np.array([0, 1., 0]) if abs(T[0][1]) < .9 else np.array([1., 0, 0]); V, N, F = [], [], []; k = 0
+    for i, (p, t) in enumerate(zip(P, T)):
+        e1 = ref - (ref @ t) * t; e1 /= np.linalg.norm(e1); m = np.cos(a)[:, None] * e1 + np.sin(a)[:, None] * np.cross(t, e1); V.append(p + r * m); N.append(m)
+        if i: j = np.arange(n); A, B = k - n - 1 + j, k + j; F += [np.stack([A, A + 1, B + 1], 1), np.stack([A, B + 1, B], 1)]
+        k += n + 1
+    for i, s in ((0, -1), (-1, 1)):
+        V.append(np.concatenate([V[i if i == 0 else len(P) - 1], P[i][None]])); N.append(np.tile(s * T[i], (n + 2, 1))); j = np.arange(n); F.append(np.stack([k + j, k + j + 1, np.full(n, k + n + 1)], 1)); k += n + 2
+    V, N, F = np.concatenate(V), np.concatenate(N), np.concatenate(F)
+    g = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); inv = (g * N[F[:, 0]]).sum(1) < 0
+    F[inv] = F[inv][:, ::-1]; return V, N, F, matiere
+
+def place(piece, c):
+    V, N, F, m = piece; return V + np.array(c, float), N, F, m
+
 def miroir(piece):
     V, N, F, m = piece; s = np.array([-1, 1, 1]); return V * s, N * s, F[:, ::-1], m
 
@@ -58,7 +76,35 @@ def barre(demi, bout, rs, disques):
     cote.append(tour([(0, rs), (0, rs + .012), (.003, rs + .015), (.022, rs + .015), (.025, rs + .012), (.025, rs)], x + .001, n=40, matiere="acier"))
     return P + cote + [miroir(p) for p in cote]
 
+# Poulie haute. Repères partagés avec mouvements.py : le câble descend de (0, Y_POULIE, Z_POULIE) ; la pile de charge est en Y_COLONNE.
+Y_POULIE, Z_POULIE, Y_COLONNE, R_POULIE = -.15, 2.02, -.95, .055
+Z_ASSISE, Y_BOUDIN, Z_BOUDIN, R_BOUDIN = .474, -.27, .712, .055
+Z_PILE, E_PLAQUE, N_PLAQUES, N_LEVEES = .12, .030, 15, 6
+def galet(y):
+    g = tour([(-.014, 0), (-.014, R_POULIE + .006), (-.010, R_POULIE + .006), (-.005, R_POULIE - .003), (.005, R_POULIE - .003), (.010, R_POULIE + .006), (.014, R_POULIE + .006), (.014, 0)], n=36, matiere="caoutchouc")
+    return [place(g, (0, y, Z_POULIE))] + [bloc((x, y, Z_POULIE + .035), (.004, .022, .060), .003, "chassis", 3) for x in (-.020, .020)] + [place(tour([(-.027, 0), (-.027, .010), (.027, .010), (.027, 0)], n=16), (0, y, Z_POULIE))]
+def plaque(i): return bloc((0, Y_COLONNE, Z_PILE + (i + .5) * E_PLAQUE), (.130, .050, E_PLAQUE / 2 - .002), .004, "caoutchouc", 2)
+def poulie_haute():
+    ya, yb = Y_POULIE - R_POULIE, Y_COLONNE + R_POULIE; zh = Z_POULIE + .110; P = galet(ya) + galet(yb)
+    P += [bloc((x, Y_COLONNE, zh / 2), (.028, .038, zh / 2), .008, "chassis", 3) for x in (-.190, .190)]
+    P += [bloc((0, Y_COLONNE, zh), (.218, .038, .030), .008, "chassis", 3), bloc((0, (Y_COLONNE + Y_POULIE + .03) / 2, zh), (.028, (Y_POULIE + .03 - Y_COLONNE) / 2, .030), .008, "chassis", 3)]
+    P += [bloc((0, Y_COLONNE, .030), (.300, .038, .030), .010, "chassis", 3), bloc((0, -.42, .028), (.030, .53, .026), .010, "chassis", 3), bloc((0, .10, .030), (.230, .036, .030), .010, "chassis", 3)]
+    P += [tube([(x, Y_COLONNE, .05), (x, Y_COLONNE, zh)], .009, n=14) for x in (-.095, .095)] + [plaque(i) for i in range(N_PLAQUES - N_LEVEES)]
+    P += [tube([(0, ya, Z_POULIE + R_POULIE), (0, yb, Z_POULIE + R_POULIE)], .0035, "caoutchouc", 8)]
+    P += [bloc((0, .03, Z_ASSISE - .035), (.165, .165, .035), .024, "sellerie", 5), bloc((0, .03, Z_ASSISE - .080), (.10, .10, .010), .006, "chassis", 3), bloc((0, .03, (Z_ASSISE - .08) / 2), (.030, .030, (Z_ASSISE - .08) / 2), .008, "chassis", 3)]
+    P += [bloc((0, Y_BOUDIN - .065, Z_BOUDIN / 2), (.022, .028, Z_BOUDIN / 2 + .02), .008, "chassis", 3), bloc((0, Y_BOUDIN - .03, Z_BOUDIN), (.022, .050, .022), .006, "chassis", 3), tube([(-.285, Y_BOUDIN, Z_BOUDIN), (.285, Y_BOUDIN, Z_BOUDIN)], .012, n=16)]
+    for x in (-.165, .165): P += [place(tour([(-.105, .012), (-.105, R_BOUDIN - .012), (-.093, R_BOUDIN), (.093, R_BOUDIN), (.105, R_BOUDIN - .012), (.105, .012)], n=32, matiere="sellerie"), (x, Y_BOUDIN, Z_BOUDIN))]
+    return P
+def barre_tirage():
+    """Barre longue, bouts coudés vers le bas ; l'origine est l'axe de la barre, l'anneau est au-dessus."""
+    c = [(.47, 0, 0)] + [(.47 + .05 * np.sin(a), 0, -.05 * (1 - np.cos(a))) for a in np.linspace(.12, .6, 5)]; f = (c[-1][0] + .115 * np.cos(.6), 0, c[-1][2] - .115 * np.sin(.6))
+    d = [(0, 0, 0)] + c + [f]; g = [(-x, y, z) for x, y, z in d[::-1]]
+    poignee = tube([c[-1], f], .0165, "caoutchouc"); return [tube(g[:-1] + d, .0135), poignee, miroir(poignee), bloc((0, 0, .022), (.012, .008, .028), .004, "acier", 4), tube([(0, 0, .040), (0, 0, .075)], .008, n=12)]
+CABLE = tube([(0, 0, 0), (0, 0, 1)], .0035, "caoutchouc", 8)          # un mètre de câble : étiré à la bonne longueur par le mouvement
+
 DECORS = {
+    "machine-poulie-haute": poulie_haute(), "barre-tirage": barre_tirage(), "cable-avant": [CABLE], "cable-arriere": [CABLE],
+    "charge-poulie-haute": [plaque(i) for i in range(N_PLAQUES - N_LEVEES, N_PLAQUES)] + [tube([(0, Y_COLONNE, Z_PILE + N_PLAQUES * E_PLAQUE), (0, Y_COLONNE, Z_PILE + N_PLAQUES * E_PLAQUE + .05)], .010, n=14)],
     "barre-olympique": barre(.655, .30, .025, [(.225, .045), (.170, .032)]),
     "barre-curl": barre(.44, .15, .025, [(.140, .032)]),
     "banc": [bloc((0, .10, .425), (.145, .62, .035), .024, "sellerie"), bloc((0, .10, .378), (.10, .56, .012), .008, "chassis")]

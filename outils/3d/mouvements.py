@@ -7,7 +7,7 @@ par cinématique inverse, donc la barre reste dans les mains et les pieds ne gli
 """
 import json, os
 import numpy as np
-import corps as C
+import corps as C, materiel as K
 from corps import OS, NOMS_OS
 
 A = lambda *a: np.array(a, dtype=float)
@@ -155,7 +155,27 @@ def curl_barre(s):
     P.info = dict(prise=m[0])
     return P, {"barre": (A(0, m[1], m[2]), np.eye(3))}
 
+# ---------------------------------------------------------------- Tirage vertical (poulie haute)
+HANCHE_ASSISE, PRISE_TIRAGE = .565, .420
+def assis(incline, haut=0.):
+    """Assis, pieds à plat, cuisses sous les boudins ; incline > 0 : le buste part en arrière."""
+    R = PENCHE(-incline * .55); han = A(0, .03, HANCHE_ASSISE); P = Pose(han - R @ (A(0, REPOS["cuisseG"][1], REPOS["cuisseG"][2]) - REPOS["bassin"]), R)
+    P.R["lombes"] = PENCHE(-incline * .8); P.R["thorax"] = PENCHE(-incline); P.R["cou"] = PENCHE(-incline * .8 - haut); P.R["tete"] = PENCHE(-incline * .5 - haut); P.axe()
+    for c, k in (("G", 1), ("D", -1)): P.jambe(c, A(k * .215, -.395, CHEV_Z), A(k * .28, -1, .9), A(k * .30, -1, 0))
+    return P
+def poulie(P, b, b0):
+    """Barre en b (b0 au départ) : câbles tendus et charge levée d'autant."""
+    p = A(0, K.Y_POULIE, K.Z_POULIE); an = b + A(0, 0, .072); d = p - an; L = np.linalg.norm(d); leve = L - np.linalg.norm(p - b0 - A(0, 0, .072)); z = K.Z_PILE + K.N_PLAQUES * K.E_PLAQUE + .05 + leve
+    return P, {"barre-tirage": (b, np.eye(3)), "cable-avant": (an, rot((1, 0, 0), -np.arctan2(d[1], d[2])), L), "cable-arriere": (A(0, K.Y_COLONNE, z), np.eye(3), K.Z_POULIE - z), "charge-poulie-haute": (A(0, 0, leve), np.eye(3))}
+def tirage_vertical(s):
+    """s : 0 bras tendus → 1 barre en haut de la poitrine."""
+    P = assis(lerp(3, 16, s), lerp(4, 0, s)); b0 = A(0, -.150, 1.640); b1 = A(0, -.055, 1.030); b = A(0, lerp(b0[1], b1[1], s) - .030 * np.sin(np.pi * s), lerp(b0[2], b1[2], s))
+    for c, k in (("G", 1), ("D", -1)): P.bras_ik(c, b + A(k * PRISE_TIRAGE, 0, 0), A(k * 1.0, .05, -.9), A(-k, 0, 0))
+    return poulie(P, b, b0)
+
 EXERCICES = {
+    "tirage-vertical": dict(f=tirage_vertical, dur=3.9, cles=[(0, 0), (34, 1), (42, 1), (88, 0), (100, 0)], con=(0, 34),
+        muscles={"dorsaux": 1, "trapezes": .4}, decor=["machine-poulie-haute", "barre-tirage", "cable-avant", "cable-arriere", "charge-poulie-haute"], camera=dict(azimut=146, haut=.20, centre=(0, -.40, 1.06), dist=2.55)),
     # phases en % du cycle, durée en s : reprises de js/motion-ex.js
     "developpe-couche-barre": dict(f=developpe_couche, dur=3.6, cles=[(0, 0), (45, 1), (52, 1), (80, 0), (100, 0)], con=(52, 80),
         muscles={"pectoraux": 1, "deltoide-ant": .7, "triceps": .7}, decor=["banc", "barre-olympique"], camera=dict(azimut=-24, haut=.62, centre=(-.03, .02, .70), dist=2.3)),

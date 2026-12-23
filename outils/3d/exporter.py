@@ -59,14 +59,14 @@ mailles.append(dict(name="corps", primitives=[dict(attributes=dict(POSITION=posi
     TEXCOORD_0=ajoute(np.round(uv * 65535).astype(np.uint16), 5123, "VEC2", True, 34962), _INFO=octets(np.repeat(np.round(d["ao"] * 255)[:, None], 4, 1), False)), indices=indices(d["f"]), material=0)]))
 noeuds.append(dict(name="corps", mesh=0, skin=0)); racines = [0, len(noeuds) - 1]
 for nom, pieces in K.DECORS.items():
-    prims = []
+    prims = []; tout = np.concatenate([p[0] for p in pieces]); milieu = (tout.min(0) + tout.max(0)) / 2 if np.abs(tout).max() > 1.99 else np.zeros(3); pieces = [(p[0] - milieu, *p[1:]) for p in pieces]      # plus de 2 m : recentré
     for mi, m in enumerate(K.MATIERES):
         ps = [p for p in pieces if p[3] == m]
         if not ps: continue
         dec = np.cumsum([0] + [len(p[0]) for p in ps])
         prims.append(dict(attributes=dict(POSITION=positions(gl(np.concatenate([p[0] for p in ps]))), NORMAL=norm8(gl(np.concatenate([p[1] for p in ps])))),
                           indices=indices(np.concatenate([p[2] + k for p, k in zip(ps, dec)])), material=mi + 1))
-    mailles.append(dict(name=nom, primitives=prims)); noeuds.append(dict(name=nom, mesh=len(mailles) - 1, scale=[2, 2, 2])); racines.append(len(noeuds) - 1)
+    mailles.append(dict(name=nom, primitives=prims)); noeuds.append(dict(name=nom, mesh=len(mailles) - 1, scale=[2, 2, 2], translation=gl(milieu).tolist())); racines.append(len(noeuds) - 1)
 
 def quat(R):
     t = np.trace(R)
@@ -84,12 +84,15 @@ for ex, E in M.EXERCICES.items():
             p = C.OS[n][0]; R = P.R[n] if not p else P.R[p].T @ P.R[n]; q = quat(CH @ R @ CH.T)
             if Q[n] and q @ Q[n][-1] < 0: q = -q
             Q[n].append(q)
-        for k, (pos, _) in dec.items(): D.setdefault(k, []).append(gl(pos))
+        for k, x in dec.items(): D.setdefault(k, []).append((gl(x[0]), quat(CH @ x[1] @ CH.T), x[2] if len(x) > 2 else 1.))
     ti = ajoute(T.astype(np.float32), 5126, "SCALAR", bornes=True); S, Ca = [], []
     def piste(noeud, chemin, sortie): S.append(dict(input=ti, output=sortie, interpolation="LINEAR")); Ca.append(dict(sampler=len(S) - 1, target=dict(node=noeud, path=chemin)))
     piste(0, "translation", ajoute(np.array(B, np.float32), 5126, "VEC3"))
     for i, n in enumerate(C.NOMS_OS): piste(i, "rotation", ajoute(np.round(np.array(Q[n]) * 32767).astype(np.int16), 5122, "VEC4", True))
-    for k, v in D.items(): piste([x["name"] for x in noeuds].index(next(z for z in E["decor"] if z.startswith(k))), "translation", ajoute(np.array(v, np.float32), 5126, "VEC3"))
+    for k, v in D.items():
+        i = [x["name"] for x in noeuds].index(next(z for z in E["decor"] if z.startswith(k))); f3 = lambda a: ajoute(np.array(a, np.float32), 5126, "VEC3"); piste(i, "translation", f3([x[0] for x in v]))
+        if max(abs(x[1][:3]).max() for x in v) > 1e-6: piste(i, "rotation", ajoute(np.round(np.array([x[1] for x in v]) * 32767).astype(np.int16), 5122, "VEC4", True))
+        if any(x[2] != 1 for x in v): piste(i, "scale", f3([(2, 2 * x[2], 2) for x in v]))          # câble étiré
     anims.append(dict(name=ex, samplers=S, channels=Ca))
     c = E["camera"]; scenes[ex] = dict(duree=E["dur"], decor=E["decor"], muscles={str(C.Z[k]): p for k, p in E["muscles"].items()},
         eclat=[round(M.intensite(ex, p), 3) for p in range(0, 101, 2)], camera=dict(azimut=c["azimut"], haut=c["haut"], centre=gl(np.array(c["centre"], float)).tolist(), dist=c["dist"] * c.get("serre", 1)))

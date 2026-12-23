@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Vues 3D d'un exercice (PROTOTYPE, 3 exercices)
+   GymCoach — Vues 3D d'un exercice (PROTOTYPE, 4 exercices)
    Deux rendus du même mannequin et du même mouvement, à comparer :
    - « 3D »    : en direct (three.js), on tourne autour au doigt ;
    - « Vidéo » : images calculées dans Blender, angle fixe.
@@ -8,7 +8,7 @@
    le mannequin (3d/mannequin.glb) viennent à la demande.
    Fabrication : outils/3d (voir outils/3d/LISEZMOI.md).
    ========================================================= */
-const VUE3D_EXERCICES = ["developpe-couche-barre", "souleve-de-terre", "curl-barre"];
+const VUE3D_EXERCICES = ["developpe-couche-barre", "souleve-de-terre", "curl-barre", "tirage-vertical"];
 const VUE3D_VIDEOS = [];                                            // option écartée (la 3D est préférée) ; y remettre un exercice si sa vidéo est dans 3d/
 const VUE3D_CLE = "gymcoach.vueExercice";                           // schema | 3d | video : le dernier choix est gardé
 const VUE3D_ANGLES = [["depart", "3/4"], ["profil", "Profil"], ["face", "Face"], ["dos", "Dos"]];
@@ -59,9 +59,10 @@ async function vue3dMonter(racine) {
   const scene = bloc.querySelector(".v3-scene"), id = bloc.dataset.v3, c = vue3dChoix(id), tour = vue3dTour;
   scene.innerHTML = ""; if (c === "schema") return;
   const nom = allExercisesForUI().find(x => x.id === id)?.nom || "", alt = `${nom}. ${EXERCISE_MOTIONS[id].alt || ""}`;
+  const sombre = !document.documentElement.classList.contains("theme-epure");      // Épuré et Studio sont clairs
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
   scene.innerHTML = `<figure class="motion-wrap v3-fig" data-v3-type="${c}">
-    <div class="v3-cadre">${c === "3d" ? `<canvas class="v3-toile" role="img" aria-label="Mannequin 3D : ${esc(alt)}"></canvas><p class="v3-etat" role="status">Chargement…</p>`
+    <div class="v3-cadre${sombre && c === "3d" ? " v3-sombre" : ""}">${c === "3d" ? `<canvas class="v3-toile" role="img" aria-label="Mannequin 3D : ${esc(alt)}"></canvas><p class="v3-etat" role="status">Chargement…</p>`
       : `<video class="v3-video" src="3d/${id}.mp4" poster="3d/${id}.jpg" muted loop playsinline ${calme ? "" : "autoplay"} preload="auto" aria-label="Vidéo 3D : ${esc(alt)}"></video><p class="v3-etat hidden" role="status"></p>`}</div>
     <figcaption class="motion-cap"><span class="mo-legend">${vue3dLegende(id)}</span>
       <span class="mo-ctl">
@@ -85,7 +86,7 @@ async function vue3dMonter(racine) {
   }
   try {
     await vue3dChargerMoteur(); if (tour !== vue3dTour) return;
-    const m = await Vue3D.monter(scene.querySelector("canvas"), { exercice: id, url: "3d/mannequin.glb", enLecture: !calme, balance: !calme,
+    const m = await Vue3D.monter(scene.querySelector("canvas"), { exercice: id, url: "3d/mannequin.glb", enLecture: !calme, balance: !calme, sombre,
       auGeste: () => { const b = scene.querySelector(".v3-angle"); if (b) { b.textContent = "Vue"; delete b.dataset.i; } } });
     if (!m) return;
     if (tour !== vue3dTour) { m.detruire(); return; }
