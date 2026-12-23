@@ -17,9 +17,9 @@ const srv = http.createServer((q, r) => { const f = path.join(R, decodeURICompon
   await p.evaluate(() => openExercise('curl-barre')); await p.waitForTimeout(400);
   verif(await p.evaluate(() => !!document.querySelector('.v3-schema .motion-dedie') && document.querySelector('.v3-scene').classList.contains('hidden')), 'le schéma 2D doit rester la vue par défaut');
   verif(demandes.length === 0, 'téléchargement 3D avant d\'ouvrir l\'onglet : ' + demandes);
-  for (const id of ['curl-barre', 'souleve-de-terre', 'developpe-couche-barre', 'tirage-vertical']) {
+  for (const id of await p.evaluate(() => VUE3D_EXERCICES)) {
     await p.evaluate(id => { localStorage.setItem('gymcoach.vueExercice', '3d'); openExercise(id); }, id); await pret();
-    const e = await p.evaluate(() => vue3dActive.etat()); console.log(id, JSON.stringify(e)); verif(e.triangles > 20000, id + ' : mannequin incomplet');
+    const e = await p.evaluate(() => vue3dActive.etat()); console.log(id, JSON.stringify(e)); verif(e.triangles > 56000, id + ' : mannequin ou matériel incomplet, ' + e.triangles);   // corps seul, avec son ombre : 54 072
     verif(await p.evaluate(() => { const c = document.querySelector('.v3-toile'); return c.getBoundingClientRect().height > 200 && document.querySelector('.v3-etat').classList.contains('hidden'); }), id + ' : toile absente');
     if (shots) for (const [i, t] of (id[0] === 's' ? [0, .7, 1.7] : id[0] === 'c' ? [0, .5, 1.3] : [0, .9, 2.2]).entries()) { await p.evaluate(t => vue3dActive.figer(t), t); await p.waitForTimeout(500); await p.locator('.v3-cadre').screenshot({ path: `v3-${id}-${i}.png` }); }
   }

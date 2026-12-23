@@ -1,5 +1,5 @@
 /* =========================================================
-   GymCoach — Vues 3D d'un exercice (PROTOTYPE, 4 exercices)
+   GymCoach — Vues 3D d'un exercice (PROTOTYPE, 12 exercices)
    Deux rendus du même mannequin et du même mouvement, à comparer :
    - « 3D »    : en direct (three.js), on tourne autour au doigt ;
    - « Vidéo » : images calculées dans Blender, angle fixe.
@@ -8,7 +8,9 @@
    le mannequin (3d/mannequin.glb) viennent à la demande.
    Fabrication : outils/3d (voir outils/3d/LISEZMOI.md).
    ========================================================= */
-const VUE3D_EXERCICES = ["developpe-couche-barre", "souleve-de-terre", "curl-barre", "tirage-vertical"];
+const VUE3D_EXERCICES = ["developpe-couche-barre", "souleve-de-terre", "curl-barre",
+  "tirage-vertical", "tirage-vertical-prise-serree", "tirage-horizontal-poulie", "tirage-bras-tendus", "face-pull",
+  "extension-poulie", "extension-corde-poulie-haute", "curl-poulie-basse", "curl-marteau-corde"];
 const VUE3D_VIDEOS = [];                                            // option écartée (la 3D est préférée) ; y remettre un exercice si sa vidéo est dans 3d/
 const VUE3D_CLE = "gymcoach.vueExercice";                           // schema | 3d | video : le dernier choix est gardé
 const VUE3D_ANGLES = [["depart", "3/4"], ["profil", "Profil"], ["face", "Face"], ["dos", "Dos"]];

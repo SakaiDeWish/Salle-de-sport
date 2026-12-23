@@ -151,7 +151,7 @@ Fait, sans serveur ni compte développeur :
 - [x] Ligne « Mode plein écran » dans le comparatif gratuit / premium et dans la liste des avantages
 - [x] Test dans `tests/prem2.js` (diamant, page premium, plein écran resté fermé)
 
-## Vues 3D des exercices : prototype en v155 (4 exercices depuis la v171)
+## Vues 3D des exercices : prototype en v155 (12 exercices depuis la v172)
 
 - [x] Mannequin 3D fabriqué par `outils/3d` ; corps massif et naturel depuis la v156, à partir du modèle libre MakeHuman (CC0, usage commercial permis)
 - [x] Développé couché, soulevé de terre et curl barre : choix « Schéma / 3D » dans la fiche. Le schéma reste la vue par défaut
@@ -164,5 +164,6 @@ Fait, sans serveur ni compte développeur :
 - [x] Essai sur iPhone : fluide ; choix fait : la 3D
 - [ ] Convertir les 179 autres exercices, famille par famille, une fois le rendu choisi
 - [x] v171 : tirage vertical avec sa poulie haute complète ; fond foncé dans les thèmes sombres, blanc dans les clairs
-- [ ] Suite de la famille poulie, puis les autres exercices famille par famille
+- [x] v172 : 8 exercices à la poulie de plus (tirages, face pull, triceps, curls) ; `outils/3d/controle.py` mesure les contacts
+- [ ] Fin de la famille poulie (vis-à-vis, à une main, hanche, abdos), puis les autres exercices famille par famille
 - [ ] Décider si la vue 3D est premium
