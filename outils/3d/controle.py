@@ -4,7 +4,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, corps as C, mouvements as M, materiel as K
 d = np.load(sys.argv[1]); q = int(d["nc"]); v, n, W = (d[k][:q] for k in ("v", "n", "W")); I = C.NOMS_OS.index
 BRAS = W[:, [I(a + c) for a in ("main", "torsion", "avb", "bras") for c in "GD"]].sum(1) > .3; PIED = W[:, [I("piedG"), I("piedD")]].max(1) > .9; DOS = W[:, [I("thorax"), I("lombes")]].sum(1) > .5
-TENU = ("barre", "triangle", "embout", "anneau", "poignee", "cable-avant", "brin", "hexagonale"); n_mal = 0
+TENU = ("barre", "triangle", "embout", "anneau", "poignee", "cable-avant", "brin", "hexagonale", "haltere", "kettlebell"); n_mal = 0
 def points(nom, memo={}):
     """Sommets de la pièce, plus des points tous les 2 cm le long des grandes arêtes (une barre droite n'a de sommets qu'aux bouts)."""
     if nom not in memo:

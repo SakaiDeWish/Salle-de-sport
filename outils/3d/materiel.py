@@ -145,6 +145,19 @@ def banc_incline(deg=40):
     a = np.radians(deg); s, c = np.sin(a), np.cos(a); m = np.array([0, .40 * s + .137 * c, .535 + .40 * c - .137 * s]); d = m + np.array([0, .055 * c, -.055 * s])
     P = [tourne(bloc((0, 0, 0), (.140, .035, .40), .024, "sellerie", 5), "x", -deg, m), tourne(bloc((0, .045, 0), (.09, .010, .33), .006, "chassis", 3), "x", -deg, m), bloc((0, -.07, .405), (.150, .170, .035), .024, "sellerie", 5), bloc((0, -.05, .360), (.09, .13, .010), .006, "chassis", 3)]
     L = max(.54, d[1] + .10); return P + [bloc((0, .02, .19), (.026, .026, .17), .008, "chassis", 3), tube([(0, d[1] - .06, .05), d], .022, "chassis", 14), bloc((0, (L - .24) / 2, .045), (.026, (L + .24) / 2, .024), .008, "chassis", 3)] + [bloc((0, y, .026), (.20, .030, .025), .010, "chassis", 3) for y in (-.24, L)]
+def banc_ventral(deg=45):
+    """Dossier sans assise, tourné vers l'avant : on s'y allonge sur le ventre."""
+    P = banc_incline(deg); return [tourne(p, "z", 180) for p in P[:2] + P[4:]]
+def haltere(g=.066, R=.058, e=.058):
+    """Haltère le long de x : poignée de demi-longueur g, deux têtes de rayon R et d'épaisseur e."""
+    t = [tour([(0, .012), (0, R - .012), (.010, R), (e - .010, R), (e, R - .012), (e, .024)], g, n=36, matiere="caoutchouc"), tour([(e - .001, .024), (e + .003, .021), (e + .003, 0)], g, n=24), tour([(0, .013), (0, .024), (-.006, .021), (-.006, .013)][::-1], g, n=24)]
+    return [tour([(-g, .0135), (-g * .6, .0145), (0, .0160), (g * .6, .0145), (g, .0135)], n=20)] + t + [miroir(p) for p in t]
+def kettlebell(R=.092):
+    """Poignée le long de x à l'origine, boule dessous."""
+    a = np.linspace(-np.pi / 2, np.pi / 2, 15); boule = tourne(tour([(R * np.sin(t), R * np.cos(t)) for t in a], n=36, matiere="caoutchouc"), "y", 90, (0, 0, -.165)); z = -.118
+    return [boule, tube([(-.074, 0, z), (-.082, 0, -.060), (-.076, 0, -.018), (-.058, 0, 0), (.058, 0, 0), (.076, 0, -.018), (.082, 0, -.060), (.074, 0, z)], .0155, n=16)]
+POTEAU = [tube([(0, 0, .04), (0, 0, 2.02)], .024, "chassis", 20), bloc((0, 0, .022), (.20, .24, .022), .010, "chassis", 3)]
+HALTERE = haltere()
 def banc_decline(deg=15):
     """Banc décliné : la tête (+y) est plus basse que le bassin ; boudins pour les chevilles. Hanche en (0, -.25, .620)."""
     a = np.radians(deg); u_ = np.array([0, np.cos(a), -np.sin(a)]); n_ = np.array([0, np.sin(a), np.cos(a)]); m = np.array([0, -.25, .620]) + .27 * u_ - .137 * n_; g = -deg
@@ -177,6 +190,7 @@ DECORS = {
     "barre-poulie": barre_poulie(), "triangle": triangle(), "brin-G": [tube([(0, 0, 0), (0, 0, 1)], .0125, "sellerie", 14)], "brin-D": [tube([(0, 0, 0), (0, 0, 1)], .0125, "sellerie", 14)], "embout-G": EMBOUT, "embout-D": EMBOUT,
     "anneau": [bloc((0, 0, 0), (.016, .010, .016), .008, "acier", 4)], "banc-tirage": banc_tirage(),
     "poignee-G": poignee(), "poignee-D": poignee(), "poignee-double": poignee(.100), "sangle": SANGLE, "appui-colonne": APPUI, "appui-sol": PIED_APPUI, "banc-incline": banc_incline(), "poulie-sol": POULIE_SOL, "cable-sol": [CABLE],
+    "haltere-G": HALTERE, "haltere-D": HALTERE, "haltere-lourd": haltere(.080, .072, .062), "kettlebell": kettlebell(), "poteau": POTEAU, "banc-incline-10": banc_incline(10), "banc-incline-75": banc_incline(75), "banc-ventral": banc_ventral(),
     "banc-incline-55": banc_incline(55), "banc-incline-60": banc_incline(60), "banc-decline": banc_decline(), "barre-ez": barre_ez(), "hexagonale": barre_hexagonale(), "securites": securites(.53), "cale": CALE, "banc-travers": BANC_TRAVERS, "manchon": MANCHON,
     "charge-poulie-haute": [plaque(i) for i in range(N_PLAQUES - N_LEVEES, N_PLAQUES)] + [tube([(0, Y_COLONNE, Z_PILE + N_PLAQUES * E_PLAQUE), (0, Y_COLONNE, Z_PILE + N_PLAQUES * E_PLAQUE + .05)], .010, n=14)],
     "barre-olympique": barre(.655, .30, .025, [(.225, .045), (.170, .032)]),
