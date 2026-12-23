@@ -9,7 +9,7 @@
    Fabrication : outils/3d (voir outils/3d/LISEZMOI.md).
    ========================================================= */
 const VUE3D_EXERCICES = ["developpe-couche-barre", "souleve-de-terre", "curl-barre"];
-const VUE3D_VIDEOS = [];                                            // exercices dont la vidéo est dans 3d/
+const VUE3D_VIDEOS = ["developpe-couche-barre", "souleve-de-terre", "curl-barre"];                                            // exercices dont la vidéo est dans 3d/
 const VUE3D_CLE = "gymcoach.vueExercice";                           // schema | 3d | video : le dernier choix est gardé
 const VUE3D_ANGLES = [["depart", "3/4"], ["profil", "Profil"], ["face", "Face"], ["dos", "Dos"]];
 let vue3dMoteur = null, vue3dActive = null, vue3dTour = 0;
