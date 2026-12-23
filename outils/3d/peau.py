@@ -66,6 +66,7 @@ def dessiner(d, N, lisse=False):
         plis = (1 - .34 * marche(.2, 2.2, c[:, 0])) * (1 - .36 * marche(.15, 1.9, c[:, 1])) * (1 - .30 * marche(.1, 1.5, c[:, 2]))
         plis = 1 - (1 - plis) * (1 - .58 * libre)                            # le corps a déjà ses traits : creux adoucis
         trait, ombre = (1 - (1 - w) * np.where(meme, .35, 1) for w in (trait, ombre))
+        net = float(d["nettete"]); trait, ombre, plis = (1 - (1 - w) * (.25 + .75 * net) for w in (trait, ombre, plis)); force = force * (.4 + .6 * net)     # corps enrobé : dessin plus léger
         e = trait * ombre * (1 - (1 - fib) * force) * plis
         if lisse: e = (1 - .06 * np.exp(-(bord / .0065) ** 2) * libre * np.where(nu, .2, 1) * plein * np.where(meme, .2, 1)) * (1 - .7 * (1 - plis))
         # short noir moulant, avec un ourlet ; cheveux ras

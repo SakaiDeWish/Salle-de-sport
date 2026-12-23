@@ -39,4 +39,4 @@ Même mannequin, même mouvement : `lisse` (corps sculpté sans traits, fond som
 
 ## Variantes de tête et de corps
 
-`humain.py` lit `TETE` (`douce` par défaut, voir `TETES`) et `CORPS` (`confirme` par défaut, voir `CORPS`). Avec `SORTIE3D=<dossier>` et `SQUELETTE=<fichier.json>`, on fabrique une variante à part, sans toucher à l'app.
+`humain.py` lit `TETE` (`oeuf` par défaut, voir `TETES`) et `CORPS` (`enrobe-2` par défaut, voir `CORPS`). Avec `SORTIE3D=<dossier>` et `SQUELETTE=<fichier.json>`, on fabrique une variante à part, sans toucher à l'app.
