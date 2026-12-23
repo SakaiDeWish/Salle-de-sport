@@ -100,7 +100,7 @@ Fait, sans serveur ni compte développeur :
 - [x] Fin de séance : la pierre se polit sous les yeux, avec les carats gagnés ; carte à partager, toucher de la pierre, parcours de bienvenue et fiche App Store reprennent le message
 - [x] Rappels du niveau : mini-pierre à six facettes (Suivi, séance en cours, carte partagée), éclat sur les séances en progrès (historique, calendrier), pierre du lancement et reflet du bouton de séance à ton niveau, fête au passage d'un état
 - [x] Un seul niveau : la pierre remplace « NIV. / XP » dans le Suivi
-- [ ] Icône : l'haltère ne raconte pas encore la pierre
+- [ ] Icône : huit pistes avec une pierre taillée dans `docs/icones/` ; en choisir une, puis remplacer l'haltère partout (web, iPhone, Android, écran de démarrage)
 
 ## Finitions avant publication — v126
 
