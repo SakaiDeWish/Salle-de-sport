@@ -47,6 +47,10 @@ const VUE3D_EXERCICES = [
   "planche-genoux", "planche-long-levier", "gainage-lateral-jambe", "hollow-hold-groupe", "wall-sit-une-jambe",
   "pompes-genoux", "pompes-inclinees", "pistol-squat", "jumping-jacks", "muscle-up",
   "crunch-inverse", "fentes-laterales"];
+/* Les plus connus restent gratuits ; la 3D des autres est réservée au premium (js/premium.js). */
+const VUE3D_GRATUITS = ["developpe-couche-barre", "squat-barre", "souleve-de-terre", "developpe-militaire", "rowing-barre",
+  "tractions", "tirage-vertical", "curl-barre", "pompes", "presse-a-cuisses"];
+const vue3dOuverte = id => VUE3D_GRATUITS.includes(id) || typeof estPremium !== "function" || estPremium();
 const VUE3D_VIDEOS = [];                                            // option écartée (la 3D est préférée) ; y remettre un exercice si sa vidéo est dans 3d/
 const VUE3D_CLE = "gymcoach.vueExercice";                           // schema | 3d | video : le dernier choix est gardé
 const VUE3D_ANGLES = [["depart", "3/4"], ["profil", "Profil"], ["face", "Face"], ["dos", "Dos"]];
@@ -54,6 +58,7 @@ let vue3dMoteur = null, vue3dActive = null, vue3dTour = 0;
 
 function vue3dChoix(id) {
   let c = "schema"; try { c = localStorage.getItem(VUE3D_CLE) || c; } catch { /* stockage indisponible */ }
+  if (c !== "schema" && !vue3dOuverte(id)) return "schema";         // exercice réservé : la fiche s'ouvre sur le schéma
   return c === "video" && !VUE3D_VIDEOS.includes(id) ? "3d" : c;
 }
 
@@ -61,15 +66,25 @@ function vue3dChoix(id) {
 function vue3dBloc(ex) {
   const schema = motionSVG(ex);
   if (!VUE3D_EXERCICES.includes(ex.id)) return schema;
-  const c = vue3dChoix(ex.id);
+  const c = vue3dChoix(ex.id), reserve = !vue3dOuverte(ex.id);
   return `<div class="v3" data-v3="${esc(ex.id)}">
     <div class="segmented v3-choix" role="tablist" aria-label="Vue du mouvement">
       ${[["schema", "Schéma"], ["3d", "3D"], ["video", "Vidéo"]].filter(([k]) => k !== "video" || VUE3D_VIDEOS.includes(ex.id)).map(([k, l]) =>
-        `<button type="button" class="seg${c === k ? " active" : ""}" role="tab" aria-selected="${c === k}" data-v3-vue="${k}">${l}</button>`).join("")}
+        `<button type="button" class="seg${c === k ? " active" : ""}" role="tab" aria-selected="${c === k}" data-v3-vue="${k}"${reserve && k !== "schema" ? ` aria-label="${l} (premium)"` : ""}>${l}${reserve && k !== "schema" ? ` ${icon("gem")}` : ""}</button>`).join("")}
     </div>
     <div class="v3-schema${c === "schema" ? "" : " hidden"}">${schema}</div>
     <div class="v3-scene${c === "schema" ? " hidden" : ""}"></div>
   </div>`;
+}
+
+/* Exemple montré à la place de la 3D réservée (fiche et fenêtre Premium) : vraie image du mannequin, réglages floutés. */
+function vue3dExemple() {
+  const sombre = !document.documentElement.classList.contains("theme-epure");
+  return {
+    vu: `<div class="v3-cadre v3-exemple${sombre ? " v3-sombre" : ""}"><img src="3d/apercu.webp" alt="" width="644" height="630"></div>`,
+    cache: `<div class="motion-cap"><span class="mo-legend"><span class="mo-leg-item">Quadriceps</span><span class="mo-leg-item">Fessiers</span></span>
+      <span class="mo-ctl"><span class="mo-btn">3/4</span><span class="mo-btn">${icon("pause")}</span><span class="mo-btn">${icon("rotate")}</span><span class="mo-btn">1×</span></span></div>`
+  };
 }
 
 function vue3dArreter() {
@@ -140,9 +155,11 @@ async function vue3dMonter(racine) {
 document.addEventListener("click", e => {
   const o = e.target.closest && e.target.closest("[data-v3-vue]");
   if (o) {
-    const bloc = o.closest(".v3"), k = o.dataset.v3Vue; try { localStorage.setItem(VUE3D_CLE, k); } catch { /* stockage indisponible */ }
+    const bloc = o.closest(".v3"), k = o.dataset.v3Vue, reserve = k !== "schema" && !vue3dOuverte(bloc.dataset.v3);
+    if (!reserve) try { localStorage.setItem(VUE3D_CLE, k); } catch { /* stockage indisponible */ }
     bloc.querySelectorAll("[data-v3-vue]").forEach(b => { const a = b === o; b.classList.toggle("active", a); b.setAttribute("aria-selected", a); });
     bloc.querySelector(".v3-schema").classList.toggle("hidden", k !== "schema"); bloc.querySelector(".v3-scene").classList.toggle("hidden", k === "schema");
+    if (reserve) { vue3dArreter(); bloc.querySelector(".v3-scene").innerHTML = premiumApercu("vue3d", { ...vue3dExemple(), texte: `Tourne autour du mouvement, sur les ${VUE3D_EXERCICES.length} exercices. ${VUE3D_GRATUITS.length} restent gratuits.` }); return; }
     vue3dMonter(bloc.parentElement); return;
   }
   const b = e.target.closest && e.target.closest("[data-v3-act]"); if (!b || !vue3dActive) return;
