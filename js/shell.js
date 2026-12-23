@@ -125,11 +125,11 @@ function volPct() {
   return typeof restVolume === "function" ? restVolume() : 70;
 }
 function restVibrateOn() { return localStorage.getItem(STORAGE_KEYS.restVibrate) !== "0"; }
-/* Trois thèmes. « Studio » (style éditeur de design : gris doux, bleu et
+/* Cinq thèmes, Opale par défaut. « Studio » (style éditeur de design : gris doux, bleu et
    violet, coins arrondis) se construit SUR « Épuré » : il en garde toute la
    structure et n'en redéfinit que couleurs, police et ombres. D'où ses deux
    classes sur <html>. */
-const THEMES = ["gamifie", "epure", "figma", "mono", "opale"];
+const THEMES = ["opale", "gamifie", "epure", "figma", "mono"];
 const THEME_NOMS = { gamifie: "Gamifié", epure: "Épuré", figma: "Studio", mono: "Mono", opale: "Opale" };
 const THEME_COULEURS = { gamifie: "#0a0a0b", epure: "#f6f1e7", figma: "#f5f5f5", mono: "#0b0b0b", opale: "#070909" };
 /* « Mono » (noir, blanc, aucun accent coloré) se pose, lui, sur « Gamifié ». */
@@ -138,14 +138,17 @@ function themeClasses(theme) {
     : theme === "mono" ? "theme-mono theme-gamifie"
     : theme === "opale" ? "theme-opale theme-gamifie" : "theme-" + theme;
 }
-function themeSuivant(theme) { return THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]; }
+function themeSuivant(theme) {                                      // sans premium, la bascule saute les thèmes réservés
+  const l = THEMES.filter(t => estPremium() || !THEMES_PREMIUM.includes(t));
+  return l[(l.indexOf(theme) + 1) % l.length];
+}
 function currentTheme() {
   const t = localStorage.getItem("gymcoach.theme");
-  return THEMES.includes(t) ? t : "gamifie";
+  return THEMES.includes(t) ? t : "opale";
 }
 
 function applyTheme(theme) {
-  if (!THEMES.includes(theme)) theme = "gamifie";
+  if (!THEMES.includes(theme)) theme = "opale";
   document.documentElement.className = themeClasses(theme);
   localStorage.setItem("gymcoach.theme", theme);
   const lab = document.getElementById("theme-toggle-label");
@@ -176,7 +179,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v183";
+const APP_VERSION = "v184";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -259,11 +262,11 @@ function settingsHtml() {
       <div class="set-row">
         <span class="set-lab">Thème</span>
         <div class="seg-mini" role="group" aria-label="Choix du thème">
+          <button class="segm ${t === "opale" ? "active" : ""}" data-theme="opale">${icon("gem")} Opale</button>
           <button class="segm ${t === "gamifie" ? "active" : ""}" data-theme="gamifie">${icon("moon")} Sombre</button>
           <button class="segm ${t === "epure" ? "active" : ""}" data-theme="epure">${icon("sun")} Clair</button>
           <button class="segm ${t === "figma" ? "active" : ""}${estPremium() ? "" : " segm-premium"}" data-theme="figma">${icon("pencil")} Studio</button>
           <button class="segm ${t === "mono" ? "active" : ""}${estPremium() ? "" : " segm-premium"}" data-theme="mono">${icon("star")} Mono</button>
-          <button class="segm ${t === "opale" ? "active" : ""}${estPremium() ? "" : " segm-premium"}" data-theme="opale">${icon("gem")} Opale</button>
         </div>
       </div>
       <label class="set-row set-check">
@@ -373,7 +376,7 @@ function openSettings() {
   const host = document.getElementById("panel-host");
   host.querySelectorAll("[data-theme]").forEach(b =>
     b.addEventListener("click", () => {
-      if (THEMES_PREMIUM.includes(b.dataset.theme) && !estPremium()) { ouvrirPremium("Les thèmes Studio, Mono et Opale sont réservés au premium."); return; }
+      if (THEMES_PREMIUM.includes(b.dataset.theme) && !estPremium()) { ouvrirPremium("Les thèmes Studio et Mono sont réservés au premium."); return; }
       applyTheme(b.dataset.theme);
       host.querySelectorAll("[data-theme]").forEach(x =>
         x.classList.toggle("active", x.dataset.theme === b.dataset.theme));
@@ -553,6 +556,7 @@ document.getElementById("settings-fab").addEventListener("click", openSettings);
 })();
 
 applyTheme(currentTheme());
+revenirAuThemeGratuit();   // js/premium.js : ici, car les thèmes ne sont connus qu'à partir de ce fichier
 
 /* ==================== RETOUR AU CHRONO ==================== */
 /* Le chrono se réduit en descendant, et il RESTE réduit : la remontée ne
