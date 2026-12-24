@@ -87,6 +87,16 @@ function vue3dExemple() {
   };
 }
 
+/* Exercice réservé : son propre mannequin, en mouvement mais flouté et sans commande, puis le bouton pour débloquer.
+   Hors ligne la première fois, l'image d'exemple prend sa place. */
+function vue3dReservee(scene, id) {
+  vue3dArreter();
+  scene.innerHTML = premiumApercu("vue3d", { vu: `<div class="v3-flou"></div>`, cache: "", reel: true,
+    texte: `Vois ce mouvement net et sous tous les angles. ${VUE3D_GRATUITS.length} exercices gratuits, ${VUE3D_EXERCICES.length} avec le premium.` });
+  const f = scene.querySelector(".v3-flou");
+  vue3dFigure(f, id, "3d", { integree: true, siPanne: () => { f.innerHTML = `<p class="prem-ap-ex">Exemple</p>${vue3dExemple().vu}`; } });
+}
+
 /* Plein écran. L'iPhone ne l'accorde qu'aux vidéos : la figure (toile et boutons) passe donc dans une couche posée sur
    toute la page, puis revient à sa place. La 3D continue sans être rechargée, avec le même angle. */
 let vue3dRetour = null;                                             // repère laissé dans la fiche pendant le plein écran
@@ -189,7 +199,7 @@ document.addEventListener("click", e => {
     if (!reserve) try { localStorage.setItem(VUE3D_CLE, k); } catch { /* stockage indisponible */ }
     bloc.querySelectorAll("[data-v3-vue]").forEach(b => { const a = b === o; b.classList.toggle("active", a); b.setAttribute("aria-selected", a); });
     bloc.querySelector(".v3-schema").classList.toggle("hidden", k !== "schema"); bloc.querySelector(".v3-scene").classList.toggle("hidden", k === "schema");
-    if (reserve) { vue3dArreter(); bloc.querySelector(".v3-scene").innerHTML = premiumApercu("vue3d", { ...vue3dExemple(), texte: `Tourne autour du mouvement, sur les ${VUE3D_EXERCICES.length} exercices. ${VUE3D_GRATUITS.length} restent gratuits.` }); return; }
+    if (reserve) { vue3dReservee(bloc.querySelector(".v3-scene"), bloc.dataset.v3); return; }
     vue3dMonter(bloc.parentElement); return;
   }
   const b = e.target.closest && e.target.closest("[data-v3-act]"); if (!b) return;
