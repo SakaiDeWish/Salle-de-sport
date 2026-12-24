@@ -228,9 +228,13 @@ function apercuProgramme() {
 }
 
 function renderHome() {
+  majEclat();                                       // l'éclat de l'app suit la vraie pierre, jamais l'exemple
+  const next = nextProgramDay(), exemple = exempleActif();
+  avecExemple(() => dessineAccueil(next, exemple));
+}
+function dessineAccueil(next, exemple) {
   const profil = loadJSON(STORAGE_KEYS.profil, null);
   const gs = goalStatus();
-  const next = nextProgramDay();
   const h = getHistory();
   document.body.classList.toggle("home-nouveau", h.length === 0 && !next);
   const now = new Date();
@@ -357,7 +361,7 @@ function renderHome() {
   const on = k => cards.some(c => c.key === k && c.on);
   // les tuiles objectif + PR partagent une grille quand les deux sont visibles
   const gridKeys = ["objectif", "pr", "poids"].filter(on);
-  const rendered = [];
+  const rendered = [], vrai = new Map();                        // vrai : cartes qui restent les vraies à côté de l'exemple
   let gridDone = false;
   for (const c of cards) {
     if (!c.on || c.key === "streak") continue;
@@ -367,27 +371,30 @@ function renderHome() {
       rendered.push(`<div class="home-grid">${gridKeys.map(k => BLOCKS[k]()).join("")}</div>`);
       continue;
     }
+    if (exemple && ["next", "acces", "liens"].includes(c.key)) { vrai.set(c.key, BLOCKS[c.key]()); continue; }
     if (BLOCKS[c.key]) rendered.push(BLOCKS[c.key]());
   }
 
-  const pierre = majEclat(maPierre());
-  const vacCarte = typeof vacancesCarteHtml === "function" ? vacancesCarteHtml(gs) : "";
-  const sauvCarte = vacCarte ? "" : sauvCarteHtml();          // une seule demande à la fois
+  const pierre = maPierre();
+  const vacCarte = !exemple && typeof vacancesCarteHtml === "function" ? vacancesCarteHtml(gs) : "";
+  const sauvCarte = vacCarte || exemple ? "" : sauvCarteHtml();          // une seule demande à la fois
+  const completer = vacCarte || sauvCarte ? "" : completerCarteHtml(exemple);
   document.getElementById("home-content").innerHTML = `
     <section class="hero home-hero">
       <div class="home-hero-text">
         <p class="kicker">${now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</p>
         <h1 class="display">Salut${prenom}<span class="accent">.</span></h1>
       </div>
-      ${on("streak") ? `
+      ${on("streak") && !exemple ? `
       <!-- pièce héros : le streak en numéral géant, décalé -->
       <div class="streak-hero" aria-label="Streak : ${gs.streak} semaine(s)">
         <span class="streak-num">${gs.streak}</span>
         <span class="streak-cap">${icon("flame")} semaine${gs.streak > 1 ? "s" : ""}<br>d'affilée</span>
       </div>` : ""}
     </section>
+    ${exemple ? (vrai.get("next") || "") + completer + exempleTete() : ""}
     <!-- Hero du thème Opale : joyau + trois colonnes. Invisible dans les autres thèmes. -->
-    <section class="op-hero" aria-label="Résumé de ton entraînement">
+    <section class="op-hero"${exemple ? ' data-exemple aria-label="Exemple d\'accueil rempli"' : ' aria-label="Résumé de ton entraînement"'}>
       <div class="op-gem op-gem-hero" style="--poli:${pierre.poli.toFixed(4)}" aria-hidden="true">${pierreAuraHtml(pierre, gs)}</div>
       ${pierreLigneHtml(pierre, gs)}
       <div class="op-stats">
@@ -400,7 +407,7 @@ function renderHome() {
       </div>
       ${/* juste sous les trois chiffres, avant la semaine et les défis ajoutés ensuite dans ce bloc */ vacCarte || sauvCarte}
     </section>
-    ${rendered.join("")}
+    ${exemple ? (rendered.length ? `<div class="ex-bloc">${rendered.join("")}</div>` : "") + (vrai.get("acces") || "") + (vrai.get("liens") || "") : completer + rendered.join("")}
     <div class="home-maj">
       <span class="home-maj-ver"><strong>${esc(typeof APP_VERSION !== "undefined" ? APP_VERSION : "")}</strong>
         <span id="home-maj-etat"></span></span>
@@ -758,5 +765,5 @@ function disquesParCote(total) {
   renderHome();
   renderNutrition();
   // l'onboarding ne s'affiche pas si une séance live est en cours de reprise
-  if (!live) maybeOnboard();
+  if (!live && !/^#programme=/.test(location.hash)) maybeOnboard();      // programme reçu par un lien : il passe d'abord (js/partage.js)
 })();

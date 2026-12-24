@@ -3,7 +3,10 @@
 const path = require('path'), http = require('http'), fs = require('fs');
 const charge = () => { if (process.env.PLAYWRIGHT_CORE) return require(process.env.PLAYWRIGHT_CORE);
   try { return require('playwright-core'); } catch (e) { return require('playwright'); } };
-const { chromium } = charge();
+const { chromium: navigateur } = charge();
+/* Les fenêtres « Suivre cette progression ? » et « Complète ton app » s'ouvrent une fois, toutes seules : elles recouvriraient la page des autres tests. CYCLE=1 les garde. */
+const dejaVue = x => x.addInitScript(() => { try { if (!localStorage.getItem('gymcoach.cycle')) localStorage.setItem('gymcoach.cycle', '{"vu":true}'); if (!localStorage.getItem('gymcoach.completer')) localStorage.setItem('gymcoach.completer', '{"vu":true}'); } catch (e) {} });
+const chromium = { launch: async o => { const b = await navigateur.launch(o); if (!process.env.CYCLE) for (const k of ['newPage', 'newContext']) { const f = b[k].bind(b); b[k] = async a => { const x = await f(a); await dejaVue(x); return x; }; } return b; } };
 const EXE = process.env.CHROME || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
 const URL = 'file://' + path.resolve(__dirname, '..', 'index.html');
 /* Les tests passent par un petit serveur local : en file://, Chromium perd parfois tout le stockage au rechargement

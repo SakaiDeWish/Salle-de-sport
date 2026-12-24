@@ -23,9 +23,12 @@ const DECOUVRIR = (() => {
       ["message", "Voix du décompte", "« 3, 2, 1 » à voix haute avant la reprise.", reglage("#set-voice"), "voix"]]],
     ["programme", "Programme", [
       ["target", "Programme sur mesure", "Construit selon ton objectif, ton niveau et ton matériel.", programme("generer")],
-      ["upload", "Importer un programme", "Depuis une photo, un fichier ou un texte collé.", programme("importer")],
+      ["upload", "Importer un programme", "Un lien reçu, une photo, un fichier ou un texte collé.", programme("importer")],
       ["edit", "Modifier et créer", "Change l'ordre, les séries, les noms, ou pars de zéro.", programme("programmes")],
       ["stack", "Plusieurs programmes", () => `Garde-les tous et change quand tu veux. ${LIMITE_PROGRAMMES_GRATUITS} gratuits.`, programme("programmes"), "programmes", true],
+      ["share", "Partager un programme", "Un lien à envoyer : la personne l'ajoute d'un toucher.", () => { const p = loadJSON(STORAGE_KEYS.program, null); if (p) partageOuvrir(p.id); else toast("Crée d'abord un programme.", 3000); }],
+      ["people", "Le club", "Les programmes des autres, le classement et le fil. En aperçu.", vue("club")],
+      ["trend", "Progression par semaines", "Quand monter un poids, quand faire un deload. Tout se modifie.", () => ouvrirCycle(cycleEtat().suivi === "oui")],
       ["bulb", "Conseils", "Ce que ton programme oublie, et comment progresser avec.", () => { discSet("prog.conseils", true); const pr = loadJSON(STORAGE_KEYS.program, null); if (pr) renderProgram(pr); programme(pr ? "actuel" : "generer")(); document.querySelector(".conseils-card")?.scrollIntoView({ block: "start" }); }],
       ["book", "Bibliothèque", () => `${nbEx()} exercices avec fiche, muscles et conseils.`, vue("bibliotheque")],
       ["plus", "Tes propres exercices", "Ajoute celui qui manque, il s'utilise partout.", vue("ajouter")],
@@ -46,7 +49,9 @@ const DECOUVRIR = (() => {
       ["target", "Défis", "Trois par semaine, sur l'accueil. Ils rapportent des étoiles.", () => { const d = document.querySelector(".op-defis"); closeSheet(); activateView("accueil"); if (d && d.offsetHeight) d.scrollIntoView({ block: "center" }); else suivi("dashboard")(); }],
       ["trophy", "Badges", () => `${computeBadges().length} à gagner pour toujours, dont quelques-uns secrets.`, () => { discSet("dash.xp", true); suivi("dashboard")(); const c = document.querySelector(".xp-card"); if (c) c.scrollIntoView({ block: "start" }); else ouvrirBadge(0); }],
       ["moon", "Thèmes", () => `Change les couleurs de l'app. ${THEMES.length - THEMES_PREMIUM.length} gratuits sur ${THEMES.length}.`, reglage("[data-theme]"), "themes", true],
-      ["home", "Accueil personnalisé", "Choisis les cartes de l'accueil et leur ordre.", reglage("#hc-mount"), "accueil"]]]
+      ["home", "Accueil personnalisé", "Choisis les cartes de l'accueil et leur ordre.", reglage("#hc-mount"), "accueil"],
+      ["tick", "Compléter mon app", "La liste de ce qu'il reste à renseigner.", () => ouvrirCompleter()],
+      ["alert", "Signaler un bug", "Raconte le problème, l'app joint les détails techniques.", () => ouvrirSignaler()]]]
   ];
 })();
 let decouvrirTheme = "seance";

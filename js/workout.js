@@ -25,6 +25,7 @@ let expandedIndex = null;  // accordéon : seul cet exercice est déplié
    même combinaison (exercice, numéro de série) — pré-rempli ensuite. */
 function getLastWeights() { return loadJSON(STORAGE_KEYS.lastWeights, {}); }
 function rememberSet(exId, setIndex, poids, reps, rir, secondes) {
+  if (live && live.deload) return;                       // charges allégées exprès : la prochaine fois repart des vraies (js/cycle.js)
   const mem = getLastWeights();
   (mem[exId] = mem[exId] || [])[setIndex] = { poids, reps, rir: rir ?? null, secondes: secondes ?? null };
   saveJSON(STORAGE_KEYS.lastWeights, mem);
@@ -108,15 +109,14 @@ function arreterHold() {
    en cours de séance. */
 const LOWER_BODY = new Set(["quadriceps", "ischios-fessiers", "mollets"]);
 
-function progressionHint(ex) {
+/* { sens: "monte" | "garde" | "essai", txt, poids, reps, de } ; poids et de en kg. Affiché et appliqué par js/cycle.js. */
+function conseilCharge(ex) {
   if (!ex.target) return null;                       // séance libre : pas de cible
   const m = String(ex.target).match(/(\d+)\s*[-–]\s*(\d+)\s*(s)?/);
   if (!m || m[3]) return null;                       // pas de fourchette de reps (gainage en secondes)
   const lo = +m[1], hi = +m[2];
   const memo = (ex.memoDepart || getLastWeights()[ex.exId] || []).filter(s => s && s.reps != null);
-  if (!memo.length) {
-    return `Première fois : prends une charge qui te laisse 1 à 2 reps en réserve autour de ${lo} reps.`;
-  }
+  if (!memo.length) return { sens: "essai", txt: `Première fois : prends une charge qui te laisse 1 à 2 répétitions en réserve autour de ${lo}.` };
   const charges = memo.map(s => s.poids).filter(v => v != null);
   const charge = charges.length ? Math.max(...charges) : null;
   const minReps = Math.min(...memo.map(s => s.reps));
@@ -128,21 +128,17 @@ function progressionHint(ex) {
   if (minReps >= hi) {
     // Haut de la fourchette atteint partout. On ne monte la charge que si
     // ce n'était pas fait à l'échec : sinon on consolide d'abord.
-    if (rirs.length && Math.min(...rirs) <= 0) {
-      return `Dernière fois tu finissais à l'échec. Garde ${charge != null ? fmtPoids(charge) : "la charge"} et refais ${hi} reps propres${rirCible ? ` en gardant ${rirCible} en réserve` : ""} avant de monter.`;
-    }
-    if (charge != null) {
-      return `Haut de la fourchette atteint partout : passe à ${(versAff(charge) + (enLb() ? inc * 2 : inc)).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ${uPoids()} et repars de ${lo} reps${rirCible ? ` (${ex.rir} en réserve)` : ""}.`;
-    }
-    return `Haut de la fourchette atteint : rends l'exercice plus dur (lest, variante) et repars de ${lo} reps.`;
+    if (rirs.length && Math.min(...rirs) <= 0)
+      return { sens: "garde", txt: `Pas encore plus lourd : la dernière fois tu finissais à l'échec. Garde ${charge != null ? fmtPoids(charge) : "la charge"} et refais ${hi} répétitions propres${rirCible ? ` en gardant ${rirCible} en réserve` : ""}.` };
+    if (charge > 0)
+      return { sens: "monte", poids: versKg(versAff(charge) + (enLb() ? inc * 2 : inc)), reps: lo, de: charge,
+        txt: `Tu as fait au moins ${hi} répétitions partout la dernière fois : c'est le moment de monter. Repars de ${lo} répétitions${rirCible ? `, ${ex.rir} en réserve` : ""}.` };
+    return { sens: "essai", txt: `Haut de la fourchette atteint : rends l'exercice plus dur (lest, variante) et repars de ${lo} répétitions.` };
   }
-
   const cible = Math.min(minReps + 1, hi);
-  const suffixe = rirCible ? `, en gardant ${rirCible} rep${rirCible > 1 ? "s" : ""} en réserve` : "";
-  if (charge != null) {
-    return `Dernière fois ${fmtPoids(charge)}. Garde la charge, vise ${cible} reps sur chaque série${suffixe}.`;
-  }
-  return `Garde ta charge, vise ${cible} reps sur chaque série${suffixe}.`;
+  const suffixe = rirCible ? `, en gardant ${rirCible} en réserve` : "";
+  return { sens: "garde", txt: charge != null ? `Garde ${fmtPoids(charge)} et vise ${cible} répétitions par série${suffixe}. Tu monteras quand toutes tes séries seront à ${hi}.`
+    : `Garde ta charge et vise ${cible} répétitions par série${suffixe}.` };
 }
 
 /* ==================== TENDANCE PAR SÉRIE ====================
@@ -185,6 +181,7 @@ function tendanceSerie(s, avant, statique) {
 }
 
 function badgeTendance(ex, j, statique) {
+  if (live && live.deload) return "";                  // plus léger exprès : rien à comparer
   const avant = (ex.memoDepart || [])[j];
   const t = tendanceSerie(ex.sets[j], avant, statique);
   if (t == null) return "";
@@ -1342,6 +1339,12 @@ function prefillBase(ex) {
   const n = ex.sets.length;
   const mem = recallSet(ex.exId, n) || null;
   const prev = n ? ex.sets[n - 1] : null;
+  /* Charge choisie avec un conseil (js/cycle.js) : hausse acceptée ou deload. Dès que tu mets autre chose, c'est ta charge qui compte. */
+  if (live && (live.deload || ex.charge) && !ex.typeProchaine) {
+    const vise = k => { if (!live.deload) return ex.charge.poids; const s = (ex.memoDepart || [])[k] || (ex.memoDepart || []).filter(Boolean).at(-1); return s && s.poids != null ? cycleAllege(s.poids, live.deload.moins) : null; };
+    const v = vise(n), suit = prev && prev.poids != null && !prev.type && prev.poids !== vise(n - 1) ? prev.poids : v;
+    if (suit != null) return { poids: suit, reps: live.deload ? (mem && mem.reps != null ? mem.reps : targetRepsOf(ex)) : ex.charge.reps, rir: null, secondes: mem ? mem.secondes : targetSecondsOf(ex) };
+  }
   return {
     poids: mem ? mem.poids : (prev ? prev.poids : null),
     reps: mem && mem.reps != null ? mem.reps : (prev && prev.reps != null ? prev.reps : targetRepsOf(ex)),
@@ -1668,6 +1671,7 @@ function pleinBoutonHtml(ex, i) {
 }
 
 function renderLiveExercises() {
+  document.getElementById("live-cycle").innerHTML = cycleBandeauHtml();
   if (live.exercises.length === 0) {
     elLiveExercises.innerHTML = `<div class="card empty-live">
       <p>Ta séance est vide pour l'instant : ajoute ton premier exercice pour commencer.</p>
@@ -1737,7 +1741,7 @@ function renderLiveExercises() {
           ? `<button class="btn btn-primary btn-sm go-next" data-i="${nextUnfinished(i)}" title="Exercice suivant" aria-label="Exercice suivant">${icon("arrow-right")}</button>` : ""}
       </div>
 
-      ${(() => { const h = progressionHint(ex); return h ? `<p class="progress-hint">${icon("trend")} ${esc(h)}</p>` : ""; })()}
+      ${open ? cycleConseilHtml(ex, i) : ""}
 
       ${casesHtml(ex, i, statique, p, pre)}
 
@@ -2081,6 +2085,7 @@ function appliquerRemplacement(i, alt) {
      le remplaçant dans le programme. */
   fresh.remplace = cur.remplace || { id: cur.exId, nom: cur.nom };
   if (cur.alts) fresh.alts = cur.alts;
+  if (cur.targetAvant) fresh.targetAvant = cur.targetAvant;
   if (cur.sets.length > 0) {
     if (!confirm(`Ajouter « ${alt.nom} » à la suite ? (les séries déjà validées de « ${cur.nom} » sont conservées)`)) return;
     live.exercises.splice(i + 1, 0, fresh);
@@ -3172,6 +3177,7 @@ function finishSession(auto = false) {
     remplacements: live.exercises.filter(e => e.remplace && e.sets.length).map(e => [e.remplace.id, e.exId]),   // exercices choisis à la place d'un autre
     liens: liensDeLaSeance(),                 // super sets réalisés : [[idA, idB], …]
     objectifLabel: program ? program.objectifLabel : null,
+    ...(live.deload ? { deload: true } : {}),   // séance allégée : ni plateau, ni proposition de retirer des séries du programme
     rpe: null,   // renseigné depuis l'écran de résumé
     notes: "",
     /* Marque la séance close par le minuteur d'oubli : sa fin est une

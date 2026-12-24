@@ -342,7 +342,7 @@ function monteDefis() {
 (function () {
   const cible = document.getElementById("home-content");
   if (!cible) return;
-  const maj = () => setTimeout(() => { if (!vivantOk()) return; monteLune(); monteDefis(); majDefis(); majCompteursEtoiles(); }, 0);
+  const maj = () => setTimeout(() => { if (!vivantOk()) return; avecExemple(() => { monteLune(); monteDefis(); majDefis(); majCompteursEtoiles(); }); }, 0);
   new MutationObserver(maj).observe(cible, { childList: true });
   const vue = document.getElementById("view-accueil");
   if (vue) new MutationObserver(maj).observe(vue, { attributes: true, attributeFilter: ["class"] });

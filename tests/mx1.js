@@ -4,7 +4,7 @@ const { chromium, EXE, servir } = require('./lib.js');
   const url = await servir();
   const themes = ['gamifie', 'epure', 'figma', 'mono', 'opale'];
   const problemes = [];
-  for (const w of [320, 390, 768]) {
+  await Promise.all([320, 390, 768].map(async w => {
     const ctx = await b.newContext({ viewport: { width: w, height: w === 768 ? 1024 : 700 } });
     const p = await ctx.newPage();
     const err = []; p.on('pageerror', e => err.push(String(e).slice(0, 100)));
@@ -35,7 +35,7 @@ const { chromium, EXE, servir } = require('./lib.js');
     }
     if (err.length) problemes.push(w + 'px erreurs: ' + [...new Set(err)].slice(0, 3).join(' | '));
     await ctx.close();
-  }
+  }));
   console.log('PROBLÈMES', problemes.length); problemes.slice(0, 30).forEach(x => console.log(' -', x));
   await b.close();
 })();

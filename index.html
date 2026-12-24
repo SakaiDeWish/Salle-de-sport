@@ -35,24 +35,43 @@
 <body>
 
   <!-- ==================== ANIMATION D'ENTRÉE ====================
-       Une fois par ouverture de l'app (pas à chaque rechargement d'onglet), jamais
-       quand une séance est en cours, jamais si l'appareil demande de réduire les
-       animations. Un toucher la saute. Les vues attendent sa sortie pour jouer
-       leur propre entrée : l'app « arrive » derrière elle. -->
+       La pierre du logo, brute et entière comme sur l'écran de démarrage, reçoit un coup : la moitié taillée
+       apparaît, puis le logo rejoint ta pierre sur l'écran d'arrivée. Une fois par ouverture de l'app (pas à
+       chaque rechargement), jamais quand une séance est en cours, jamais si l'appareil demande de réduire les
+       animations. Un toucher la saute. Les vues attendent sa sortie pour jouer leur propre entrée. -->
   <div id="intro" aria-hidden="true">
-    <div class="op-gem op-gem-intro"></div>
-    <div class="intro-logo"><span style="--i:0">C</span><span style="--i:1">A</span><span style="--i:2">R</span><b><span style="--i:3">A</span><span style="--i:4">T</span></b></div>
-    <div class="intro-ligne"></div>
+    <i class="in-fond"></i>
+    <!-- pierre du logo : outils/entree.js -->
+    <div class="in-pierre">
+      <svg class="in-gemme" viewBox="122 210 780 616"><clipPath id="in-d"><polygon points="1184,60 534,60 534,217 445,340 564,441 454,564 550,654 512,816 512,1068 1184,1068"/></clipPath><g clip-path="url(#in-d)"><path d="M131,390L282,228L344,390Z" fill="#3fc0a4" stroke="#3fc0a4"/><path d="M282,228L512,228L344,390Z" fill="#b1f7e6" stroke="#b1f7e6"/><path d="M512,228L344,390L512,390Z" fill="#58d3b7" stroke="#58d3b7"/><path d="M512,228L512,390L680,390Z" fill="#58d3b7" stroke="#58d3b7"/><path d="M512,228L742,228L680,390Z" fill="#22a88c" stroke="#22a88c"/><path d="M742,228L680,390L893,390Z" fill="#207cb0" stroke="#207cb0"/><path d="M131,390L344,390L512,816Z" fill="#21929e" stroke="#21929e"/><path d="M344,390L512,390L512,816Z" fill="#73e1c7" stroke="#73e1c7"/><path d="M512,390L680,390L512,816Z" fill="#36b89c" stroke="#36b89c"/><path d="M680,390L893,390L512,816Z" fill="#19529b" stroke="#19529b"/></g></svg>
+      <svg class="in-blanc" viewBox="122 210 780 616"><polygon points="131,390 282,228 742,228 893,390 512,816" fill="#fff" clip-path="url(#in-d)"/></svg>
+      <svg class="in-roche" viewBox="122 210 780 616"><clipPath id="in-g"><polygon points="-160,60 534,60 534,217 445,340 564,441 454,564 550,654 512,816 512,1068 -160,1068"/></clipPath><g clip-path="url(#in-g)"><path d="M512,236L413,219L434,340Z" fill="#909ea4" stroke="#909ea4"/><path d="M512,236L581,224L590,340Z" fill="#89979d" stroke="#89979d"/><path d="M512,236L434,340L590,340Z" fill="#88969c" stroke="#88969c"/><path d="M413,219L344,248L434,340Z" fill="#b6c2c6" stroke="#b6c2c6"/><path d="M344,248L259,239L299,374Z" fill="#b8c4c8" stroke="#b8c4c8"/><path d="M344,248L434,340L299,374Z" fill="#94a1a7" stroke="#94a1a7"/><path d="M259,239L219,289L299,374Z" fill="#b3bfc3" stroke="#b3bfc3"/><path d="M219,289L151,365L299,374Z" fill="#b8c4c8" stroke="#b8c4c8"/><path d="M151,365L212,470L299,374Z" fill="#a1aeb3" stroke="#a1aeb3"/><path d="M212,470L299,542L299,374Z" fill="#86949a" stroke="#86949a"/><path d="M299,542L355,667L445,609Z" fill="#89979d" stroke="#89979d"/><path d="M299,542L299,374L400,486Z" fill="#9aa7ac" stroke="#9aa7ac"/><path d="M299,542L400,486L445,609Z" fill="#79878d" stroke="#79878d"/><path d="M355,667L445,728L445,609Z" fill="#5d6c73" stroke="#5d6c73"/><path d="M445,728L512,816L579,739Z" fill="#77858c" stroke="#77858c"/><path d="M445,728L579,739L568,614Z" fill="#78878d" stroke="#78878d"/><path d="M445,728L445,609L568,614Z" fill="#6a7980" stroke="#6a7980"/><path d="M579,739L655,676L568,614Z" fill="#7c8a91" stroke="#7c8a91"/><path d="M655,676L741,539L635,491Z" fill="#6d7c83" stroke="#6d7c83"/><path d="M655,676L635,491L568,614Z" fill="#849399" stroke="#849399"/><path d="M741,539L821,463L736,368Z" fill="#627178" stroke="#627178"/><path d="M741,539L736,368L635,491Z" fill="#69777e" stroke="#69777e"/><path d="M821,463L882,376L736,368Z" fill="#6e7d84" stroke="#6e7d84"/><path d="M882,376L801,277L736,368Z" fill="#9facb1" stroke="#9facb1"/><path d="M801,277L732,241L736,368Z" fill="#78868d" stroke="#78868d"/><path d="M732,241L646,253L736,368Z" fill="#819096" stroke="#819096"/><path d="M646,253L581,224L590,340Z" fill="#89979d" stroke="#89979d"/><path d="M646,253L590,340L736,368Z" fill="#aebabf" stroke="#aebabf"/><path d="M434,340L299,374L400,486Z" fill="#8b999f" stroke="#8b999f"/><path d="M434,340L400,486L512,463Z" fill="#818f95" stroke="#818f95"/><path d="M434,340L590,340L512,463Z" fill="#a4b1b6" stroke="#a4b1b6"/><path d="M400,486L445,609L512,463Z" fill="#829096" stroke="#829096"/><path d="M445,609L568,614L512,463Z" fill="#79878d" stroke="#79878d"/><path d="M590,340L736,368L635,491Z" fill="#8e9ca2" stroke="#8e9ca2"/><path d="M590,340L635,491L512,463Z" fill="#89979d" stroke="#89979d"/><path d="M635,491L568,614L512,463Z" fill="#77858c" stroke="#77858c"/></g></svg>
+      <svg class="in-eclat" viewBox="122 210 780 616" style="--x:31%;--y:-64%;--r:94deg;--d:38ms;transform-origin:55% 16%"><path d="M512,236L581,224L590,340Z" fill="#89979d" stroke="#89979d"/><path d="M512,236L434,340L590,340Z" fill="#88969c" stroke="#88969c"/><path d="M646,253L581,224L590,340Z" fill="#89979d" stroke="#89979d"/><path d="M434,340L590,340L512,463Z" fill="#a4b1b6" stroke="#a4b1b6"/></svg>
+      <svg class="in-eclat" viewBox="122 210 780 616" style="--x:22%;--y:35%;--r:91deg;--d:31ms;transform-origin:50% 80%"><path d="M445,728L512,816L579,739Z" fill="#77858c" stroke="#77858c"/><path d="M445,728L579,739L568,614Z" fill="#78878d" stroke="#78878d"/><path d="M445,728L445,609L568,614Z" fill="#6a7980" stroke="#6a7980"/></svg>
+      <svg class="in-eclat" viewBox="122 210 780 616" style="--x:51%;--y:34%;--r:67deg;--d:34ms;transform-origin:61% 76%"><path d="M579,739L655,676L568,614Z" fill="#7c8a91" stroke="#7c8a91"/></svg>
+      <svg class="in-eclat" viewBox="122 210 780 616" style="--x:68%;--y:7%;--r:126deg;--d:22ms;transform-origin:61% 57%"><path d="M655,676L741,539L635,491Z" fill="#6d7c83" stroke="#6d7c83"/><path d="M655,676L635,491L568,614Z" fill="#849399" stroke="#849399"/><path d="M445,609L568,614L512,463Z" fill="#79878d" stroke="#79878d"/><path d="M635,491L568,614L512,463Z" fill="#77858c" stroke="#77858c"/></svg>
+      <svg class="in-eclat" viewBox="122 210 780 616" style="--x:67%;--y:-32%;--r:75deg;--d:58ms;transform-origin:86% 31%"><path d="M741,539L821,463L736,368Z" fill="#627178" stroke="#627178"/><path d="M821,463L882,376L736,368Z" fill="#6e7d84" stroke="#6e7d84"/><path d="M882,376L801,277L736,368Z" fill="#9facb1" stroke="#9facb1"/></svg>
+      <svg class="in-eclat" viewBox="122 210 780 616" style="--x:62%;--y:-56%;--r:82deg;--d:58ms;transform-origin:78% 13%"><path d="M801,277L732,241L736,368Z" fill="#78868d" stroke="#78868d"/><path d="M732,241L646,253L736,368Z" fill="#819096" stroke="#819096"/></svg>
+      <svg class="in-eclat" viewBox="122 210 780 616" style="--x:51%;--y:-53%;--r:128deg;--d:46ms;transform-origin:69% 18%"><path d="M646,253L590,340L736,368Z" fill="#aebabf" stroke="#aebabf"/></svg>
+      <svg class="in-eclat" viewBox="122 210 780 616" style="--x:71%;--y:-41%;--r:138deg;--d:33ms;transform-origin:67% 36%"><path d="M741,539L736,368L635,491Z" fill="#69777e" stroke="#69777e"/><path d="M590,340L736,368L635,491Z" fill="#8e9ca2" stroke="#8e9ca2"/><path d="M590,340L635,491L512,463Z" fill="#89979d" stroke="#89979d"/></svg>
+      <div class="in-fente"><svg class="" viewBox="122 210 780 616"><polyline points="534,226 445,340 564,441 454,564 550,654 512,816" fill="none" stroke="#c5fff0" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
+    </div>
+    <!-- fin de la pierre -->
+    <div class="in-mots">
+      <div class="in-nom"><span style="--i:0">C</span><span style="--i:1">A</span><span style="--i:2">R</span><b><span style="--i:3">A</span><span style="--i:4">T</span></b></div>
+      <p class="in-devise">Tu es ta propre pierre.</p>
+    </div>
   </div>
   <script>
     (function () {
       var el = document.getElementById("intro");
       if (!el) return;
-      var saute = false;
+      var saute = false, premiere = false;
       try {
         saute = window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
           sessionStorage.getItem("gymcoach.intro") === "1" ||
           !!localStorage.getItem("gymcoach.liveSession");
+        premiere = !localStorage.getItem("gymcoach.onboarded");
         sessionStorage.setItem("gymcoach.intro", "1");
       } catch (e) { /* stockage indisponible : on joue l'intro */ }
       if (saute) { el.parentNode.removeChild(el); return; }
@@ -61,12 +80,24 @@
       function sortir() {
         if (fini) return;
         fini = true;
+        /* Le logo rejoint la pierre de l'écran d'arrivée (accueil ou présentation). Aucune à l'écran : il se fond sur place. */
+        try {
+          var pierre = el.querySelector(".in-pierre"), a = pierre.getBoundingClientRect(),
+            but = document.querySelector("#parcours:not(.hidden) .of-page.actif .op-gem-parcours") ||
+              (document.querySelector("#parcours:not(.hidden)") ? null : document.querySelector("#view-accueil.active .op-gem-hero")),
+            b = but && but.getBoundingClientRect();
+          if (b && b.width && b.top >= 0 && b.bottom <= innerHeight) {
+            pierre.style.setProperty("--vx", (b.left + b.width / 2 - a.left - a.width / 2) + "px");
+            pierre.style.setProperty("--vy", (b.top + b.height / 2 - a.top - a.height / 2) + "px");
+            pierre.style.setProperty("--ve", b.width * 0.9 / a.width);
+          }
+        } catch (e) { /* fondu simple */ }
         el.classList.add("part");
         document.body.classList.remove("intro-on");
         setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 800);
       }
       el.addEventListener("click", sortir);
-      setTimeout(sortir, document.documentElement.classList.contains("theme-opale") ? 2300 : 1600);
+      setTimeout(sortir, premiere ? 2900 : 2300);                 // la toute première fois, le temps de lire la phrase
     })();
   </script>
 
@@ -81,6 +112,7 @@
       <button class="tab" data-view="suivi"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-chart"/></svg><span>Suivi</span></button>
       <button class="tab" data-view="bibliotheque"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-book"/></svg><span>Bibliothèque</span></button>
       <button class="tab" data-view="nutrition"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-apple"/></svg><span>Nutrition</span></button>
+      <button class="tab" data-view="club"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-people"/></svg><span>Club</span></button>
       <button class="tab" data-view="ajouter"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-plus"/></svg><span>Ajouter</span></button>
     </nav>
     <!-- Bascule de thème : Gamifié <-> Épuré, mémorisée en localStorage -->
@@ -101,6 +133,7 @@
     <button class="tab" data-view="programme"><svg class="icon bn-icon"><use href="#ic-target"/></svg><span class="bn-label">Programme</span></button>
     <button class="tab bn-center active" data-view="accueil"><svg class="icon bn-icon"><use href="#ic-home"/></svg><span class="bn-label">Accueil</span></button>
     <button class="tab" data-view="seance"><svg class="icon bn-icon"><use href="#ic-timer"/></svg><span class="bn-label">Séance</span></button>
+    <button class="tab" data-view="club"><svg class="icon bn-icon"><use href="#ic-people"/></svg><span class="bn-label">Club</span></button>
     <button class="tab" data-view="ajouter"><svg class="icon bn-icon"><use href="#ic-plus"/></svg><span class="bn-label">Ajouter</span></button>
   </nav>
 
@@ -232,17 +265,18 @@
     <section id="panel-importer" class="suivi-panel hidden">
       <div class="card">
         <h2 class="set-h">Importer un programme</h2>
+        <p class="day-focus imp-aide">Colle un lien Carat reçu, ou le texte de n'importe quel programme.</p>
 
         <!-- Champs de fichier cachés : les tuiles de la feuille les
              déclenchent. capture="environment" ouvre l'appareil photo
              arrière directement sur mobile, et est ignoré ailleurs. -->
         <input type="file" id="imp-f-camera" accept="image/*" capture="environment" class="visually-hidden">
         <input type="file" id="imp-f-photo" accept="image/*" class="visually-hidden">
-        <input type="file" id="imp-f-fichier" accept="image/*,text/plain,.txt,.md,.csv" class="visually-hidden">
+        <input type="file" id="imp-f-fichier" accept="image/*,text/plain,application/json,.txt,.md,.csv,.json" class="visually-hidden">
 
         <div class="program-actions" style="margin-bottom:12px">
+          <button class="btn btn-primary" id="imp-coller">Coller</button>
           <button class="btn btn-ghost" id="imp-contexte"><svg class="icon" aria-hidden="true"><use href="#ic-plus"/></svg> Photo ou fichier</button>
-          <button class="btn btn-ghost" id="imp-coller">Coller le texte</button>
         </div>
 
         <!-- Photo choisie + marche à suivre propre à la plateforme -->
@@ -468,6 +502,7 @@
         <button class="btn btn-primary btn-sm" id="reorder-done" aria-label="Terminé"><svg class="icon" aria-hidden="true"><use href="#ic-tick"/></svg></button>
       </div>
 
+      <div id="live-cycle"></div>
       <div id="live-exercises"></div>
     </section>
 
@@ -536,6 +571,11 @@
       <div id="picker-list" class="picker-list"></div>
     </div>
   </div>
+
+  <!-- ==================== VUE CLUB ==================== -->
+  <main id="view-club" class="view">
+    <div id="club-contenu"><!-- rendu par js/club.js --></div>
+  </main>
 
   <!-- ==================== VUE AJOUTER ==================== -->
   <main id="view-ajouter" class="view">
@@ -635,7 +675,6 @@
       <div id="builder-content"></div>
     </div>
   </div>
-  <input type="file" id="import-program-file" accept="application/json" class="visually-hidden" aria-hidden="true" tabindex="-1">
 
   <!-- Modale détail / édition d'une séance enregistrée -->
   <div id="session-modal" class="modal hidden">
@@ -708,6 +747,7 @@
        consultable à tout moment. -->
 
   <script src="js/coffre.js"></script>
+  <script src="js/signaler.js"></script>
   <script src="js/coque.js"></script>
   <script src="js/data.js"></script>
   <script src="js/data-extra.js"></script>
@@ -725,6 +765,7 @@
   <script src="js/stats-info.js"></script>
   <script src="js/pave.js"></script>
   <script src="js/polissage.js"></script>
+  <script src="js/cycle.js"></script>
   <script src="js/workout.js"></script>
   <script src="js/plein-ecran.js"></script>
   <script src="js/vacances.js"></script>
@@ -738,14 +779,18 @@
   <script src="js/volume.js"></script>
   <script src="js/parcours.js"></script>
   <script src="js/corps.js"></script>
+  <script src="js/exemple.js"></script>
+  <script src="js/completer.js"></script>
   <script src="js/home.js"></script>
   <script src="js/exercice-nouveau.js"></script>
   <script src="js/import-programme.js"></script>
+  <script src="js/partage.js"></script>
   <script src="js/import-seances.js"></script>
   <script src="js/programs.js"></script>
   <script src="js/depuis-seances.js"></script>
   <script src="js/maj-programme.js"></script>
   <script src="js/natif.js"></script>
+  <script src="js/club.js"></script>
   <script src="js/ancrage.js"></script>
   <script src="js/premium.js"></script>
   <script src="js/analyses.js"></script>

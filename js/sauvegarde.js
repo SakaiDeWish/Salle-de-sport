@@ -80,7 +80,7 @@ function sauvReglagesLier() {
 }
 
 /* ---------- Export / import JSON ---------- */
-const sauvExclue = k => ["gymcoach.premium", "gymcoach.essai", "gymcoach.dejaAbonne"].includes(k);
+const sauvExclue = k => ["gymcoach.premium", "gymcoach.essai", "gymcoach.dejaAbonne", "gymcoach.erreurs"].includes(k);
 
 /* Rend vrai si le fichier est parti, faux si la personne a annulé. */
 async function sauvEnvoyer(nom, texte) {

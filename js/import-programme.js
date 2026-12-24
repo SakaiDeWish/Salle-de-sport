@@ -1106,6 +1106,7 @@ function impLitFichier(file) {
   if (file.type.startsWith("image/")) { impAfficheImage(file); return; }
   const fr = new FileReader();
   fr.onload = () => {
+    if (/^\s*\{/.test(fr.result)) { partageRecevoir(fr.result); return; }       // fichier de programme Carat
     const zone = document.getElementById("imp-txt");
     zone.value = String(fr.result || "");
     toast(`« ${file.name} » chargé — touche Analyser.`);
@@ -1165,6 +1166,7 @@ document.getElementById("imp-coller")?.addEventListener("click", async () => {
   try {
     const t = await navigator.clipboard.readText();
     if (!t || !t.trim()) { toast("Le presse-papiers est vide."); return; }
+    if (partageEstLien(t)) { partageRecevoir(t); return; }
     document.getElementById("imp-txt").value = t;
     toast("Texte collé — touche Analyser.");
   } catch {

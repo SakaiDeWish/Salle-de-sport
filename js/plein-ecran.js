@@ -131,9 +131,13 @@ function pePasChamp(champ, i) {
    pas d'objectif. Un repère à appliquer d'un tap, jamais saisi à ta place. */
 function peObjectif(i) {
   const e = peSeriesEtat(i);
-  if (e.courant < 0 || e.statique) return null;
+  if (e.courant < 0 || e.statique || cycleMuet()) return null;
   const avant = Array.isArray(e.ex.memoDepart) ? e.ex.memoDepart[e.courant] : recallSet(e.ex.exId, e.courant);
   if (!avant || !(avant.reps > 0)) return null;
+  /* Semaine de deload pas encore appliquée : la charge allégée, à prendre d'un tap. Appliquée, il n'y a plus rien à viser. */
+  if (live.deload) return null;
+  if ((cycleSemaine() || {}).type === "deload" && !live.deloadNon && avant.poids > 0) return { poids: versAff(cycleAllege(avant.poids, cycleEtat().moins)), reps: avant.reps, deload: true };
+  if (e.ex.chargeNon && avant.poids > 0) return { poids: versAff(avant.poids), reps: avant.reps };
   if (avant.rir !== undefined && avant.rir !== null && avant.rir !== "" && Number(avant.rir) <= 0) return null;
   const m = /(\d+)\s*[-–]\s*(\d+)/.exec(e.ex.target || "") || /(\d+)\s*$/.exec(e.ex.target || "");
   const bas = m ? +m[1] : null, haut = m ? +(m[2] || m[1]) : null;
@@ -180,7 +184,7 @@ function peAidesHTML(i) {
   let html = "";
   if (o && !pose) {
     const txt = o.poids != null ? `${peFr(o.poids)} × ${o.reps}` : `${o.reps} reps`;
-    html += `<button type="button" class="pe-aide" data-act="viser" aria-label="Viser ${esc(txt)}, appliquer aux valeurs"><span>Viser</span><strong>${esc(txt)}</strong></button>`;
+    html += `<button type="button" class="pe-aide" data-act="viser" aria-label="${o.deload ? "Deload" : "Viser"} ${esc(txt)}, appliquer aux valeurs"><span>${o.deload ? "Deload" : "Viser"}</span><strong>${esc(txt)}</strong></button>`;
   }
   if (monte.length) html += `<button type="button" class="pe-aide" data-act="monte"><span>Montée en charge</span></button>`;
   return html ? `<div class="pe-aides">${html}</div>` : "";
@@ -189,6 +193,7 @@ function peAidesHTML(i) {
 function peViser() {
   const o = peObjectif(pe.index);
   if (!o) return;
+  if (o.deload) { cycleDeloadOui(); return; }               // toute la séance d'un coup, comme dans la liste
   for (const [champ, v] of [["poids", o.poids], ["reps", o.reps]]) {
     const f = v != null && document.getElementById(champ + "-" + pe.index);
     if (!f) continue;
@@ -346,7 +351,7 @@ function peHudHTML(i) {
     <header class="pe-tete"><h2 class="pe-name" tabindex="-1">${esc(ex.nom)}</h2><p class="pe-line">${esc(peSousTitre(i))}</p></header>
     <div class="pe-reserve">${icon("gem")}<strong>Plein écran premium</strong><p>${VUE3D_GRATUITS.length} exercices restent gratuits, comme le développé couché ou le squat.</p></div>`;
   const statique = estStatique(ex);
-  const infos = [ex.target ? `Cible ${ex.target}` : "", ex.rir ? `RIR visé ${ex.rir}` : "", ex.tempo ? `tempo ${ex.tempo}` : ""]
+  const infos = [live.deload ? "Deload" : "", ex.target ? `Cible ${ex.target}` : "", ex.rir ? `RIR visé ${ex.rir}` : "", ex.tempo ? `tempo ${ex.tempo}` : ""]
     .filter(Boolean).join(", ");
   const avecRir = !statique && (ex.rir || peValeur(i, "rir", "rir") !== "");
   const lectures = statique
@@ -409,6 +414,7 @@ function peFootHTML(i) {
    face à celui des mêmes séries de la séance d'avant (`memoDepart`). Rien à
    comparer sans charge des deux côtés : pas de fantôme. */
 function peFantome() {
+  if (live.deload) return null;                             // plus léger exprès
   let moi = 0, lui = 0;
   const vol = s => (s && s.poids > 0 && s.reps > 0 ? s.poids * s.reps : 0);
   for (const ex of live.exercises) {

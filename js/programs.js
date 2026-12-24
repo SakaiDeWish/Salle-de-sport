@@ -141,7 +141,7 @@ function renderProgramsPanel() {
   if (!panel) return;
   const list = getPrograms();
   const activeId = getActiveId();
-  const sourceLabels = { genere: "Généré", perso: "Personnalisé", modele: "Modèle", seance: "Depuis une séance" };
+  const sourceLabels = { genere: "Généré", perso: "Personnalisé", modele: "Modèle", seance: "Depuis une séance", recu: "Reçu" };
 
   panel.innerHTML = `
     <div class="program-actions">
@@ -171,7 +171,7 @@ function renderProgramsPanel() {
               ${p.id !== activeId ? `<button class="btn btn-primary btn-sm p-act" data-id="${p.id}">Activer</button>` : ""}
               <button class="btn btn-ghost btn-sm p-edit" data-id="${p.id}" title="Modifier">${icon("edit")}</button>
               <button class="btn btn-ghost btn-sm p-dup" data-id="${p.id}" title="Dupliquer">${icon("copy")}</button>
-              <button class="btn btn-ghost btn-sm p-share" data-id="${p.id}" title="Partager (JSON)">${icon("download")}</button>
+              <button class="btn btn-ghost btn-sm p-share" data-partager="${esc(p.id)}" title="Partager" aria-label="Partager ${esc(p.nom)}">${icon("share")}</button>
               <button class="btn btn-danger-ghost btn-sm p-del" data-id="${p.id}" title="Supprimer">${icon("trash")}</button>
             </div>
           </div>
@@ -183,7 +183,7 @@ function renderProgramsPanel() {
 
   document.getElementById("new-program").addEventListener("click", () => { if (programmeAutorise()) openBuilder(null); });
   document.getElementById("import-program").addEventListener("click", () => {
-    if (programmeAutorise()) document.getElementById("import-program-file").click();
+    document.querySelector('#pp-menu [data-ppanel="importer"]')?.click();
   });
   panel.querySelectorAll(".tpl-btn").forEach(b =>
     b.addEventListener("click", () => { if (programmeAutorise()) instantiateTemplate(PROGRAM_TEMPLATES.find(t => t.key === b.dataset.tpl)); }));
@@ -202,12 +202,6 @@ function renderProgramsPanel() {
       p.source = "perso";
       upsertProgram(p);
       renderProgramsPanel();
-    }));
-  panel.querySelectorAll(".p-share").forEach(b =>
-    b.addEventListener("click", () => {
-      const p = getPrograms().find(x => x.id === b.dataset.id);
-      const blob = new Blob([JSON.stringify({ gymcoachProgram: 1, program: p }, null, 2)], { type: "application/json" });
-      Natif.exporterFichier("programme-" + p.nom.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".json", blob);
     }));
   panel.querySelectorAll(".p-del").forEach(b =>
     b.addEventListener("click", () => supprimerProgramme(b.dataset.id)));
@@ -237,27 +231,6 @@ function supprimerProgramme(id) {
   if (typeof toast === "function") toast("Programme supprimé.", 2500);
 }
 
-/* Import d'un programme partagé */
-document.getElementById("import-program-file").addEventListener("change", e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const data = JSON.parse(reader.result);
-      const p = data.gymcoachProgram ? data.program : data;
-      if (!p || !p.nom || !Array.isArray(p.days)) { alert("Fichier invalide : ce n'est pas un programme Carat."); return; }
-      p.id = "prog-" + Date.now();
-      p.source = p.source || "perso";
-      upsertProgram(p);
-      renderProgramsPanel();
-      alert(`Programme « ${p.nom} » importé !`);
-    } catch { alert("Fichier illisible."); }
-  };
-  reader.readAsText(file);
-  e.target.value = "";
-});
-
 /* Plateau : pour chaque exercice du programme, on regarde ses dernières
    apparitions dans l'historique. Si la meilleure charge de série n'a pas
    progressé sur au moins 3 séances consécutives, l'exercice stagne. */
@@ -268,6 +241,7 @@ function detectPlateaus(p) {
 
   const parEx = {};   // exId -> [{ date, best }] du plus ancien au plus récent
   for (let k = history.length - 1; k >= 0; k--) {
+    if (history[k].deload) continue;
     for (const ex of history[k].exercises || []) {
       if (!ids.has(ex.exId)) continue;
       const best = Math.max(0, ...(ex.sets || []).map(s => (s.poids || 0)));
@@ -289,33 +263,21 @@ function detectPlateaus(p) {
 
 /* ---------- Projection : repères pour les prochaines semaines ---------- */
 function renderProjection(p) {
-  const weeks = [
-    { n: 1, t: "Charges de repère" },
-    { n: 2, t: "+2,5 kg ou +1 rep" },
-    { n: 3, t: "+1 série sur les gros muscles" },
-    { n: 4, t: "+2,5 kg ou +1 rep" },
-    { n: 5, t: "+1 série sur les gros muscles" },
-    { n: 6, t: "Décharge −40 % de volume", deload: true },
-    { n: 7, t: "Reprise, charges de S4" },
-    { n: 8, t: "+2,5 kg ou +1 rep" }
-  ];
-  const plateaux = detectPlateaus(p);
+  const e = cycleEtat(), s = cycleSemaine(), plateaux = detectPlateaus(p);
   return `
     <div class="card">
-      <h3 class="panel-title">${icon("trend")} Repères pour les prochaines semaines — ${esc(p.nom)}</h3>
-      <p class="video-hint">Modèle indicatif, pas un plan figé. Deux leviers en parallèle : la <strong>charge</strong>
-        (quand toutes les séries passent au RIR cible, +2,5 kg ou +1 rep) et le <strong>volume</strong> (une série
-        de plus toutes les deux semaines sur le dos et les jambes, qui exploitent le plus le volume supplémentaire).
-        Après ~5 semaines, une décharge à −40 % de volume, ou plus tôt si une charge stagne 2 à 3 séances de suite.</p>
-      ${plateaux.length ? `<p class="proj-plateau">${icon("trend")} Charge stable depuis plusieurs séances sur :
-        <strong>${plateaux.map(esc).join(", ")}</strong>. Une semaine de décharge peut aider à repartir.</p>` : ""}
+      <h3 class="panel-title">${icon("trend")} ${s ? `Semaine ${s.n} sur ${s.sur}` : "Ta progression, semaine par semaine"}</h3>
+      <p class="video-hint">${s ? "Le rappel s'affiche en haut de tes séances, avec un bouton pour adapter tes charges." : "Suis ces semaines et Carat te propose, en séance, quand monter un poids et quand l'alléger."}</p>
+      ${plateaux.length ? `<p class="proj-plateau">${icon("trend")} <span>Charge stable depuis plusieurs séances sur
+        <strong>${plateaux.map(esc).join(", ")}</strong>. Une semaine de deload peut aider à repartir.</span></p>` : ""}
       <div class="proj-track">
-        ${weeks.map(w => `
-          <div class="proj-week ${w.deload ? "proj-deload" : ""}">
-            <span class="proj-n">S${w.n}</span>
-            <span class="proj-t">${w.t}</span>
+        ${e.semaines.map((t, k) => `
+          <div class="proj-week ${t === "deload" ? "proj-deload" : ""}${s && s.i === k ? " proj-ici" : ""}"${s && s.i === k ? ' aria-current="step"' : ""}>
+            <span class="proj-n">S${k + 1}</span>
+            <span class="proj-t">${t === "deload" ? `Deload −${e.moins} %` : CYCLE_TYPES[t][0]}</span>
           </div>`).join("")}
       </div>
+      <button type="button" class="btn ${s ? "btn-ghost" : "btn-primary"} btn-sm proj-voir" data-cy="ouvrir">${s ? icon("pencil") + " Modifier mes semaines" : "Suivre cette progression"}</button>
     </div>`;
 }
 
