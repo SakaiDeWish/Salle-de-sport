@@ -832,9 +832,8 @@ document.getElementById("start-free").addEventListener("click", () => {
    vient de nextProgramDay() (home.js), la même que sur l'accueil : deux écrans
    qui annonceraient deux séances différentes se contrediraient. */
 function jourFaitIl(numero) {
-  const h = loadJSON(STORAGE_KEYS.history, []);                       // récent -> ancien
-  const r = h.find(x => new RegExp("^Séance " + numero + "\\b").test(x.nom || ""));
-  return r ? r.date : null;
+  const h = loadJSON(STORAGE_KEYS.history, []), re = new RegExp("^Séance " + numero + "\\b");   // récent -> ancien
+  return h.find(x => x.sport ? x.remplace === numero : re.test(x.nom || "")) || null;
 }
 function depuisLe(date) {
   const j = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(date).setHours(0, 0, 0, 0)) / 864e5);
@@ -853,13 +852,13 @@ function renderProgramDayButtons() {
   if (typeof nextProgramDay !== "function") return;
   const n = program.days.length;
   const { index: next } = nextProgramDay();
-  const aDejaJoue = loadJSON(STORAGE_KEYS.history, []).some(x => /^Séance \d+/.test(x.nom || ""));
+  const aDejaJoue = loadJSON(STORAGE_KEYS.history, []).some(x => x.remplace || /^Séance \d+/.test(x.nom || ""));
   const prev = aDejaJoue && n > 1 ? (next - 1 + n) % n : -1;
   const apres = n > 2 ? (next + 1) % n : -1;
   const ligne = (i, etat) => {
     const d = program.days[i];
     const fait = etat === "fait" ? jourFaitIl(d.numero) : null;
-    const badge = { fait: fait ? `Faite ${depuisLe(fait)}` : "Faite", prochaine: aDejaJoue ? "À reprendre ici" : "Pour commencer", apres: "Ensuite", autre: "" }[etat];
+    const badge = { fait: !fait ? "Faite" : fait.sport ? `${esc(fait.nom)} à la place, ${depuisLe(fait.date)}` : `Faite ${depuisLe(fait.date)}`, prochaine: aDejaJoue ? "À reprendre ici" : "Pour commencer", apres: "Ensuite", autre: "" }[etat];
     return `
     <button class="jour jour-${etat} start-day" data-day="${i}">
       <span class="jour-point" aria-hidden="true"></span>
@@ -878,7 +877,9 @@ function renderProgramDayButtons() {
       ${prev >= 0 ? ligne(prev, "fait") : ""}${ligne(next, "prochaine")}${apres >= 0 ? ligne(apres, "apres") : ""}
     </div>
     ${autres.length ? `<details class="jours-autres"><summary>${autres.length > 1 ? `Les ${autres.length} autres séances du programme` : "Voir l'autre séance du programme"}</summary>
-      <div class="jours">${autres.map(i => ligne(i, "autre")).join("")}</div></details>` : ""}`;
+      <div class="jours">${autres.map(i => ligne(i, "autre")).join("")}</div></details>` : ""}
+    <button class="btn btn-ghost btn-sm jours-sport" type="button">${icon("swap")} J'ai fait un autre sport</button>`;
+  container.querySelector(".jours-sport").addEventListener("click", ouvrirSport);
   container.querySelectorAll(".start-day").forEach(btn => {
     btn.addEventListener("click", () => {
       const day = program.days[parseInt(btn.dataset.day, 10)];

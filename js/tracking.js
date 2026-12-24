@@ -554,7 +554,7 @@ function renderSessionsPanel() {
               <div>
                 <h3>${typeChip(sessionType(r))} ${esc(r.nom)} ${marqueProgres(gains.get(r.id ?? r.date))}</h3>
                 <p class="day-focus">${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}
-                  · ${fmtClock(r.dureeMs)} · ${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""} · ${fmtPoids(r.volume, true)}${r.rpe ? ` · RPE ${r.rpe}` : ""}</p>
+                  · ${fmtClock(r.dureeMs)} · ${r.sport ? sportGroupes(r.groupes || []) : `${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""} · ${fmtPoids(r.volume, true)}`}${r.rpe ? ` · RPE ${r.rpe}` : ""}</p>
               </div>
             </div>
           </div>`).join("")}
@@ -578,8 +578,8 @@ function renderSessionsPanel() {
                 <td>${new Date(r.date).toLocaleDateString("fr-FR")}</td>
                 <td>${typeChip(sessionType(r))} <span class="sess-nom">${esc(r.nom)}</span> ${marqueProgres(gains.get(r.id ?? r.date))}</td>
                 <td class="num col-lo">${fmtClock(r.dureeMs)}</td>
-                <td class="num col-lo">${(r.exercises || []).length} / ${r.nbSeries}</td>
-                <td class="num">${fmtPoids(r.volume, true)}</td>
+                <td class="num col-lo">${r.sport ? "—" : `${(r.exercises || []).length} / ${r.nbSeries}`}</td>
+                <td class="num">${r.sport ? "—" : fmtPoids(r.volume, true)}</td>
                 <td class="num col-lo">${r.rpe ? r.rpe + "/10" : "—"}</td>
               </tr>`).join("")}
           </tbody>
@@ -628,7 +628,14 @@ function openSessionModal(id, edit = false) {
   const r = getHistory().find(s => s.id === id);
   if (!r) return;
 
-  if (!edit) {
+  if (r.sport) {
+    sessionModalContent.innerHTML = sportDetailHtml(r);
+    document.getElementById("sm-del").addEventListener("click", () => {
+      if (!confirm(r.remplace ? "Supprimer ce sport ? La séance remplacée redevient à faire." : "Supprimer ce sport ?")) return;
+      setHistory(getHistory().filter(s => s.id !== id));
+      closeSessionModal(); sportRafraichir();
+    });
+  } else if (!edit) {
     sessionModalContent.innerHTML = `
       <h2 class="display-sm">${esc(r.nom)}</h2>
       <p class="program-meta">${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}

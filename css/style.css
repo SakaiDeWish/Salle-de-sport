@@ -6037,6 +6037,20 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 .v3-video { width: 100%; height: 100%; display: block; object-fit: cover; background: #fff; }
 .v3-etat { position: absolute; inset: auto 16px 50%; margin: 0; text-align: center; color: var(--text-soft); font-size: .85rem; pointer-events: none; }
 .v3-angle { min-width: 52px; }
+.v3-agrandir { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(20,26,34,.08); color: #2b333d; cursor: pointer; }
+.v3-sombre .v3-agrandir { background: rgba(255,255,255,.12); color: #fff; }
+.v3-agrandir svg { width: 20px; height: 20px; }
+.v3-plein { position: fixed; inset: 0; z-index: 320; display: flex; flex-direction: column; background: radial-gradient(circle at 50% 42%, #fff 55%, #eeeff1); color: #2b333d; touch-action: none; overscroll-behavior: contain; }
+.v3-plein.v3-sombre { background: radial-gradient(circle at 50% 38%, #3a4450, #20262f 62%, #171b22); color: #fff; }
+.v3-titre { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + 20px); left: calc(env(safe-area-inset-left) + 20px); right: 76px; margin: 0; font-weight: 700; font-size: 1.05rem; line-height: 1.25; pointer-events: none; }
+.v3-plein .v3-fig { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; max-width: none; }
+.v3-plein .v3-cadre { flex: 1; min-height: 0; aspect-ratio: auto; max-height: none; background: none; }
+.v3-plein .v3-toile { position: absolute; inset: 0; touch-action: none; }
+.v3-plein .v3-agrandir { top: calc(env(safe-area-inset-top) + 12px); right: calc(env(safe-area-inset-right) + 14px); }
+.v3-plein .motion-cap { padding: 8px 16px calc(env(safe-area-inset-bottom) + 16px); color: inherit; }
+.v3-plein .mo-leg-item { color: inherit; }
+.v3-plein .mo-ctl { gap: 10px; }
+.v3-plein .mo-btn { min-width: 48px; min-height: 48px; font-size: .9rem; }
 .v3-choix .seg[aria-label] { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .v3-choix .seg svg { width: 13px; height: 13px; margin: 0; color: var(--accent); }
 .v3-choix .seg.active svg { color: inherit; }
@@ -6112,3 +6126,52 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 .gem-aura.e4::before { opacity: 0.8; animation: gem-orbite 60s linear infinite; }
 .gem-aura.e5 { background: radial-gradient(closest-side, color-mix(in srgb, #fff 55%, var(--gem-1)), color-mix(in srgb, var(--gem-1) 40%, transparent) 55%, transparent 94%); }
 @media (prefers-reduced-motion: reduce) { .palier-barre.anime::after, .gem-aura::before, .gem-aura::after { animation: none !important; } }
+
+/* Un autre sport à la place d'une séance (js/sport.js) */
+.home-next-act { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.home-next-act .home-apercu-btn { margin: 0; }
+.home-next-act .icon, .jours-sport .icon { width: 16px; height: 16px; }
+.jours-sport { align-self: center; }
+.sport-form { display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.sport-form > * { margin: 0; }
+.sport-puces { display: flex; flex-wrap: wrap; gap: 8px; }
+.sport-ligne { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sport-form label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sport-form select, .sport-form input { width: 100%; min-height: 48px; font-size: 16px; }
+
+/* Comment marche ta pierre : page du parcours et fiche (js/polissage.js) */
+.pierre-aide { position: relative; width: 20px; height: 20px; margin-left: 6px; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; color: var(--text-soft); font: 600 0.72rem/1 inherit; font-family: inherit; vertical-align: 2px; cursor: pointer; }
+.pierre-aide::after { content: ""; position: absolute; inset: -13px; }                 /* 44 px pour le doigt */
+.pierre-gains, .pierre-etats, .pierre-bonus { list-style: none; margin: 0; padding: 0; }
+.pierre-gains li { display: flex; align-items: center; gap: 12px; padding: 10px 0; text-align: left; }
+.pierre-gains li + li, .pierre-etats li + li { border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
+.pg-ic { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.pg-ic .icon { width: 19px; height: 19px; }
+.pg-txt { flex: 1; min-width: 0; }
+.pg-txt strong, .pg-txt small { display: block; }
+.pg-txt small, .pierre-etats small { font-size: 0.78rem; line-height: 1.35; color: var(--text-soft); }
+.pierre-gains b { flex: none; color: var(--accent); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.pierre-frise-guide { width: 100%; }
+.pierre-frise-guide li { opacity: 1; animation: pierre-vient .7s cubic-bezier(.2,.8,.2,1) calc(.35s + var(--k) * .13s) both; animation-play-state: paused; }
+.of-page.actif .pierre-frise-guide li { animation-play-state: running; }
+@keyframes pierre-vient { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .pierre-frise-guide li { animation: none; } }
+.pierre-guide { text-align: left; }
+.pierre-guide section { margin-top: 22px; }
+.pierre-guide h3 { margin: 0 0 6px; font-size: 1rem; }
+.pg-total { margin: 0; color: var(--text-soft); }
+.pg-total strong { color: var(--text); }
+.pierre-bonus { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.pierre-bonus li { display: grid; justify-items: center; gap: 2px; padding: 9px 2px; border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); border-radius: 12px; }
+.pierre-bonus small { font-size: 0.68rem; color: var(--text-soft); white-space: nowrap; }
+.pierre-bonus .ici { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.pierre-etats li { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+.pierre-etats .mini-pierre { flex: none; width: 28px; height: 28px; }
+.pierre-etats li > span:nth-child(2) { flex: 1; min-width: 0; }
+.pierre-etats strong, .pierre-etats small { display: block; }
+.pierre-etats .ici strong { color: var(--accent); }
+.pe-de { text-align: right; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.pierre-guide details { border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
+.pierre-guide summary { padding: 13px 0; font-weight: 600; cursor: pointer; }
+.pierre-guide details p { margin: 0 0 14px; color: var(--text-soft); font-size: 0.9rem; line-height: 1.5; }
+.of-texte .pierre-gains { margin-top: 14px; }

@@ -11,11 +11,11 @@ const historiquePierre = () => loadJSON(STORAGE_KEYS.history, []);
    À 3 séances par semaine sans rien lâcher : Dégrossie vers 6 semaines, Taillée 4 mois, Polie 11 mois, Éclatante 2 ans, Parfaite 3 ans. */
 const PIERRE_ETAPES = [
   { nom: "Brute",     de: 0,    poli: 0, seuils: [0, 5, 12, 24] },        // les premiers paliers viennent vite
-  { nom: "Dégrossie", de: 40,   poli: 0.2,  paliers: 5,  effet: "un halo" },
-  { nom: "Taillée",   de: 150,  poli: 0.42, paliers: 10, effet: "des étincelles" },
-  { nom: "Polie",     de: 500,  poli: 0.66, paliers: 12, effet: "une couronne de rayons" },
-  { nom: "Éclatante", de: 1100, poli: 0.86, paliers: 14, effet: "des rayons qui tournent" },
-  { nom: "Parfaite",  de: 1800, poli: 1, effet: "une lumière blanche" }   // ensuite, un palier tous les 50 carats, sans fin
+  { nom: "Dégrossie", de: 40,   poli: 0.2,  paliers: 5,  effet: "un halo", vers: "6 semaines" },
+  { nom: "Taillée",   de: 150,  poli: 0.42, paliers: 10, effet: "des étincelles", vers: "4 mois" },
+  { nom: "Polie",     de: 500,  poli: 0.66, paliers: 12, effet: "une couronne de rayons", vers: "11 mois" },
+  { nom: "Éclatante", de: 1100, poli: 0.86, paliers: 14, effet: "des rayons qui tournent", vers: "2 ans" },
+  { nom: "Parfaite",  de: 1800, poli: 1, effet: "une lumière blanche", vers: "3 ans" }   // ensuite, un palier tous les 50 carats, sans fin
 ];
 const PALIER_PARFAITE = 50, ETOILES_PALIER = 3, ETOILES_ETAT = 15;
 const PIERRE_PALIERS = PIERRE_ETAPES.flatMap((x, i) => {
@@ -98,6 +98,7 @@ function seriePierre(gs) {
 function pierreLigneHtml(e, gs) {
   const s = gs && !gs.vacances && !gs.semainePause ? seriePierre(gs) : null;
   return `<p class="op-carats"><strong>${enCarats(e.carats)}</strong> · ${e.nom} ${e.palier}${e.sur ? "/" + e.sur : ""}
+    <button type="button" class="pierre-aide" data-pierre-aide aria-label="Comment marche ta pierre">i</button>
     <i class="palier-barre" style="--a:${e.part.toFixed(3)}" role="img" aria-label="${suitePierre(e)}"></i>${s && s.reste === 1 ? `<span class="op-serie">Encore 1 séance : ${s.bonus} de série</span>` : ""}</p>`;
 }
 /* Autour de la pierre de l'accueil : chaque état garde les effets des précédents, la série règle l'intensité. */
@@ -152,6 +153,42 @@ const pierreFriseHtml = (e, gs) => `<ol class="pierre-frise">${PIERRE_ETAPES.map
     <p>${icon("flame")}<span>${gs.vacances || gs.semainePause ? "Série en pause, elle t'attend" : seriePierre(gs).texte}</span></p>
     ${e.suite ? `<p>${icon("gem")}<span>« ${e.suite.nom} » apporte ${e.suite.effet} et ${ETOILES_ETAT} ★</span></p>` : ""}
   </div>`;
+/* ---------- Comment ça marche ----------
+   Les trois façons de gagner des carats : dans le parcours de bienvenue, et en tête de la fiche ouverte par le « i » de l'accueil. */
+const BONUS_PALIERS = [[1, "1re semaine"], [2, "2e"], [3, "3e"], [4, "4e"], [5, "5e à 11e"], [12, "12e à 25e"], [26, "26e à 51e"], [52, "Après 1 an"]];
+const pierreGainsHtml = () => `<ul class="pierre-gains">${[
+  ["dumbbell", "Une séance terminée", "Quelle que soit sa durée.", "+1"],
+  ["trend", "Un progrès", "Plus lourd, plus de répétitions ou plus longtemps que jamais.", "+1"],
+  ["flame", "Une semaine tenue", "Plus tu en enchaînes, plus elle rapporte.", `+1 à +${bonusSerie(52)}`]].map(([ic, t, d, n]) =>
+  `<li><span class="pg-ic">${icon(ic)}</span><span class="pg-txt"><strong>${t}</strong><small>${d}</small></span><b>${n}</b></li>`).join("")}</ul>`;
+const pierreEtatsHtml = () => `<ol class="pierre-frise pierre-frise-guide">${PIERRE_ETAPES.map((x, i) => `<li style="--k:${i}">${miniPierre(i)}<span>${x.nom}</span></li>`).join("")}</ol>`;
+
+function ouvrirPierre() {
+  const box = document.getElementById("modal-content"), e = maPierre(), gs = goalStatus(), prochaine = Math.max(1, gs.tenue(weekKey(Date.now())) ? gs.streak : gs.streak + 1);
+  const iBonus = BONUS_PALIERS.reduce((k, [de], i) => prochaine >= de ? i : k, 0);
+  const question = (q, r) => `<details><summary>${q}</summary><p>${r}</p></details>`;
+  box.innerHTML = `
+    <div class="modal-header"><div><h2>Ta pierre, c'est toi</h2>
+      <p class="day-focus">Elle se polit avec des carats, sur des mois et des années.</p></div></div>
+    <div class="pierre-guide">
+      <section><h3>Où tu en es</h3><p class="pg-total"><strong>${enCarats(e.carats)}</strong> · ${e.nom}</p>${pierreFriseHtml(e, gs)}</section>
+      <section><h3>Gagner des carats</h3>${pierreGainsHtml()}</section>
+      <section><h3>Ta série de semaines</h3><p class="set-sub">Une semaine est tenue quand tu atteins ton objectif : ${gs.goal} séance${gs.goal > 1 ? "s" : ""}. Voici ce qu'elle rapporte.</p>
+        <ol class="pierre-bonus">${BONUS_PALIERS.map(([de, t], i) => `<li class="${i === iBonus ? "ici" : ""}"${i === iBonus ? ' aria-current="step"' : ""}><small>${t}</small><b>+${bonusSerie(de)}</b></li>`).join("")}</ol></section>
+      <section><h3>Les six états</h3><ul class="pierre-etats">${PIERRE_ETAPES.map((x, i) => `<li class="${i === e.etape ? "ici" : ""}">${miniPierre(i)}<span><strong>${x.nom}</strong><small>${i ? `${x.effet[0].toUpperCase()}${x.effet.slice(1)}` : "Le point de départ"}</small></span>
+        <span class="pe-de">${enCarats(x.de)}<small>${i ? "vers " + x.vers : ""}</small></span></li>`).join("")}</ul>
+        <p class="set-sub">Durées pour 3 séances par semaine, sans interruption.</p></section>
+      <section><h3>Bon à savoir</h3>
+        ${question("Et si je rate une semaine ?", "Le bonus de série repart à +1. Tes carats restent : ta pierre ne redevient jamais plus brute.")}
+        ${question("Je pars en vacances", "Le mode vacances (premium) met ta série en pause. Elle reprend où tu l'as laissée.")}
+        ${question("J'ai fait un autre sport", "Il peut remplacer une séance : il rapporte 1 carat et compte pour ta semaine.")}
+        ${question("À quoi servent les paliers ?", `Entre deux états, ta pierre passe des paliers. Chacun rapporte ${ETOILES_PALIER} ★, un nouvel état ${ETOILES_ETAT} ★. Les étoiles se dépensent dans l'Atelier.`)}
+        ${question("La lumière autour de la pierre", "Elle suit ta série : plus tu enchaînes de semaines, plus elle est vive.")}</section>
+    </div>`;
+  openSheet();
+}
+document.addEventListener("click", ev => { if (ev.target.closest && ev.target.closest("[data-pierre-aide]")) ouvrirPierre(); });
+
 /* Historique et calendrier : un éclat sur les séances où tu as fait mieux que jamais. */
 const marqueProgres = g => g && g.progres ? '<span class="eclat-progres" title="Tu as progressé" role="img" aria-label="Séance en progrès"></span>' : "";
 

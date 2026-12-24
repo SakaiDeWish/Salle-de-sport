@@ -1,7 +1,7 @@
 /* =========================================================
    Carat — parcours de bienvenue
    Plein écran, une étape par page, les pages glissent de côté.
-   Quatre pages de présentation (qu'on peut passer d'un geste), puis
+   Cinq pages de présentation (qu'on peut passer d'un geste), puis
    les questions une par une, puis le programme construit avec les
    réponses. Rien n'est écrit tant qu'on n'a pas validé la dernière page.
 
@@ -71,6 +71,17 @@
         </div>
         <div class="of-visuel of-in" style="--d:2" aria-hidden="true">
           <div class="op-gem op-gem-parcours" style="--poli-de:0;--poli:1;--poli-attente:3"></div>
+        </div>` },
+    { id: "pierre", intro: true, titre: "Ta pierre, c'est toi",      // la fiche complète s'ouvre depuis l'accueil (js/polissage.js)
+      html: () => `
+        <div class="of-texte">
+          <h2 class="of-titre display of-in" style="--d:0">Ta pierre, c'est toi</h2>
+          <p class="of-sous of-in" style="--d:1">Elle part brute et se polit avec des carats. Voici comment en gagner.</p>
+          <div class="of-in" style="--d:2">${pierreGainsHtml()}</div>
+        </div>
+        <div class="of-visuel of-in" style="--d:3">
+          ${pierreEtatsHtml()}
+          <p class="of-legende">Il faut des mois, puis des années. Rien ne se perd en route.</p>
         </div>` },
     { id: "programme", intro: true, titre: "Un programme pour toi",
       html: () => `
@@ -291,7 +302,7 @@
     n = Math.max(0, Math.min(N - 1, n));
     const sens = sansSens || n >= i ? 1 : -1;
     /* Plus la distance est grande, plus le glissement dure : passer la
-       présentation traverse quatre pages, sans les expédier en un éclair. */
+       présentation traverse cinq pages, sans les expédier en un éclair. */
     const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const dist = i < 0 ? 1 : Math.max(1, Math.abs(n - i));
     piste.style.setProperty("--of-duree", (reduit ? Math.min(0.9, 0.45 + 0.12 * (dist - 1)) : Math.min(1.1, 0.65 + 0.15 * (dist - 1))) + "s");

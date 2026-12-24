@@ -105,7 +105,8 @@ document.addEventListener("change", e => {
 function recuperationMuscles(maintenant = Date.now()) {
   const out = {};
   for (const g of Object.keys(VOLUME_REPERES)) {
-    const seance = getHistory().filter(r => (r.exercises || []).some(e => e.groupe === g)).sort((a, b) => b.date - a.date)[0];
+    const seance = getHistory().filter(r => (r.groupes || []).includes(g) || (r.exercises || []).some(e => e.groupe === g))   // groupes : un autre sport, compté au minimum (48 h)
+      .sort((a, b) => b.date - a.date)[0];
     if (!seance) { out[g] = null; continue; }
     const series = seance.exercises.filter(e => e.groupe === g).reduce((n, e) => n + (e.sets || []).length, 0);
     const besoin = Math.min(96, Math.max(48, 36 + 6 * series)) * 3600000;

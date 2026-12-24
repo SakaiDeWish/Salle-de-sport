@@ -196,7 +196,7 @@ if (localStorage.getItem(OPALE_TILT_CLE) === "1" && !(typeof DeviceOrientationEv
   menu.id = "opale-menu";
   menu.className = "opale-menu hidden";
   menu.setAttribute("role", "menu");
-  const ITEMS = [["ajouter", "plus", "Ajouter un exercice"],
+  const ITEMS = [["ajouter", "plus", "Ajouter un exercice"], ["sport", "swap", "J'ai fait un autre sport"],
                  ["bibliotheque", "book", "Bibliothèque"], ["nutrition", "apple", "Nutrition"], ["atelier", "gem", "Atelier de l'opale"],
                  ["vacances", "sun", "Mode vacances"]];
   const item = (attr, ic, lab) => `<button type="button" role="menuitem" ${attr}>${icon(ic)}<span>${lab}</span></button>`;
@@ -242,6 +242,7 @@ if (localStorage.getItem(OPALE_TILT_CLE) === "1" && !(typeof DeviceOrientationEv
       ferme(); vacancesDemarrer(Date.now()); return;
     }
     ferme();
+    if (b.dataset.goOpale === "sport") { ouvrirSport(); return; }
     if (b.dataset.goOpale === "atelier") { if (typeof ouvrirAtelier === "function") ouvrirAtelier(); return; }
     activateView(b.dataset.goOpale);
   });
