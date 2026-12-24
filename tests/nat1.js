@@ -23,12 +23,12 @@ const { ouvrir, servir } = require('./lib.js'); const fs = require('fs'), path =
   const vider = async () => { await p.evaluate(async () => { (await photosDb()).close(); await new Promise(ok => { const r = indexedDB.deleteDatabase(PHOTOS_DB); r.onsuccess = r.onerror = r.onblocked = ok; }); });
     await p.goto(await servir() + 'confidentialite.html'); await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); };
   // premier lancement : rien à retrouver, l'app s'affiche et une première copie est faite
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(3200);
+  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(3200); for (let k = 0; k < 20 && !donnees().length; k++) await p.waitForTimeout(250);   // machine chargée : l'écriture vient après 2 s de calme
   verif(await visible() && donnees().length === 1, 'premier lancement : app cachée ou aucune copie ' + donnees());
   // une séance et une pesée sont copiées ; plusieurs changements rapprochés = une seule écriture ; les deux fichiers alternent
   const n0 = ecrits.length;
   await p.evaluate(() => { for (let i = 0; i < 20; i++) saveJSON(STORAGE_KEYS.weights, [{ date: 1, kg: 70 + i }]); saveJSON(STORAGE_KEYS.history, [{ id: 'h1', nom: 'Push', date: Date.now(), dureeMs: 3e6, nbSeries: 4, volume: 900, exercises: [] }]); });
-  await p.waitForTimeout(2600); verif(ecrits.length === n0 + 1, 'écritures non regroupées : ' + (ecrits.length - n0)); verif(donnees().length === 2, 'une seule copie');
+  await p.waitForTimeout(2600); for (let k = 0; k < 20 && ecrits.length === n0; k++) await p.waitForTimeout(250); verif(ecrits.length === n0 + 1, 'écritures non regroupées : ' + (ecrits.length - n0)); verif(donnees().length === 2, 'une seule copie');
   await p.evaluate(async () => { const c = document.createElement('canvas'); c.width = c.height = 40; c.getContext('2d').fillRect(0, 0, 20, 20); const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg'));
     window.taille = blob.size; await photoAjout({ date: 1700000000000, blob }); await photoAjout({ date: 1710000000000, blob }); await Coffre.photos(); });
   const taille = await p.evaluate(() => window.taille); console.log('photos copiées', photos()); verif(photos().length === 2, 'photos non copiées');

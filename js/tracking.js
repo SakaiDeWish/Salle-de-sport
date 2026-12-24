@@ -200,122 +200,6 @@ function sparkline(points, w = 220, h = 48) {
   </svg>`;
 }
 
-/* ---------- Badges ---------- */
-function computeBadges() {
-  const h = getHistory();
-  const stats = globalStats();
-  const gs = goalStatus();
-  const weeksOK = [...gs.perWeek.keys()].filter(gs.tenue).length;
-  const prs = computePRs();
-  const hasProgress = prs.some(p => p.points.length >= 2 && p.best.poids > p.points[0].poids);
-  /* Chaque badge porte désormais SA MESURE et SA CIBLE, pas seulement
-     un booléen. Un badge verrouillé qui ne dit pas où tu en es ne
-     motive personne : « 7 séances sur 10 » vaut mieux qu'une tuile
-     grisée.
-
-     `binaire: true` marque les badges qui n'ont PAS d'état
-     intermédiaire — on progresse sur sa charge ou non. Leur afficher
-     un anneau à 0 % serait inventer une progression qui n'existe
-     pas ; ils gardent donc la simple tuile verrouillée. */
-  /* `id` est stable (il sert à ne payer un badge qu'une fois), `etoiles` est la récompense :
-     de 2 pour un premier pas à 20 pour un badge qui se mérite sur des mois. */
-  const B = (id, etoiles, ico, nom, desc, val, cible, opts = {}) =>
-    ({ id, etoiles, ico, nom, desc, val, cible, ok: val >= cible, ...opts });
-  const enProgres = prs.filter(p => p.points.length >= 2 && p.best.poids > p.points[0].poids).length;
-  const groupes = Object.values(stats.parGroupe).filter(n => n > 0).length;
-  const H = 3600000;
-
-  /* Regroupés par thème, l'ordre reste fixe. Les 5 premiers gardent leur rang (les tests et le jalon les visent). */
-  return [
-    B("premiere", 2, "party", "Première séance", "Terminer ta première séance", h.length, 1, { binaire: true }),
-    B("lance", 2, "flame", "Lancé", "5 séances terminées", h.length, 5),
-    B("habitue", 3, "medal", "Habitué", "10 séances terminées", h.length, 10),
-    B("machine", 5, "trophy", "Machine", "25 séances terminées", h.length, 25),
-    B("legende", 8, "crown", "Légende", "50 séances terminées", h.length, 50),
-    B("centurion", 12, "crown", "Centurion", "100 séances terminées", h.length, 100),
-    B("increvable", 20, "trophy", "Increvable", "200 séances terminées", h.length, 200),
-
-    B("semaine-parfaite", 2, "check", "Semaine parfaite", "Objectif hebdo atteint une fois", weeksOK, 1, { binaire: true }),
-    B("regulier", 3, "calendar", "Régulier", "Objectif hebdo atteint 3 fois", weeksOK, 3),
-    B("assidu", 8, "calendar", "Assidu", "Objectif hebdo atteint 10 fois", weeksOK, 10),
-    B("pilier", 15, "calendar", "Pilier", "Objectif hebdo atteint 25 fois", weeksOK, 25),
-    B("inarretable", 4, "bolt", "Inarrêtable", "Streak de 4 semaines validées", gs.streak, 4),
-    B("imparable", 8, "bolt", "Imparable", "Streak de 8 semaines validées", gs.streak, 8),
-    B("indestructible", 12, "flame", "Indestructible", "Streak de 12 semaines validées", gs.streak, 12),
-
-    B("premier-pr", 2, "trend", "Premier PR", "Progresser sur la charge d'un exercice", hasProgress ? 1 : 0, 1, { binaire: true }),
-    B("cinq-progres", 4, "trend", "En progrès", "Avoir progressé sur 5 exercices", enProgres, 5),
-    B("quinze-progres", 10, "trend", "Bâtisseur", "Avoir progressé sur 15 exercices", enProgres, 15),
-
-    B("10t", 3, "dumbbell", "10 tonnes", "10 000 kg de volume cumulé", stats.volume, 10000),
-    B("100t", 6, "stack", "100 tonnes", "100 000 kg de volume cumulé", stats.volume, 100000),
-    B("250t", 10, "stack", "250 tonnes", "250 000 kg de volume cumulé", stats.volume, 250000),
-    B("500t", 15, "dumbbell", "500 tonnes", "500 000 kg de volume cumulé", stats.volume, 500000),
-
-    B("marathonien", 3, "clock", "Marathonien", "10 h d'entraînement cumulées", stats.tempsMs, 10 * H),
-    B("25h", 6, "clock", "Endurant", "25 h d'entraînement cumulées", stats.tempsMs, 25 * H),
-    B("50h", 10, "clock", "Infatigable", "50 h d'entraînement cumulées", stats.tempsMs, 50 * H),
-    B("100h", 18, "clock", "Centenaire", "100 h d'entraînement cumulées", stats.tempsMs, 100 * H),
-
-    B("100-series", 3, "target", "100 séries", "100 séries validées", stats.series, 100),
-    B("500-series", 6, "target", "500 séries", "500 séries validées", stats.series, 500),
-    B("1000-series", 12, "target", "1 000 séries", "1 000 séries validées", stats.series, 1000),
-
-    B("tour-du-corps", 5, "star", "Tour du corps", "Travailler 8 groupes musculaires différents", groupes, 8),
-    B("explorateur", 6, "book", "Explorateur", "Faire 20 exercices différents", prs.length, 20)
-  ];
-}
-
-/* ---------- Récompense des badges ----------
-   Chaque badge obtenu rapporte ses étoiles une seule fois (`gymcoach.badgesPayes`, repris par l'export).
-   À la première exécution, les badges déjà obtenus sont payés d'un coup. */
-const BADGES_PAYES_CLE = "gymcoach.badgesPayes";
-function encaisseBadges() {
-  if (typeof gagneEtoiles !== "function") return;
-  let payes = null;
-  try { payes = JSON.parse(localStorage.getItem(BADGES_PAYES_CLE)); } catch { /* clé abîmée : on repart de zéro */ }
-  const rattrapage = !Array.isArray(payes);
-  if (rattrapage) payes = [];
-  const dus = computeBadges().filter(b => b.ok && !payes.includes(b.id));
-  if (!dus.length) { if (rattrapage) try { localStorage.setItem(BADGES_PAYES_CLE, "[]"); } catch { /* stockage indisponible */ } return; }
-  try { localStorage.setItem(BADGES_PAYES_CLE, JSON.stringify([...payes, ...dus.map(b => b.id)])); } catch { return; }   // sans stockage, pas d'étoiles
-  const total = dus.reduce((s, b) => s + b.etoiles, 0);
-  gagneEtoiles(total);
-  toast(dus.length === 1
-    ? `Badge « ${dus[0].nom} » : +${total} étoile${total > 1 ? "s" : ""}. Dépense-les dans l'Atelier.`
-    : `${dus.length} badges rapportent ${total} étoiles. Dépense-les dans l'Atelier.`, 7000);
-}
-window.addEventListener("load", () => setTimeout(encaisseBadges, 1200));
-
-/* Formate l'avancement d'un badge dans son unité d'origine.
-   Un badge de volume se lit en kg, un badge de temps en heures : dire
-   « 36000000 / 36000000 » n'aiderait personne. */
-function badgeAvance(b) {
-  if (b.ico === "clock") {
-    const h = v => (v / 3600000).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
-    return `${h(b.val)} h sur ${h(b.cible)} h`;
-  }
-  if (b.ico === "dumbbell" || b.ico === "stack") {
-    const k = v => Math.round(v).toLocaleString("fr-FR");
-    return `${k(versAff(b.val))} ${uPoids()} sur ${k(versAff(b.cible))} ${uPoids()}`;
-  }
-  return `${Math.round(b.val)} sur ${b.cible}`;
-}
-
-/* Anneau de progression. Le pourcentage est BORNÉ à [0, 1] : un
-   volume de 120 000 kg sur une cible de 100 000 donnerait un
-   dasharray négatif, et l'anneau se dessinerait à l'envers. */
-function badgeRing(b) {
-  const r = 15, circ = 2 * Math.PI * r;
-  const pct = Math.max(0, Math.min(1, b.cible > 0 ? b.val / b.cible : 0));
-  return `<svg class="badge-ring" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
-    <circle class="br-fond" cx="18" cy="18" r="${r}"/>
-    <circle class="br-arc" cx="18" cy="18" r="${r}"
-      stroke-dasharray="${(circ * pct).toFixed(2)} ${circ.toFixed(2)}"/>
-    <text class="br-txt" x="18" y="18" text-anchor="middle" dominant-baseline="central">${Math.round(pct * 100)}</text>
-  </svg>`;
-}
-
 /* ---------- Panneaux du suivi ---------- */
 document.querySelectorAll('.seg[data-panel]').forEach(seg =>
   seg.addEventListener("click", () => {
@@ -427,7 +311,7 @@ function renderDashboard() {
     <div class="card">
       ${disclosure("dash.muscles", {
         summary: `<span class="disc-title">Répartition par muscle${statInfo("muscles")}</span>
-          <span class="disc-meta">${Object.keys(stats.parGroupe).length} groupes travaillés</span>`,
+          <span class="disc-meta">${(n => `${n} groupe${n > 1 ? "s" : ""} travaillé${n > 1 ? "s" : ""}`)(Object.keys(stats.parGroupe).length)}</span>`,
         detail: `<div class="muscle-bars">
           ${Object.entries(stats.parGroupe).sort((a, b) => b[1] - a[1]).map(([g, n]) => `
             <div class="muscle-bar-row">
@@ -444,32 +328,7 @@ function renderDashboard() {
       ${disclosure("dash.xp", {
         summary: `<span class="xp-level">${miniPierre(pierre.etape)} ${pierre.nom}${statInfo("carats")}</span>
           <span class="disc-meta">${enCarats(pierre.carats)}</span>`,
-        detail: `${(() => {
-          /* Le badge le plus proche, nommé en tête. L'ordre de la
-             grille reste FIXE — le trier par avancement ferait sauter
-             les tuiles d'une visite à l'autre, et on ne retrouverait
-             plus rien. La motivation passe par cette ligne, pas par
-             un classement mouvant. */
-          const proches = badges.filter(b => !b.ok && !b.binaire && b.cible > 0)
-            .sort((x, y) => (y.val / y.cible) - (x.val / x.cible));
-          const p = proches[0];
-          return p ? `<p class="badge-next">Le plus proche : <strong>${esc(p.nom)}</strong>
-            <span class="badge-next-n">${esc(badgeAvance(p))}</span></p>` : "";
-        })()}
-        <div class="badge-grid">
-          ${badges.map((b, bi) => `
-            <div class="badge-tile ${b.ok ? "badge-ok" : ""}" data-badge="${bi}">
-              <span class="badge-ico">${icon(b.ico)}</span>
-              <span class="badge-nom">${esc(b.nom)}</span>
-              <span class="badge-desc">${esc(b.desc)}</span>
-              <span class="badge-gain">${icon("star")}${b.ok ? "" : "+"}${b.etoiles}</span>
-              ${b.ok ? `<span class="badge-check">${icon("tick")}</span>`
-                     : (b.binaire ? "" : `<span class="badge-prog" role="img"
-                          aria-label="Avancement : ${esc(badgeAvance(b))}">${badgeRing(b)}</span>`)}
-              ${b.ok || b.binaire ? "" : `<span class="badge-compte">${esc(badgeAvance(b))}</span>`}
-            </div>`).join("")}
-        </div>
-        <p class="video-hint">${badgesOK} badge${badgesOK > 1 ? "s" : ""} sur ${badges.length} débloqué${badgesOK > 1 ? "s" : ""}.</p>`,
+        detail: `<div class="badges-zone">${badgesPanneau(badges)}</div>`,
         label: `Badges ${badgesOK}/${badges.length}`
       })}
       ${pierreFriseHtml(pierre, gs)}

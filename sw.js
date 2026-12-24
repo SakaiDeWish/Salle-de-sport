@@ -7,7 +7,7 @@
    ensemble n'est pas qu'une discipline d'écriture : leur ÉCART est ce
    qui permet à l'app de détecter qu'une page tourne encore sur l'ancien
    code pendant qu'un service worker plus récent a déjà pris la main. */
-const CACHE = "gymcoach-v189";
+const CACHE = "gymcoach-v190";
 const ASSETS = [
   "./",
   "index.html",
@@ -35,6 +35,7 @@ const ASSETS = [
   "js/decouvrir.js",
   "js/polissage.js",
   "js/tracking.js",
+  "js/badges.js",
   "js/photos.js",
   "js/volume.js",
   "js/parcours.js",
@@ -48,6 +49,7 @@ const ASSETS = [
   "js/opale.js",
   "js/vivant.js",
   "js/atelier.js",
+  "js/astuces.js",
   "js/pierre.js",
   "js/exercice-nouveau.js",
   "js/import-programme.js",

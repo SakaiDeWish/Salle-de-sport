@@ -12,6 +12,8 @@ const { ouvrir } = require('./lib.js');
   await p.evaluate(() => { const e0 = allExercisesForUI()[0]; localStorage.setItem(STORAGE_KEYS.history, JSON.stringify([{ id: 's1', nom: 'Séance 1 — A', date: Date.now() - 86400000, dureeMs: 3000000, reposMs: 400000, nbSeries: 2, volume: 1200, exercises: [{ exId: e0.id, nom: e0.nom, groupe: e0.groupe, sets: [{ poids: 60, reps: 10 }, { poids: 60, reps: 10 }] }] }])); });
   await p.click('.bottom-nav .tab[data-view="suivi"]'); await p.waitForTimeout(900);
   await p.evaluate(() => { const bt = [...document.querySelectorAll('#view-suivi button')].find(x => /Badges/.test(x.textContent)); if (bt) bt.click(); }); await p.waitForTimeout(500);
+  console.log('sans date, tes plus beaux :', await p.evaluate(() => { localStorage.removeItem('gymcoach.badgesDates'); return badgesPanneau(computeBadges()).includes('Tes plus beaux'); }));
+  await p.evaluate(() => document.querySelector('[data-bfam="seances"]').click());
   await p.evaluate(() => document.querySelector('.badge-tile[data-badge]').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300);
   await p.evaluate(() => document.querySelector('.badge-tile[data-badge="1"]').click()); await p.waitForTimeout(700);
   console.log('jalon :', await p.evaluate(() => document.getElementById('oj-titre').textContent + ' | ' + document.getElementById('oj-val').textContent + ' | ' + document.getElementById('oj-compte').textContent));

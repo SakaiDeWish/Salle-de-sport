@@ -294,12 +294,14 @@ if (localStorage.getItem(OPALE_TILT_CLE) === "1" && !(typeof DeviceOrientationEv
     if (!b) return;
     const gem = jalon.querySelector("#oj-gem");
     gem.classList.toggle("allume", b.ok);
-    jalon.querySelector("#oj-ico").innerHTML = icon(b.ico);
-    jalon.querySelector("#oj-titre").textContent = b.nom;
+    const v = badgeVu(b), metal = badgeMetal(b);
+    jalon.querySelector("#oj-ico").innerHTML = icon(v.ico);
+    jalon.querySelector("#oj-titre").textContent = v.nom;
     const pill = jalon.querySelector("#oj-pill");
-    pill.textContent = b.ok ? "Obtenu" : "À débloquer";
+    pill.textContent = metal[1] + " · " + (b.ok ? "obtenu" + (b.date ? " le " + new Date(b.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "") : "à débloquer");
+    pill.dataset.metal = metal[0];
     pill.classList.toggle("ok", b.ok);
-    jalon.querySelector("#oj-desc").textContent = b.desc;
+    jalon.querySelector("#oj-desc").textContent = v.desc;
     jalon.querySelector("#oj-gain").innerHTML = `${icon("star")} ${b.ok ? `${b.etoiles} étoile${b.etoiles > 1 ? "s" : ""} gagnée${b.etoiles > 1 ? "s" : ""}` : `+${b.etoiles} étoile${b.etoiles > 1 ? "s" : ""} à l'obtention`}`;
     const part = b.ok ? 1 : (b.binaire ? 0 : Math.max(0, Math.min(1, b.val / b.cible)));
     jalon.querySelector("#oj-barre").classList.toggle("sans", !b.ok && b.binaire);
@@ -314,14 +316,17 @@ if (localStorage.getItem(OPALE_TILT_CLE) === "1" && !(typeof DeviceOrientationEv
   const ferme = () => { if (jalon) jalon.classList.add("hidden"); };
   document.addEventListener("click", e => {
     if (!opaleThemeActif()) return;
-    const t = e.target.closest(".badge-tile[data-badge]");
+    const t = e.target.closest("[data-badge]");
     if (!t) return;
+    ouvre(+t.dataset.badge);
+  });
+  const ouvre = window.ouvrirBadge = i => {
     if (!jalon) construit();
-    indice = +t.dataset.badge;
+    indice = i;
     rend(0);
     jalon.classList.remove("hidden");
     jalon.querySelector(".oj-close").focus({ preventScroll: true });
-  });
+  };
 })();
 
 /* ---------- Fin de séance : le joyau s'illumine et les chiffres comptent ---------- */

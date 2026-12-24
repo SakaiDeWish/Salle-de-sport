@@ -181,7 +181,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v189";
+const APP_VERSION = "v190";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -240,6 +240,10 @@ function settingsHtml() {
       <label class="set-row">
         <span class="set-lab">Repos après échauffement<span class="set-sub">secondes, 0 pour aucun</span></span>
         <input type="number" id="set-rest-w" class="set-num" min="0" max="600" step="5" value="${getReposEchauffement()}" inputmode="numeric">
+      </label>
+      <label class="set-row set-check">
+        <span class="set-lab">Astuces pendant le repos<span class="set-sub">conseils, anecdotes et constats sur tes séances</span></span>
+        <input type="checkbox" id="set-astuces" ${astucesActives() ? "checked" : ""}>
       </label>
       <label class="set-row">
         <span class="set-lab">Unité de poids<span class="set-sub">saisie et affichage, l'historique suit</span></span>
@@ -509,6 +513,7 @@ function openSettings() {
     localStorage.setItem("gymcoach.restVoice", e.target.checked ? "1" : "0");
   });
   v.addEventListener("change", () => localStorage.setItem(STORAGE_KEYS.restVibrate, v.checked ? "1" : "0"));
+  document.getElementById("set-astuces").addEventListener("change", e => { saveJSON(ASTUCES_CLE, { ...astucesEtat(), non: e.target.checked ? 0 : 1 }); });
   const dbd = document.getElementById("set-debord");
   if (dbd) dbd.addEventListener("change", () =>
     localStorage.setItem(STORAGE_KEYS.exDeborde, dbd.checked ? "1" : "0"));
