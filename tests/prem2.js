@@ -86,7 +86,7 @@ const { ouvrir } = require('./lib.js');
   await p.evaluate(() => { premiumSet(null); }); await p.waitForTimeout(300);
   verif(await p.evaluate(() => !estPremium()), 'photos : retour au gratuit');
   // plein écran : le bouton porte le diamant, l'ouverture mène à la page premium avec son aperçu
-  await p.evaluate(() => { const d = loadJSON(STORAGE_KEYS.program).days[0]; startSession('S — ' + d.titre, exercicesDuJour(d)); activateView('seance'); expandedIndex = 0; renderLiveExercises(); });
+  await p.evaluate(() => { const d = loadJSON(STORAGE_KEYS.program).days[0]; startSession('S — ' + d.titre, exercicesDuJour(d)); activateView('seance'); live.exercises[0].exId = 'curl-incline'; live.exercises[1].exId = 'squat-barre'; expandedIndex = 0; renderLiveExercises(); });
   await p.waitForTimeout(400);
   verif(await p.evaluate(() => !!document.querySelector('.ex-plein .ex-plein-gem')), 'plein écran : pas de diamant sur le bouton');
   await p.evaluate(() => document.querySelector('.ex-plein').click()); await p.waitForTimeout(400);
