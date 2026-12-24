@@ -1,7 +1,7 @@
 /* =========================================================
    Carat — Socle d'interface partagé
    - Disclosure progressive : résumé court visible + « Détails »
-     qui explique ce que c'est ET à quoi ça sert. État mémorisé.
+     qui explique ce que c'est ET à quoi ça sert. Tout se replie quand on quitte la page.
    - Favoris d'exercices (remontés en tête des sélecteurs)
    - Statistiques par exercice + graphique d'évolution
    - Typage des séances (code couleur du calendrier)
@@ -9,22 +9,14 @@
    Chargé après app.js : loadJSON/saveJSON/esc sont disponibles.
    ========================================================= */
 
-STORAGE_KEYS.disclosure = "gymcoach.disclosure";   // { cléBloc: true/false }
 STORAGE_KEYS.favorites = "gymcoach.favorites";     // [exId]
 STORAGE_KEYS.homeCards = "gymcoach.homeCards";     // [{ key, on }]
 STORAGE_KEYS.liveHeaderMin = "gymcoach.liveHeaderMin";
 
 /* ==================== DISCLOSURE PROGRESSIVE ==================== */
-function discState() { return loadJSON(STORAGE_KEYS.disclosure, {}); }
-function discOpen(key, dflt = false) {
-  const v = discState()[key];
-  return v === undefined ? dflt : v;
-}
-function discSet(key, open) {
-  const m = discState();
-  m[key] = open;
-  saveJSON(STORAGE_KEYS.disclosure, m);
-}
+/* L'état vit dans `plis` (js/app.js) : le temps de la visite, pas plus. */
+const discOpen = (key, dflt = false) => pliOuvert(key, dflt);
+const discSet = (key, open) => { plis[key] = open; };
 
 /* ==================== MESSAGE ÉPHÉMÈRE ====================
    Pour ce que l'app doit dire sans interrompre : une séance close
@@ -105,7 +97,7 @@ function deltaBadge(actuel, precedent, opts = {}) {
    what    : phrase d'explication ajoutée en tête du détail */
 function disclosure(key, { summary, detail, what = "", label = "Détails", dflt = false }) {
   const open = discOpen(key, dflt);
-  return `<div class="disc${open ? " disc-open" : ""}" data-disc="${esc(key)}">
+  return `<div class="disc${open ? " disc-open" : ""}" data-disc="${esc(key)}"${dflt ? " data-dflt" : ""}>
     <button type="button" class="disc-toggle" aria-expanded="${open}">
       <span class="disc-sum">${summary}</span>
       <span class="disc-more">${esc(label)}<span class="disc-chev" aria-hidden="true">${icon("chevron-down")}</span></span>
@@ -179,6 +171,7 @@ function openSheet() {
 function closeSheet() {
   const el = sheetEl();
   if (!el) return;
+  Object.keys(plis).forEach(k => { if (k.startsWith("exstats.")) delete plis[k]; }); el.querySelectorAll("[data-disc]").forEach(d => delete plis[d.dataset.disc]); el.dispatchEvent(new CustomEvent("remballe", { bubbles: true }));   // la prochaine fiche s'ouvre repliée
   focusRend("sheet");
   if (typeof vue3dArreter === "function" && (el.querySelector(".v3-scene, .v3-flou") || document.getElementById("v3-plein"))) vue3dArreter();   // libère la vue d'une fiche, pas celle du plein écran de séance
   el._ouverte = false; el.classList.remove("sheet-in");
@@ -553,6 +546,7 @@ function typeLegend() {
 /* ==================== CONFIGURATION DE L'ACCUEIL ==================== */
 /* Ordre ET visibilité choisis par l'utilisateur, mémorisés. */
 const HOME_CARDS_DEFAULT = [
+  { key: "defis", on: true },
   { key: "next", on: true },
   { key: "acces", on: false },
   { key: "objectif", on: false },
@@ -565,6 +559,7 @@ const HOME_CARDS_DEFAULT = [
 ];
 
 const HOME_CARD_LABELS = {
+  defis: "Défis de la semaine",
   next: "Prochaine séance",
   acces: "Accès Programme & Nutrition",
   objectif: "Objectif de la semaine",
@@ -588,10 +583,10 @@ function getHomeCards() {
   if (typeof estPremium === "function" && !estPremium()) return HOME_CARDS_DEFAULT.slice();
   const saved = loadJSON(STORAGE_KEYS.homeCards, null);
   if (!Array.isArray(saved)) return HOME_CARDS_DEFAULT.slice();
-  // fusion : les cartes ajoutées par une mise à jour apparaissent à la fin
+  // fusion : les cartes ajoutées par une mise à jour apparaissent à la fin, sauf les défis, qui étaient déjà tout en haut
   const known = new Set(saved.map(c => c.key));
   const merged = saved.filter(c => HOME_CARD_LABELS[c.key]);
-  for (const d of HOME_CARDS_DEFAULT) if (!known.has(d.key)) merged.push({ ...d });
+  for (const d of HOME_CARDS_DEFAULT) if (!known.has(d.key)) merged[d.key === "defis" ? "unshift" : "push"]({ ...d });
   return merged;
 }
 function saveHomeCards(list) { saveJSON(STORAGE_KEYS.homeCards, list); }

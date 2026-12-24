@@ -67,7 +67,7 @@ const { ouvrir } = require('./lib.js');
   await p.evaluate(() => closeSheet()); await p.waitForTimeout(300);
   // mensurations
   await p.evaluate(() => { activateView('suivi'); }); await p.waitForTimeout(500);
-  verif(await p.evaluate(() => !document.getElementById('mens-form') && !!document.querySelector('[data-premium-pour="mensurations"]')), 'mensurations : pas verrouillées');
+  verif(await p.evaluate(() => { const c = [...document.querySelectorAll('#mens-form input')]; return c.length === 1 && c[0].name === 'poids' && !!document.querySelector('[data-premium-pour="mensurations"]'); }), 'mensurations : pas verrouillées');   // le poids reste gratuit, pas les tours
   // photos : aperçu verrouillé (rien d'actif, aucune photo ajoutable), la fenêtre Premium le remontre, les photos déjà rangées restent
   await p.evaluate(() => document.querySelector('.seg[data-panel="photos"]').click()); await p.waitForTimeout(500);
   const phz = () => p.evaluate(() => { const z = document.getElementById('panel-photos'); return { champ: !!z.querySelector('#ph-file, #ph-ajout, #ph-cut, .ph-suppr'), bouton: !!z.querySelector('[data-premium-pour="photos"]'),

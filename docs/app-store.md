@@ -42,7 +42,7 @@ TES DONNÉES T'APPARTIENNENT
 
 PREMIUM (optionnel)
 • Les 182 exercices en 3D
-• Analyses avancées : 1RM estimé, volume sur 12 semaines, plateaux
+• Analyses avancées : 1RM estimé, graphique sur une année, plateaux
 • Mode plein écran, voix du décompte, mode vacances
 • Photos de progression et mensurations
 • Programmes illimités, thèmes et pierres exclusifs, accueil personnalisé, export CSV

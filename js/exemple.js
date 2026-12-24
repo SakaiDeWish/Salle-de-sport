@@ -1,8 +1,8 @@
 /* =========================================================
-   Carat — l'accueil d'exemple
-   Tant qu'aucune séance n'est faite, l'accueil se montre rempli comme après six mois, clairement marqué « Exemple ».
+   Carat — l'app encore éteinte
+   Tant qu'aucune séance n'est faite, l'accueil et le suivi montrent leur vraie interface éteinte (grise), à la vraie place.
    Rien n'est enregistré : pendant le dessin, loadJSON() (js/app.js) répond avec ces données et saveJSON() se tait.
-   La séance à lancer, elle, reste toujours la vraie. L'exemple disparaît à la première séance, ou d'un toucher sur « Masquer ».
+   La séance à lancer, elle, reste toujours la vraie. Tout s'allume pour de bon à la première séance.
    ========================================================= */
 const EXEMPLE_CLE = "gymcoach.exemple";
 const EXEMPLE_SEANCES = [
@@ -34,19 +34,71 @@ function exempleCree() {
   exemplePret = { cle, d };
   return d;
 }
-/* Exécute un dessin de l'accueil : avec les données d'exemple si besoin, sinon tel quel. Uniquement du code synchrone. */
+/* Exécute un dessin avec les données d'exemple. Uniquement du code synchrone. */
+function dansExemple(dessin) {
+  exempleDonnees = exempleCree();
+  try { return dessin(); } finally { exempleDonnees = null; }
+}
+/* Pour l'accueil : avec l'exemple si besoin, sinon tel quel. */
 function avecExemple(dessin) {
   if (!exempleActif()) return dessin();
-  const d = exempleCree();
-  exempleDonnees = d;
-  try { return dessin(); } finally { exempleDonnees = null; exempleFige(); }
+  try { return dansExemple(dessin); } finally { fantomeAccueil(); }
 }
-/* Ce qui est montré en exemple ne se manipule pas : un toucher ouvre la liste de ce qu'il reste à remplir. */
-function exempleFige() { document.querySelectorAll("#home-content .op-hero[data-exemple] > :not(.op-gem), #home-content .ex-bloc > *").forEach(e => { e.inert = true; }); }
-const exempleTete = () => `<div class="ex-tete"><p><strong>Ton accueil dans 6 mois</strong><span>Un exemple. Le tien commence à ta première séance.</span></p>
-  <button type="button" class="btn btn-ghost btn-sm" data-ex="masquer">Masquer</button></div>`;
+
+/* ---------- Les cases éteintes ----------
+   L'interface finale, à sa vraie place, mais grise : les textes deviennent des barres, comme pendant un chargement. Les noms
+   restent lisibles, pour apprendre où est quoi. Toucher une case l'allume quelques secondes, en couleurs, avec un exemple.
+   Pas d'ondulation sans fin : elle ferait croire que ça charge. Un seul passage de lumière, à l'arrivée. */
+const FANT_NOMS = ".op-k, .op-d, .chrono-label, h2, .disc-title, .sv-per, .chip, .sv-onglets, .stat-i, .sv-lien, .cj text, .sv-col em, .sv-l-nom, .op-etoiles";
+function fantomise(el, titre, texte, k = 0) {
+  if (!el) return;
+  if (!el.dataset.fant) { el.dataset.fant = titre; el.classList.add("fant"); el.style.setProperty("--k", k); el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-label", `${titre}, encore vide. ${texte}`); el._texte = texte; }
+  for (const c of el.children) if (!c.classList.contains("fant-mot")) c.inert = true;
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), l = []; while (w.nextNode()) l.push(w.currentNode);
+  for (const t of l) {
+    const p = t.parentElement;
+    if (!t.data.trim() || p.closest(".fant-t, .fant-mot, svg") || p.closest(FANT_NOMS)) continue;
+    if (p.childNodes.length === 1) p.classList.add("fant-t");                 // un chiffre animé réécrit son texte : la marque est sur l'élément
+    else { const s = document.createElement("span"); s.className = "fant-t"; t.replaceWith(s); s.append(t); }
+  }
+}
+function fantomeAccueil() {
+  const z = document.getElementById("home-content"); if (!z) return;
+  fantomise(z.querySelector(".op-stats"), "Tes trois chiffres", "Tes semaines d'affilée, tes séances et le poids soulevé ce mois-ci.", 0);
+  fantomise(z.querySelector(".op-const"), "Ta semaine", "Chaque jour où tu t'entraînes allume une étoile.", 1);
+  z.querySelectorAll(".ex-bloc > *").forEach((e, i) => fantomise(e, "Cette carte", "Elle se remplit toute seule avec tes séances.", 2 + i));
+}
+function fantomeSuivi(p) {
+  const gs = goalStatus(), bas = svPierreHtml(gs) + svMesuresHtml();          // la pierre et les mesures : les vraies, déjà utilisables
+  dansExemple(() => { p.innerHTML = svRythmeHtml(goalStatus()) + svCorpsHtml() + svForceHtml(); svDessineRythme(); svPeintCorps(); svPeintForce(); });
+  p.insertAdjacentHTML("beforeend", bas);
+  p.querySelector(".sv-obj").outerHTML = `<div class="sv-obj sv-allume"><p><strong>Ton suivi est encore éteint.</strong> Ta première séance l'allume.</p><button type="button" class="btn btn-primary btn-sm" data-ex="commencer">${icon("play")} Commencer</button></div>`;
+  fantomise(p.querySelector(".sv-bloc"), "Ton rythme", "Séances, volume, temps : tout se lit sur ce graphique, en glissant le doigt.", 0);
+  fantomise(p.querySelector(".sv-corps"), "Ton corps", "Chaque muscle se colore selon ton travail. Touche-le pour savoir s'il est prêt.", 1);
+  fantomise(p.querySelector(".sv-force"), "Ta force", "Tes mouvements, tes records et leur courbe.", 2);
+}
+let fantFin = 0;
+function fantomeAllume(el) {
+  const deja = el && el.classList.contains("vu");
+  clearTimeout(fantFin);
+  document.querySelectorAll(".fant.vu").forEach(x => { x.classList.remove("vu"); x.querySelector(".fant-mot")?.remove(); });
+  if (!el || deja) return;
+  el.classList.add("vu"); haptique("leger");
+  el.insertAdjacentHTML("beforeend", `<div class="fant-mot" role="status"><p><strong>${esc(el.dataset.fant)}</strong> <em>Exemple</em><span>${esc(el._texte)}</span></p><button type="button" class="btn btn-primary btn-sm" data-ex="commencer">Commencer</button></div>`);
+  const r = el.querySelector(".fant-mot").getBoundingClientRect(), bas = innerHeight - 110; if (r.bottom > bas) scrollBy({ top: r.bottom - bas, behavior: "smooth" });
+  fantFin = setTimeout(() => fantomeAllume(null), 9000);
+}
+function exempleCommencer() {
+  const b = document.querySelector("#view-accueil.active #home-start"); if (b) return b.click();
+  if (!loadJSON(STORAGE_KEYS.program, null)) return ouvrirParcours(PARCOURS_PREMIERE_QUESTION);
+  activateView("seance");
+}
+const exempleTete = () => `<p class="ex-tete">Ton accueil est encore éteint. Touche une case grise pour voir ce qu'elle deviendra. <button type="button" class="sv-lien" data-ex="masquer">Masquer</button></p>`;
 document.addEventListener("click", e => {
   const c = e.target.closest && e.target; if (!c) return;
+  if (c.closest('[data-ex="commencer"]')) return exempleCommencer();
   if (c.closest('[data-ex="masquer"]')) { saveJSON(EXEMPLE_CLE, "non"); renderHome(); return; }
-  if (c.closest("#home-content .ex-bloc, #home-content .op-hero[data-exemple]") && !c.closest(".op-gem")) ouvrirCompleter();
+  if (c.closest(".fant-mot")) return;
+  const f = c.closest(".fant"); if (f || document.querySelector(".fant.vu")) fantomeAllume(f);
 });
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("fant")) { e.preventDefault(); fantomeAllume(e.target); } });

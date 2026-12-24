@@ -46,7 +46,7 @@ const DECOUVRIR = (() => {
       ["gem", "Carats", "Tes séances polissent ta pierre, sur des mois et des années.", () => ouvrirPierre()],
       ["flame", "Série de semaines", "Plus tu tiens de semaines d'affilée, plus elle rapporte.", () => ouvrirPierre()],
       ["star", "Atelier", "Dépense tes étoiles pour changer la taille de ta pierre.", () => { closeSheet(); ouvrirAtelier(); }, "pierres", true],
-      ["target", "Défis", "Trois par semaine, sur l'accueil. Ils rapportent des étoiles.", () => { const d = document.querySelector(".op-defis"); closeSheet(); activateView("accueil"); if (d && d.offsetHeight) d.scrollIntoView({ block: "center" }); else suivi("dashboard")(); }],
+      ["target", "Défis", "Chaque semaine, chaque mois, et parfois un grand. Ils rapportent des étoiles.", () => ouvrirDefis()],
       ["trophy", "Badges", () => `${computeBadges().length} à gagner pour toujours, dont quelques-uns secrets.`, () => { discSet("dash.xp", true); suivi("dashboard")(); const c = document.querySelector(".xp-card"); if (c) c.scrollIntoView({ block: "start" }); else ouvrirBadge(0); }],
       ["moon", "Thèmes", () => `Change les couleurs de l'app. ${THEMES.length - THEMES_PREMIUM.length} gratuits sur ${THEMES.length}.`, reglage("[data-theme]"), "themes", true],
       ["home", "Accueil personnalisé", "Choisis les cartes de l'accueil et leur ordre.", reglage("#hc-mount"), "accueil"],

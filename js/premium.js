@@ -144,7 +144,7 @@ window.Facturation = window.Facturation || {
    (l'App Store refuse une page qui vend des options « à venir »). Du plus utile au plus accessoire. */
 const PREMIUM_COMPARATIF = [
   ["Exercices en 3D", String(VUE3D_GRATUITS.length), String(VUE3D_EXERCICES.length), "Tourne autour du mouvement, zoome et ralentis. Les plus connus restent gratuits."],
-  ["Analyses avancées", false, true, "Ta force estimée sur chaque exercice (le 1RM : la charge que tu soulèverais une seule fois), ton volume sur 12 semaines et les exercices qui stagnent."],
+  ["Analyses avancées", false, true, "Ta force estimée sur chaque exercice (le 1RM : la charge que tu soulèverais une seule fois), une année de chiffres sur un seul graphique et les exercices qui stagnent."],
   ["Photos de progression", false, true, "Compare ton avant et ton après avec un curseur, et en chiffres : poids, mensurations, charges et séances entre les deux dates."],
   ["Mode plein écran", String(VUE3D_GRATUITS.length), "Tous", "L'exercice en cours en grand : série, charge et repos, lisibles de loin. Gratuit sur les mêmes exercices que la 3D."],
   ["Programmes", String(LIMITE_PROGRAMMES_GRATUITS), "Illimités", "Garde plusieurs programmes, par exemple un pour la salle et un pour la maison."],
@@ -165,6 +165,7 @@ const premiumPhares = () => `<ul class="po-phares">${[
   [`<small>Série 2 / 4</small><strong>80 × 8</strong>`, "Plein écran", "Ta série en grand, lisible de loin", "po-vpe"]
 ].map(([v, t, d, c]) => `<li><div class="po-vis ${c}" aria-hidden="true">${v}</div><strong>${t}</strong><small>${d}</small></li>`).join("")}</ul>`;
 let poOuvert = -1;                                       // ligne du tableau dépliée
+document.addEventListener("remballe", () => { poOuvert = -1; });
 let poPlan = "annuel";
 const cellule = v => v === true ? `<span class="po-oui" aria-label="inclus">${icon("tick")}</span>`
   : v === false ? `<span class="po-non" aria-label="non inclus">—</span>` : `<span class="po-val">${esc(v)}</span>`;

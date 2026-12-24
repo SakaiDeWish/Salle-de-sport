@@ -230,9 +230,10 @@ function apercuProgramme() {
 function renderHome() {
   majEclat();                                       // l'éclat de l'app suit la vraie pierre, jamais l'exemple
   const next = nextProgramDay(), exemple = exempleActif();
-  avecExemple(() => dessineAccueil(next, exemple));
+  const vraie = [maPierre(), goalStatus()];         // la pierre, elle, est toujours la vraie : brute au début
+  avecExemple(() => dessineAccueil(next, exemple, vraie));
 }
-function dessineAccueil(next, exemple) {
+function dessineAccueil(next, exemple, [pierre, gsVrai]) {
   const profil = loadJSON(STORAGE_KEYS.profil, null);
   const gs = goalStatus();
   const h = getHistory();
@@ -288,6 +289,8 @@ function dessineAccueil(next, exemple) {
         </div>
         <span class="home-cta-go">${icon("play")}</span>
       </button>`,
+
+    defis: () => `<section class="defis-place" data-defis aria-label="Défis de la semaine"></section>`,     // rempli par js/atelier.js
 
     acces: () => homeAccessTiles(),
 
@@ -361,21 +364,23 @@ function dessineAccueil(next, exemple) {
   const on = k => cards.some(c => c.key === k && c.on);
   // les tuiles objectif + PR partagent une grille quand les deux sont visibles
   const gridKeys = ["objectif", "pr", "poids"].filter(on);
-  const rendered = [], vrai = new Map();                        // vrai : cartes qui restent les vraies à côté de l'exemple
-  let gridDone = false;
+  const rendered = [];
+  let gridDone = false, defisHaut = false;
   for (const c of cards) {
     if (!c.on || c.key === "streak") continue;
+    if (c.key === "defis" && !rendered.length) { defisHaut = true; continue; }           // en tête : dans le bloc de la pierre
     if (gridKeys.includes(c.key)) {
       if (gridDone) continue;
       gridDone = true;
-      rendered.push(`<div class="home-grid">${gridKeys.map(k => BLOCKS[k]()).join("")}</div>`);
+      const grille = `<div class="home-grid">${gridKeys.map(k => BLOCKS[k]()).join("")}</div>`;
+      rendered.push(exemple ? `<div class="ex-bloc">${grille}</div>` : grille);
       continue;
     }
-    if (exemple && ["next", "acces", "liens"].includes(c.key)) { vrai.set(c.key, BLOCKS[c.key]()); continue; }
-    if (BLOCKS[c.key]) rendered.push(BLOCKS[c.key]());
+    if (!BLOCKS[c.key]) continue;
+    const grise = exemple && !["next", "acces", "liens", "defis"].includes(c.key);                     // celles-là marchent dès le premier jour
+    rendered.push(grise ? `<div class="ex-bloc">${BLOCKS[c.key]()}</div>` : BLOCKS[c.key]());
   }
 
-  const pierre = maPierre();
   const vacCarte = !exemple && typeof vacancesCarteHtml === "function" ? vacancesCarteHtml(gs) : "";
   const sauvCarte = vacCarte || exemple ? "" : sauvCarteHtml();          // une seule demande à la fois
   const completer = vacCarte || sauvCarte ? "" : completerCarteHtml(exemple);
@@ -392,11 +397,11 @@ function dessineAccueil(next, exemple) {
         <span class="streak-cap">${icon("flame")} semaine${gs.streak > 1 ? "s" : ""}<br>d'affilée</span>
       </div>` : ""}
     </section>
-    ${exemple ? (vrai.get("next") || "") + completer + exempleTete() : ""}
+    ${exemple ? exempleTete() : ""}
     <!-- Hero du thème Opale : joyau + trois colonnes. Invisible dans les autres thèmes. -->
-    <section class="op-hero"${exemple ? ' data-exemple aria-label="Exemple d\'accueil rempli"' : ' aria-label="Résumé de ton entraînement"'}>
-      <div class="op-gem op-gem-hero" style="--poli:${pierre.poli.toFixed(4)}" aria-hidden="true">${pierreAuraHtml(pierre, gs)}</div>
-      ${pierreLigneHtml(pierre, gs)}
+    <section class="op-hero"${defisHaut ? " data-defis" : ""}${exemple ? ' data-exemple aria-label="Ton accueil, encore vide"' : ' aria-label="Résumé de ton entraînement"'}>
+      <div class="op-gem op-gem-hero" style="--poli:${pierre.poli.toFixed(4)}" aria-hidden="true">${pierreAuraHtml(pierre, gsVrai)}</div>
+      ${pierreLigneHtml(pierre, gsVrai)}
       <div class="op-stats">
         <div class="op-stat"><span class="op-k">Semaines</span>
           <span class="op-v"><span class="chrono-value">${gs.streak}</span></span><span class="op-d">d'affilée</span></div>
@@ -407,7 +412,7 @@ function dessineAccueil(next, exemple) {
       </div>
       ${/* juste sous les trois chiffres, avant la semaine et les défis ajoutés ensuite dans ce bloc */ vacCarte || sauvCarte}
     </section>
-    ${exemple ? (rendered.length ? `<div class="ex-bloc">${rendered.join("")}</div>` : "") + (vrai.get("acces") || "") + (vrai.get("liens") || "") : completer + rendered.join("")}
+    ${completer + rendered.join("")}
     <div class="home-maj">
       <span class="home-maj-ver"><strong>${esc(typeof APP_VERSION !== "undefined" ? APP_VERSION : "")}</strong>
         <span id="home-maj-etat"></span></span>

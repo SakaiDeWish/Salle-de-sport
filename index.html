@@ -573,6 +573,13 @@
   </div>
 
   <!-- ==================== VUE CLUB ==================== -->
+  <!-- Page des défis (js/defis.js), ouverte depuis l'accueil et le menu + -->
+  <main id="view-defis" class="view">
+    <button type="button" class="sv-lien df-retour" data-df="retour"><svg class="icon" aria-hidden="true"><use href="#ic-chevron-left"/></svg> Accueil</button>
+    <div class="df-tete"><h1 class="display">Tes <br>défis<span class="accent">.</span></h1><span class="op-etoiles">★ <b class="op-etoiles-n">0</b></span></div>
+    <div id="defis-contenu"></div>
+  </main>
+
   <main id="view-club" class="view">
     <div id="club-contenu"><!-- rendu par js/club.js --></div>
   </main>
@@ -656,7 +663,7 @@
       <button class="seg" data-panel="photos" role="tab" aria-label="Photos de progression" title="Photos de progression"><svg class="icon" aria-hidden="true"><use href="#ic-camera"/></svg></button>
     </div>
 
-    <!-- Contenus rendus par js/tracking.js -->
+    <!-- Contenus rendus par js/suivi.js et js/tracking.js -->
     <section id="panel-dashboard" class="suivi-panel"></section>
     <section id="panel-seances" class="suivi-panel hidden"></section>
     <section id="panel-calendrier" class="suivi-panel hidden"></section>
@@ -780,6 +787,7 @@
   <script src="js/parcours.js"></script>
   <script src="js/corps.js"></script>
   <script src="js/exemple.js"></script>
+  <script src="js/corps-traces.js"></script>
   <script src="js/completer.js"></script>
   <script src="js/home.js"></script>
   <script src="js/exercice-nouveau.js"></script>
@@ -795,6 +803,7 @@
   <script src="js/ancrage.js"></script>
   <script src="js/premium.js"></script>
   <script src="js/analyses.js"></script>
+  <script src="js/suivi.js"></script>
   <script src="js/push.js"></script>
   <script src="js/shell.js"></script>
   <script src="js/pc.js"></script>
@@ -802,6 +811,7 @@
   <script src="js/transitions.js"></script>
   <script src="js/opale.js"></script>
   <script src="js/vivant.js"></script>
+  <script src="js/defis.js"></script>
   <script src="js/atelier.js"></script>
   <script src="js/astuces.js"></script>
   <script src="js/pierre.js"></script>

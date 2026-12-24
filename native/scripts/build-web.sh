@@ -7,7 +7,7 @@ W="${CARAT_WWW:-native/www}"          # les tests fabriquent le paquet dans un d
 rm -rf "$W" && mkdir -p "$W"
 cp index.html manifest.webmanifest icon.svg confidentialite.html "$W/"
 cp -R css js "$W/"
-cp -R fonts 3d "$W/"
+cp -R fonts 3d images "$W/"
 cp icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png "$W/"
 # Tout ce que l'app web garde hors ligne (liste de sw.js) doit être dans le paquet : un oubli arrête la fabrication.
 manque=0

@@ -234,16 +234,54 @@ function clubFil() {
       <button type="button" class="btn btn-primary btn-sm" data-cl="publier">${icon("plus")} Publier</button></div>
     ${l.map(f => clubPost(f, e)).join("") || `<p class="cl-vide">Touche « Suivre » sur une publication pour retrouver la personne ici.</p>`}`;
 }
+/* ---------- Les onglets : trois objets en 3D ----------
+   Chaque image est une bande de 26 poses (outils/club/objets.py) qui part de la pose de repos et y revient.
+   La lumière glisse d'un objet à l'autre, suit le doigt si on le fait glisser, et la barre se réduit en descendant. */
+const CLUB_ONGLETS = [["programmes", "Programmes"], ["fil", "Fil"], ["classement", "Classement"]];
+const clubOngletsHtml = o => `<div class="cl-borne" aria-hidden="true"></div>
+    <div class="cl-onglets" role="group" aria-label="Le club" style="--i:${CLUB_ONGLETS.findIndex(x => x[0] === o)}"><div class="cl-rail"><span class="cl-halo" aria-hidden="true"></span>${CLUB_ONGLETS.map(([k, n]) =>
+      `<button type="button" class="cl-onglet${o === k ? " active" : ""}" data-cl="onglet" data-k="${k}" aria-pressed="${o === k}"><span class="cl-objet" style="background-image:url(images/club/onglet-${k}.webp)"></span><span>${n}</span></button>`).join("")}</div></div>`;
+const clubZone = () => clubVue.onglet === "classement" ? clubClassement() : clubVue.onglet === "fil" ? clubFil() : clubProgrammes();
+function clubPlaces(v) { v.querySelectorAll("[data-rang]").forEach(z => { z.scrollLeft = clubVue.rangs[z.dataset.rang] || 0; }); const pont = document.getElementById("cl-pont"); if (pont) clubCentre(pont); clubReduit(); }
 function renderClub() {
   const v = document.getElementById("club-contenu"); if (!v) return;
-  const e = clubEtat(), o = clubVue.onglet;
+  const e = clubEtat();
   v.innerHTML = `<div class="cl-tete"><h1 class="display">Le club<span class="accent">.</span></h1>
       <button type="button" class="cl-moi" data-cl="profil" aria-label="Mon profil">${clubVisage(clubMoi())}<span>${esc(e.pseudo || "Mon profil")}</span></button></div>
-    <div class="segmented cl-onglets" role="group" aria-label="Le club">${[["programmes", "Programmes"], ["fil", "Fil"], ["classement", "Classement"]].map(([k, n]) => `<button type="button" class="seg${o === k ? " active" : ""}" data-cl="onglet" data-k="${k}" aria-pressed="${o === k}">${n}</button>`).join("")}</div>
+    ${clubOngletsHtml(clubVue.onglet)}
     ${Club.demo ? `<p class="cl-demo">Aperçu : ces membres sont inventés, les photos sont des illustrations, et rien n'est envoyé.</p>` : ""}
-    <div class="cl-zone">${o === "classement" ? clubClassement() : o === "fil" ? clubFil() : clubProgrammes()}</div>`;
-  v.querySelectorAll("[data-rang]").forEach(z => { z.scrollLeft = clubVue.rangs[z.dataset.rang] || 0; }); const pont = document.getElementById("cl-pont"); if (pont) clubCentre(pont);
+    <div class="cl-zone">${clubZone()}</div>`;
+  clubPlaces(v);
 }
+/* De 0 (grands objets) à 1 (barre réduite, collée en haut) : au rythme du doigt, sans changer la hauteur de la page. */
+function clubReduit() {
+  const n = document.querySelector("#club-contenu .cl-onglets"); if (!n) return 0; const haut = parseFloat(getComputedStyle(n).top) || 0, y = n.previousElementSibling.getBoundingClientRect().top, p = Math.min(1, Math.max(0, 1 - (y - haut) / 70));
+  n.style.setProperty("--p", p.toFixed(3)); return p;
+}
+addEventListener("scroll", () => { if (document.getElementById("view-club").classList.contains("active")) clubReduit(); }, { passive: true });
+function clubJoue(b) { const o = b && b.querySelector(".cl-objet"); if (!o || clubCalme()) return; o.classList.remove("joue"); void o.offsetWidth; o.classList.add("joue"); o.addEventListener("animationend", () => o.classList.remove("joue"), { once: true }); }
+/* Changer d'onglet ne redessine que le contenu : les objets restent en place et finissent leur mouvement. */
+function clubOnglet(k) {
+  const l = CLUB_ONGLETS.map(x => x[0]), i = l.indexOf(k), avant = l.indexOf(clubVue.onglet), v = document.getElementById("club-contenu"), n = v.querySelector(".cl-onglets"), z = v.querySelector(".cl-zone");
+  n.style.setProperty("--i", i); n.querySelectorAll(".cl-onglet").forEach(b => { const on = b.dataset.k === k; b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on)); if (on) clubJoue(b); });
+  const colle = clubReduit() > .98, racine = k === clubVue.onglet && !clubVue.cat;
+  if (racine) { scrollTo({ top: 0, behavior: clubCalme() ? "auto" : "smooth" }); return; }                                                    // retoucher l'onglet ouvert remonte en haut
+  clubVue.onglet = k; clubVue.cat = null; z.innerHTML = clubZone(); clubPlaces(v);
+  if (colle) scrollTo({ top: scrollY + n.previousElementSibling.getBoundingClientRect().top - (parseFloat(getComputedStyle(n).top) || 0), behavior: "instant" });
+  if (!clubCalme() && i !== avant) z.animate([{ opacity: 0, transform: `translateX(${i > avant ? 40 : -40}px)` }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.22, 1, .36, 1)" });
+}
+/* Glisser le doigt sur les objets : la lumière le suit, et l'objet sous le doigt se réveille. */
+let clubTire = null;
+document.addEventListener("pointerdown", e => { const r = e.target.closest && e.target.closest(".cl-rail"); clubTire = r && e.button === 0 ? { r, x: e.clientX, id: e.pointerId, k: null } : null; });
+document.addEventListener("pointermove", e => {
+  const t = clubTire; if (!t || e.pointerId !== t.id || t.k === null && Math.abs(e.clientX - t.x) < 10) return; const q = t.r.getBoundingClientRect(), i = Math.min(2, Math.max(0, (e.clientX - q.left) / q.width * 3 - .5)), k = Math.round(i);
+  t.r.classList.add("tire"); t.r.parentElement.style.setProperty("--i", i.toFixed(3)); if (k !== t.k) { if (t.k !== null) haptique("selection"); t.k = k; t.r.querySelectorAll(".cl-onglet").forEach((b, j) => b.classList.toggle("active", j === k)); }
+});
+const clubLache = e => { const t = clubTire; if (!t || e.pointerId !== t.id) return; clubTire = null; t.r.classList.remove("tire"); if (t.k === null) return; const k = e.type === "pointerup" ? CLUB_ONGLETS[t.k][0] : clubVue.onglet; t.r.dataset.glisse = "1"; setTimeout(() => delete t.r.dataset.glisse, 60);
+  if (k !== clubVue.onglet) { haptique("leger"); clubOnglet(k); } else { t.r.parentElement.style.setProperty("--i", CLUB_ONGLETS.findIndex(x => x[0] === k)); t.r.querySelectorAll(".cl-onglet").forEach(b => b.classList.toggle("active", b.dataset.k === k)); } };
+document.addEventListener("pointerup", clubLache); document.addEventListener("pointercancel", clubLache);
+/* On quitte le club : « Tout voir » se referme et les rangées reviennent au début. */
+document.getElementById("view-club").addEventListener("remballe", () => { clubVue.cat = null; clubVue.rangs = {}; clubVue.tri = "moment"; });
 
 /* ---------- Fenêtres : profil, proposer, photo, signaler ---------- */
 document.addEventListener("change", e => {
@@ -326,7 +364,7 @@ const clubFini = msg => { closeSheet(); renderClub(); toast(msg, 3500); };
 document.addEventListener("click", e => {
   const x = e.target.closest && e.target.closest("[data-cl]"); if (!x) return;
   const act = x.dataset.cl, id = x.dataset.id;
-  if (act === "onglet") { clubVue.onglet = x.dataset.k; renderClub(); document.querySelector(`[data-cl="onglet"][data-k="${x.dataset.k}"]`).focus({ preventScroll: true }); }
+  if (act === "onglet") { if (!x.parentElement.dataset.glisse) { haptique("leger"); clubOnglet(x.dataset.k); } }
   else if (act === "tri") { clubVue.tri = x.dataset.k; renderClub(); document.querySelector(`[data-cl="tri"][data-k="${x.dataset.k}"]`).focus({ preventScroll: true }); }
   else if (act === "voir") clubVoir(id);
   else if (act === "vers-avis") document.getElementById("cl-avis").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -380,4 +418,5 @@ document.getElementById("modal-content").addEventListener("submit", e => {
     Club.publier({ ...(r ? clubSeance(r) : {}), type: r ? "seance" : "photo", src: photo ? src : undefined, mot }); clubVue.onglet = "fil"; clubVue.qui = "tous"; clubFini("Publié.");
   }
 });
-new MutationObserver(() => { const v = document.getElementById("view-club"); if (v.classList.contains("active")) renderClub(); }).observe(document.getElementById("view-club"), { attributes: true, attributeFilter: ["class"] });
+let clubLa = false;
+new MutationObserver(() => { const v = document.getElementById("view-club"); if (!v.classList.contains("active")) { clubLa = false; return; } renderClub(); if (!clubLa) { clubLa = true; clubJoue(v.querySelector(".cl-onglet.active")); } }).observe(document.getElementById("view-club"), { attributes: true, attributeFilter: ["class"] });

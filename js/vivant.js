@@ -212,7 +212,7 @@ function constellationSemaine() {
   bloc.innerHTML = `
     <div class="op-const-tete"><span class="op-k">Ta semaine</span><span class="op-etoiles" title="Tes étoiles : on les gagne, on les dépense à l'atelier">★ <b class="op-etoiles-n">${nbEtoiles()}</b></span></div>
     <svg viewBox="0 0 300 74" role="group" aria-label="Constellation de la semaine"><g class="cj-lignes">${lignes}</g>${etoiles}</svg>`;
-  hero.appendChild(bloc);
+  hero.insertBefore(bloc, hero.querySelector(".op-defis"));                    // toujours avant les défis, même redessinée après eux
   bloc.addEventListener("click", e => {
     const g = e.target.closest(".cj"); if (!g) return;
     const j = +g.dataset.j, liste = parJour[j];
