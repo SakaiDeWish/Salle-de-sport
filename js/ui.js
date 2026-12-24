@@ -180,7 +180,7 @@ function closeSheet() {
   const el = sheetEl();
   if (!el) return;
   focusRend("sheet");
-  if (typeof vue3dArreter === "function" && (el.querySelector(".v3-scene") || document.getElementById("v3-plein"))) vue3dArreter();   // libère la vue d'une fiche, pas celle du plein écran de séance
+  if (typeof vue3dArreter === "function" && (el.querySelector(".v3-scene, .v3-flou") || document.getElementById("v3-plein"))) vue3dArreter();   // libère la vue d'une fiche, pas celle du plein écran de séance
   el._ouverte = false; el.classList.remove("sheet-in");
   const box = document.getElementById("sheet-box");
   if (box) { box.style.transition = ""; box.style.transform = ""; }

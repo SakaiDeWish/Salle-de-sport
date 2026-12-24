@@ -6211,3 +6211,8 @@ html .badge-ok .badge-medaille .icon { color: inherit; }
 .pe-reserve > .icon { width: 30px; height: 30px; color: var(--accent); }
 .pe-reserve strong { display: block; margin: 8px 0 4px; font-size: 1.1rem; }
 .pe-reserve p { font-size: .9rem; line-height: 1.4; color: var(--text-soft); }
+
+/* 3D réservée au premium : le mannequin de l'exercice, flouté et sans commande ; les muscles restent lisibles. */
+.v3-flou .v3-cadre { aspect-ratio: 4 / 3; max-height: 38vh; }
+.v3-flou .v3-toile { filter: blur(2.5px); }
+.v3-flou .mo-ctl { display: none; }

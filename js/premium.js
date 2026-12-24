@@ -270,11 +270,13 @@ function premiumOffreLier(racine, apres) {
 function ouvrirPremium(raison, option) {
   const box = document.getElementById("modal-content");
   if (!box) return;
+  const mannequin = option === "vue3d" && box.querySelector(".v3-flou");     // celui de la fiche quittée : il passe ici sans se recharger
   box.innerHTML = `
     <div class="modal-header"><div><h2>Premium</h2>
       <p class="day-focus">${raison ? esc(raison) : !PREMIUM_VERROUILLE ? "Version de test : tout est débloqué" : "Va plus loin dans ton suivi"}</p></div></div>
     ${PREMIUM_APERCUS[option] ? premiumApercu(option, PREMIUM_APERCUS[option]()) : ""}
     ${premiumOffreHtml("fenetre", !PREMIUM_APERCUS[option])}`;
+  if (mannequin) { const ap = box.querySelector(".prem-ap"); ap.querySelector(".prem-ap-vu").replaceChildren(mannequin); ap.querySelectorAll(".prem-ap-ex, .prem-ap-cache").forEach(x => x.remove()); }
   premiumOffreLier(box, () => ouvrirPremium(raison, option));
   openSheet();
 }
