@@ -2323,7 +2323,7 @@ rect.mo-gear { fill: var(--bg-soft); stroke-width: 1.5; }
 .settings-fab {
   position: fixed;
   right: 14px;
-  bottom: calc(74px + env(safe-area-inset-bottom));
+  bottom: calc(80px + env(safe-area-inset-bottom));
   z-index: 65;
   min-height: 44px; padding: 0 14px;
   display: flex; align-items: center; justify-content: center; gap: 7px;
@@ -2347,7 +2347,7 @@ rect.mo-gear { fill: var(--bg-soft); stroke-width: 1.5; }
    il recouvrait le contenu et se superposait à la pastille de séance.
    À l'accueil, pendant une séance, il se pose au-dessus de cette pastille. */
 body.hors-accueil .settings-fab { display: none; }
-body.live-on .settings-fab { bottom: calc(158px + env(safe-area-inset-bottom)); }
+body.live-on .settings-fab { bottom: calc(136px + env(safe-area-inset-bottom)); }   /* au-dessus de la vignette de séance */
 @media (min-width: 761px) { body.live-on .settings-fab { bottom: 96px; } }
 @media (min-width: 761px) { .settings-fab { bottom: 20px; } }
 
@@ -3472,7 +3472,6 @@ body { font-variant-numeric: tabular-nums; }
 .disc-chev .icon, .live-ex-chev .icon, .hdr-pill-chev .icon { width: 1rem; height: 1rem; }
 .seg { min-height: 44px; }
 .stat-i { width: 18px; height: 18px; font-size: 0.75rem; }
-body:has(#seance-live:not(.hidden)) .settings-fab { display: none; } /* il recouvrait le champ Reps pendant la séance */
 .hero-count { color: var(--text-soft); font-size: 0.95rem; margin-bottom: 8px; }
 
 /* =========================================================

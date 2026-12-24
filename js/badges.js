@@ -192,9 +192,11 @@ function encaisseBadges() {
   }
   gagneEtoiles(total);
   if (badgesAuResume(dus)) return;
-  toast(dus.length === 1
+  const texte = dus.length === 1
     ? `Badge « ${dus[0].nom} » : +${total} étoile${total > 1 ? "s" : ""}. Dépense-les dans l'Atelier.`
-    : `${dus.length} badges rapportent ${total} étoiles. Dépense-les dans l'Atelier.`, 7000);
+    : `${dus.length} badges rapportent ${total} étoiles. Dépense-les dans l'Atelier.`;
+  const annoncer = () => document.querySelector("#toast.on") ? setTimeout(annoncer, 400) : toast(texte, 7000);
+  annoncer();                                             // après le message en cours (« sauvegarde faite »), jamais à sa place
 }
 window.addEventListener("load", () => setTimeout(encaisseBadges, 1200));
 
