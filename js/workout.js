@@ -2457,6 +2457,7 @@ function lancerRepos(i, ex, setIndex, cible, now, titre) {
   setTimeout(() => { if (rest === ref && !ref.beeped && nowRef() - ref.startAt >= ref.targetSec * 1000 - 200) { ref.beeped = true; beep(); notifierReprise(ref.exName); } },
     cible * 1000 + 100);
   document.getElementById("rest-exercise-name").textContent = titre;
+  if (typeof astuceRepos === "function") astuceRepos(ex);          // js/astuces.js
   /* Thème Opale : on laisse l'onde de validation se jouer à l'écran avant que
      le repos ne le recouvre (0,55 s). Ailleurs, le repos s'affiche aussitôt. */
   const delaiRepos = typeof estOpale === "function" && estOpale() && typeof opaleOn === "function" && opaleOn() ? 550 : 0;

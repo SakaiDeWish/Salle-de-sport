@@ -16,6 +16,7 @@ const DECOUVRIR = (() => {
       ["timer", "Séance en direct", "Chrono, repos et séries à cocher, d'un pouce.", vue("seance")],
       ["link", "Supersets", "Enchaîne deux exercices et ne te repose qu'après.", vue("seance")],
       ["rotate", "Exercices en 3D", () => `Tourne autour du mouvement, même en plein écran. ${VUE3D_GRATUITS.length} gratuits sur ${VUE3D_EXERCICES.length}.`, () => openExercise(VUE3D_GRATUITS[1]), "vue3d", true],
+      ["bulb", "Astuces de repos", "Un conseil, une anecdote ou un constat sur toi à chaque pause.", reglage("#set-astuces")],
       ["swap", "Machine prise ?", "Remplace l'exercice par un équivalent, sans perdre ta séance.", vue("seance")],
       ["bolt", "Autre sport", "Foot, natation, vélo… il peut remplacer une séance de la semaine.", () => ouvrirSport()],
       ["expand", "Mode plein écran", "L'exercice en cours en grand, lisible de loin.", vue("seance"), "pleinEcran"],
@@ -41,7 +42,8 @@ const DECOUVRIR = (() => {
       ["gem", "Carats", "Tes séances polissent ta pierre, sur des mois et des années.", () => ouvrirPierre()],
       ["flame", "Série de semaines", "Plus tu tiens de semaines d'affilée, plus elle rapporte.", () => ouvrirPierre()],
       ["star", "Atelier", "Dépense tes étoiles pour changer la taille de ta pierre.", () => { closeSheet(); ouvrirAtelier(); }, "pierres", true],
-      ["trophy", "Défis et badges", "Trois défis par semaine et des badges à vie, qui rapportent des étoiles.", () => { const d = document.querySelector(".op-defis"); closeSheet(); activateView("accueil"); if (d && d.offsetHeight) d.scrollIntoView({ block: "center" }); else suivi("dashboard")(); }],
+      ["target", "Défis", "Trois par semaine, sur l'accueil. Ils rapportent des étoiles.", () => { const d = document.querySelector(".op-defis"); closeSheet(); activateView("accueil"); if (d && d.offsetHeight) d.scrollIntoView({ block: "center" }); else suivi("dashboard")(); }],
+      ["trophy", "Badges", () => `${computeBadges().length} à gagner pour toujours, dont quelques-uns secrets.`, () => { discSet("dash.xp", true); suivi("dashboard")(); const c = document.querySelector(".xp-card"); if (c) c.scrollIntoView({ block: "start" }); else ouvrirBadge(0); }],
       ["moon", "Thèmes", () => `Change les couleurs de l'app. ${THEMES.length - THEMES_PREMIUM.length} gratuits sur ${THEMES.length}.`, reglage("[data-theme]"), "themes", true],
       ["home", "Accueil personnalisé", "Choisis les cartes de l'accueil et leur ordre.", reglage("#hc-mount"), "accueil"]]]
   ];

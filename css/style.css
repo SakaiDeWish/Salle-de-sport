@@ -1081,38 +1081,6 @@ textarea { min-height: 90px; resize: vertical; }
 .spark circle { fill: var(--accent); }
 
 /* Badges */
-.badge-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 12px;
-}
-.badge-tile {
-  position: relative;
-  display: flex; flex-direction: column; gap: 4px;
-  background: var(--bg-soft);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 14px;
-  opacity: 0.45;
-  filter: grayscale(0.8);
-  transition: transform 0.2s ease;
-}
-.badge-tile.badge-ok { opacity: 1; filter: none; border-color: var(--accent); }
-.badge-tile.badge-ok:hover { transform: translateY(-3px); }
-.badge-ico { font-size: 1.6rem; }
-.badge-nom { font-weight: 800; font-size: 0.88rem; }
-.badge-desc { color: var(--text-soft); font-size: var(--fs-label); }
-.badge-gain { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: var(--fs-label); font-weight: 700; color: var(--text-soft); font-variant-numeric: tabular-nums; }
-.badge-gain .icon, .badge-gain svg { width: 0.9rem; height: 0.9rem; }
-.badge-tile.badge-ok .badge-gain { color: var(--accent); }
-.badge-check {
-  position: absolute; top: 10px; right: 10px;
-  color: var(--accent-contrast); background: var(--accent);
-  width: 22px; height: 22px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 0.75rem; font-weight: 900;
-}
-
 /* Poids de corps */
 .weight-row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
 .weight-row input { max-width: 160px; }
@@ -1288,8 +1256,6 @@ textarea { min-height: 90px; resize: vertical; }
 .theme-epure .ex-chrono { color: var(--text); }
 .theme-epure .spark polyline { stroke: var(--accent); }
 .theme-epure .spark circle { fill: var(--accent); }
-.theme-epure .badge-tile.badge-ok { border-color: var(--text); }
-.theme-epure .badge-check { background: var(--text); color: var(--bg); }
 .theme-epure .cal-day.cal-has { border-color: var(--accent); }
 .theme-epure .live-dot { color: var(--accent); }
 
@@ -1421,7 +1387,6 @@ textarea { min-height: 90px; resize: vertical; }
   stroke-width: 1.2;
 }
 .ex-icon .icon, .ex-icon svg { width: 2.4rem; height: 2.4rem; }
-.badge-ico .icon, .badge-ico svg { width: 1.7rem; height: 1.7rem; }
 .home-cta-go .icon { width: 1.4em; height: 1.4em; vertical-align: middle; }
 
 /* Animations du set SOMBRE (désactivées par prefers-reduced-motion) */
@@ -1443,7 +1408,6 @@ textarea { min-height: 90px; resize: vertical; }
   70% { transform: scale(1.15) rotate(3deg); }
   100% { transform: scale(1); }
 }
-.theme-gamifie .badge-ok .badge-ico .icon { animation: ic-pop 0.5s ease backwards; color: var(--accent); }
 .theme-gamifie .i-bolt { color: var(--accent-2); }
 
 /* Clair : accents d'icônes réservés, tout en retenue */
@@ -3219,59 +3183,6 @@ body.live-on .settings-fab { bottom: calc(158px + env(safe-area-inset-bottom)); 
 /* Dans une tuile de stat, le badge se pose sous le chiffre. */
 .stat-tile .delta, .home-tile .delta { margin-top: 2px; }
 
-/* ---------- Avancement des badges ----------
-   Une tuile verrouillée disait seulement « pas encore ». Elle dit
-   maintenant COMBIEN IL RESTE — c'est la seule chose qui donne envie
-   d'y retourner. */
-.badge-tile { padding-right: 52px; }          /* place pour l'anneau */
-.badge-tile.badge-ok { padding-right: 14px; }
-.badge-prog {
-  position: absolute; top: 10px; right: 10px;
-  width: 36px; height: 36px;
-  display: block;
-}
-.badge-ring { width: 36px; height: 36px; display: block; }
-.badge-ring .br-fond { fill: none; stroke: var(--border); stroke-width: 3; }
-.badge-ring .br-arc {
-  fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round;
-  transform: rotate(-90deg); transform-origin: 18px 18px;
-}
-.badge-ring .br-txt {
-  fill: var(--text-soft);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-}
-/* ATTENTION : « badge-avance » désigne DÉJÀ le niveau « avancé » d'un
-   exercice (badge-${ex.niveau}, en rouge). Réutiliser ce nom repeignait
-   ces badges-là en mono minuscule, et inversement teintait
-   l'avancement des badges en rouge. D'où « badge-compte ». */
-.badge-compte {
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: var(--text-soft);
-  margin-top: 2px;
-}
-/* La tuile verrouillée s'éclaircit : à 45 % d'opacité et 0,8 de
-   désaturation, l'anneau et son chiffre étaient illisibles — la
-   grisaille disait « pas pour toi » au lieu de « bientôt ». */
-.badge-tile { opacity: 0.72; filter: grayscale(0.35); }
-
-.badge-next {
-  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
-  margin-bottom: 12px;
-  font-size: 0.88rem;
-}
-.badge-next strong { color: var(--accent-2); }
-.badge-next-n {
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  letter-spacing: 0.02em;
-  color: var(--text-soft);
-}
-
 /* ---------- Bandeau d'échauffement, phase de séance ----------
    Il ne vit que pendant la phase. Une fois close, le temps reste
    visible dans l'en-tête sous « dont échauff. » et le bandeau
@@ -4384,7 +4295,6 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 
 /* Pas d'animation « gamifiée » : l'état se lit sur la forme, pas sur un clignotement. */
 .theme-mono .i-flame, .theme-mono .home-cta-go .icon, .theme-mono .hdr-pill-dot,
-.theme-mono .badge-ok .badge-ico .icon { animation: none; }
 .theme-mono .icon { stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .theme-mono .home-cta { --cta-halo: rgba(255, 255, 255, 0.08); }
 .theme-mono .home-cta:active { --cta-halo: rgba(255, 255, 255, 0.16); }
@@ -4913,7 +4823,6 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
   transition: transform 0.38s var(--ressort, ease);
 }
 .oj-fleche:active { transform: scale(0.86); transition-duration: 0.08s; }
-.theme-opale .badge-tile[data-badge] { cursor: pointer; }
 
 /* Fin de séance en récompense : le joyau s'illumine, les chiffres comptent. */
 .theme-opale .summary-card { text-align: center; }
@@ -5103,8 +5012,8 @@ body.intro-on .view.active { opacity: 0; }
 .btn:active, .step-btn:active, .step-pas:active, .pave-k:active, .pave-disque:active, .pave-chip:active,
 .chip:active, .settings-fab:active, .cb:active:not(.off) { transition-duration: 0.12s, 0.25s, 0.25s, 0.25s, 0.25s; }
 /* Les grandes surfaces cliquables cèdent légèrement sous le doigt. */
-.ex-card, .badge-tile, .home-cta, .access-card, .cb-row, .live-ex-head { transition: transform calc(0.5s * var(--vit, 1.45)) var(--ressort-doux), border-color 0.25s ease, background 0.25s ease, box-shadow 0.3s ease; }
-.ex-card:active, .badge-tile:active, .home-cta:active, .access-card:active { transform: scale(0.985); transition-duration: 0.12s, 0.25s, 0.25s, 0.3s; }
+.ex-card, .home-cta, .access-card, .cb-row, .live-ex-head { transition: transform calc(0.5s * var(--vit, 1.45)) var(--ressort-doux), border-color 0.25s ease, background 0.25s ease, box-shadow 0.3s ease; }
+.ex-card:active, .home-cta:active, .access-card:active { transform: scale(0.985); transition-duration: 0.12s, 0.25s, 0.25s, 0.3s; }
 
 /* Accordéons, feuilles et fenêtres */
 .live-ex-body { transition: grid-template-rows calc(0.5s * var(--vit, 1.45)) var(--amorti), opacity calc(0.35s * var(--vit, 1.45)) ease; }
@@ -6102,7 +6011,7 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 .pierre-suite { margin-top: 16px; font-size: 0.84rem; color: var(--text-soft); }
 .pierre-suite p { display: flex; align-items: center; gap: 8px; margin: 0; }
 .pierre-suite p:first-child { justify-content: space-between; }
-.pierre-suite strong { color: var(--text); }
+.pierre-suite strong { color: var(--text); white-space: nowrap; }
 .pierre-suite .palier-barre { width: 100%; height: 6px; margin: 8px 0 12px; }
 .pierre-suite p + p { margin-top: 8px; }
 .pierre-suite .icon { flex: none; width: 1.1em; height: 1.1em; color: var(--accent); }
@@ -6214,3 +6123,66 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 .po-comp tbody tr { cursor: pointer; }
 .po-comp .po-expl td { width: auto; padding: 0 6px 12px; text-align: left; font-size: .8rem; line-height: 1.45; color: var(--text-soft); cursor: default; }
 .po-comp tr:has([aria-expanded="true"]) > * { border-bottom-color: transparent; }
+
+.oj-pill[data-metal="bronze"] { --m2: #c58a5e; } .oj-pill[data-metal="argent"] { --m2: #aab6c4; } .oj-pill[data-metal="or"] { --m2: #e0ad3e; } .oj-pill[data-metal="platine"] { --m2: #a78bfa; }
+html .oj-pill[data-metal] { border-color: var(--m2); }
+/* ---------- Badges (js/badges.js) : médailles de quatre métaux ---------- */
+.m-bronze { --m1: #e0a377; --m2: #9a5f38; }
+.m-argent { --m1: #dfe6ee; --m2: #8492a3; }
+.m-or { --m1: #ffe08a; --m2: #c8932a; }
+.m-platine { --m1: #a8f0dc; --m2: #a78bfa; }
+.badges-zone { margin-top: 10px; }
+.badge-metaux { list-style: none; display: flex; justify-content: space-between; gap: 4px; margin: 0; padding: 0; font-size: .7rem; white-space: nowrap; color: var(--text-soft); }
+.badge-metaux li { display: flex; align-items: center; gap: 4px; }
+.badge-metaux i { width: 9px; height: 9px; border-radius: 50%; background: linear-gradient(135deg, var(--m1), var(--m2)); }
+.badge-metaux b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.badge-familles { display: flex; gap: 8px; margin: 14px -4px 14px; padding: 2px 4px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.badge-familles::-webkit-scrollbar { display: none; }
+.badge-familles .chip { flex: none; white-space: nowrap; }
+.badge-familles small { opacity: .7; font-variant-numeric: tabular-nums; }
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 16px 6px; }
+.badge-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; transition: transform .2s ease; }
+.badge-tile:active { transform: scale(.94); }
+.badge-tile:focus-visible, .bp:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
+.badge-medaille { position: relative; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; margin-bottom: 4px; color: var(--text-soft); }
+.badge-medaille svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.badge-medaille .icon { position: relative; width: 24px; height: 24px; }
+.bm-fond { fill: color-mix(in srgb, var(--text) 5%, transparent); stroke: color-mix(in srgb, var(--text) 14%, transparent); stroke-width: 3; }
+.bm-arc { fill: none; stroke: var(--m2); stroke-width: 3; stroke-linecap: round; }
+.badge-ok .badge-medaille { background: linear-gradient(140deg, var(--m1), var(--m2)); color: #14181a; box-shadow: inset 0 2px 3px rgba(255, 255, 255, .5), inset 0 -4px 8px rgba(0, 0, 0, .22), 0 6px 16px -8px var(--m2); }
+html .badge-ok .badge-medaille .icon { color: inherit; }
+.badge-ok .bm-fond { fill: none; stroke: rgba(255, 255, 255, .35); stroke-width: 1.5; }
+.badge-ok .bm-arc { display: none; }
+.badge-nom { font-size: .74rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
+.badge-tile:not(.badge-ok) .badge-nom { color: var(--text-soft); }
+.badge-compte { font-size: .68rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.badges-proches { list-style: none; margin: 6px 0 18px; padding: 0; }
+.badges-proches li + li { border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
+.bp { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bp-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--m2); color: var(--text); }
+.bp-ico .icon { width: 18px; height: 18px; }
+.bp-txt { flex: 1; min-width: 0; }
+.bp-txt strong, .bp-txt small, .bp-n small { display: block; }
+.bp-txt strong { font-size: .9rem; }
+.bp-txt small, .bp-n { font-size: .76rem; color: var(--text-soft); }
+.bp-barre { display: block; height: 4px; margin-top: 6px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--text) 12%, transparent); }
+.bp-barre::after { content: ""; display: block; height: 100%; width: calc(var(--a) * 100%); border-radius: inherit; background: linear-gradient(90deg, var(--m2), var(--m1)); }
+.bp-n { flex: none; max-width: 38%; text-align: right; font-variant-numeric: tabular-nums; }
+.bp-n small { color: var(--accent); }
+.badges-gagnes { margin: 18px 0 6px; text-align: center; }
+.badges-gagnes .badge-grid { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px 18px; margin-top: 10px; }
+.badges-gagnes .badge-tile { width: 82px; animation: badge-arrive .7s cubic-bezier(.2, 1.3, .4, 1) .5s both; }
+.badges-gagnes .badge-tile:nth-child(2) { animation-delay: .65s; } .badges-gagnes .badge-tile:nth-child(3) { animation-delay: .8s; } .badges-gagnes .badge-tile:nth-child(4) { animation-delay: .95s; }
+@keyframes badge-arrive { from { opacity: 0; transform: scale(.4); } }
+@media (prefers-reduced-motion: reduce) { .badges-gagnes .badge-tile { animation: none; } }
+
+/* Astuces du temps de repos (js/astuces.js). Hauteur réservée : les boutons du repos ne bougent jamais. */
+.rest-overlay .ring-wrap { width: min(72vw, 300px, 33vh); }
+.rest-tip { display: flex; flex-direction: column; gap: 6px; width: 100%; height: 112px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer; overflow: hidden; }
+.rest-tip.hidden { display: none; }
+.rest-tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rt-tete { display: flex; align-items: center; gap: 7px; font-size: .76rem; font-weight: 700; color: var(--accent-2); }
+.rt-tete .icon { width: 15px; height: 15px; }
+.rt-suite { margin-left: auto; color: var(--text-soft); display: inline-flex; }
+.rt-txt { font-size: .9rem; line-height: 1.4; }
+@media (max-height: 620px) { .rest-overlay .rest-box { gap: 11px; } .rest-tip { height: 104px; padding: 9px 12px; } .rt-txt { font-size: .84rem; } }
