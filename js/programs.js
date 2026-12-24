@@ -107,6 +107,9 @@ document.querySelectorAll("[data-ppanel]").forEach(seg =>
     if (k === "programmes") renderProgramsPanel();
   }));
 
+/* En quittant la page, « Mes programmes » laisse la place au programme actif. Un import ou un formulaire commencé reste où il en est. */
+document.getElementById("view-programme").addEventListener("remballe", () => { if (!document.getElementById("panel-programmes").classList.contains("hidden")) document.querySelector('.seg[data-ppanel="actuel"]').click(); });
+
 /* Sans programme, on arrive directement sur « Générer » */
 if (!loadJSON(STORAGE_KEYS.program, null)) document.querySelector('#pp-menu [data-ppanel="generer"]')?.click();
 

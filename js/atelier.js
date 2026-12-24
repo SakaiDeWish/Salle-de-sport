@@ -314,13 +314,13 @@ function majDefis() {
   }).join("");
 }
 function monteDefis() {
-  const hero = document.querySelector(".op-hero");
-  if (!hero || hero.querySelector(".op-defis")) return;
+  const place = document.querySelector("#home-content [data-defis]");                    // là où l'accueil personnalisé les veut, ou nulle part
+  if (!place || place.querySelector(".op-defis")) return;
   const b = document.createElement("div");
   b.className = "op-defis";
   b.innerHTML = `<div class="op-const-tete"><span class="op-k">Défis de la semaine</span>
     <button type="button" class="op-atelier-btn" id="op-atelier-btn">${icon("gem")} Atelier</button></div><ul class="op-defis-liste"></ul>`;
-  hero.appendChild(b);
+  place.appendChild(b);
   majDefis();
   b.querySelector("#op-atelier-btn").addEventListener("click", ouvrirAtelier);
   b.addEventListener("click", e => {

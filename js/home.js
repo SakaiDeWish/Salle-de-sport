@@ -289,6 +289,8 @@ function dessineAccueil(next, exemple) {
         <span class="home-cta-go">${icon("play")}</span>
       </button>`,
 
+    defis: () => `<section class="defis-place" data-defis aria-label="Défis de la semaine"></section>`,     // rempli par js/atelier.js
+
     acces: () => homeAccessTiles(),
 
     objectif: () => `
@@ -362,9 +364,10 @@ function dessineAccueil(next, exemple) {
   // les tuiles objectif + PR partagent une grille quand les deux sont visibles
   const gridKeys = ["objectif", "pr", "poids"].filter(on);
   const rendered = [], vrai = new Map();                        // vrai : cartes qui restent les vraies à côté de l'exemple
-  let gridDone = false;
+  let gridDone = false, defisHaut = false;
   for (const c of cards) {
     if (!c.on || c.key === "streak") continue;
+    if (c.key === "defis" && !rendered.length && !vrai.size) { defisHaut = true; continue; }           // en tête : dans le bloc de la pierre
     if (gridKeys.includes(c.key)) {
       if (gridDone) continue;
       gridDone = true;
@@ -394,7 +397,7 @@ function dessineAccueil(next, exemple) {
     </section>
     ${exemple ? (vrai.get("next") || "") + completer + exempleTete() : ""}
     <!-- Hero du thème Opale : joyau + trois colonnes. Invisible dans les autres thèmes. -->
-    <section class="op-hero"${exemple ? ' data-exemple aria-label="Exemple d\'accueil rempli"' : ' aria-label="Résumé de ton entraînement"'}>
+    <section class="op-hero"${defisHaut ? " data-defis" : ""}${exemple ? ' data-exemple aria-label="Exemple d\'accueil rempli"' : ' aria-label="Résumé de ton entraînement"'}>
       <div class="op-gem op-gem-hero" style="--poli:${pierre.poli.toFixed(4)}" aria-hidden="true">${pierreAuraHtml(pierre, gs)}</div>
       ${pierreLigneHtml(pierre, gs)}
       <div class="op-stats">

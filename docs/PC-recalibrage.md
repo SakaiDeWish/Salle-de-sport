@@ -20,7 +20,7 @@ Captures à 1100, 1280, 1440, 1536, 1920, 2560 px : aucun débordement horizonta
 ## Ajouts de la même branche
 - Bibliothèque paginée : 48 cartes, puis « Afficher la suite » (le compteur de restants se met à jour, la page revient à 48 quand on change un filtre).
 - Mouvement réduit : les durées passent à 0,18 s au lieu de 0,01 ms, pour que les écrans glissent ou se fondent au lieu de sauter (les boucles infinies ne jouent qu'une fois).
-- `etat()` des dossiers de programme (`gymcoach.dossiers`) ignore une valeur abîmée au lieu de planter l'onglet Programme.
+- `etat()` des dossiers de programme (`gymcoach.dossiers`) ignore une valeur abîmée au lieu de planter l'onglet Programme. (Depuis la v202, cet état ne vit plus que le temps de la visite.)
 
 ## Reste à faire
 - Accueil à 2560 px : beaucoup de vide sous le contenu.

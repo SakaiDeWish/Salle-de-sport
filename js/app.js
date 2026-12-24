@@ -100,6 +100,27 @@ function estimateDayMinutes(day) {
 }
 
 /* ---------- Navigation (nav desktop + barre mobile synchronisées) ---------- */
+/* ---------- Sections dépliées ----------
+   Une section reste ouverte tant qu'on est sur la page (un nouveau dessin ne la referme pas sous les yeux) ;
+   dès qu'on quitte la page, tout revient à l'état de départ. Rien n'est gardé dans le téléphone. */
+const plis = {};
+const pliOuvert = (cle, dflt) => cle in plis ? plis[cle] : !!dflt;
+const pliRetient = (cle, on, dflt) => { if (on === !!dflt) delete plis[cle]; else plis[cle] = on; };
+["gymcoach.disclosure", "gymcoach.dossiers"].forEach(k => { try { localStorage.removeItem(k); } catch { /* sans effet */ } });   // l'ancienne mémoire
+function plisRemettre(racine) {
+  if (!racine) return;
+  racine.querySelectorAll(".disc[data-disc]").forEach(d => { const on = d.hasAttribute("data-dflt"); delete plis[d.dataset.disc]; d.classList.toggle("disc-open", on); d.querySelector(".disc-toggle").setAttribute("aria-expanded", String(on)); });
+  racine.querySelectorAll("details").forEach(d => { if (d.dataset.cle) delete plis[d.dataset.cle]; if (!(d.classList.contains("day-fold") && document.body.classList.contains("pc"))) d.open = d.hasAttribute("data-dflt"); });
+  racine.querySelectorAll(".history-detail:not(.hidden)").forEach(d => { d.classList.add("hidden"); d.closest(".history-item").querySelector(".toggle-detail").textContent = "Détails"; });
+  racine.dispatchEvent(new CustomEvent("remballe", { bubbles: true }));
+}
+/* De retour après plus d'une minute ailleurs : comme une nouvelle visite. La séance en cours ne bouge pas. */
+let plisDepart = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { plisDepart = Date.now(); return; }
+  if (plisDepart && Date.now() - plisDepart > 60000) document.querySelectorAll(".view:not(#view-seance)").forEach(plisRemettre);
+});
+
 function activateView(view) {
   const ordre = [...document.querySelectorAll(".tab")].map(t => t.dataset.view);
   const ancienne = document.querySelector("main .view.active:not(.as-panel), .view.active:not(.as-panel)");
@@ -116,9 +137,10 @@ function activateView(view) {
     ancienne.style.cssText = `position:fixed;top:${-window.scrollY}px;left:0;right:0;margin:0 auto;pointer-events:none;`;
     ancienne.classList.add("partant");
     ancienne.style.setProperty("--vx", (-sens * 28) + "px");
-    setTimeout(() => { ancienne.classList.remove("partant"); ancienne.style.cssText = ""; },
+    setTimeout(() => { ancienne.classList.remove("partant"); ancienne.style.cssText = ""; plisRemettre(ancienne); },             // une fois effacée : on ne la voit pas se replier
       Math.round(280 * (typeof vit === "function" ? vit() : 1)) + 20);
   }
+  else if (ancienne && ancienne !== nouvelle) plisRemettre(ancienne);
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   nouvelle.style.setProperty("--vx", (sens * 28) + "px");
   nouvelle.classList.add("active");
@@ -131,7 +153,7 @@ function activateView(view) {
 }
 
 document.querySelectorAll(".tab").forEach(tab => {
-  tab.addEventListener("click", () => activateView(tab.dataset.view));
+  tab.addEventListener("click", () => { if (tab.classList.contains("active")) plisRemettre(document.getElementById("view-" + tab.dataset.view)); activateView(tab.dataset.view); });
 });
 
 /* ---------- Filtres : chips → selects cachés ---------- */
@@ -641,12 +663,8 @@ function renderProgram(pr) {
   };
 
   /* Les programmes sont rangés en dossiers : l'actif ouvert, les autres fermés. Chaque séance
-     s'ouvre et se ferme à part. L'état (ouvert / fermé) est mémorisé. */
-  const ETAT_CLE = "gymcoach.dossiers";
-  /* Une valeur abîmée (texte, tableau) ne doit pas faire planter l'onglet : on repart d'un objet vide. */
-  const etat = () => { const e = loadJSON(ETAT_CLE, {}); return e && typeof e === "object" && !Array.isArray(e) ? e : {}; };
-  const ouvert = (cle, dflt) => { const e = etat(); return cle in e ? !!e[cle] : dflt; };
-  const retient = (cle, on) => { const e = etat(); e[cle] = on; saveJSON(ETAT_CLE, e); };
+     s'ouvre et se ferme à part. */
+  const pli = (cle, dflt) => `data-cle="${esc(cle)}"${dflt ? " data-dflt" : ""}${pliOuvert(cle, dflt) ? " open" : ""}`;
   const liste = (typeof getPrograms === "function" ? getPrograms() : []).filter(x => x.id !== pr.id);
   const prochain = (typeof nextProgramDay === "function" ? (nextProgramDay() || {}).index : 0) || 0;
 
@@ -654,7 +672,7 @@ function renderProgram(pr) {
     const cle = (prog.id || "actif") + "#" + day.numero;
     const dflt = actif && i === prochain;
     return `
-      <details class="day-fold" data-cle="${esc(cle)}" ${ouvert(cle, dflt) ? "open" : ""}>
+      <details class="day-fold" ${pli(cle, dflt)}>
         <summary class="day-head">
           <span class="day-num">${String(day.numero).padStart(2, "0")}</span>
           <span class="day-titre"><strong>${esc(day.titre)}</strong>
@@ -674,7 +692,7 @@ function renderProgram(pr) {
   const dossierHtml = (prog, actif) => {
     const cle = (prog.id || "actif");
     return `
-    <details class="prog-folder${actif ? " prog-actif" : ""}" data-cle="${esc(cle)}" ${ouvert(cle, actif) ? "open" : ""}>
+    <details class="prog-folder${actif ? " prog-actif" : ""}" ${pli(cle, actif)}>
       <summary class="prog-sum">
         <span class="prog-ico" aria-hidden="true">${icon("stack")}</span>
         <span class="prog-titre"><strong>${esc(prog.nom || ("Programme de " + (prog.prenom || "")))}</strong>
@@ -724,7 +742,7 @@ function renderProgram(pr) {
   `;
 
   programOutput.querySelectorAll("details[data-cle]").forEach(d =>
-    d.addEventListener("toggle", () => retient(d.dataset.cle, d.open)));
+    d.addEventListener("toggle", () => pliRetient(d.dataset.cle, d.open, d.hasAttribute("data-dflt"))));
   programOutput.querySelectorAll(".ex-link").forEach(btn =>
     btn.addEventListener("click", () => openExercise(btn.dataset.id)));
   const progDe = id => (id && id !== pr.id) ? liste.find(x => x.id === id) : pr;

@@ -1559,9 +1559,7 @@ textarea { min-height: 90px; resize: vertical; }
   line-height: 1.5;
 }
 
-/* CTA « Démarrer » : posé de travers, il se redresse sous le doigt */
-.home-cta { transform: rotate(-1deg); }
-.home-cta:hover { transform: rotate(0deg) translateY(-4px); }
+@media (hover: hover) { .home-cta:hover { transform: translateY(-4px); } }
 
 /* ---------- Barre olympique de progression hebdo ---------- */
 .plate-loader { width: min(100%, 300px); margin: 10px 0 6px; }
@@ -5164,11 +5162,15 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
 
 /* Défis de la semaine */
 .op-defis { margin-top: 26px; text-align: left; }
+.defis-place { margin: 22px 0; }
+.defis-place:empty { display: none; }
+.defis-place .op-defis { margin-top: 0; }
+:root:not(.theme-opale) .defis-place { display: none; }
 .op-defis-liste { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .defi { padding: 12px 14px; border-radius: 18px; border: 1px solid rgba(168, 240, 220, 0.12); background: rgba(255, 255, 255, 0.025); }
 .defi-haut { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 30px; }
 .defi-nom { font-weight: 600; font-size: 0.92rem; }
-.defi-etat { font-size: 0.8rem; color: var(--text-soft); font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 4px; }
+.defi-etat { white-space: nowrap; font-size: 0.8rem; color: var(--text-soft); font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 4px; }
 .defi.pris .defi-etat { color: var(--accent); }
 .defi.pris .defi-nom { color: var(--text-soft); text-decoration: line-through; text-decoration-color: rgba(168, 240, 220, 0.4); }
 .defi-btn {
@@ -6364,8 +6366,25 @@ html[data-sans-club] .tab[data-view="club"] { display: none; }
 .cl-fans { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: .82rem; }
 .cl-fans > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cl-demo { margin: 10px 0 0; font-size: .8rem; line-height: 1.4; text-align: center; color: var(--text-soft); }
-.cl-onglets { width: 100%; margin-bottom: 0; }
-.cl-onglets .seg { flex: 1; min-height: 44px; }
+/* Onglets du club : --i place la lumière (0 à 2), --p réduit la barre quand on descend (0 à 1). */
+.cl-onglets { --p: 0; position: sticky; top: calc(env(safe-area-inset-top) - 70px); z-index: 30; margin: 0 -16px; padding: 0 16px; }
+.cl-onglets::before { content: ""; position: absolute; inset: 0; opacity: var(--p); background: color-mix(in srgb, var(--bg) 86%, transparent); border-bottom: 1px solid var(--border); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.cl-rail { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 460px; margin-right: calc(var(--p) * 56px); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.cl-onglet { position: relative; display: grid; justify-items: center; align-content: end; height: 136px; padding: 0 0 9px; border: 0; background: none; color: var(--text-soft); font: inherit; font-size: .92rem; font-weight: 600; line-height: 24px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color .3s; }
+.cl-onglet.active { color: var(--text); }
+.cl-onglet:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 16px; }
+.cl-objet { --s: .8; width: 110px; height: 101px; background: 0 0 / 2600% 100% no-repeat; transform: scale(calc((1 - .67 * var(--p)) * var(--s))); transform-origin: 50% 94%; opacity: .5; filter: grayscale(.55); transition: opacity .35s, filter .35s; pointer-events: none; }
+.cl-onglet.active .cl-objet { --s: 1; opacity: 1; filter: none; }
+@property --s { syntax: "<number>"; inherits: false; initial-value: .8; }
+.cl-halo { position: absolute; left: 0; bottom: 0; width: 33.334%; height: 100%; transform: translateX(calc(var(--i) * 100%)); pointer-events: none; }
+.cl-halo::before { content: ""; position: absolute; left: 50%; bottom: 20px; width: 130px; height: 74px; margin-left: -65px; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 30%, transparent), transparent); opacity: calc(1 - .5 * var(--p)); }
+.cl-halo::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 28px; height: 3px; margin-left: -14px; border-radius: 3px; background: var(--accent-grad, var(--accent)); }
+.cl-objet.joue { animation: cl-poses 1.05s steps(26, jump-none); }
+@keyframes cl-poses { from { background-position: 0 0; } to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .cl-objet { transition: --s .5s cubic-bezier(.34, 1.5, .5, 1), opacity .35s, filter .35s; }
+  .cl-rail:not(.tire) .cl-halo { transition: transform .55s cubic-bezier(.3, 1.35, .5, 1); }
+}
 .cl-zone { margin-top: 14px; }
 .cl-tris { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 14px; padding: 0 16px; }
 .cl-tris::-webkit-scrollbar { display: none; }

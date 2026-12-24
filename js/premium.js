@@ -165,6 +165,7 @@ const premiumPhares = () => `<ul class="po-phares">${[
   [`<small>Série 2 / 4</small><strong>80 × 8</strong>`, "Plein écran", "Ta série en grand, lisible de loin", "po-vpe"]
 ].map(([v, t, d, c]) => `<li><div class="po-vis ${c}" aria-hidden="true">${v}</div><strong>${t}</strong><small>${d}</small></li>`).join("")}</ul>`;
 let poOuvert = -1;                                       // ligne du tableau dépliée
+document.addEventListener("remballe", () => { poOuvert = -1; });
 let poPlan = "annuel";
 const cellule = v => v === true ? `<span class="po-oui" aria-label="inclus">${icon("tick")}</span>`
   : v === false ? `<span class="po-non" aria-label="non inclus">—</span>` : `<span class="po-val">${esc(v)}</span>`;
