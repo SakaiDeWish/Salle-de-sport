@@ -77,7 +77,7 @@ const { ouvrir, servir } = require('./lib.js'); const fs = require('fs'), path =
     const [d] = await Promise.all([w.p.waitForEvent('download', { timeout: 5000 }).catch(() => null), w.p.evaluate(f => window[f](), f)]); verif(d && nom.test(d.suggestedFilename()) && fs.statSync(await d.path()).size > 2, 'navigateur : ' + f + ' ne télécharge plus'); }
   err.push(...w.err); await w.b.close();
   // paquet natif : fabriqué par le vrai script, qui s'arrête s'il manque un fichier
-  const R = path.resolve(__dirname, '..'); let paquet = ''; try { paquet = execSync('bash native/scripts/build-web.sh', { cwd: R, stdio: 'pipe' }).toString(); } catch (e) { pb.push('paquet natif incomplet : ' + String(e.stderr).slice(0, 200)); } console.log(paquet.trim());
+  const R = path.resolve(__dirname, '..'); const dossier = fs.mkdtempSync(path.join(require('os').tmpdir(), 'carat-www-')); let paquet = ''; try { paquet = execSync('bash native/scripts/build-web.sh', { cwd: R, stdio: 'pipe', env: { ...process.env, CARAT_WWW: dossier } }).toString(); } catch (e) { pb.push('paquet natif incomplet : ' + String(e.stderr).slice(0, 200)); } console.log(paquet.trim()); fs.rmSync(dossier, { recursive: true, force: true });
   const plist = fs.readFileSync(`${R}/native/ios/App/App/Info.plist`, 'utf8'); verif(!/~ipad/.test(plist) && !/1,2/.test(fs.readFileSync(`${R}/native/ios/App/App.xcodeproj/project.pbxproj`, 'utf8')), 'projet iOS encore ouvert à l\'iPad'); verif(/NSCameraUsageDescription/.test(plist), 'autorisation de l\'appareil photo absente');
   console.log('PROBLÈMES', pb.length, pb.join(' | ')); console.log('ERR', JSON.stringify(err));
 })();

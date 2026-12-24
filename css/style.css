@@ -5755,10 +5755,6 @@ details[open] > summary > .day-chev { transform: rotate(180deg); }
 
 /* ===== Premium ===== */
 .segm-premium::after { content: "PRO"; margin-left: 6px; font-size: .55rem; font-weight: 800; letter-spacing: .06em; padding: 2px 5px; border-radius: 6px; background: var(--accent); color: var(--accent-contrast, #000); vertical-align: middle; }
-.prem-liste { list-style: none; margin: 14px 0 18px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.prem-liste li { display: flex; gap: 12px; align-items: flex-start; }
-.prem-ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: rgba(128,128,128,.14); flex: none; }
-.prem-liste small { display: block; opacity: .75; margin-top: 2px; }
 .prem-tag { font-style: normal; font-size: .62rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .8; margin-left: 4px; }
 .an-carte { margin-top: 14px; }
 .an-h { font-size: .85rem; margin: 16px 0 8px; opacity: .85; }
@@ -5974,8 +5970,6 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 .po-etat svg { width: 15px; height: 15px; vertical-align: -2px; color: var(--accent); }
 .po-legal { margin: 0; font-size: .7rem; line-height: 1.45; opacity: .7; text-align: center; }
 .po-legal a, .po-lien { color: inherit; text-decoration: underline; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
-.po-detail { margin-top: 14px; }
-.po-detail summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
 .of-premium { max-width: 520px; margin: 0 auto; width: 100%; }
 .of-premium .of-titre, .of-premium .of-sous { text-align: center; }
 @media (max-width: 360px) { .po-plans { grid-template-columns: 1fr; } }
@@ -6180,3 +6174,43 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 .pierre-guide summary { padding: 13px 0; font-weight: 600; cursor: pointer; }
 .pierre-guide details p { margin: 0 0 14px; color: var(--text-soft); font-size: 0.9rem; line-height: 1.5; }
 .of-texte .pierre-gains { margin-top: 14px; }
+
+/* Découvrir Carat (js/decouvrir.js) */
+.dc-themes { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 6px; }
+.dc-liste { list-style: none; margin: 0; padding: 0; }
+.dc-liste li + li { border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
+.dc-ligne { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dc-ligne > .icon { flex: none; width: 18px; height: 18px; color: var(--text-soft); }
+.dc-ligne .prem-pastille { margin-left: 4px; white-space: nowrap; }
+.dc-ligne:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
+.dc-carte { padding: 14px 16px; margin-bottom: 16px; border: 1px solid var(--border); background: var(--card); }
+.dc-premium { width: 100%; margin: 14px 0 6px; }
+
+/* Premium : avantages en images, puis tableau dont chaque ligne s'explique au toucher */
+.po-phares { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; }
+.po-phares li { min-width: 0; }
+.po-phares li > strong, .po-phares li > small { display: block; }
+.po-phares li > strong { margin-top: 7px; font-size: .92rem; }
+.po-phares li > small { font-size: .76rem; line-height: 1.35; color: var(--text-soft); }
+.po-vis { position: relative; height: 104px; border-radius: 14px; overflow: hidden; display: grid; place-items: center; background: var(--bg-soft); border: 1px solid var(--border); }
+.po-v3d { background: radial-gradient(circle at 50% 42%, #fff 45%, #e6e8eb); }
+:root:not(.theme-epure) .po-v3d { background: radial-gradient(circle at 50% 42%, #3a4044, #14181a); }
+.po-v3d img { width: auto; height: 94px; }
+.po-van svg { width: 86%; height: auto; overflow: visible; }
+.po-aire { fill: var(--accent); opacity: .16; }
+.po-courbe { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.po-van circle { fill: var(--accent); }
+.po-vph { grid-template-columns: 1fr 1fr; place-items: stretch; color: var(--text-soft); }
+.po-vph span { min-height: 0; height: 104px; }
+.po-apres-img { border-left: 2px solid var(--accent); color: var(--accent); }
+.po-vpe { align-content: center; gap: 2px; }
+.po-vpe small { font-size: .74rem; color: var(--text-soft); }
+.po-vpe strong { font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.po-gratuit { margin: 2px 0 0; font-size: .84rem; line-height: 1.5; color: var(--text-soft); }
+.po-gratuit strong { display: block; color: var(--text); }
+.po-ligne { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.po-ligne .icon { flex: none; width: 13px; height: 13px; color: var(--text-soft); transition: transform .25s ease; }
+.po-ligne[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.po-comp tbody tr { cursor: pointer; }
+.po-comp .po-expl td { width: auto; padding: 0 6px 12px; text-align: left; font-size: .8rem; line-height: 1.45; color: var(--text-soft); cursor: default; }
+.po-comp tr:has([aria-expanded="true"]) > * { border-bottom-color: transparent; }

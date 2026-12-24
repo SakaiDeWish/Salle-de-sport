@@ -97,6 +97,7 @@ Fait, sans serveur ni compte développeur :
 ## Autre sport et 3D en plein écran — v187
 
 - [x] Un autre sport remplace une séance du programme : il compte pour la semaine, la série, la pierre et la récupération (`js/sport.js`, `tests/sp1.js`)
+- [x] v189 : « Découvrir Carat » (réglages et menu +), page Premium en images avec lignes qui s'expliquent, présentation ramenée à 4 pages
 - [x] v188 : durée du sport réglable librement, de 1 min à 8 h (curseur, et − / + à la minute)
 - [x] Vue 3D : bouton plein écran (couche posée sur la page, l'iPhone n'accorde le vrai plein écran qu'aux vidéos)
 

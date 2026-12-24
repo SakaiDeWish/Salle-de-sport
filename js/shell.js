@@ -38,7 +38,8 @@ function openViewPanel(view, titre) {
      de ce même panneau (réglages, formulaires) gardent la bande latérale. */
   el.classList.toggle("panel-wide", view === "bibliotheque" || view === "nutrition");
   focusEntre("panel", el.querySelector(".sheet-box") || el);
-  requestAnimationFrame(() => el.classList.add("sheet-in"));
+  el._ouverte = true;                                               // refermée avant l'image suivante : elle ne doit pas réapparaître
+  requestAnimationFrame(() => { if (el._ouverte) el.classList.add("sheet-in"); });
   const scroll = el.querySelector(".sheet-scroll");
   if (scroll) scroll.scrollTop = 0;
 
@@ -53,7 +54,7 @@ function openViewPanel(view, titre) {
 function closeViewPanel(immediat) {
   const el = panelEl();
   if (!el) return;
-  el.classList.remove("sheet-in");
+  el._ouverte = false; el.classList.remove("sheet-in");
   focusRend("panel");
   const rendre = () => {
     if (panelRetour) {
@@ -70,7 +71,7 @@ function closeViewPanel(immediat) {
     if (host) host.innerHTML = "";
   };
   if (immediat) rendre();
-  else setTimeout(() => { if (!el.classList.contains("sheet-in")) rendre(); },
+  else setTimeout(() => { if (!el._ouverte) rendre(); },
     Math.round(240 * (typeof vit === "function" ? vit() : 1)) + 40);
 }
 
@@ -85,7 +86,8 @@ function openHtmlPanel(titre, html) {
   el.classList.remove("hidden");
   el.classList.remove("panel-wide");
   focusEntre("panel", el.querySelector(".sheet-box") || el);
-  requestAnimationFrame(() => el.classList.add("sheet-in"));
+  el._ouverte = true;                                               // refermée avant l'image suivante : elle ne doit pas réapparaître
+  requestAnimationFrame(() => { if (el._ouverte) el.classList.add("sheet-in"); });
   const scroll = el.querySelector(".sheet-scroll");
   if (scroll) scroll.scrollTop = 0;
 }
@@ -179,7 +181,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v188";
+const APP_VERSION = "v189";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -197,6 +199,9 @@ async function rechargerApp(btn) {
 function settingsHtml() {
   const t = currentTheme();
   return `
+    <button type="button" class="card dc-ligne dc-carte" id="set-decouvrir"><span class="pg-ic">${icon("bulb")}</span>
+      <span class="pg-txt"><strong>Découvrir Carat</strong><small>Toutes les fonctions, expliquées en une phrase</small></span>${icon("chevron-right")}</button>
+
     <div class="card set-card">
       <h3 class="set-h">Premium</h3>
       <div class="set-row">
@@ -373,6 +378,7 @@ function settingsHtml() {
 
 function openSettings() {
   openHtmlPanel("Réglages", settingsHtml());
+  document.getElementById("set-decouvrir").addEventListener("click", () => { closeViewPanel(); ouvrirDecouvrir(); });
   const host = document.getElementById("panel-host");
   host.querySelectorAll("[data-theme]").forEach(b =>
     b.addEventListener("click", () => {

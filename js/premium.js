@@ -15,23 +15,6 @@ const PREMIUM_CLE = "gymcoach.premium";
 const LIMITE_PROGRAMMES_GRATUITS = 2;
 const THEMES_PREMIUM = ["figma", "mono"];
 
-/* Ce qu'apporte le premium : uniquement ce qui marche déjà (l'App Store refuse une page qui vend des options « à venir »). */
-const PREMIUM_AVANTAGES = [
-  { ico: "rotate",   titre: "Tous les exercices en 3D",    txt: `Tourne autour du mouvement : ${VUE3D_EXERCICES.length} exercices. Gratuit : les ${VUE3D_GRATUITS.length} plus connus.` },
-  { ico: "chart",    titre: "Analyses avancées",           txt: "Courbe du 1RM par exercice, volume sur 12 semaines, plateaux détectés." },
-  { ico: "stack",    titre: "Programmes illimités",        txt: "Gratuit : " + LIMITE_PROGRAMMES_GRATUITS + " programmes." },
-  { ico: "gem",      titre: "Thèmes Studio et Mono",      txt: "Opale, Sombre et Clair restent gratuits." },
-  { ico: "gem",      titre: "6 pierres exclusives",        txt: "Aurore, Titane, Diamant, Lagon, Nocturne et Tourmaline : six tailles absentes de la collection gratuite. L'éclat, lui, ne s'achète pas." },
-  { ico: "gem",      titre: "Finitions de pierre",         txt: "Prisme, Braise et Givre : le feu de la pierre s'étale, palpite ou se couvre de givre." },
-  { ico: "download", titre: "Export CSV",                  txt: "Toutes tes séries dans un tableur." },
-  { ico: "sun",      titre: "Mode vacances",               txt: "Ta série reste à l'abri pendant une pause, proposé dès 2 séances manquées." },
-  { ico: "bolt",     titre: "Voix du décompte",            txt: "« 3, 2, 1 » à voix haute avant la reprise, sans regarder l'écran." },
-  { ico: "scale",    titre: "Mensurations",                txt: "Tour de bras, taille, cuisses… avec leur courbe." },
-  { ico: "camera",   titre: "Photos de progression",       txt: "Compare ton avant et ton après avec un curseur, écart de poids entre les deux dates." },
-  { ico: "expand",   titre: "Mode plein écran",            txt: "L'exercice en cours en grand : série, charge, repos et chronologie modifiable, d'un coup d'œil." },
-  { ico: "settings", titre: "Accueil personnalisé",        txt: "Choisis les cartes de l'accueil et leur ordre." }
-];
-
 /* Options réservées au premium : la raison affichée en ouvrant la page Premium depuis chacune. */
 const PREMIUM_RAISONS = {
   vacances: "Le mode vacances est réservé au premium : ta série reste à l'abri pendant tes pauses.",
@@ -155,22 +138,31 @@ window.Facturation = window.Facturation || {
 
 /* ---------- Offre : comparatif, formules, essai ----------
    Partagée par la fenêtre Premium et l'étape « Premium » du parcours de bienvenue. */
+/* [fonction, gratuit, premium, explication dépliée au toucher] : uniquement ce qui marche déjà
+   (l'App Store refuse une page qui vend des options « à venir »). Du plus utile au plus accessoire. */
 const PREMIUM_COMPARATIF = [
-  ["Séances, suivi et records", true, true],
-  ["Programmes", String(LIMITE_PROGRAMMES_GRATUITS), "Illimités"],
-  ["Exercices en 3D", String(VUE3D_GRATUITS.length), String(VUE3D_EXERCICES.length)],
-  ["Thèmes", "3", "5"],
-  ["Analyses avancées (1RM, plateaux)", false, true],
-  ["Mode vacances", false, true],
-  ["Voix du décompte", false, true],
-  ["Mensurations", false, true],
-  ["Photos de progression", false, true],
-  ["Mode plein écran", false, true],
-  ["Accueil personnalisé", false, true],
-  ["Export CSV", false, true],
-  ["Pierres de collection", "6", "12"],
-  ["Finitions de pierre", "1", "4"]
+  ["Exercices en 3D", String(VUE3D_GRATUITS.length), String(VUE3D_EXERCICES.length), "Tourne autour du mouvement, zoome et ralentis. Les plus connus restent gratuits."],
+  ["Analyses avancées", false, true, "Ta force estimée sur chaque exercice (le 1RM : la charge que tu soulèverais une seule fois), ton volume sur 12 semaines et les exercices qui stagnent."],
+  ["Photos de progression", false, true, "Compare ton avant et ton après avec un curseur, avec l'écart de poids entre les deux dates."],
+  ["Mode plein écran", false, true, "L'exercice en cours en grand : série, charge et repos, lisibles de loin."],
+  ["Programmes", String(LIMITE_PROGRAMMES_GRATUITS), "Illimités", "Garde plusieurs programmes, par exemple un pour la salle et un pour la maison."],
+  ["Mensurations", false, true, "Tour de bras, taille, cuisses… avec leur courbe."],
+  ["Mode vacances", false, true, "Ta série de semaines est mise en pause et t'attend. Proposé dès 2 séances manquées."],
+  ["Voix du décompte", false, true, "« 3, 2, 1 » à voix haute avant la reprise, sans regarder l'écran."],
+  ["Accueil personnalisé", false, true, "Choisis les cartes de l'accueil et leur ordre."],
+  ["Thèmes", "3", "5", "Studio et Mono s'ajoutent à Opale, Sombre et Clair."],
+  ["Tailles de pierre", "6", "12", "Aurore, Titane, Diamant, Lagon, Nocturne et Tourmaline. L'éclat, lui, ne s'achète pas : il vient de tes séances."],
+  ["Finitions de pierre", "1", "4", "Prisme, Braise et Givre : le feu de la pierre s'étale, palpite ou se couvre de givre."],
+  ["Export pour tableur", false, true, "Toutes tes séries dans un fichier CSV, lisible par Excel ou Numbers."]
 ];
+/* Les quatre plus gros avantages, en images. */
+const premiumPhares = () => `<ul class="po-phares">${[
+  [`<img src="3d/apercu.webp" alt="" width="644" height="630">`, "Tout en 3D", `${VUE3D_EXERCICES.length} mouvements à regarder sous tous les angles`, "po-v3d"],
+  [`<svg viewBox="0 0 120 64" aria-hidden="true"><path class="po-aire" d="M4 54 24 46 42 48 62 32 80 28 98 16 116 8V64H4Z"/><path class="po-courbe" d="M4 54 24 46 42 48 62 32 80 28 98 16 116 8"/><circle cx="116" cy="8" r="4"/></svg>`, "Analyses", "Vois ta force monter et ce qui stagne", "po-van"],
+  [`<span class="po-avant">${phFigure(22, 20)}</span><span class="po-apres-img">${phFigure(24, 14)}</span>`, "Avant et après", "Tes photos comparées avec un curseur", "po-vph"],
+  [`<small>Série 2 / 4</small><strong>80 × 8</strong>`, "Plein écran", "Ta série en grand, lisible de loin", "po-vpe"]
+].map(([v, t, d, c]) => `<li><div class="po-vis ${c}" aria-hidden="true">${v}</div><strong>${t}</strong><small>${d}</small></li>`).join("")}</ul>`;
+let poOuvert = -1;                                       // ligne du tableau dépliée
 let poPlan = "annuel";
 const cellule = v => v === true ? `<span class="po-oui" aria-label="inclus">${icon("tick")}</span>`
   : v === false ? `<span class="po-non" aria-label="non inclus">—</span>` : `<span class="po-val">${esc(v)}</span>`;
@@ -181,7 +173,7 @@ function phrasePrix(plan, bienvenue) {
   return bienvenue ? `${euros(p.bienvenue)} ${p.premiere}, puis ${euros(p.prix)}/${p.periode}` : `${euros(p.prix)}/${p.periode}`;
 }
 
-function premiumOffreHtml(ctx = "fenetre") {
+function premiumOffreHtml(ctx = "fenetre", phares = true) {
   const P = plansPremium(), bv = bienvenueEligible(), e = premiumEtat();
   const essaiPris = (() => { try { return !!localStorage.getItem(ESSAI_CLE); } catch { return false; } })();
   const actif = !!(e && e.actif && (!e.jusqua || e.jusqua > Date.now()));
@@ -215,9 +207,12 @@ function premiumOffreHtml(ctx = "fenetre") {
   return `
     <div class="po" data-po-ctx="${ctx}">
       ${bv && !actif ? `<p class="po-bienvenue">${icon("gem")} <span><strong>Offre de bienvenue</strong> : −${remiseBienvenue("annuel")} % sur ton 1er abonnement, puis prix normal.</span></p>` : ""}
+      ${phares ? premiumPhares() : ""}
+      <p class="po-gratuit"><strong>Gratuit, pour toujours</strong> Séances en direct, supersets, programme sur mesure, ${getAllExercises().length} exercices, autre sport, records, calendrier, nutrition et sauvegarde.</p>
       <table class="po-comp">
         <thead><tr><th scope="col"><span class="visually-hidden">Fonction</span></th><th scope="col">Gratuit</th><th scope="col" class="po-col-prem">Premium</th></tr></thead>
-        <tbody>${PREMIUM_COMPARATIF.map(([t, g, pr]) => `<tr><th scope="row">${esc(t)}</th><td>${cellule(g)}</td><td class="po-col-prem">${cellule(pr)}</td></tr>`).join("")}</tbody>
+        <tbody>${PREMIUM_COMPARATIF.map(([t, g, pr, txt], i) => `<tr><th scope="row"><button type="button" class="po-ligne" data-po-ligne="${i}" aria-expanded="${i === poOuvert}">${esc(t)}${icon("chevron-down")}</button></th><td>${cellule(g)}</td><td class="po-col-prem">${cellule(pr)}</td></tr>
+          <tr class="po-expl${i === poOuvert ? "" : " hidden"}"><td colspan="3">${esc(txt)}</td></tr>`).join("")}</tbody>
       </table>
       ${actif && !enEssai ? "" : `<div class="po-plans" role="radiogroup" aria-label="Formule">${plan("annuel")}${plan("mensuel")}</div>`}
       <div class="po-action">${action}</div>
@@ -239,6 +234,13 @@ function premiumOffreLier(racine, apres) {
     apres();
   });
   zone.addEventListener("click", async ev => {
+    const l = ev.target.closest(".po-comp tbody tr:not(.po-expl)")?.querySelector("[data-po-ligne]");
+    if (l) {                                             // une seule explication ouverte à la fois
+      const i = +l.dataset.poLigne; poOuvert = poOuvert === i ? -1 : i;
+      zone.querySelectorAll("[data-po-ligne]").forEach((x, k) => x.setAttribute("aria-expanded", String(k === poOuvert)));
+      zone.querySelectorAll(".po-expl").forEach((x, k) => x.classList.toggle("hidden", k !== poOuvert));
+      return;
+    }
     const b = ev.target.closest("[data-po]");
     if (!b) return;
     const a = b.dataset.po;
@@ -270,13 +272,7 @@ function ouvrirPremium(raison, option) {
     <div class="modal-header"><div><h2>Premium</h2>
       <p class="day-focus">${raison ? esc(raison) : !PREMIUM_VERROUILLE ? "Version de test : tout est débloqué" : "Va plus loin dans ton suivi"}</p></div></div>
     ${PREMIUM_APERCUS[option] ? premiumApercu(option, PREMIUM_APERCUS[option]()) : ""}
-    ${premiumOffreHtml("fenetre")}
-    <details class="po-detail"><summary>Tout ce que contient Premium</summary>
-    <ul class="prem-liste">
-      ${PREMIUM_AVANTAGES.map(a => `<li>
-        <span class="prem-ico">${icon(a.ico)}</span>
-        <span><strong>${esc(a.titre)}</strong><small>${esc(a.txt)}</small></span></li>`).join("")}
-    </ul></details>`;
+    ${premiumOffreHtml("fenetre", !PREMIUM_APERCUS[option])}`;
   premiumOffreLier(box, () => ouvrirPremium(raison, option));
   openSheet();
 }

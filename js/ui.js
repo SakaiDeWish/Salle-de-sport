@@ -170,7 +170,8 @@ function openSheet() {
   el.classList.remove("hidden");
   focusEntre("sheet", document.getElementById("sheet-box"));
   applySheetSnap("default");
-  requestAnimationFrame(() => el.classList.add("sheet-in"));
+  el._ouverte = true;                                               // refermée avant l'image suivante : elle ne doit pas réapparaître
+  requestAnimationFrame(() => { if (el._ouverte) el.classList.add("sheet-in"); });
   const scroll = el.querySelector(".sheet-scroll");
   if (scroll) scroll.scrollTop = 0;
 }
@@ -180,11 +181,11 @@ function closeSheet() {
   if (!el) return;
   focusRend("sheet");
   if (typeof vue3dArreter === "function") vue3dArreter();            // libère la vue 3D ou la vidéo d'une fiche
-  el.classList.remove("sheet-in");
+  el._ouverte = false; el.classList.remove("sheet-in");
   const box = document.getElementById("sheet-box");
   if (box) { box.style.transition = ""; box.style.transform = ""; }
   // laisse l'animation de sortie se jouer avant de masquer
-  setTimeout(() => { if (!el.classList.contains("sheet-in")) el.classList.add("hidden"); },
+  setTimeout(() => { if (!el._ouverte) el.classList.add("hidden"); },
     Math.round(240 * (typeof vit === "function" ? vit() : 1)) + 40);
 }
 
