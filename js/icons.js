@@ -109,11 +109,6 @@ function icon(name, cls = "") {
   return `<svg class="icon i-${name} ${cls}" aria-hidden="true" focusable="false"><use href="#ic-${name}"></use></svg>`;
 }
 
-/* Icônes d'objectif (remplacent les emojis des programmes) */
-function objIcon(objectif) {
-  return icon({ masse: "dumbbell", force: "trophy", seche: "flame", forme: "bolt" }[objectif] || "dumbbell");
-}
-
 /* Les templates existants interpolent GROUP_ICONS[groupe] :
    on remplace les emojis par les icônes SVG des muscles.
    (défini dans data.js, redéfini ici — icons.js est chargé après) */

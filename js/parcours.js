@@ -1,7 +1,7 @@
 /* =========================================================
    Carat — parcours de bienvenue
    Plein écran, une étape par page, les pages glissent de côté.
-   Cinq pages de présentation (qu'on peut passer d'un geste), puis
+   Quatre pages de présentation (qu'on peut passer d'un geste), puis
    les questions une par une, puis le programme construit avec les
    réponses. Rien n'est écrit tant qu'on n'a pas validé la dernière page.
 
@@ -83,20 +83,6 @@
           ${pierreEtatsHtml()}
           <p class="of-legende">Il faut des mois, puis des années. Rien ne se perd en route.</p>
         </div>` },
-    { id: "programme", intro: true, titre: "Un programme pour toi",
-      html: () => `
-        <div class="of-texte">
-          <h2 class="of-titre display of-in" style="--d:0">Un programme pour toi</h2>
-          <p class="of-sous of-in" style="--d:1">Tu réponds à quelques questions et Carat construit ta semaine. Dans l'onglet Séance, tu vois toujours où tu en es : la dernière faite, celle à reprendre, la suivante.</p>
-          <p class="of-sous of-in" style="--d:2">La bibliothèque compte ${typeof getAllExercises === "function" ? getAllExercises().length : "plus de 180"} exercices avec fiche.</p>
-        </div>
-        <div class="of-visuel of-in" style="--d:2" aria-hidden="true">
-          <div class="jours of-jours">
-            <div class="jour jour-fait"><span class="jour-point"></span><span class="jour-corps"><span class="jour-etat">Faite hier</span><span class="jour-titre">Séance 2, bas du corps</span></span></div>
-            <div class="jour jour-prochaine"><span class="jour-point"></span><span class="jour-corps"><span class="jour-etat">À reprendre ici</span><span class="jour-titre">Séance 3, haut du corps</span></span><span class="jour-go">${icon("play")} Lancer</span></div>
-            <div class="jour jour-apres"><span class="jour-point"></span><span class="jour-corps"><span class="jour-etat">Ensuite</span><span class="jour-titre">Séance 4, bas du corps</span></span></div>
-          </div>
-        </div>` },
     { id: "seance", intro: true, titre: "Une séance en direct",
       html: () => `
         <div class="of-texte">
@@ -114,6 +100,7 @@
         <div class="of-texte">
           <h2 class="of-titre display of-in" style="--d:0">Un suivi fidèle</h2>
           <p class="of-sous of-in" style="--d:1">Volume, records, poids de corps et séries par muscle, calculés sur ce que tu as fait et non sur ce qui était prévu.</p>
+          <p class="of-sous of-in" style="--d:2">Envie de tout voir ? « Découvrir Carat » t'attend dans les réglages.</p>
         </div>
         <div class="of-visuel of-in" style="--d:2" aria-hidden="true">
           <div class="of-barres">${[38, 52, 46, 64, 58, 72, 66, 84].map((h, k) => `<span style="--h:${h};--k:${k}"></span>`).join("")}</div>
@@ -302,7 +289,7 @@
     n = Math.max(0, Math.min(N - 1, n));
     const sens = sansSens || n >= i ? 1 : -1;
     /* Plus la distance est grande, plus le glissement dure : passer la
-       présentation traverse cinq pages, sans les expédier en un éclair. */
+       présentation traverse quatre pages, sans les expédier en un éclair. */
     const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const dist = i < 0 ? 1 : Math.max(1, Math.abs(n - i));
     piste.style.setProperty("--of-duree", (reduit ? Math.min(0.9, 0.45 + 0.12 * (dist - 1)) : Math.min(1.1, 0.65 + 0.15 * (dist - 1))) + "s");
