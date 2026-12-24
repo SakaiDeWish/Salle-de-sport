@@ -1,0 +1,39 @@
+# Le club : ce qui est fait, ce qui reste à décider
+
+L'onglet « Club » existe dans l'app avec des personnes inventées. Rien ne part de l'appareil. Pour l'ouvrir à de vraies personnes, il faut un serveur.
+
+## Ce que disent les recherches, et ce qu'on en a tiré
+
+| Constat | Choix dans Carat |
+|---|---|
+| Boostcamp vit de ses programmes : chacun peut en créer, les publier, les noter ([Fortune](https://fortune.com/article/how-boostcamp-hit-one-million-users/)). Hevy laisse copier la séance d'un autre ([Hevy](https://www.hevyapp.com/features/athlete-workouts/)). | Les programmes sont le premier écran, et s'ajoutent d'un toucher. |
+| Un tri au seul nombre de favoris laisse les premiers arrivés devant pour toujours (raisonnement, pas une étude). | « En ce moment » compte les favoris du mois, « Les plus aimés » le total, et une place est gardée à un programme récent. |
+| Sur 329 coureurs, recevoir des encouragements fait courir plus et plus souvent ([Franken et al., 2023](https://www.sciencedirect.com/science/article/pii/S0378873322000909)). | Un « Bravo » d'un toucher sur chaque publication. |
+| Les classements motivent surtout ceux qui sont devant ; les mal classés décrochent souvent. Les études ne sont pas unanimes. Montrer seulement ses voisins semble mieux accepté ([Chou, avis de praticien](https://yukaichou.com/gamification-study/why-most-leaderboards-fail-and-how-to-fix-yours-in-5-steps/)). | Groupes de 30 du même niveau, remis à zéro le lundi. Le bas du groupe n'est pas montré, et on peut se retirer. |
+| Les images de corps « parfaits » et l'importance donnée aux « j'aime » semblent aller avec une moins bonne image de soi ; les données sur les adolescents sont minces ([étude exploratoire, 2025](https://formative.jmir.org/2025/1/e70964)). | Le nombre de bravos n'est visible que par l'auteur. Les photos ne sont pas l'écran d'accueil du club. |
+| Strava a été critiqué pour ses réglages publics par défaut ([Yahoo](https://malaysia.news.yahoo.com/strava-users-call-apps-creepy-111100166.html)). | Pseudo seulement, profil privé possible, séances jamais publiées sans le demander. |
+| Un fil vide fait fuir ; il faut du contenu avant d'ouvrir et un usage utile seul ([Unusual Ventures](https://www.unusual.vc/build-an-engaged-online-community/), [Andrew Chen](https://andrewchen.com/?p=3359)). | Ouvrir d'abord les programmes, avec une dizaine signés Carat. Le fil et les photos ensuite. |
+
+Les études ont été lues par leurs résumés dans les résultats de recherche, pas en entier : à relire avant de s'appuyer dessus publiquement.
+
+## Obligations
+
+- **Apple**, [règle 1.2](https://developer.apple.com/app-store/review/guidelines/) : filtrer ce qui est publié, permettre de signaler et répondre vite, bloquer les personnes abusives, afficher un contact. Un compte créé dans l'app doit pouvoir se [supprimer dans l'app](https://developer.apple.com/support/offering-account-deletion-in-your-app).
+- **Europe (DSA)** : tout hébergeur de contenus doit offrir un [moyen de signaler](https://shift-avocats.com/dsa-obligations-hebergeurs/) et agir vite.
+- **Mineurs** : en France, sous 15 ans, l'accord d'un parent est aussi nécessaire pour certains traitements ([CNIL](https://cnil.fr/fr/recommandation-4-rechercher-le-consentement-dun-parent-pour-les-mineurs-de-moins-de-15-ans)). D'où « 15 ans ou plus ». La loi sur les réseaux sociaux et les moins de 15 ans [bouge encore](https://www.informatique-mania.com/reseaux-sociaux/loi-reseaux-sociaux-moins-15-ans/) : à revérifier avant l'ouverture.
+- La politique de confidentialité et la fiche App Store devront changer : aujourd'hui elles disent que rien n'est envoyé.
+
+## Le serveur proposé : Supabase
+
+Base de données, comptes et photos au même endroit. Offre gratuite : environ 500 Mo de données, 1 Go de photos et 50 000 utilisateurs par mois, mais le projet s'endort après une semaine sans visite et n'est pas sauvegardé. L'offre payante est à 25 $ par mois ([comparatif](https://makerkit.dev/blog/saas/supabase-pricing) ; chiffres à vérifier sur supabase.com). Les comptes [sans adresse](https://supabase.com/docs/guides/auth/auth-anonymous) existent, et peuvent devenir de vrais comptes plus tard.
+
+À prévoir côté serveur :
+- les carats sont calculés sur le téléphone, donc falsifiables : le serveur refuse ce qui dépasse le possible (deux séances par jour au plus) ;
+- chaque photo passe par un filtre automatique avant d'être visible, et trois signalements la masquent en attendant une décision humaine ;
+- quelqu'un doit lire les signalements : c'est la vraie charge du projet.
+
+## Ordre conseillé
+
+1. Programmes : proposer, favoris, mise en avant, signalement.
+2. Classement de la semaine.
+3. Fil et photos, quand il y a assez de monde pour que quelqu'un réponde et quelqu'un pour modérer.

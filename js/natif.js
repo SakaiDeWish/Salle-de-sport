@@ -77,6 +77,17 @@ const Natif = (function () {
     return Promise.resolve(true);
   }
 
+  /* Lien de programme : menu de partage du téléphone. true : envoyé ; false : annulé ; null : pas de menu ici, à copier. */
+  async function partagerLien(o) {
+    const P = plugin("Share");
+    try {
+      if (estNatif() && P) await P.share({ ...o, dialogTitle: o.title });
+      else if (navigator.share) await navigator.share(o);
+      else return null;
+      return true;
+    } catch (e) { return (e && e.name === "AbortError") || /cancel/i.test(String(e && e.message)) ? false : null; }
+  }
+
   /* Barre d'état et écran de démarrage : sobres, aux couleurs de l'app. */
   function demarrer() {
     if (!estNatif()) return;
@@ -89,6 +100,6 @@ const Natif = (function () {
     const S = plugin("StatusBar");
     try { if (S) { S.setStyle({ style: "DARK" }); } } catch { /* facultatif */ }
   }
-  return { estNatif, haptique, notifPermission, notifProgrammer, notifAnnuler, exporterFichier, demarrer };
+  return { estNatif, haptique, notifPermission, notifProgrammer, notifAnnuler, exporterFichier, partagerLien, demarrer };
 })();
 Natif.demarrer();

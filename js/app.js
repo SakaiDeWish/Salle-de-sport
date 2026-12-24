@@ -11,11 +11,14 @@ const STORAGE_KEYS = {
   profil: "gymcoach.profil"
 };
 
+let exempleDonnees = null;                         // accueil d'exemple en cours de dessin (js/exemple.js) : clé → JSON
 function loadJSON(key, fallback) {
+  if (exempleDonnees && exempleDonnees[key]) return JSON.parse(exempleDonnees[key]);
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
   catch { return fallback; }
 }
 function saveJSON(key, value) {
+  if (exempleDonnees) return;                       // un exemple ne s'enregistre jamais
   localStorage.setItem(key, JSON.stringify(value));
 }
 
@@ -682,6 +685,7 @@ function renderProgram(pr) {
       <div class="prog-body">
         <div class="prog-tools">
           <button class="btn-ic prog-edit" data-prog="${esc(prog.id || "")}" title="Modifier" aria-label="Modifier le programme">${icon("pencil")}</button>
+          <button class="btn-ic" data-partager="${esc(prog.id || "")}" title="Partager" aria-label="Partager le programme">${icon("share")}</button>
           <button class="btn-ic prog-suppr" data-prog="${esc(prog.id || "")}" title="Supprimer" aria-label="Supprimer le programme">${icon("trash")}</button>
           ${actif ? `
           <button class="btn-ic" id="btn-regen" title="Régénérer" aria-label="Régénérer">${icon("refresh")}</button>

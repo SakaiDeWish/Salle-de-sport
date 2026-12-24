@@ -112,6 +112,7 @@
       <button class="tab" data-view="suivi"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-chart"/></svg><span>Suivi</span></button>
       <button class="tab" data-view="bibliotheque"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-book"/></svg><span>Bibliothèque</span></button>
       <button class="tab" data-view="nutrition"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-apple"/></svg><span>Nutrition</span></button>
+      <button class="tab" data-view="club"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-people"/></svg><span>Club</span></button>
       <button class="tab" data-view="ajouter"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-plus"/></svg><span>Ajouter</span></button>
     </nav>
     <!-- Bascule de thème : Gamifié <-> Épuré, mémorisée en localStorage -->
@@ -132,6 +133,7 @@
     <button class="tab" data-view="programme"><svg class="icon bn-icon"><use href="#ic-target"/></svg><span class="bn-label">Programme</span></button>
     <button class="tab bn-center active" data-view="accueil"><svg class="icon bn-icon"><use href="#ic-home"/></svg><span class="bn-label">Accueil</span></button>
     <button class="tab" data-view="seance"><svg class="icon bn-icon"><use href="#ic-timer"/></svg><span class="bn-label">Séance</span></button>
+    <button class="tab" data-view="club"><svg class="icon bn-icon"><use href="#ic-people"/></svg><span class="bn-label">Club</span></button>
     <button class="tab" data-view="ajouter"><svg class="icon bn-icon"><use href="#ic-plus"/></svg><span class="bn-label">Ajouter</span></button>
   </nav>
 
@@ -263,17 +265,18 @@
     <section id="panel-importer" class="suivi-panel hidden">
       <div class="card">
         <h2 class="set-h">Importer un programme</h2>
+        <p class="day-focus imp-aide">Colle un lien Carat reçu, ou le texte de n'importe quel programme.</p>
 
         <!-- Champs de fichier cachés : les tuiles de la feuille les
              déclenchent. capture="environment" ouvre l'appareil photo
              arrière directement sur mobile, et est ignoré ailleurs. -->
         <input type="file" id="imp-f-camera" accept="image/*" capture="environment" class="visually-hidden">
         <input type="file" id="imp-f-photo" accept="image/*" class="visually-hidden">
-        <input type="file" id="imp-f-fichier" accept="image/*,text/plain,.txt,.md,.csv" class="visually-hidden">
+        <input type="file" id="imp-f-fichier" accept="image/*,text/plain,application/json,.txt,.md,.csv,.json" class="visually-hidden">
 
         <div class="program-actions" style="margin-bottom:12px">
+          <button class="btn btn-primary" id="imp-coller">Coller</button>
           <button class="btn btn-ghost" id="imp-contexte"><svg class="icon" aria-hidden="true"><use href="#ic-plus"/></svg> Photo ou fichier</button>
-          <button class="btn btn-ghost" id="imp-coller">Coller le texte</button>
         </div>
 
         <!-- Photo choisie + marche à suivre propre à la plateforme -->
@@ -499,6 +502,7 @@
         <button class="btn btn-primary btn-sm" id="reorder-done" aria-label="Terminé"><svg class="icon" aria-hidden="true"><use href="#ic-tick"/></svg></button>
       </div>
 
+      <div id="live-cycle"></div>
       <div id="live-exercises"></div>
     </section>
 
@@ -567,6 +571,11 @@
       <div id="picker-list" class="picker-list"></div>
     </div>
   </div>
+
+  <!-- ==================== VUE CLUB ==================== -->
+  <main id="view-club" class="view">
+    <div id="club-contenu"><!-- rendu par js/club.js --></div>
+  </main>
 
   <!-- ==================== VUE AJOUTER ==================== -->
   <main id="view-ajouter" class="view">
@@ -666,7 +675,6 @@
       <div id="builder-content"></div>
     </div>
   </div>
-  <input type="file" id="import-program-file" accept="application/json" class="visually-hidden" aria-hidden="true" tabindex="-1">
 
   <!-- Modale détail / édition d'une séance enregistrée -->
   <div id="session-modal" class="modal hidden">
@@ -739,6 +747,7 @@
        consultable à tout moment. -->
 
   <script src="js/coffre.js"></script>
+  <script src="js/signaler.js"></script>
   <script src="js/coque.js"></script>
   <script src="js/data.js"></script>
   <script src="js/data-extra.js"></script>
@@ -756,6 +765,7 @@
   <script src="js/stats-info.js"></script>
   <script src="js/pave.js"></script>
   <script src="js/polissage.js"></script>
+  <script src="js/cycle.js"></script>
   <script src="js/workout.js"></script>
   <script src="js/plein-ecran.js"></script>
   <script src="js/vacances.js"></script>
@@ -769,14 +779,18 @@
   <script src="js/volume.js"></script>
   <script src="js/parcours.js"></script>
   <script src="js/corps.js"></script>
+  <script src="js/exemple.js"></script>
+  <script src="js/completer.js"></script>
   <script src="js/home.js"></script>
   <script src="js/exercice-nouveau.js"></script>
   <script src="js/import-programme.js"></script>
+  <script src="js/partage.js"></script>
   <script src="js/import-seances.js"></script>
   <script src="js/programs.js"></script>
   <script src="js/depuis-seances.js"></script>
   <script src="js/maj-programme.js"></script>
   <script src="js/natif.js"></script>
+  <script src="js/club.js"></script>
   <script src="js/ancrage.js"></script>
   <script src="js/premium.js"></script>
   <script src="js/analyses.js"></script>

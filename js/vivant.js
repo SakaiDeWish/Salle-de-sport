@@ -228,7 +228,7 @@ function constellationSemaine() {
 (function () {
   const cible = document.getElementById("home-content");
   if (!cible) return;
-  const maj = () => { if (!vivantOk()) return; constellationSemaine(); if (window.__majCharge) window.__majCharge(); };
+  const maj = () => { if (!vivantOk()) return; avecExemple(() => { constellationSemaine(); if (window.__majCharge) window.__majCharge(); }); };
   new MutationObserver(maj).observe(cible, { childList: true });
   new MutationObserver(maj).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   const vue = document.getElementById("view-accueil");

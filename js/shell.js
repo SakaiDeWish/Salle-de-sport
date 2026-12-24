@@ -181,7 +181,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v196";
+const APP_VERSION = "v199";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -201,6 +201,10 @@ function settingsHtml() {
   return `
     <button type="button" class="card dc-ligne dc-carte" id="set-decouvrir"><span class="pg-ic">${icon("bulb")}</span>
       <span class="pg-txt"><strong>Découvrir Carat</strong><small>Toutes les fonctions, expliquées en une phrase</small></span>${icon("chevron-right")}</button>
+    ${completerFaits() < COMPLETER.length ? `<button type="button" class="card dc-ligne dc-carte" id="set-completer"><span class="pg-ic">${icon("tick")}</span>
+      <span class="pg-txt"><strong>Compléter mon app</strong><small>${completerFaits()} sur ${COMPLETER.length}, voici ce qu'il reste</small></span>${icon("chevron-right")}</button>` : ""}
+    <button type="button" class="card dc-ligne dc-carte" id="set-signaler"><span class="pg-ic">${icon("alert")}</span>
+      <span class="pg-txt"><strong>Signaler un bug</strong><small>Un problème ? Raconte-le en deux phrases</small></span>${icon("chevron-right")}</button>
 
     <div class="card set-card">
       <h3 class="set-h">Premium</h3>
@@ -233,6 +237,14 @@ function settingsHtml() {
             <button class="btn btn-ghost btn-sm" type="button" data-vac-debut="${d}">Depuis le ${new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</button>
             <button class="btn btn-primary btn-sm" type="button" data-vac-debut="maintenant">Aujourd'hui</button>
           </span></div>` : ""; })()}
+      <label class="set-row set-check">
+        <span class="set-lab">Progression guidée<span class="set-sub">semaines, deload et conseils de charge en séance</span></span>
+        <input type="checkbox" id="set-cycle" ${cycleMuet() ? "" : "checked"}>
+      </label>
+      <div class="set-row">
+        <span class="set-lab">Mes semaines<span class="set-sub">${(s => s ? `semaine ${s.n} sur ${s.sur} : ${CYCLE_TYPES[s.type][0].toLowerCase()}` : "pas encore suivies")(cycleSemaine())}</span></span>
+        <button class="btn btn-ghost btn-sm" id="set-cycle-voir" type="button" aria-label="Voir et modifier mes semaines">${icon("pencil")}</button>
+      </div>
       <label class="set-row">
         <span class="set-lab">Repos par défaut<span class="set-sub">secondes, séances libres</span></span>
         <input type="number" id="set-rest" class="set-num" min="5" max="600" step="5" value="${getDefaultRest()}" inputmode="numeric">
@@ -513,6 +525,10 @@ function openSettings() {
     localStorage.setItem("gymcoach.restVoice", e.target.checked ? "1" : "0");
   });
   v.addEventListener("change", () => localStorage.setItem(STORAGE_KEYS.restVibrate, v.checked ? "1" : "0"));
+  document.getElementById("set-cycle").addEventListener("change", e => { cycleSuivre(e.target.checked); openSettings(); });
+  document.getElementById("set-cycle-voir").addEventListener("click", () => { closeViewPanel(); ouvrirCycle(cycleEtat().suivi === "oui"); });
+  document.getElementById("set-completer")?.addEventListener("click", () => { closeViewPanel(); ouvrirCompleter(); });
+  document.getElementById("set-signaler").addEventListener("click", () => { closeViewPanel(); ouvrirSignaler(); });
   document.getElementById("set-astuces").addEventListener("change", e => { saveJSON(ASTUCES_CLE, { ...astucesEtat(), non: e.target.checked ? 0 : 1 }); });
   const dbd = document.getElementById("set-debord");
   if (dbd) dbd.addEventListener("change", () =>

@@ -53,6 +53,7 @@ function majDiff(r) {
     const num = t => { const m = /(\d+)(?:\s*-\s*(\d+))?/.exec(String(t)); return m ? [+m[1], +(m[2] || m[1])] : null; };
     const [pl, ph] = num(l.reps) || [0, 0], [dl, dh] = num(to.reps) || [0, 0];
     const horsFourchette = !/s\s*$/.test(String(l.reps)) && pl && dl && (dl > ph || dh < pl);
+    if (r.deload) continue;                              // semaine de deload : moins de séries, exprès
     if (to.series !== l.series || horsFourchette) modifies.push({ id: l.exercice.id, from: { series: l.series, reps: String(l.reps) }, to });
   }
   const communs = r.structure.filter(id => prevus.includes(id));

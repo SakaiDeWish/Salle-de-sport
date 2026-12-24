@@ -11,7 +11,7 @@ function analysesDonnees() {
     const meilleur = Math.max(0, ...(ex.sets || []).map(e1rmDe).filter(v => v));
     if (!meilleur) continue;
     if (!parEx.has(ex.exId)) parEx.set(ex.exId, { nom: ex.nom, pts: [] });
-    parEx.get(ex.exId).pts.push({ date: r.date, poids: Math.round(meilleur * 10) / 10 });
+    parEx.get(ex.exId).pts.push({ date: r.date, poids: Math.round(meilleur * 10) / 10, deload: !!r.deload });
   }
   return { h, parEx };
 }
@@ -20,8 +20,9 @@ function analysesDonnees() {
 function analysesPlateaux(parEx) {
   const out = [];
   for (const [id, ex] of parEx) {
-    if (ex.pts.length < 4) continue;
-    const derniers = ex.pts.slice(-3), avant = ex.pts.slice(0, -3);
+    const pts = ex.pts.filter(p => !p.deload);              // une semaine de deload n'est pas une stagnation
+    if (pts.length < 4) continue;
+    const derniers = pts.slice(-3), avant = pts.slice(0, -3);
     const mAvant = Math.max(...avant.map(p => p.poids)), mDerniers = Math.max(...derniers.map(p => p.poids));
     if (mDerniers <= mAvant * 1.005) out.push({ id, nom: ex.nom, best: mAvant });
   }

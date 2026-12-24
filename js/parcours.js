@@ -424,6 +424,7 @@
     if (!el) return;
     const txt = (rep.texteImport || "").trim();
     if (!txt) { importe = null; el.textContent = ""; majSuite(); return; }
+    if (partageEstLien(txt)) { importeRecu(txt); return; }
     const res = resoudreProgramme(parseProgrammeTexte(txt));
     const nbLignes = res.jours.reduce((n, j) => n + j.lignes.length, 0);
     const nbOk = res.jours.reduce((n, j) => n + j.lignes.filter(l => l.ex).length, 0);
@@ -438,6 +439,18 @@
     majSuite();
   }
 
+  /* Lien ou fichier d'un programme Carat (js/partage.js) */
+  async function importeRecu(brut) {
+    const dire = t => { const el = document.getElementById("of-imp-etat"); if (el) el.textContent = t; };
+    try {
+      const r = await partageLire(brut), p = r.programme, nbOk = p.days.reduce((n, d) => n + d.exercices.length, 0);
+      if (r.nouveaux.length) saveJSON(STORAGE_KEYS.custom, [...getCustomExercises(), ...r.nouveaux]);
+      importe = { programme: p, nbOk, nbLignes: nbOk + r.inconnus, nbFlous: 0, nbSansSeries: 0 };
+      dire(`Programme Carat « ${p.nom} » : ${pluriel(p.days.length, "jour")}, ${pluriel(nbOk, "exercice")}.`);
+    } catch (e) { importe = null; dire(e.message); }
+    majSuite();
+  }
+
   function lireFichier(f) {
     const el = document.getElementById("of-imp-etat");
     if (/^image\//.test(f.type)) { el.textContent = "Une photo n'est pas lisible ici. Copie son texte avec Live Text (iPhone) ou Google Lens (Android), puis colle-le."; return; }
@@ -448,16 +461,8 @@
       const brut = String(fr.result || "");
       const zone = document.getElementById("of-imp-txt");
       if (/\.json$/i.test(f.name) || f.type === "application/json") {
-        try {
-          const data = JSON.parse(brut);
-          const p = data.gymcoachProgram ? data.program : data;
-          if (!p || !Array.isArray(p.days) || !p.days.length) throw new Error("vide");
-          const nbOk = p.days.reduce((n, d) => n + (d.exercices || []).length, 0);
-          zone.value = ""; rep.texteImport = "";
-          importe = { programme: p, nbOk, nbLignes: nbOk, nbFlous: 0, nbSansSeries: 0 };
-          el.textContent = `Programme Carat « ${p.nom || "sans nom"} » : ${pluriel(p.days.length, "jour")}, ${pluriel(nbOk, "exercice")}.`;
-          majSuite();
-        } catch { importe = null; el.textContent = "Ce fichier n'est pas un programme Carat."; majSuite(); }
+        zone.value = ""; rep.texteImport = "";
+        importeRecu(brut);
         return;
       }
       zone.value = brut; rep.texteImport = brut;
@@ -569,6 +574,8 @@
       if (retourFocus && retourFocus.focus) retourFocus.focus({ preventScroll: true });
     };
     setTimeout(fin, 520);
+    setTimeout(completerProposer, 1200);                                              // questions passées : « voici quoi remplir »
+    if (typeof cycleProposer === "function") setTimeout(cycleProposer, 1200);        // « suivre cette progression ? », une fois le programme posé
   }
 
   /* Premier lancement : un seul passage, sauf utilisateur déjà installé. */

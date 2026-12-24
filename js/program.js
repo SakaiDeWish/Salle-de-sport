@@ -600,7 +600,7 @@ function autoregulationHints(pr) {
   const history = loadJSON(STORAGE_KEYS.history, []);
   if (!history.length) return [];
 
-  const recentes = history.slice(0, 6);          // ~2 semaines
+  const recentes = history.filter(r => !r.deload).slice(0, 6);          // ~2 semaines
   const parGroupe = {};                            // groupe -> { rirs:[], meilleures:{exId:[poids]} }
   for (let k = recentes.length - 1; k >= 0; k--) {
     for (const ex of recentes[k].exercises || []) {
