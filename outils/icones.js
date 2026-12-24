@@ -16,6 +16,8 @@ const icone = ({ e = 1, rx = 0, clair = true, dessin = true } = {}) => `<svg xml
   await png('native/resources/icon-only.png', 1024, icone(), FOND[1]);                       // l'App Store refuse la transparence
   await png('native/resources/icon-background.png', 1024, icone({ dessin: false }), FOND[1]);
   await png('native/resources/icon-foreground.png', 1024, icone({ e: .94, clair: false }));
-  for (const f of ['splash', 'splash-dark']) await png(`native/resources/${f}.png`, 2732, icone({ clair: false }), SOMBRE, .24);
+  /* Écran de démarrage : la roche entière, encore brute. L'animation d'entrée (outils/entree.js) part exactement de là. */
+  const roche = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><g transform="translate(512 518) scale(.8) translate(-512 -518)">${pierre.split('<g clip-path="url(#g)">')[1].split('</g>')[0]}</g></svg>`;
+  for (const f of ['splash', 'splash-dark']) await png(`native/resources/${f}.png`, 2732, roche, SOMBRE, .30);
   await b.close();
 })();

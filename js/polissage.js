@@ -195,8 +195,8 @@ const marqueProgres = g => g && g.progres ? '<span class="eclat-progres" title="
 /* L'app brille avec toi : --eclat (0 à 1) règle le reflet du bouton de séance. */
 function majEclat(e = maPierre()) { document.documentElement.style.setProperty("--eclat", e.poli.toFixed(3)); return e; }
 
-/* Au lancement, la pierre du logo est déjà la tienne (une fois tous les fichiers lus). */
+/* Au lancement, le logo dit où en est ta pierre (une fois tous les fichiers lus, et seulement si la phrase n'est pas déjà apparue). */
 document.addEventListener("DOMContentLoaded", () => {
-  const e = majEclat(), intro = document.querySelector(".op-gem-intro");
-  if (intro) intro.style.setProperty("--poli", e.poli.toFixed(4));
+  const e = majEclat(), devise = document.querySelector(".in-devise");
+  if (devise && e.carats > 0 && Number(getComputedStyle(devise).opacity) < 0.05) devise.textContent = `Ta pierre : ${e.nom.toLowerCase()}, ${enCarats(e.carats)}`;
 });

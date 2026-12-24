@@ -61,22 +61,20 @@
     { id: "accueil", intro: true, titre: "Bienvenue sur Carat",
       html: () => `
         <div class="of-texte">
-          <h2 class="of-titre display of-in" style="--d:0">Carat<span class="accent">.</span></h2>
-          <p class="of-sous of-in" style="--d:1">Tu es une pierre brute. Chaque séance te taille, chaque semaine tenue te fait briller.</p>
-          <ul class="of-faits of-in" style="--d:2">
-            <li>Gratuit, sans compte.</li>
-            <li>Tes données restent sur ton appareil.</li>
-            <li>Les séances fonctionnent sans réseau.</li>
-          </ul>
+          <h2 class="of-titre display of-in" style="--d:0">Tu es une pierre brute<span class="accent">.</span></h2>
+          <p class="of-sous of-in" style="--d:1">Chaque séance te taille. Chaque semaine tenue te fait briller.</p>
         </div>
-        <div class="of-visuel of-in" style="--d:2" aria-hidden="true">
-          <div class="op-gem op-gem-parcours" style="--poli-de:0;--poli:1;--poli-attente:3"></div>
+        <div class="of-visuel of-taille of-in" style="--d:0">
+          <button type="button" class="of-pierre" aria-label="Tailler la pierre"><span class="op-gem op-gem-parcours" style="--poli-de:0;--poli:0;--poli-attente:0"></span></button>
+          <ol class="of-coups" aria-hidden="true">${PIERRE_ETAPES.slice(1).map(() => "<li></li>").join("")}</ol>
+          <p class="of-etat" aria-live="polite"><strong>Touche-la</strong><span>pour voir ce qu'elle devient</span></p>
+          <p class="of-legende">Gratuit et sans compte. Tes données restent sur ton appareil, et tout marche sans réseau.</p>
         </div>` },
     { id: "pierre", intro: true, titre: "Ta pierre, c'est toi",      // la fiche complète s'ouvre depuis l'accueil (js/polissage.js)
       html: () => `
         <div class="of-texte">
-          <h2 class="of-titre display of-in" style="--d:0">Ta pierre, c'est toi</h2>
-          <p class="of-sous of-in" style="--d:1">Elle part brute et se polit avec des carats. Voici comment en gagner.</p>
+          <h2 class="of-titre display of-in" style="--d:0">Ta pierre se mérite</h2>
+          <p class="of-sous of-in" style="--d:1">Elle se polit avec des carats. Ils ne s'achètent pas, ils se gagnent.</p>
           <div class="of-in" style="--d:2">${pierreGainsHtml()}</div>
         </div>
         <div class="of-visuel of-in" style="--d:3">
@@ -86,20 +84,21 @@
     { id: "seance", intro: true, titre: "Une séance en direct",
       html: () => `
         <div class="of-texte">
-          <h2 class="of-titre display of-in" style="--d:0">Une séance en direct</h2>
-          <p class="of-sous of-in" style="--d:1">Le chrono de la séance, celui de l'exercice et le repos réellement pris. Tu notes le poids, les répétitions et la réserve de chaque série, d'un pouce.</p>
+          <h2 class="of-titre display of-in" style="--d:0">Chaque série est un coup de ciseau</h2>
+          <p class="of-sous of-in" style="--d:1">Note le poids et les répétitions d'un pouce. Carat s'occupe du chrono et de ton repos.</p>
         </div>
         <div class="of-visuel of-in" style="--d:2" aria-hidden="true">
           <ol class="of-series">
             ${[["Série 1", "80 kg × 8"], ["Série 2", "80 kg × 8"], ["Série 3", "82,5 kg × 7"]].map(([a, b], k) => `
             <li style="--k:${k}"><span class="of-s-n">${a}</span><span class="of-s-v">${b}</span><span class="of-s-ok">${icon("tick")}</span></li>`).join("")}
           </ol>
+          <p class="of-carat"><span aria-hidden="true">${miniPierre(2)}</span><span><strong>+1 carat</strong> à la fin de la séance, et +1 si tu progresses</span></p>
         </div>` },
     { id: "suivi", intro: true, titre: "Un suivi fidèle",
       html: () => `
         <div class="of-texte">
-          <h2 class="of-titre display of-in" style="--d:0">Un suivi fidèle</h2>
-          <p class="of-sous of-in" style="--d:1">Volume, records, poids de corps et séries par muscle, calculés sur ce que tu as fait et non sur ce qui était prévu.</p>
+          <h2 class="of-titre display of-in" style="--d:0">Vois-toi prendre forme</h2>
+          <p class="of-sous of-in" style="--d:1">Volume, records, poids de corps et séries par muscle, calculés sur ce que tu as vraiment fait.</p>
           <p class="of-sous of-in" style="--d:2">Envie de tout voir ? « Découvrir Carat » t'attend dans les réglages.</p>
         </div>
         <div class="of-visuel of-in" style="--d:2" aria-hidden="true">
@@ -266,6 +265,8 @@
       else if (ev.target.closest("#of-imp-coller")) collerImport();
     });
     racine.addEventListener("keydown", touche);
+    racine.querySelector(".of-pierre").addEventListener("click", tailler);
+    coups = 0;
 
     /* Le reste de l'app ne reçoit plus ni focus ni lecteur d'écran. */
     inertes = [...document.body.children].filter(e => e !== racine && !e.inert && e.tagName !== "SCRIPT");
@@ -283,6 +284,31 @@
     requestAnimationFrame(() => requestAnimationFrame(() => racine.classList.add("entree")));
 
   };
+
+  /* ---------- Première page : on taille la pierre soi-même, un état par coup ---------- */
+  let coups = 0;
+  function tailler(ev) {
+    const bouton = ev.currentTarget, page = bouton.closest(".of-taille"), dernier = PIERRE_ETAPES.length - 1, neuf = coups < dernier;
+    if (neuf) coups++;
+    const e = PIERRE_ETAPES[coups], fin = coups === dernier;
+    bouton.querySelector(".op-gem").style.setProperty("--poli", e.poli);
+    page.classList.add("commence");
+    page.querySelectorAll(".of-coups li").forEach((x, k) => x.classList.toggle("fait", k < coups));
+    page.querySelector(".of-etat").innerHTML = `<strong>${e.nom}</strong><span>${fin ? `en ${e.vers} environ, à 3 séances par semaine. À toi.` : `au bout de ${e.vers} environ`}</span>`;
+    if (typeof haptique === "function") haptique(fin && neuf ? "succes" : "moyen");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !bouton.animate) return;
+    bouton.animate([{ transform: "none" }, { transform: "scale(.94) translateY(3px)" }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.9,.3,1)" });
+    /* Les éclats partent du point touché ; au clavier, du centre. */
+    const r = bouton.getBoundingClientRect(), x = ev.detail ? ev.clientX - r.left : r.width / 2, y = ev.detail ? ev.clientY - r.top : r.height / 2;
+    for (let k = 0; k < (neuf ? 9 : 4); k++) {
+      const c = document.createElement("i"), a = Math.random() * Math.PI * 2, d = 50 + Math.random() * 70;
+      c.className = "of-eclat"; c.style.left = x + "px"; c.style.top = y + "px"; c.style.setProperty("--t", 7 + Math.random() * 11 + "px");
+      if (k % 3 === 0 || fin) c.classList.add("vif");
+      bouton.append(c);
+      c.animate([{ transform: "translate(-50%,-50%)", opacity: 1 }, { opacity: 1, offset: .4 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d * .8 + 60}px) rotate(${Math.random() * 400 - 200}deg) scale(.5)`, opacity: 0 }],
+        { duration: 620 + Math.random() * 260, easing: "cubic-bezier(.12,.7,.35,1)" }).finished.finally(() => c.remove()).catch(() => {});
+    }
+  }
 
   /* ---------- Navigation ---------- */
   function aller(n, sansSens) {
@@ -506,6 +532,7 @@
       <h2 class="of-titre display of-in" style="--d:0">${prenom ? sujet + "tout" : "Tout"} est prêt<span class="accent">.</span></h2>
       <p class="of-sous of-in" style="--d:1">Pas de programme pour l'instant. Depuis l'onglet Programme, tu pourras en importer un, en construire un ou en faire générer un, quand tu veux.</p>`;
     }
+    if (!maPierre().carats) cible.insertAdjacentHTML("beforeend", `<p class="of-attend of-in" style="--d:3"><span aria-hidden="true">${miniPierre(0)}</span>Ta pierre t'attend, encore brute. Ta première séance lui donne son premier carat.</p>`);
   }
 
   function terminer() {

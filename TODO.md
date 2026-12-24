@@ -97,6 +97,7 @@ Fait, sans serveur ni compte développeur :
 ## Autre sport et 3D en plein écran — v187
 
 - [x] Un autre sport remplace une séance du programme : il compte pour la semaine, la série, la pierre et la récupération (`js/sport.js`, `tests/sp1.js`)
+- [x] v196 : entrée refaite autour du logo (la roche éclate, la pierre taillée apparaît puis rejoint la tienne) ; première page où l'on taille la pierre soi-même
 - [x] v195 : conseils calculés pour tout programme (importé et construit à la main compris) ; infos et chiffres joints aux photos de progression
 - [x] v194 : 3D réservée : chaque exercice montre son propre mannequin en mouvement, flouté, au lieu d'une image commune
 - [x] v193 : bouton des réglages visible sur l'accueil pendant une séance, au-dessus de la vignette

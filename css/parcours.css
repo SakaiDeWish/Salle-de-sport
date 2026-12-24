@@ -89,8 +89,6 @@
 .of-titre { font-size: clamp(2.4rem, 6vw, 5rem); line-height: 0.98; margin: 0; }
 .of-sous { margin-top: 18px; max-width: 34em; color: var(--text-soft); font-size: clamp(1.05rem, 1.6vw, 1.3rem); }
 .of-aide { margin-top: 18px; color: var(--text-soft); }
-.of-faits { list-style: none; margin: 28px 0 0; padding: 0; max-width: 30em; }
-.of-faits li { padding: 12px 0; border-top: 1px solid var(--border); }
 
 /* ---------- Présentation : les quatre visuels ---------- */
 .of-visuel .op-gem-parcours { width: clamp(150px, 26vh, 320px); height: clamp(150px, 26vh, 320px); margin: 4px auto 34px; }
@@ -231,3 +229,27 @@
   @keyframes of-fond { from { opacity: 0; } to { opacity: 1; } }
   @keyframes of-fond-num { from { opacity: 0; } to { opacity: 0.16; } }
 }
+
+/* ---------- Présentation autour de la pierre ---------- */
+.of-intro .of-num { display: none; }                      /* la barre du haut suffit : le numéro passait sous le texte */
+.of-taille { text-align: center; }
+.of-taille .of-legende { max-width: 34em; margin: 18px auto 0; }
+.of-pierre { position: relative; display: block; margin: 0 auto; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.of-pierre:focus-visible { outline: 3px solid var(--accent); outline-offset: 8px; }
+.of-visuel .of-pierre .op-gem-parcours { display: block; margin: 4px auto 38px; }
+.of-page.actif .of-taille:not(.commence) .of-pierre::after {     /* invite à toucher, jusqu'au premier coup */
+  content: ""; position: absolute; left: 50%; top: calc(50% - 17px); width: 64px; height: 64px; margin: -32px; border-radius: 50%;
+  border: 2px solid var(--accent); pointer-events: none; animation: of-invite 2.2s ease-out 1.2s infinite both;
+}
+@keyframes of-invite { 0% { transform: scale(0.4); opacity: 0; } 25% { opacity: 0.9; } 80%, 100% { transform: scale(1.7); opacity: 0; } }
+.of-eclat { position: absolute; width: var(--t); height: var(--t); background: #94a1a7; clip-path: polygon(12% 0, 100% 34%, 46% 100%); pointer-events: none; }
+.of-eclat.vif { background: var(--gem-1, var(--accent)); }
+.of-coups { list-style: none; display: flex; justify-content: center; gap: 8px; margin: 0 0 12px; padding: 0; }
+.of-coups li { width: 22px; height: 4px; border-radius: 4px; background: var(--border); transition: background-color 0.35s ease; }
+.of-coups li.fait { background: var(--accent); }
+.of-etat { min-height: 3.1em; margin: 0; line-height: 1.4; color: var(--text-soft); }
+.of-etat strong { display: block; font-size: 1.2rem; color: var(--text); }
+.of-carat, .of-attend { display: flex; align-items: center; gap: 10px; margin: 18px 0 0; color: var(--text-soft); font-size: 0.95rem; line-height: 1.4; }
+.of-carat strong { color: var(--accent-2, var(--accent)); }
+.of-carat .mini-pierre, .of-attend .mini-pierre { display: block; width: 26px; height: 26px; flex: none; }
+@media (prefers-reduced-motion: reduce) { .of-page.actif .of-taille:not(.commence) .of-pierre::after { animation: none; opacity: 0.6; } }

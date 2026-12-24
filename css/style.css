@@ -4847,46 +4847,41 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 /* =========================================================
    ANIMATION D'ENTRÉE (voir le bloc #intro de index.html)
    ========================================================= */
-#intro {
-  position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 30px; background: var(--bg); cursor: pointer; --d0: 0.12s;
-}
-.theme-opale #intro {
-  --d0: 0.6s;
-  background: radial-gradient(800px 520px at 50% 34%, rgba(120, 220, 200, 0.2), transparent 62%),
-    radial-gradient(520px 380px at 90% 80%, rgba(150, 130, 255, 0.1), transparent 60%), var(--bg);
-}
-.intro-logo {
-  font-family: var(--font-display); font-weight: 800; font-size: clamp(2.3rem, 12vw, 3.2rem); letter-spacing: 0.14em;
-  color: var(--text); white-space: nowrap; display: flex;
-}
-.intro-logo b { color: var(--accent); font-weight: inherit; display: flex; }
-.intro-logo span {
-  display: inline-block; animation: intro-lettre 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: calc(var(--d0) + var(--i) * 55ms);
-}
-@keyframes intro-lettre { from { opacity: 0; transform: translateY(22px) scale(0.9); filter: blur(10px); } to { opacity: 1; transform: none; filter: blur(0); } }
-.intro-ligne {
-  width: 76px; height: 3px; border-radius: 3px; background: var(--accent-grad, var(--accent)); transform-origin: left center;
-  animation: intro-ligne 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--d0) + 0.45s);
-}
-@keyframes intro-ligne { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
-/* Le joyau (thème Opale seulement) : il s'allume, une onde en part. */
-.op-gem-intro { display: none; }
-.theme-opale .op-gem-intro {
-  display: block; width: 150px; height: 150px; margin-bottom: 14px;
-  animation: opale-allume 1.5s ease-out both, opale-flotte 6s ease-in-out 1.5s infinite;
-}
-.theme-opale .op-gem-intro::before {
-  content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(168, 240, 220, 0.8);
-  animation: intro-onde 1.3s cubic-bezier(0.2, 0.7, 0.3, 1) 0.75s both; pointer-events: none;
-}
-@keyframes intro-onde { from { transform: scale(0.95); opacity: 0.9; } to { transform: scale(2.6); opacity: 0; } }
-/* Sortie : l'écran se dilate et se dissout, l'app apparaît derrière. */
-#intro.part { animation: intro-sortie 0.65s cubic-bezier(0.4, 0, 0.2, 1) forwards; pointer-events: none; }
-@keyframes intro-sortie { to { opacity: 0; transform: scale(1.1); filter: blur(10px); visibility: hidden; } }
+#intro { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: hidden; cursor: pointer; }
+/* Seuls transform et opacity bougent : le téléphone anime ces couches sans attendre l'app, encore en train de se charger. */
+.in-fond { position: absolute; inset: 0; background: radial-gradient(60vmax 44vmax at 50% 50%, color-mix(in srgb, #58d3b7 13%, transparent), transparent 70%), var(--bg); }
+/* Posée au centre exact, à la taille de l'écran de démarrage de l'app (24 % du grand côté, réduit au cadre du dessin). */
+.in-pierre { position: relative; width: 22.9vmax; aspect-ratio: 780 / 616; animation: in-coup 0.75s cubic-bezier(0.2, 0.9, 0.3, 1) 0.55s both; }
+.in-pierre svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: block; }
+.in-pierre path { stroke-width: 1.5; stroke-linejoin: round; }
+@keyframes in-coup { 0% { transform: scale(0.8); } 14% { transform: scale(0.75) translateY(1.5%); } 100% { transform: none; } }
+.in-gemme { animation: in-voir 0.01s linear 0.62s both; }
+.in-blanc { animation: in-eclair 0.75s ease-out 0.62s both; }
+@keyframes in-voir { from { opacity: 0; } to { opacity: 1; } }
+@keyframes in-eclair { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }
+.in-eclat { animation: in-saut 0.95s cubic-bezier(0.12, 0.7, 0.35, 1) both; animation-delay: calc(0.62s + var(--d)); will-change: transform, opacity; }
+@keyframes in-saut { 0% { transform: none; opacity: 1; } 45% { opacity: 1; } 100% { transform: translate(var(--x), calc(var(--y) + 34%)) rotate(var(--r)) scale(0.55); opacity: 0; } }
+/* La cassure descend : le cadre glisse, son dessin glisse en sens inverse et reste en place. */
+.in-fente { position: absolute; inset: -4%; overflow: hidden; animation: in-fente 0.4s cubic-bezier(0.6, 0, 0.8, 0.5) 0.22s both; }
+.in-fente svg { inset: 3.7%; width: 92.6%; height: 92.6%; animation: in-fente-dessin 0.4s cubic-bezier(0.6, 0, 0.8, 0.5) 0.22s both; }
+@keyframes in-fente { from { transform: translateY(-100%); } to { transform: none; } }
+@keyframes in-fente-dessin { from { transform: translateY(108%); } to { transform: none; } }
+.in-mots { position: absolute; top: calc(50% + 12.5vmax); left: 0; right: 0; text-align: center; }
+.in-nom { display: flex; justify-content: center; font-family: var(--font-display); font-weight: 800; font-size: clamp(2.3rem, 12vw, 3.2rem); line-height: 1; letter-spacing: 0.14em; text-indent: 0.14em; color: var(--text); white-space: nowrap; }
+.in-nom b { display: flex; font-weight: inherit; color: #3fc0a4; }
+.in-nom span { display: inline-block; text-indent: 0; animation: in-lettre 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(0.85s + var(--i) * 50ms); }
+.in-devise { margin: 16px 20px 0; font-size: 1rem; color: var(--text-soft); animation: in-lettre 0.7s cubic-bezier(0.16, 1, 0.3, 1) 1.3s both; }
+@keyframes in-lettre { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (max-height: 460px) { .in-devise { display: none; } }
+/* Sortie : le logo rejoint ta pierre et s'y fond, l'app apparaît derrière. */
+#intro.part { pointer-events: none; }
+#intro.part .in-fond { animation: in-efface 0.5s ease-out both; }
+#intro.part .in-mots { animation: in-efface 0.25s ease-out both; }
+#intro.part .in-pierre { animation: in-vol 0.65s cubic-bezier(0.5, 0, 0.2, 1) both; }
+@keyframes in-efface { to { opacity: 0; } }
+@keyframes in-vol { 55% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--vx, 0px), var(--vy, 0px)) scale(var(--ve, 1.12)); } }
 /* Les vues attendent la sortie de l'intro pour jouer leur propre entrée. */
-body.intro-on .view.active, body.intro-on .view.active > *, body.intro-on .bottom-nav, body.intro-on .topbar { animation-play-state: paused !important; }
+body.intro-on .view.active, body.intro-on .view.active > *, body.intro-on .bottom-nav, body.intro-on .topbar, body.intro-on .parcours .of-in { animation-play-state: paused !important; }
 body.intro-on .view.active { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { #intro { display: none; } }
 
@@ -4974,7 +4969,6 @@ body.intro-on .view.active { opacity: 0; }
 .theme-opale #view-seance { --glow-vue: rgba(255, 170, 80, 0.07); }
 .theme-opale #view-ajouter, .theme-opale #view-bibliotheque { --glow-vue: rgba(200, 140, 255, 0.08); }
 .opale-jalon { background: radial-gradient(900px 520px at 50% 16%, rgba(120, 220, 200, 0.09), transparent 62%), radial-gradient(600px 420px at 105% 70%, rgba(150, 130, 255, 0.06), transparent 60%), #060808; }
-.theme-opale #intro { background: radial-gradient(800px 520px at 50% 34%, rgba(120, 220, 200, 0.1), transparent 62%), var(--bg); }
 
 /* =========================================================
    MOUVEMENT DOUX — tout l'app respire un peu plus lentement
@@ -5376,8 +5370,6 @@ body.atelier-ouvert .sheet { z-index: 400; }
 :root:not(.theme-opale) .op-gem-hero.pret { filter: brightness(1.2); }
 :root:not(.theme-opale) .op-gem-recompense { width: 148px; height: 148px; margin: 6px auto 40px;
   animation: opale-allume 1.8s ease-out both, opale-flotte 9s ease-in-out 1.8s infinite, opale-teinte 14s ease-in-out infinite alternate; }
-:root:not(.theme-opale) .op-gem-intro { width: 150px; height: 150px; margin-bottom: 14px; animation: opale-allume 1.5s ease-out both, opale-flotte 6s ease-in-out 1.5s infinite; }
-:root:not(.theme-opale) .op-gem-intro::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); animation: intro-onde 1.3s cubic-bezier(0.2, 0.7, 0.3, 1) 0.75s both; pointer-events: none; }
 :root:not(.theme-opale) .op-gem-jalon:not(.allume) { filter: grayscale(0.9) brightness(0.55); animation: opale-flotte 9s ease-in-out infinite; }
 :root:not(.theme-opale) .summary-card { text-align: center; }
 :root:not(.theme-opale) .streak-hero, :root:not(.theme-opale) #home-content .stat-tiles:not(.nutri-tiles) { display: none; }   /* doublons du hero */
