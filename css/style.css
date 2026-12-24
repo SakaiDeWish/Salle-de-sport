@@ -6135,9 +6135,14 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 .sport-form { display: flex; flex-direction: column; gap: 14px; text-align: left; }
 .sport-form > * { margin: 0; }
 .sport-puces { display: flex; flex-wrap: wrap; gap: 8px; }
-.sport-ligne { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sport-duree .chrono-label { margin: 0; }
+.sd-ligne { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+.sd-ligne output { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sd-ligne .step-btn { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.sport-duree .vol-range { margin-top: 4px; padding: 14px 0; }
+.sd-reperes { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-soft); }
 .sport-form label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.sport-form select, .sport-form input { width: 100%; min-height: 48px; font-size: 16px; }
+.sport-form select, .sport-form input:not([type=range]) { width: 100%; min-height: 48px; font-size: 16px; }
 
 /* Comment marche ta pierre : page du parcours et fiche (js/polissage.js) */
 .pierre-aide { position: relative; width: 20px; height: 20px; margin-left: 6px; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; color: var(--text-soft); font: 600 0.72rem/1 inherit; font-family: inherit; vertical-align: 2px; cursor: pointer; }
