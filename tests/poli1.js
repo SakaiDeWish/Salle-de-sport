@@ -13,7 +13,7 @@ const { ouvrir, chromium, EXE, servir } = require('./lib.js');
   verif(C.noms.join() === 'Brute,Brute,Dégrossie,Dégrossie,Taillée,Polie,Éclatante,Parfaite,Parfaite' && C.croissant && C.reste === 6 && C.fin === 'Encore 40 carats avant le palier 3', 'états ' + C.noms);
   // accueil : ligne sous la pierre, éclat transmis au rendu, bulle au toucher
   const accueil = () => p.evaluate(() => { activateView('accueil'); renderHome(); return { ligne: document.querySelector('.op-carats').innerText, poli: +document.querySelector('.op-gem-hero').style.getPropertyValue('--poli') }; });
-  const a0 = await accueil(); verif(a0.ligne.trim() === '0 carat · Brute 1/4' && a0.poli === 0, 'accueil vide ' + JSON.stringify(a0));
+  const a0 = await accueil(); verif(a0.ligne.replace(/\s+/g, ' ').trim() === '0 carat · Brute 1/4 i' && a0.poli === 0, 'accueil vide ' + JSON.stringify(a0));
   const semer = n => p.evaluate(n => saveJSON(STORAGE_KEYS.history, Array.from({ length: n }, (_, i) => ({ id: 'h' + i, nom: 'Push', date: Date.now() - (n - i) * 864e5, dureeMs: 3e6, reposMs: 1e6, nbSeries: 1, volume: 480, exercises: [{ exId: 'squat-barre', nom: 'Squat', groupe: 'quadriceps', sets: [{ poids: 60, reps: 8 }] }] }))), n);
   await semer(19); const a1 = await accueil(), t1 = await p.evaluate(() => { const e = maPierre(); return { l: `${e.carats} carats · Brute ${e.palier}/4`, poli: e.poli }; }); verif(a1.ligne.startsWith(t1.l) && Math.abs(a1.poli - t1.poli) < .001 && a1.poli > .09, 'accueil 19 séances ' + JSON.stringify([a1, t1]));
   await p.waitForTimeout(900); const g = await (await p.$('.op-gem-hero')).boundingBox(); await p.mouse.click(g.x + g.width / 2, g.y + g.height / 2); await p.waitForTimeout(300);

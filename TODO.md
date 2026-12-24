@@ -94,6 +94,13 @@ Fait, sans serveur ni compte développeur :
 - [ ] Vérifier « Carat » dans l'App Store sur iPhone, et sur data.inpi.fr et EUIPO en classes 9 (logiciels) et 41 (sport)
 - [ ] Choisir l'identifiant définitif de l'app juste avant de la créer chez Apple
 
+## Autre sport et 3D en plein écran — v187
+
+- [x] Un autre sport remplace une séance du programme : il compte pour la semaine, la série, la pierre et la récupération (`js/sport.js`, `tests/sp1.js`)
+- [x] Vue 3D : bouton plein écran (couche posée sur la page, l'iPhone n'accorde le vrai plein écran qu'aux vidéos)
+
+- [x] Page « Ta pierre, c'est toi » dans la présentation de départ, et fiche détaillée par le « i » de l'accueil
+
 ## Rappel de sauvegarde — v185
 
 - [x] L'accueil propose d'enregistrer un fichier après 3 séances, puis tous les 14 jours (7, 14, 30 ou jamais) s'il y a du nouveau ; gratuit (`js/sauvegarde.js`, `tests/sauv1.js`)

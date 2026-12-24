@@ -87,8 +87,31 @@ function vue3dExemple() {
   };
 }
 
+/* Plein écran. L'iPhone ne l'accorde qu'aux vidéos : la figure (toile et boutons) passe donc dans une couche posée sur
+   toute la page, puis revient à sa place. La 3D continue sans être rechargée, avec le même angle. */
+let vue3dRetour = null;                                             // repère laissé dans la fiche pendant le plein écran
+function vue3dPlein(ouvrir) {
+  const b = document.querySelector('.v3-fig [data-v3-act="plein"]'), fig = b && b.closest(".v3-fig");
+  if (!fig || ouvrir === !!vue3dRetour) return;
+  if (ouvrir) {
+    const c = document.createElement("div"); c.id = "v3-plein"; c.className = "v3-plein" + (fig.querySelector(".v3-sombre") ? " v3-sombre" : "");
+    c.setAttribute("role", "dialog"); c.setAttribute("aria-modal", "true"); c.setAttribute("aria-label", "Vue 3D en plein écran");
+    vue3dRetour = document.createComment("3d"); fig.before(vue3dRetour);
+    c.innerHTML = `<p class="v3-titre">${esc(fig.dataset.nom)}</p>`; c.append(fig); document.body.append(c);
+  } else {
+    const c = document.getElementById("v3-plein"); vue3dRetour.replaceWith(fig); vue3dRetour = null; c.remove();
+  }
+  b.innerHTML = icon(ouvrir ? "x" : "expand"); b.setAttribute("aria-label", ouvrir ? "Quitter le plein écran" : "Voir en plein écran");
+  b.focus({ preventScroll: true });
+}
+document.addEventListener("keydown", e => {                         // avant les autres : Échap ne ferme que cette couche ; Tab reste dedans
+  if (!vue3dRetour) return;
+  if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); vue3dPlein(false); }
+  else if (e.key === "Tab") { const l = [...document.querySelectorAll("#v3-plein button")], i = l.indexOf(document.activeElement); e.preventDefault(); e.stopImmediatePropagation(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }
+}, true);
+
 function vue3dArreter() {
-  vue3dTour++;
+  vue3dTour++; vue3dPlein(false);
   if (vue3dActive) { vue3dActive.detruire(); vue3dActive = null; }
 }
 function vue3dChargerMoteur() {
@@ -114,8 +137,8 @@ async function vue3dMonter(racine) {
   const nom = allExercisesForUI().find(x => x.id === id)?.nom || "", alt = `${nom}. ${EXERCISE_MOTIONS[id].alt || EXERCISE_MOTIONS[id].vue2?.alt || ""}`;
   const sombre = !document.documentElement.classList.contains("theme-epure");      // Épuré et Studio sont clairs
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  scene.innerHTML = `<figure class="motion-wrap v3-fig" data-v3-type="${c}">
-    <div class="v3-cadre${sombre && c === "3d" ? " v3-sombre" : ""}">${c === "3d" ? `<canvas class="v3-toile" role="img" aria-label="Mannequin 3D : ${esc(alt)}"></canvas><p class="v3-etat" role="status">Chargement…</p>`
+  scene.innerHTML = `<figure class="motion-wrap v3-fig" data-v3-type="${c}" data-nom="${esc(nom)}">
+    <div class="v3-cadre${sombre && c === "3d" ? " v3-sombre" : ""}">${c === "3d" ? `<canvas class="v3-toile" role="img" aria-label="Mannequin 3D : ${esc(alt)}"></canvas><p class="v3-etat" role="status">Chargement…</p><button type="button" class="v3-agrandir" data-v3-act="plein" aria-label="Voir en plein écran">${icon("expand")}</button>`
       : `<video class="v3-video" src="3d/${id}.mp4" poster="3d/${id}.jpg" muted loop playsinline ${calme ? "" : "autoplay"} preload="auto" aria-label="Vidéo 3D : ${esc(alt)}"></video><p class="v3-etat hidden" role="status"></p>`}</div>
     <figcaption class="motion-cap"><span class="mo-legend">${vue3dLegende(id)}</span>
       <span class="mo-ctl">
@@ -124,9 +147,9 @@ async function vue3dMonter(racine) {
         <button type="button" class="mo-btn" data-v3-act="replay" aria-label="Rejouer">${icon("rotate")}</button>
         <button type="button" class="mo-btn mo-speed" data-v3-act="speed" aria-label="Vitesse">1×</button>
       </span></figcaption></figure>`;
-  const etat = scene.querySelector(".v3-etat");
+  const fig = scene.firstElementChild, etat = fig.querySelector(".v3-etat");         // fig : elle quitte la fiche en plein écran
   const panne = txt => { etat.textContent = txt; etat.classList.remove("hidden"); };
-  const boutonLecture = joue => { const b = scene.querySelector('[data-v3-act="play"]'); if (b) { b.innerHTML = icon(joue ? "pause" : "play"); b.setAttribute("aria-label", joue ? "Mettre en pause" : "Lancer"); } };
+  const boutonLecture = joue => { const b = fig.querySelector('[data-v3-act="play"]'); if (b) { b.innerHTML = icon(joue ? "pause" : "play"); b.setAttribute("aria-label", joue ? "Mettre en pause" : "Lancer"); } };
 
   if (c === "video") {
     const v = scene.querySelector("video"); v.muted = true;          // iOS n'accepte la lecture automatique que muette
@@ -139,11 +162,11 @@ async function vue3dMonter(racine) {
   }
   try {
     await vue3dChargerMoteur(); if (tour !== vue3dTour) return;
-    const m = await Vue3D.monter(scene.querySelector("canvas"), { exercice: id, url: "3d/mannequin.glb", enLecture: !calme, balance: !calme, sombre,
-      auGeste: () => { const b = scene.querySelector(".v3-angle"); if (b) { b.textContent = "Vue"; delete b.dataset.i; } } });
+    const m = await Vue3D.monter(fig.querySelector("canvas"), { exercice: id, url: "3d/mannequin.glb", enLecture: !calme, balance: !calme, sombre,
+      auGeste: () => { const b = fig.querySelector(".v3-angle"); if (b) { b.textContent = "Vue"; delete b.dataset.i; } } });
     if (!m) return;
     if (tour !== vue3dTour) { m.detruire(); return; }
-    scene.querySelector(".v3-fig").style.setProperty("--v3-muscle", m.teinte);   // la légende prend la couleur du muscle
+    fig.style.setProperty("--v3-muscle", m.teinte);   // la légende prend la couleur du muscle
     let joue = !calme;
     vue3dActive = { ...m, joue: () => joue, lecture: x => { joue = x; m.lecture(x); boutonLecture(x); }, rejouer: () => { joue = true; m.rejouer(); boutonLecture(true); } };
     etat.classList.add("hidden");
@@ -162,8 +185,10 @@ document.addEventListener("click", e => {
     if (reserve) { vue3dArreter(); bloc.querySelector(".v3-scene").innerHTML = premiumApercu("vue3d", { ...vue3dExemple(), texte: `Tourne autour du mouvement, sur les ${VUE3D_EXERCICES.length} exercices. ${VUE3D_GRATUITS.length} restent gratuits.` }); return; }
     vue3dMonter(bloc.parentElement); return;
   }
-  const b = e.target.closest && e.target.closest("[data-v3-act]"); if (!b || !vue3dActive) return;
+  const b = e.target.closest && e.target.closest("[data-v3-act]"); if (!b) return;
   const act = b.dataset.v3Act;
+  if (act === "plein") { vue3dPlein(!vue3dRetour); return; }        // possible aussi pendant le chargement
+  if (!vue3dActive) return;
   if (act === "play") vue3dActive.lecture(!vue3dActive.joue());
   else if (act === "replay") vue3dActive.rejouer();
   else if (act === "speed") { const c = [1, .75, .5], k = c[(c.indexOf(parseFloat(b.dataset.k || "1")) + 1) % 3]; b.dataset.k = k; vue3dActive.vitesse(k); b.textContent = String(k).replace("0.", "0,") + "×"; }

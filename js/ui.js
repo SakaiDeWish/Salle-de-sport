@@ -516,7 +516,7 @@ const PULL_GROUPS = ["dos", "biceps"];
 /* Type d'une séance enregistrée : d'abord son intitulé (issu du
    programme), sinon déduit des muscles réellement travaillés. */
 function sessionType(r) {
-  const n = normalize(r.nom || "");
+  const n = r.sport ? "" : normalize(r.nom || "");             // un autre sport : seulement ses muscles
   if (n.includes("push") || n.includes("poussee")) return "push";
   if (n.includes("pull") || n.includes("tirage")) return "pull";
   if (n.includes("haut du corps") || n.includes("upper")) return "haut";
@@ -524,7 +524,7 @@ function sessionType(r) {
   if (n.includes("jambe") || n.includes("legs")) return "jambes";
   if (n.includes("full")) return "full";
 
-  const groups = [...new Set((r.exercises || []).map(e => e.groupe))]
+  const groups = [...new Set([...(r.exercises || []).map(e => e.groupe), ...(r.groupes || [])])]
     .filter(g => g !== "abdos" && g !== "lombaires");
   if (groups.length === 0) return "libre";
   const up = groups.filter(g => UPPER_GROUPS.includes(g));

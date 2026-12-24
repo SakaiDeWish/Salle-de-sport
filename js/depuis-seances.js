@@ -51,7 +51,7 @@ function seanceDeProgrammeDepuis(r, numero) {
 }
 
 function ouvrirSeancesVersProgramme(preselection = []) {
-  const toutes = getHistory().slice().sort((a, b) => b.date - a.date);
+  const toutes = getHistory().filter(r => !r.sport).sort((a, b) => b.date - a.date);
   /* 80 séances récentes, PLUS celles qu'on a présélectionnées (même très anciennes). */
   const histo = toutes.filter((r, i) => i < 80 || preselection.includes(r.id));
   if (!histo.length) { alert("Aucune séance réalisée pour l'instant : fais une séance, puis reviens ici."); return; }

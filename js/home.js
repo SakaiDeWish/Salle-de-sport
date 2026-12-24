@@ -25,14 +25,7 @@ const QUOTES = [
 function nextProgramDay() {
   const program = loadJSON(STORAGE_KEYS.program, null);
   if (!program || !program.days.length) return null;
-  // prochaine séance = celle qui suit la dernière séance du programme jouée
-  const h = getHistory();
-  let lastNum = 0;
-  for (const r of h) {
-    const m = /^Séance (\d+)/.exec(r.nom);
-    if (m) { lastNum = parseInt(m[1], 10); break; } // l'historique est trié récent -> ancien
-  }
-  const idx = lastNum % program.days.length; // après la n, la n+1 (boucle)
+  const idx = programmePosition(program.days);                 // js/sport.js : un autre sport peut avoir remplacé une séance
   return { program, day: program.days[idx], index: idx };
 }
 
@@ -282,7 +275,8 @@ function renderHome() {
         </div>
         <span class="home-cta-go">${icon("play")}</span>
       </button>
-      <button class="btn-ic home-apercu-btn" id="home-apercu" title="Voir le programme" aria-label="Voir le programme et choisir une autre séance">${icon("stack")}</button>` : `
+      <div class="home-next-act"><button class="btn btn-ghost btn-sm" id="home-sport" type="button">${icon("swap")} Autre sport</button>
+      <button class="btn-ic home-apercu-btn" id="home-apercu" title="Voir le programme" aria-label="Voir le programme et choisir une autre séance">${icon("stack")}</button></div>` : `
       <button class="card home-cta" id="home-configurer">
         <div>
           <h2 class="display-sm">Configure ton Carat</h2>
@@ -439,6 +433,7 @@ function renderHome() {
   });
   const apercu = document.getElementById("home-apercu");
   if (apercu) apercu.addEventListener("click", apercuProgramme);
+  document.getElementById("home-sport")?.addEventListener("click", ouvrirSport);
   const configurer = document.getElementById("home-configurer");
   if (configurer) configurer.addEventListener("click", () => ouvrirParcours(PARCOURS_PREMIERE_QUESTION));
   document.querySelectorAll("#home-content [data-go]").forEach(b =>
