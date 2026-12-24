@@ -19,7 +19,7 @@ const DECOUVRIR = (() => {
       ["bulb", "Astuces de repos", "Un conseil, une anecdote ou un constat sur toi à chaque pause.", reglage("#set-astuces")],
       ["swap", "Machine prise ?", "Remplace l'exercice par un équivalent, sans perdre ta séance.", vue("seance")],
       ["bolt", "Autre sport", "Foot, natation, vélo… il peut remplacer une séance de la semaine.", () => ouvrirSport()],
-      ["expand", "Mode plein écran", "L'exercice en cours en grand, lisible de loin.", vue("seance"), "pleinEcran"],
+      ["expand", "Mode plein écran", "L'exercice en grand, en 3D ou en schéma, lisible de loin.", vue("seance"), "pleinEcran"],
       ["message", "Voix du décompte", "« 3, 2, 1 » à voix haute avant la reprise.", reglage("#set-voice"), "voix"]]],
     ["programme", "Programme", [
       ["target", "Programme sur mesure", "Construit selon ton objectif, ton niveau et ton matériel.", programme("generer")],

@@ -129,16 +129,23 @@ function vue3dLegende(id) {
 }
 
 /* Affiche la vue choisie dans la fiche ouverte. */
-async function vue3dMonter(racine) {
+function vue3dMonter(racine) {
   vue3dArreter();
   const bloc = racine && racine.querySelector(".v3"); if (!bloc) return;
-  const scene = bloc.querySelector(".v3-scene"), id = bloc.dataset.v3, c = vue3dChoix(id), tour = vue3dTour;
+  const scene = bloc.querySelector(".v3-scene"), id = bloc.dataset.v3, c = vue3dChoix(id);
   scene.innerHTML = ""; if (c === "schema") return;
+  return vue3dFigure(scene, id, c);
+}
+
+/* Monte la figure dans `scene` (une fiche, ou le plein écran de la séance). `integree` : déjà en plein écran, pas de
+   bouton pour agrandir ; `siPanne` remplace le message quand la 3D ne peut pas s'afficher. Une seule vue vit à la fois. */
+async function vue3dFigure(scene, id, c, { integree = false, siPanne } = {}) {
+  const tour = vue3dTour;
   const nom = allExercisesForUI().find(x => x.id === id)?.nom || "", alt = `${nom}. ${EXERCISE_MOTIONS[id].alt || EXERCISE_MOTIONS[id].vue2?.alt || ""}`;
   const sombre = !document.documentElement.classList.contains("theme-epure");      // Épuré et Studio sont clairs
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
   scene.innerHTML = `<figure class="motion-wrap v3-fig" data-v3-type="${c}" data-nom="${esc(nom)}">
-    <div class="v3-cadre${sombre && c === "3d" ? " v3-sombre" : ""}">${c === "3d" ? `<canvas class="v3-toile" role="img" aria-label="Mannequin 3D : ${esc(alt)}"></canvas><p class="v3-etat" role="status">Chargement…</p><button type="button" class="v3-agrandir" data-v3-act="plein" aria-label="Voir en plein écran">${icon("expand")}</button>`
+    <div class="v3-cadre${sombre && c === "3d" ? " v3-sombre" : ""}">${c === "3d" ? `<canvas class="v3-toile" role="img" aria-label="Mannequin 3D : ${esc(alt)}"></canvas><p class="v3-etat" role="status">Chargement…</p>${integree ? "" : `<button type="button" class="v3-agrandir" data-v3-act="plein" aria-label="Voir en plein écran">${icon("expand")}</button>`}`
       : `<video class="v3-video" src="3d/${id}.mp4" poster="3d/${id}.jpg" muted loop playsinline ${calme ? "" : "autoplay"} preload="auto" aria-label="Vidéo 3D : ${esc(alt)}"></video><p class="v3-etat hidden" role="status"></p>`}</div>
     <figcaption class="motion-cap"><span class="mo-legend">${vue3dLegende(id)}</span>
       <span class="mo-ctl">
@@ -171,7 +178,7 @@ async function vue3dMonter(racine) {
     vue3dActive = { ...m, joue: () => joue, lecture: x => { joue = x; m.lecture(x); boutonLecture(x); }, rejouer: () => { joue = true; m.rejouer(); boutonLecture(true); } };
     etat.classList.add("hidden");
   } catch (e) {
-    if (tour === vue3dTour) panne(navigator.onLine === false ? "La vue 3D demande une connexion la première fois." : "La vue 3D ne peut pas s'afficher ici. Le schéma reste disponible.");
+    if (tour === vue3dTour && siPanne) siPanne(e); else if (tour === vue3dTour) panne(navigator.onLine === false ? "La vue 3D demande une connexion la première fois." : "La vue 3D ne peut pas s'afficher ici. Le schéma reste disponible.");
   }
 }
 

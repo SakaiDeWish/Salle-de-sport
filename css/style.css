@@ -6186,3 +6186,21 @@ html .badge-ok .badge-medaille .icon { color: inherit; }
 .rt-suite { margin-left: auto; color: var(--text-soft); display: inline-flex; }
 .rt-txt { font-size: .9rem; line-height: 1.4; }
 @media (max-height: 620px) { .rest-overlay .rest-box { gap: 11px; } .rest-tip { height: 104px; padding: 9px 12px; } .rt-txt { font-size: .84rem; } }
+
+/* ---------- Plein écran : modèle 3D ou schéma (js/plein-ecran.js) ---------- */
+.pe-vues { grid-row: 2; grid-column: 2; align-self: start; justify-self: end; z-index: 2; display: flex; margin-top: 10px; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: color-mix(in srgb, var(--bg) 78%, transparent); }
+.pe-vue { position: relative; min-height: 34px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--text-soft); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.pe-vue::after { content: ""; position: absolute; inset: -8px 0; }            /* zone de toucher plus haute que la pastille */
+.pe-vue.on { background: var(--accent); color: var(--accent-contrast); }
+.pe-vue:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.pe-detail .pe-hud > .pe-vues { position: absolute; grid-area: auto; top: 5px; left: 12px; margin: 0; opacity: 1; visibility: visible; pointer-events: auto; background: var(--bg); }
+.pe-fig-3d { height: 100%; }
+.pe-scene .v3-cadre { flex: 1; min-height: 0; aspect-ratio: auto; max-height: none; background: none; }
+.pe-scene .v3-cadre.v3-sombre { background: radial-gradient(closest-side, rgba(96, 112, 130, .42), rgba(96, 112, 130, .16) 62%, transparent); }
+.pe-scene .v3-toile { position: absolute; inset: 0; touch-action: none; animation: pe-3d-vient .35s ease-out; }
+.pe-scene .v3-etat { color: var(--text-soft); animation: pe-3d-vient .3s .5s both; }     /* chargement bref : aucun message */
+@keyframes pe-3d-vient { from { opacity: 0; } }
+.pe-detail .pe-fig-3d { height: auto; }
+.pe-detail .pe-scene .v3-cadre { flex: none; aspect-ratio: 1; max-height: 58vh; }
+.pe-detail .pe-scene .v3-toile { touch-action: pan-y; }
+.pe-tient .pe-vues { opacity: .25; }
