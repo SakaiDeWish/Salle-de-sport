@@ -181,7 +181,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v199";
+const APP_VERSION = "v200";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -205,6 +205,8 @@ function settingsHtml() {
       <span class="pg-txt"><strong>Compléter mon app</strong><small>${completerFaits()} sur ${COMPLETER.length}, voici ce qu'il reste</small></span>${icon("chevron-right")}</button>` : ""}
     <button type="button" class="card dc-ligne dc-carte" id="set-signaler"><span class="pg-ic">${icon("alert")}</span>
       <span class="pg-txt"><strong>Signaler un bug</strong><small>Un problème ? Raconte-le en deux phrases</small></span>${icon("chevron-right")}</button>
+    ${crCle() ? `<button type="button" class="card dc-ligne dc-carte" id="set-createur"><span class="pg-ic">${icon("settings")}</span>
+      <span class="pg-txt"><strong>Espace créateur</strong><small>Les bugs reçus et les corrections à valider</small></span>${icon("chevron-right")}</button>` : ""}
 
     <div class="card set-card">
       <h3 class="set-h">Premium</h3>
@@ -528,6 +530,7 @@ function openSettings() {
   document.getElementById("set-cycle").addEventListener("change", e => { cycleSuivre(e.target.checked); openSettings(); });
   document.getElementById("set-cycle-voir").addEventListener("click", () => { closeViewPanel(); ouvrirCycle(cycleEtat().suivi === "oui"); });
   document.getElementById("set-completer")?.addEventListener("click", () => { closeViewPanel(); ouvrirCompleter(); });
+  document.getElementById("set-createur")?.addEventListener("click", () => { closeViewPanel(); ouvrirCreateur(); });
   document.getElementById("set-signaler").addEventListener("click", () => { closeViewPanel(); ouvrirSignaler(); });
   document.getElementById("set-astuces").addEventListener("change", e => { saveJSON(ASTUCES_CLE, { ...astucesEtat(), non: e.target.checked ? 0 : 1 }); });
   const dbd = document.getElementById("set-debord");

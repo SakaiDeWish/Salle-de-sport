@@ -5,7 +5,8 @@
    SIGNAL_MAIL : l'adresse qui reçoit. Vide, le menu de partage du téléphone laisse choisir où l'envoyer.
    Chargé tout de suite après coffre.js, pour noter aussi les erreurs du démarrage.
    ========================================================= */
-const SIGNAL_MAIL = "", SIGNAL_CLE = "gymcoach.erreurs";
+/* BUGS_URL : l'adresse du serveur (bugs-worker/README.md), ex. "https://carat-bugs.TON-COMPTE.workers.dev". Vide, rien n'est envoyé à un serveur. */
+const BUGS_URL = "", SIGNAL_MAIL = "", SIGNAL_CLE = "gymcoach.erreurs";
 const signalLire = () => { try { const l = JSON.parse(localStorage.getItem(SIGNAL_CLE)); return Array.isArray(l) ? l.filter(e => e && typeof e.m === "string") : []; } catch { return []; } };
 function signalNote(m, ou) {
   try {
@@ -61,7 +62,7 @@ function ouvrirSignaler() {
   /* L'écran où on se trouvait, deviné ; il se corrige. */
   const v = document.querySelector(".view.active"), devine = { "view-accueil": "Accueil", "view-seance": "Séance", "view-programme": "Programme", "view-suivi": "Suivi", "view-bibliotheque": "Bibliothèque" }[v && v.id] || "Ailleurs";
   if (!signalBrouillon.texte) signalBrouillon.ecran = devine;
-  document.getElementById("modal-content").innerHTML = `<div class="modal-header"><div><h2>Signaler un bug</h2>
+  document.getElementById("modal-content").innerHTML = `<div class="modal-header"><div><h2 data-sgt>Signaler un bug</h2>
       <p class="day-focus">Dis ce que tu faisais, et ce qui s'est passé à la place.</p></div></div>
     <label class="sg-champ">Où ?<select id="sg-ecran">${SIGNAL_ECRANS.map(e => `<option${e === signalBrouillon.ecran ? " selected" : ""}>${e}</option>`).join("")}</select></label>
     <div class="sg-tete"><label for="sg-texte">Que s'est-il passé ?</label><button type="button" class="btn btn-ghost btn-sm" id="sg-dicter" data-sgd aria-pressed="false">${icon("mic")} Dicter</button></div>
@@ -80,6 +81,15 @@ document.getElementById("modal-content").addEventListener("click", async e => {
   const x = e.target.closest("[data-sg]"); if (!x) return;
   signalStop();
   if (!signalBrouillon.texte.trim()) { document.getElementById("sg-etat").textContent = "Écris d'abord quelques mots sur ce qui s'est passé."; document.getElementById("sg-texte").focus(); return; }
+  if (x.dataset.sg === "envoyer" && BUGS_URL) {
+    const dit = m => { const z = document.getElementById("sg-etat"); if (z) z.textContent = m; }; x.disabled = true; dit("Envoi…");
+    try {
+      const r = await fetch(BUGS_URL + "/bug", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ecran: signalBrouillon.ecran, texte: signalBrouillon.texte.trim(), infos: signalInfos(), version: APP_VERSION }) });
+      if (r.ok) { signalFini(); toast("Merci, c'est envoyé.", 3000); return; }
+      dit(r.status === 429 ? "Trop de messages d'un coup. Réessaie dans une heure." : "L'envoi n'a pas marché. Réessaie, ou copie le message.");
+    } catch { dit("Pas de connexion. Ton message est gardé, réessaie plus tard."); }
+    x.disabled = false; return;
+  }
   const t = signalMessage(), titre = `Bug Carat ${APP_VERSION}`;
   if (x.dataset.sg === "copier") { if (await partageCopier(titre + "\n" + t, "Message copié.")) signalFini(); return; }
   if (SIGNAL_MAIL) { location.href = `mailto:${SIGNAL_MAIL}?subject=${encodeURIComponent(titre)}&body=${encodeURIComponent(t)}`; signalFini(); return; }

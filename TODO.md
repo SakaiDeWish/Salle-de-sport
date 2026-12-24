@@ -97,6 +97,7 @@ Fait, sans serveur ni compte développeur :
 ## Autre sport et 3D en plein écran — v187
 
 - [x] Un autre sport remplace une séance du programme : il compte pour la semaine, la série, la pierre et la récupération (`js/sport.js`, `tests/sp1.js`)
+- [x] v200 : club en vraies photos (façon Nike Training Club), notes et commentaires sur chaque programme et fil façon Strava ; espace créateur pour les bugs (#createur), serveur prêt dans bugs-worker, à mettre en place
 - [x] v199 : onglet « Club » (programmes proposés, classement de la semaine, fil), avec des données d'exemple ; le serveur reste à choisir, voir docs/club.md
 - [x] v198 : accueil rempli d'un exemple tant qu'aucune séance n'est faite, « Complète ton app » (ce qu'il reste à renseigner), dictée pour signaler un bug
 - [x] v197 : progression par semaines suivie pour de vrai (proposée une fois, modifiable, réglage pour l'arrêter) ; en séance, deload et hausse de poids appliqués d'un bouton ; partage d'un programme par un lien, import en collant ce lien ; « Signaler un bug » dans les réglages (adresse de réception à mettre dans `SIGNAL_MAIL`, js/signaler.js)
