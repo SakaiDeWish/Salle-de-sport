@@ -20,6 +20,7 @@ const verifie = (nom, ok, detail) => { if (!ok) ko++; console.log((ok ? '  ok   
   verifie('Rangée dans IndexedDB, réduite à 1200 × 1600 en JPEG', r.n === 1 && r.w === 1200 && r.h === 1600 && r.type === 'image/jpeg', r);
   verifie('Une seule photo : invite à en ajouter une deuxième', await p.evaluate(() => /deuxième photo/.test(document.getElementById('panel-photos').textContent)));
 
+  await p.evaluate(() => closeSheet()); await p.waitForTimeout(400);
   /* une photo plus ancienne, avec deux pesées autour */
   await p.evaluate(async () => {
     const il = Date.now() - 30 * 864e5;
@@ -31,7 +32,7 @@ const verifie = (nom, ok, detail) => { if (!ok) ko++; console.log((ok ? '  ok   
   });
   await p.waitForTimeout(300);
   const e = await p.evaluate(() => document.getElementById('ph-ecart')?.textContent);
-  verifie('Comparaison : écart en jours et en poids', /30 jours d'écart/.test(e) && /80 kg puis 77,5 kg \(−2,5 kg\)/.test(e), e);
+  verifie('Comparaison : écart en jours et en poids', /30 jours d'écart/.test(e) && /Poids\s*80\skg\s*77,5\skg\s*−2,5\skg/.test(await p.evaluate(() => document.getElementById('ph-chiffres').innerText)), e);
   verifie('Avant = la plus ancienne, après = la plus récente', await p.evaluate(() => document.getElementById('ph-avant').selectedIndex === 0 && document.getElementById('ph-apres').selectedIndex === 1));
 
   /* le curseur, au clavier comme au doigt */

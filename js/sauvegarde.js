@@ -155,7 +155,9 @@ document.getElementById("import-file").addEventListener("change", async e => {
   try { await sauvPhotosRemettre(data[SAUV_PHOTOS]); }
   catch { if (!confirm("Les photos n'ont pas pu être restaurées : l'appareil manque peut-être de place. Restaurer le reste ?")) return; }
   try {
+    const infos = phInfos();                                                                    // les photos de l'appareil restent : leurs infos aussi
     keys.forEach(k => localStorage.setItem(k, data[k]));
+    saveJSON(PHOTOS_INFOS_CLE, { ...infos, ...phInfos() });
     if (!data[SAUV_CLE]) sauvEcrire({ date: Date.now(), n: getHistory().length, report: 0 });   // fichier d'avant ce rappel
     localStorage.setItem("gymcoach.homeEpure", "1");                                            // ne pas effacer l'accueil restauré
   } catch { alert("L'appareil manque de place : la restauration est incomplète. Garde ton fichier et réessaie."); }
