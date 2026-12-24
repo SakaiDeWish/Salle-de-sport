@@ -714,12 +714,7 @@ function renderProgram(pr) {
       </div>`;
     })() : ""}
 
-    <div class="card conseils-card">
-      ${typeof disclosure === "function" ? disclosure("prog.conseils", {
-        summary: `<span class="disc-title">Conseils</span>`,
-        detail: `<ul class="conseils">${(pr.conseils || []).map(c => `<li>${esc(c)}</li>`).join("")}</ul>`
-      }) : `<ul class="conseils">${(pr.conseils || []).map(c => `<li>${esc(c)}</li>`).join("")}</ul>`}
-    </div>
+    ${typeof disclosure === "function" && typeof enLb === "function" ? conseilsHtml(pr) : "" /* premier dessin, avant ui.js et unite.js : programs.js redessine */}
 
     ${liste.length ? `<h2 class="prog-autres">Autres programmes</h2>${liste.map(x => dossierHtml(x, false)).join("")}` : ""}
   `;

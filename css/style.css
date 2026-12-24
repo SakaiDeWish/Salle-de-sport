@@ -6216,3 +6216,46 @@ html .badge-ok .badge-medaille .icon { color: inherit; }
 .v3-flou .v3-cadre { aspect-ratio: 4 / 3; max-height: 38vh; }
 .v3-flou .v3-toile { filter: blur(2.5px); }
 .v3-flou .mo-ctl { display: none; }
+
+/* Conseils du programme (js/conseils.js). */
+.cs-titre { margin: 18px 0 8px; font-size: .92rem; font-weight: 700; color: var(--text); }
+.cs-titre:first-child { margin-top: 10px; }
+.cs-liste { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 11px; font-size: .88rem; line-height: 1.45; color: var(--text-soft); }
+.cs-liste li { display: grid; grid-template-columns: 18px 1fr; gap: 10px; }
+.cs-liste .icon { width: 17px; height: 17px; margin-top: 2px; color: var(--accent-2); }
+.cs-liste .cs-bien .icon { color: var(--green); }
+.cs-liste strong, .conseils-card .conseils strong { color: var(--text); font-weight: 600; }
+.cs-liste .linklike { display: inline; min-height: 0; padding: 0; font-size: inherit; text-align: left; }
+.conseils-card .conseils { margin-top: 0; line-height: 1.45; }
+.cs-vide { font-size: .88rem; color: var(--text-soft); }
+/* Photos : infos jointes et comparaison chiffrée (js/photos-infos.js). */
+.ph-voir { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ph-voir:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--radius-sm); }
+.ph-plus { margin-top: 1px; color: var(--text); font-weight: 600; }
+.ph-table { width: 100%; margin: 12px 0 0; border-collapse: collapse; font-size: .84rem; font-variant-numeric: tabular-nums; }
+.ph-table th, .ph-table td { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--border); font-weight: 500; }
+.ph-table thead th { color: var(--text-soft); font-size: .74rem; }
+.ph-table th[scope="row"] { text-align: left; padding-left: 0; color: var(--text-soft); }
+.ph-table td:last-child { padding-right: 0; font-weight: 700; white-space: nowrap; }
+.ph-entre { margin: 12px 0 0; font-size: .88rem; line-height: 1.45; color: var(--text-soft); }
+.ph-entre strong { color: var(--text); }
+.ph-compare .ph-note { margin: 12px 0 0; }
+.ph-grand { display: block; width: 100%; max-height: 38vh; object-fit: contain; border-radius: var(--radius-sm); background: var(--bg-soft); }
+.ph-infos, .ph-auto dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 14px 0; }
+.ph-infos dt, .ph-auto dt { font-size: .74rem; color: var(--text-soft); }
+.ph-infos dd, .ph-auto dd { margin: 1px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ph-mot { margin: 0 0 14px; font-size: .9rem; line-height: 1.45; overflow-wrap: anywhere; }
+.ph-auto { margin: 4px 0 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.ph-auto dl { margin: 8px 0 0; }
+.ph-form { display: grid; gap: 16px; }
+.ph-form-tete { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: start; }
+.ph-form-tete img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--radius-sm); background: var(--bg-soft); }
+.ph-form-tete > div { display: grid; gap: 10px; min-width: 0; }
+.ph-champ { display: grid; gap: 5px; min-width: 0; }
+.ph-lab { font-size: .82rem; font-weight: 600; color: var(--text-soft); }
+.ph-champ input, .ph-champ textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+.ph-champ input[type="date"] { -webkit-appearance: none; appearance: none; }
+.ph-puces { display: flex; flex-wrap: wrap; gap: 8px; }
+.ph-mens summary { display: flex; justify-content: space-between; align-items: center; min-height: 44px; font-size: .9rem; font-weight: 600; cursor: pointer; list-style: none; }
+.ph-mens summary::-webkit-details-marker { display: none; }
+.ph-mens .mens-form { margin: 8px 0 0; }

@@ -3,7 +3,7 @@
    photo de téléphone y tiendrait à peine. Chaque photo est réduite à
    1600 px de grand côté (JPEG 0,85, environ 300 Ko) avant d'être rangée.
    Elles ne quittent l'appareil que dans le fichier de sauvegarde (js/sauvegarde.js).
-   Enregistrement : { id, date (ms), blob }. */
+   Enregistrement : { id, date (ms), blob }. Ce qu'on note avec : js/photos-infos.js. */
 
 const PHOTOS_DB = "gymcoach-photos";
 
@@ -71,9 +71,10 @@ function photosExemple() {
           <div class="ph-img ph-img-apres ph-ex-apres">${phFigure(24, 14)}</div>
           <span class="ph-trait"></span>
         </div>
-        <p class="ph-ecart">104 jours d'écart. Poids : 82 kg puis 78,5 kg (−3,5 kg).</p>
+        <p class="ph-ecart">104 jours d'écart.</p>
+        <table class="ph-table"><thead><tr><td></td><th scope="col">Avant</th><th scope="col">Après</th><th scope="col">Écart</th></tr></thead><tbody>${phLigne("Poids", "82 kg", "78,5 kg", "−3,5 kg")}</tbody></table>
       </section>`,
-    cache: `<ul class="ph-grille">${[0, 1, 2].map(i => `<li><div class="ph-ex-vignette">${phFigure(22 + i, 20 - i * 3)}</div><span class="ph-date">${phDate(avant + i * 52 * 864e5)}</span></li>`).join("")}</ul>`
+    cache: `<table class="ph-table"><tbody>${phLigne("Taille", "88 cm", "82 cm", "−6 cm")}${phLigne("Squat", "80 kg", "105 kg", "+25 kg")}</tbody></table><ul class="ph-grille">${[0, 1, 2].map(i => `<li><div class="ph-ex-vignette">${phFigure(22 + i, 20 - i * 3)}</div><span class="ph-date">${phDate(avant + i * 52 * 864e5)}</span></li>`).join("")}</ul>`
   };
 }
 async function renderPhotos() {
@@ -84,13 +85,13 @@ async function renderPhotos() {
     panel.innerHTML = `
       <div class="card an-carte">
         <p class="chrono-label">Photos de progression <span class="prem-pastille">${icon("gem")} Premium</span></p>
-        ${premiumApercu("photos", { ...photosExemple(), texte: "Compare ton avant et ton après avec un curseur, avec l'écart de poids entre les deux dates." })}
+        ${premiumApercu("photos", { ...photosExemple(), texte: "Compare ton avant et ton après avec un curseur, et en chiffres : poids, mensurations, charges et séances entre les deux." })}
         ${n ? `<p class="ph-note">Tes ${n} photo${n > 1 ? "s restent" : " reste"} sur cet appareil et reviennent avec le premium.</p>` : ""}
       </div>`;
     return;
   }
   let photos;
-  try { photos = (await photosTout()).sort((a, b) => a.date - b.date); }
+  try { photos = (await photosTout()).sort((a, b) => phQuand(a) - phQuand(b)); }
   catch { panel.innerHTML = `<p class="empty-suivi">Ce navigateur bloque le stockage des photos (navigation privée ?).</p>`; return; }
 
   phUrls.forEach(URL.revokeObjectURL);
@@ -98,10 +99,11 @@ async function renderPhotos() {
   phUrls = [...url.values()];
   const ids = photos.map(p => p.id);
   if (!ids.includes(phState.avant) || !ids.includes(phState.apres) || phState.avant === phState.apres) {
-    phState.avant = ids[0] ?? null; phState.apres = ids.at(-1) ?? null; // par défaut : la plus ancienne contre la plus récente
+    const der = photos.at(-1), angle = der && phInfo(der).angle, pareille = angle && photos.find(p => p !== der && phInfo(p).angle === angle);
+    phState.avant = (pareille || photos[0])?.id ?? null; phState.apres = der?.id ?? null;   // la plus récente contre la plus ancienne, du même angle si possible
   }
   const parId = id => photos.find(p => p.id === id);
-  const options = sel => photos.map(p => `<option value="${p.id}" ${p.id === sel ? "selected" : ""}>${phDate(p.date)}</option>`).join("");
+  const options = sel => photos.map(p => `<option value="${p.id}" ${p.id === sel ? "selected" : ""}>${phDate(phQuand(p))}${phInfo(p).angle ? ", " + phNom("angle", phInfo(p).angle).toLowerCase() : ""}</option>`).join("");
 
   let compare = "";
   if (photos.length >= 2) {
@@ -113,12 +115,13 @@ async function renderPhotos() {
           <label>Après <select id="ph-apres">${options(b.id)}</select></label>
         </div>
         <div class="ph-scene" id="ph-scene" style="--cut:50%">
-          <img class="ph-img" id="ph-img-avant" src="${url.get(a.id)}" alt="Photo du ${phDate(a.date)}">
-          <img class="ph-img ph-img-apres" id="ph-img-apres" src="${url.get(b.id)}" alt="Photo du ${phDate(b.date)}">
+          <img class="ph-img" id="ph-img-avant" src="${url.get(a.id)}" alt="Photo du ${phDate(phQuand(a))}">
+          <img class="ph-img ph-img-apres" id="ph-img-apres" src="${url.get(b.id)}" alt="Photo du ${phDate(phQuand(b))}">
           <span class="ph-trait" aria-hidden="true"></span>
         </div>
         <input type="range" id="ph-cut" min="0" max="100" value="50" aria-label="Part de la photo d'après">
         <p class="ph-ecart" id="ph-ecart">${phEcart(a, b)}</p>
+        <div id="ph-chiffres">${phTableau(a, b)}</div>
       </section>`;
   }
 
@@ -132,26 +135,30 @@ async function renderPhotos() {
       : photos.length === 1 ? `<p class="empty-suivi">Ajoute une deuxième photo pour comparer avant et après.</p>` : ""}
     ${compare}
     ${photos.length ? `<ul class="ph-grille">${photos.slice().reverse().map(p => `
-      <li><img src="${url.get(p.id)}" alt="Photo du ${phDate(p.date)}" loading="lazy">
-        <span class="ph-date">${phDate(p.date)}</span>
-        <button class="ph-suppr" data-id="${p.id}" aria-label="Supprimer la photo du ${phDate(p.date)}">${icon("trash")}</button></li>`).join("")}</ul>` : ""}`;
+      <li><button type="button" class="ph-voir" data-id="${p.id}" aria-label="Photo du ${phDate(phQuand(p))} : voir et noter des infos"><img src="${url.get(p.id)}" alt="" loading="lazy">
+        <span class="ph-date">${phDate(phQuand(p))}</span><span class="ph-date ph-plus">${[phKg(p) != null && fmtPoids(phKg(p)), phInfo(p).angle && phNom("angle", phInfo(p).angle)].filter(Boolean).join(" · ") || "Ajouter des infos"}</span></button>
+        <button class="ph-suppr" data-id="${p.id}" aria-label="Supprimer la photo du ${phDate(phQuand(p))}">${icon("trash")}</button></li>`).join("")}</ul>` : ""}`;
 
   const file = document.getElementById("ph-file");
   document.getElementById("ph-ajout").addEventListener("click", () => file.click());
   file.addEventListener("change", async () => {
-    let n = 0;
+    let n = 0, id; const prises = new Set(photos.map(p => p.date));
     for (const f of file.files) {
-      try { await photoAjout({ date: f.lastModified || Date.now(), blob: await photoReduite(f) }); n++; }
+      let date = f.lastModified || Date.now(); while (prises.has(date)) date++; prises.add(date);       // la date sert de clé aux infos : jamais deux fois la même
+      try { id = await photoAjout({ date, blob: await photoReduite(f) }); n++; }
       catch { toast("Photo non enregistrée : l'appareil manque peut-être de place."); }
     }
-    if (n) { phState.avant = phState.apres = null; toast(n > 1 ? `${n} photos ajoutées.` : "Photo ajoutée."); }
-    renderPhotos();
+    if (n) { phState.avant = phState.apres = null; if (n > 1) toast(`${n} photos ajoutées. Touche-en une pour noter tes infos.`, 4500); }
+    await renderPhotos();
+    if (n === 1) phFormulaire(id, true);                              // déjà rangée : le formulaire ne fait que compléter
   });
   panel.querySelectorAll(".ph-suppr").forEach(b => b.addEventListener("click", async () => {
     if (!confirm("Supprimer cette photo ? Elle sera effacée de cet appareil.")) return;
+    phOublier(parId(Number(b.dataset.id)));
     await photoSuppr(Number(b.dataset.id));
     renderPhotos();
   }));
+  panel.querySelectorAll(".ph-voir").forEach(b => b.addEventListener("click", () => phOuvrir(Number(b.dataset.id))));
 
   if (photos.length < 2) return;
   const scene = document.getElementById("ph-scene"), cut = document.getElementById("ph-cut");
@@ -172,22 +179,17 @@ async function renderPhotos() {
     const img = document.getElementById("ph-img-" + cote), p = parId(id);
     img.classList.add("ph-fond");
     setTimeout(() => {
-      img.src = url.get(id); img.alt = "Photo du " + phDate(p.date);
+      img.src = url.get(id); img.alt = "Photo du " + phDate(phQuand(p));
       img.decode().catch(() => {}).finally(() => img.classList.remove("ph-fond"));
     }, 160);
     document.getElementById("ph-ecart").textContent = phEcart(parId(phState.avant), parId(phState.apres));
+    document.getElementById("ph-chiffres").innerHTML = phTableau(parId(phState.avant), parId(phState.apres));
   };
   document.getElementById("ph-avant").addEventListener("change", e => changer("avant", Number(e.target.value)));
   document.getElementById("ph-apres").addEventListener("change", e => changer("apres", Number(e.target.value)));
 }
 
 function phEcart(a, b) {
-  const j = Math.round(Math.abs(b.date - a.date) / 864e5);
-  let t = j === 0 ? "Même jour." : `${j} jour${j > 1 ? "s" : ""} d'écart.`;
-  const pa = phPoids(a.date), pb = phPoids(b.date);
-  if (pa != null && pb != null) {
-    const d = pb - pa;
-    t += ` Poids : ${fmtPoids(pa)} puis ${fmtPoids(pb)} (${d > 0 ? "+" : d < 0 ? "−" : ""}${fmtPoids(Math.abs(d))}).`;
-  }
-  return t;
+  const j = Math.round(Math.abs(phQuand(b) - phQuand(a)) / 864e5);
+  return j === 0 ? "Même jour." : `${j} jour${j > 1 ? "s" : ""} d'écart.`;
 }
