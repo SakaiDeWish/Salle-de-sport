@@ -21,12 +21,14 @@ const PREMIUM_RAISONS = {
   voix: "La voix qui compte « 3, 2, 1 » avant la reprise est réservée au premium.",
   mensurations: "Le suivi des mensurations (bras, taille, cuisses…) est réservé au premium.",
   photos: "Les photos de progression sont réservées au premium : compare ton avant et ton après.",
-  pleinEcran: "Le mode plein écran de l'exercice est réservé au premium : tout en grand, sans chercher.",
+  pleinEcran: `Le plein écran de cet exercice est réservé au premium. Les ${VUE3D_GRATUITS.length} plus connus restent gratuits.`,
   vue3d: `La 3D de cet exercice est réservée au premium. Les ${VUE3D_GRATUITS.length} plus connus restent gratuits.`,
   accueil: "La personnalisation de l'accueil est réservée au premium.",
   analyses: "Les analyses avancées sont réservées au premium : courbe du 1RM, volume, plateaux.",
   csv: "L'export CSV est réservé au premium : toutes tes séries dans un tableur."
 };
+/* Plein écran de séance : gratuit sur les exercices dont la 3D est gratuite, premium sur les autres. */
+const pleinEcranOuvert = exId => VUE3D_GRATUITS.includes(exId) || estPremium();
 /* Vrai si premium ; sinon ouvre la page Premium avec la raison et l'aperçu de l'option, et renvoie faux. */
 function premiumPour(option) {
   if (estPremium()) return true;
@@ -144,7 +146,7 @@ const PREMIUM_COMPARATIF = [
   ["Exercices en 3D", String(VUE3D_GRATUITS.length), String(VUE3D_EXERCICES.length), "Tourne autour du mouvement, zoome et ralentis. Les plus connus restent gratuits."],
   ["Analyses avancées", false, true, "Ta force estimée sur chaque exercice (le 1RM : la charge que tu soulèverais une seule fois), ton volume sur 12 semaines et les exercices qui stagnent."],
   ["Photos de progression", false, true, "Compare ton avant et ton après avec un curseur, avec l'écart de poids entre les deux dates."],
-  ["Mode plein écran", false, true, "L'exercice en cours en grand : série, charge et repos, lisibles de loin."],
+  ["Mode plein écran", String(VUE3D_GRATUITS.length), "Tous", "L'exercice en cours en grand : série, charge et repos, lisibles de loin. Gratuit sur les mêmes exercices que la 3D."],
   ["Programmes", String(LIMITE_PROGRAMMES_GRATUITS), "Illimités", "Garde plusieurs programmes, par exemple un pour la salle et un pour la maison."],
   ["Mensurations", false, true, "Tour de bras, taille, cuisses… avec leur courbe."],
   ["Mode vacances", false, true, "Ta série de semaines est mise en pause et t'attend. Proposé dès 2 séances manquées."],
@@ -329,3 +331,5 @@ function exporterCsv() {
   const blob = new Blob(["﻿" + lignes.map(l => l.map(echap).join(";")).join("\n")], { type: "text/csv;charset=utf-8" });
   Natif.exporterFichier("carat-seances-" + new Date().toISOString().slice(0, 10) + ".csv", blob);
 }
+/* Une séance rouverte se dessine avant que ce fichier soit chargé : la liste se redessine pour signaler ce qui est gratuit ou premium. */
+if (typeof live !== "undefined" && live && !estPremium()) renderLiveExercises();

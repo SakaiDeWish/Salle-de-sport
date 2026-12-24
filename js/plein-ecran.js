@@ -268,9 +268,15 @@ function peSchemaHTML(ex) {
 /* La scène (le schéma) ne se redessine pas quand les données changent :
    sinon l'animation repartirait à chaque série validée. */
 function peSceneHTML(i) {
+  if (peReserve(i)) return `<div class="pe-fig" aria-hidden="true" inert>${peSchemaHTML(live.exercises[i])}</div>`;
   const en3d = peVue(i) === "3d";
   return `<div class="pe-fig${en3d ? " pe-fig-3d" : ""}">${en3d ? "" : peSchemaHTML(live.exercises[i])}</div>${peGuideHTML(live.exercises[i])}`;
 }
+
+/* ---------- Gratuit ou premium ----------
+   Le plein écran est gratuit sur les exercices dont la 3D l'est (js/premium.js). Sur les autres, un compte gratuit
+   traverse un aperçu : nom et série nets, reste flouté. Aucune fenêtre ne s'ouvre d'elle-même en pleine séance. */
+const peReserve = i => typeof pleinEcranOuvert === "function" && !pleinEcranOuvert(live.exercises[i].exId);
 
 /* ---------- 3D ou schéma ----------
    La 3D est proposée d'office quand l'exercice en a une ; le choix est gardé pour les séances suivantes.
@@ -336,6 +342,9 @@ function peGuideHTML(ex) {
 
 function peHudHTML(i) {
   const ex = live.exercises[i];
+  if (peReserve(i)) return `
+    <header class="pe-tete"><h2 class="pe-name" tabindex="-1">${esc(ex.nom)}</h2><p class="pe-line">${esc(peSousTitre(i))}</p></header>
+    <div class="pe-reserve">${icon("gem")}<strong>Plein écran premium</strong><p>${VUE3D_GRATUITS.length} exercices restent gratuits, comme le développé couché ou le squat.</p></div>`;
   const statique = estStatique(ex);
   const infos = [ex.target ? `Cible ${ex.target}` : "", ex.rir ? `RIR visé ${ex.rir}` : "", ex.tempo ? `tempo ${ex.tempo}` : ""]
     .filter(Boolean).join(", ");
@@ -359,10 +368,10 @@ function peHudHTML(i) {
 }
 
 function pePaneHTML(i) {
-  return `<button type="button" class="pe-loupe" data-act="detail" aria-pressed="false" aria-label="Voir le mouvement en détail">
+  return `${peReserve(i) ? "" : `<button type="button" class="pe-loupe" data-act="detail" aria-pressed="false" aria-label="Voir le mouvement en détail">
       <span class="pe-loupe-ouvre">${icon("expand")}</span><span class="pe-loupe-ferme">${icon("x")}</span>
-    </button>
-    <div class="pe-scene">${peSceneHTML(i)}</div><div class="pe-hud">${peHudHTML(i)}</div>`;
+    </button>`}
+    <div class="pe-scene${peReserve(i) ? " pe-scene-reserve" : ""}">${peSceneHTML(i)}</div><div class="pe-hud">${peHudHTML(i)}</div>`;
 }
 
 /* Chrono de maintien : le bouton de la liste fait le travail, on le déclenche. */
@@ -377,6 +386,8 @@ function holdBloc(i) {
 function peFootHTML(i) {
   const p = exerciseProgress(live.exercises[i]);
   const suiv = live.exercises[i + 1];
+  if (peReserve(i)) return `<button type="button" class="btn btn-primary pe-go" data-act="debloquer">${icon("gem")} Débloquer</button>
+    <button type="button" class="btn btn-ghost pe-more" data-act="fermer">Continuer dans la liste</button>`;
   const note = pe.notes.get(live.exercises[i]);
   const ensuite = `<div class="pe-rang">
     <p class="pe-ensuite">${suiv ? `<span>Ensuite</span><strong>${esc(suiv.nom)}</strong>` : "<span>Dernier exercice</span>"}</p>
@@ -488,8 +499,9 @@ function peAller(cible, sens, dx = 0) {
 
 function peOuvrir(i) {
   if (!live || !peN()) return;
-  if (typeof premiumPour === "function" && !premiumPour("pleinEcran")) return;
-  pe.index = Math.min(Math.max(i, 0), peN() - 1);
+  i = Math.min(Math.max(i, 0), peN() - 1);
+  if (peReserve(i) && !premiumPour("pleinEcran")) return;
+  pe.index = i;
   pe.open = true;
   pe.foot = "";
   pe.panne3d = false;                                                 // nouvelle ouverture : la 3D a une nouvelle chance
@@ -752,6 +764,7 @@ document.addEventListener("click", e => {
     const a = act.dataset.act;
     if (a === "detail") peDetail(!pe.detail);
     else if (a === "vue") peChoisirVue(act.dataset.vue);
+    else if (a === "debloquer") { peFermer(); premiumPour("pleinEcran"); }
     else if (a === "note") peNoteOuvrir();
     else if (a === "type") peTypeSuivant();
     else if (a === "plus") { bonusRows.add(live.exercises[pe.index]); renderLiveExercises(); }
@@ -765,7 +778,7 @@ document.addEventListener("click", e => {
   }
   /* Toucher le schéma lui-même, hors de ses boutons, ouvre ou ferme le détail. */
   if (pe.tourne && e.target.closest(".v3-toile")) return;             // le doigt vient de tourner le mannequin
-  if (e.target.closest(".pe-scene") && !e.target.closest("button, a, .pe-guide")) peDetail(!pe.detail);
+  if (e.target.closest(".pe-scene") && !e.target.closest("button, a, .pe-guide") && !peReserve(pe.index)) peDetail(!pe.detail);
 });
 
 /* Faire défiler une valeur : le doigt posé sur le poids, les reps ou le RIR,

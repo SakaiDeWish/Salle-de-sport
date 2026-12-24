@@ -97,6 +97,7 @@ Fait, sans serveur ni compte développeur :
 ## Autre sport et 3D en plein écran — v187
 
 - [x] Un autre sport remplace une séance du programme : il compte pour la semaine, la série, la pierre et la récupération (`js/sport.js`, `tests/sp1.js`)
+- [x] v192 : plein écran gratuit sur les 10 exercices dont la 3D est gratuite, signalé sur le bouton ; aperçu verrouillé sur les autres
 - [x] v191 : modèle 3D dans le plein écran de la séance, avec bascule 3D / Schéma mémorisée
 - [x] v190 : 93 badges en 10 familles et 4 métaux (acquis pour toujours, secrets, dates, annonce en fin de séance) ; astuces pendant le repos
 - [x] v189 : « Découvrir Carat » (réglages et menu +), page Premium en images avec lignes qui s'expliquent, présentation ramenée à 4 pages
