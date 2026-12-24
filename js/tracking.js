@@ -175,7 +175,7 @@ function computePRs() {
            charge ne concernent que ce qui se compte en reps. */
         if (s.reps && s.poids != null && (!max || s.poids > max.poids)) max = { poids: s.poids, reps: s.reps };
       if (!max) continue;
-      if (!byEx.has(ex.exId)) byEx.set(ex.exId, { nom: ex.nom, points: [], best: null });
+      if (!byEx.has(ex.exId)) byEx.set(ex.exId, { id: ex.exId, nom: ex.nom, points: [], best: null });
       const e = byEx.get(ex.exId);
       e.points.push({ date: r.date, poids: max.poids });
       if (!e.best || max.poids > e.best.poids) e.best = { ...max, date: r.date };
@@ -219,258 +219,46 @@ function renderSuivi() {
   if (!document.getElementById("panel-photos").classList.contains("hidden")) renderPhotos();
 }
 
-/* ==================== TABLEAU DE BORD ==================== */
-function renderDashboard() {
-  const stats = globalStats();
-  const gs = goalStatus();
-  const pierre = maPierre();
-  const badges = computeBadges();
-  const prs = computePRs();
-  const weights = loadJSON(STORAGE_KEYS.weights, []);
-  const maxGroupe = Math.max(1, ...Object.values(stats.parGroupe));
-  const badgesOK = badges.filter(b => b.ok).length;
-  const lastW = weights.length ? weights[weights.length - 1] : null;
-
-  /* Tableau de bord dense : chaque bloc montre une ligne de résumé et
-     déplie ses détails + leur explication (A2/A3/A4). */
-  const poidsHtml = `
-    <!-- Poids de corps -->
-    <div class="card">
-      ${disclosure("dash.weight", {
-        summary: `<span class="disc-title">Poids de corps${statInfo("poidsCorps")}</span>
-          <span class="disc-meta">${lastW ? fmtPoids(lastW.kg) + " le " + new Date(lastW.date).toLocaleDateString("fr-FR") : "aucun relevé"}</span>`,
-        label: "Relever",
-        detail: `<div class="weight-row">
-            <input type="number" id="weight-input" min="${enLb() ? 44 : 20}" max="${enLb() ? 660 : 300}" step="0.1" placeholder="Ex : ${enLb() ? "164" : "74.5"}">
-            <button class="btn btn-ghost" id="weight-add">Enregistrer</button>
-          </div>
-          ${weights.length >= 2 ? evolutionChart(weights.map(w => ({ date: w.date, poids: w.kg })), { w: 340 }) : ""}
-          ${weights.length ? `<p class="video-hint">${weights.length} relevé${weights.length > 1 ? "s" : ""} enregistré${weights.length > 1 ? "s" : ""}.</p>` : ""}`
-      })}
-    </div>
-  `;
-  /* Premier lancement : rien à analyser. On renvoie vers l'action, en gardant le poids de corps. */
-  const vide = !stats.total;
-  const videHtml = `
-    <div class="card empty-suivi">
-      <p class="chrono-label">Aucune séance pour l'instant</p>
-      <p>Tes statistiques, records et badges apparaîtront ici dès ta première séance.</p>
-      <button class="btn btn-primary" id="suivi-go" aria-label="Commencer une séance">${icon("play")} Commencer</button>
-    </div>
-    ${poidsHtml}
-    ${typeof mensurationsCarte === "function" ? mensurationsCarte() : ""}
-    ${typeof analysesApercu === "function" && !estPremium() ? analysesApercu() : ""}`;
-  document.getElementById("panel-dashboard").innerHTML = vide ? videHtml : `
-    <!-- Objectif de la semaine + streak : le seul bloc ouvert d'office -->
-    <div class="card goal-card">
-      <div class="goal-sum"><span class="goal-big">${gs.doneThisWeek}<span class="goal-sep">/</span>${gs.goal}</span>${statInfo("objectif")}
-          <span class="disc-meta">cette semaine · ${gs.streak} sem. d'affilée${statInfo("streak")}
-          ${gs.achievedThisWeek ? `<span class="goal-ok">${icon("tick")} atteint</span>` : ""}</span></div>
-      <div class="progress-track"><div class="progress-bar" style="width:${Math.min(100, gs.doneThisWeek / gs.goal * 100)}%"></div></div>
-    </div>
-
-    <!-- Statistiques : 4 chiffres, toujours visibles (c'est déjà l'essentiel) -->
-    <div class="stat-tiles">
-      ${[["seances", stats.total, "Séances"],
-         ["temps", fmtClock(stats.tempsMs), "Temps total"],
-         ["volume", fmtPoids(stats.volume, true), "Volume"],
-         ["regularite", stats.regularite, "Moyenne / sem."],
-         ["reps", stats.reps.toLocaleString("fr-FR"), "Répétitions"],
-         ["series", stats.series.toLocaleString("fr-FR"), "Séries"]
-        ].map(([k, v, lab]) => `
-        <div class="card stat-tile">
-          <span class="chrono-value">${v}</span>
-          <span class="chrono-label">${lab}${statInfo(k)}</span>
-          ${statLigne(k)}
-        </div>`).join("")}
-    </div>
-
-    ${typeof volumeBlocHTML === "function" ? volumeBlocHTML() : ""}
-
-    ${typeof recuperationBloc === "function" ? recuperationBloc() : ""}
-
-    ${prs.length ? `
-    <div class="card">
-      ${disclosure("dash.prs", {
-        summary: `<span class="disc-title">Records personnels${statInfo("pr")}</span>
-          <span class="disc-meta">${prs.length} exercice${prs.length > 1 ? "s" : ""} · top ${fmtPoids(prs[0].best.poids)}</span>`,
-        detail: `<div class="pr-list">
-          ${prs.slice(0, 10).map(p => `
-            <div class="pr-row">
-              <div class="pr-info">
-                <strong>${esc(p.nom)}</strong>
-                <span class="pr-best">${fmtPoids(p.best.poids)} × ${p.best.reps} · ${new Date(p.best.date).toLocaleDateString("fr-FR")}</span>
-              </div>
-              ${sparkline(p.points)}
-            </div>`).join("")}
-        </div>`
-      })}
-    </div>` : ""}
-
-    ${Object.keys(stats.parGroupe).length ? `
-    <div class="card">
-      ${disclosure("dash.muscles", {
-        summary: `<span class="disc-title">Répartition par muscle${statInfo("muscles")}</span>
-          <span class="disc-meta">${(n => `${n} groupe${n > 1 ? "s" : ""} travaillé${n > 1 ? "s" : ""}`)(Object.keys(stats.parGroupe).length)}</span>`,
-        detail: `<div class="muscle-bars">
-          ${Object.entries(stats.parGroupe).sort((a, b) => b[1] - a[1]).map(([g, n]) => `
-            <div class="muscle-bar-row">
-              <span class="muscle-bar-label">${LABELS.groupes[g] || g}</span>
-              <div class="muscle-bar-track"><div class="muscle-bar" style="width:${Math.round(n / maxGroupe * 100)}%"></div></div>
-              <span class="muscle-bar-n">${n}</span>
-            </div>`).join("")}
-        </div>`
-      })}
-    </div>` : ""}
-
-    <!-- Ta pierre et les badges -->
-    <div class="card xp-card">
-      ${disclosure("dash.xp", {
-        summary: `<span class="xp-level">${miniPierre(pierre.etape)} ${pierre.nom}${statInfo("carats")}</span>
-          <span class="disc-meta">${enCarats(pierre.carats)}</span>`,
-        detail: `<div class="badges-zone">${badgesPanneau(badges)}</div>`,
-        label: `Badges ${badgesOK}/${badges.length}`
-      })}
-      ${pierreFriseHtml(pierre, gs)}
-    </div>
-
-    ${poidsHtml}
-
-    ${typeof mensurationsCarte === "function" ? mensurationsCarte() : ""}
-
-    ${typeof analysesCarte === "function" ? analysesCarte() : ""}
-  `;
-  document.getElementById("suivi-go")?.addEventListener("click", () => activateView("seance"));
-  if (typeof analysesLier === "function") analysesLier();
-
-  // poids de corps
-  document.getElementById("weight-add").addEventListener("click", () => {
-    const kg = versKg(parseFloat(document.getElementById("weight-input").value));
-    if (!kg || kg < 20 || kg > 300) return;
-    const weights = loadJSON(STORAGE_KEYS.weights, []);
-    weights.push({ date: Date.now(), kg });
-    weights.sort((a, b) => a.date - b.date);
-    saveJSON(STORAGE_KEYS.weights, weights);
-    renderDashboard();
-  });
-}
+/* Le tableau de bord lui-même : js/suivi.js */
 
 /* ==================== MES SÉANCES ==================== */
-const sessionsState = { q: "", period: "all", mode: "cartes", sortBy: "date", sortDir: -1 };
+const sessionsState = { q: "", tri: "date", n: 2 };       // n : nombre de mois dessinés, la suite arrive au défilement
 
 function filteredSessions() {
-  const q = normalize(sessionsState.q.trim());
-  const now = Date.now();
-  const periods = { "7": 7 * 86400000, "30": 30 * 86400000, "90": 90 * 86400000 };
-  return getHistory().filter(r => {
-    if (sessionsState.period !== "all" && now - r.date > periods[sessionsState.period]) return false;
-    if (q) {
-      const hay = normalize(r.nom + " " + (r.exercises || []).map(e => e.nom).join(" "));
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
+  const q = normalize(sessionsState.q.trim()), k = { date: r => r.date, volume: r => r.volume || 0, duree: r => r.dureeMs || 0 }[sessionsState.tri];
+  return getHistory().filter(r => !q || normalize(r.nom + " " + (r.exercises || []).map(e => e.nom).join(" ")).includes(q)).sort((a, b) => k(b) - k(a));
 }
-
+/* Une ligne par séance, rangées par mois : le jour, le nom, l'essentiel. */
 function renderSessionsPanel() {
   const panel = document.getElementById("panel-seances");
-  const list = filteredSessions();
-
-  // tri (utilisé par la vue tableau)
-  const sorted = list.slice().sort((a, b) => {
-    const k = sessionsState.sortBy;
-    const va = k === "date" ? a.date : k === "duree" ? a.dureeMs : k === "volume" ? a.volume : a.nbSeries;
-    const vb = k === "date" ? b.date : k === "duree" ? b.dureeMs : k === "volume" ? b.volume : b.nbSeries;
-    return (va - vb) * sessionsState.sortDir;
-  });
-
-  const gains = caratsParSeance();
-  const arrow = k => sessionsState.sortBy === k ? (" " + icon(sessionsState.sortDir === 1 ? "arrow-up" : "arrow-down")) : "";
-
-  panel.innerHTML = `
-    <div class="sessions-controls">
-      <input type="search" id="sessions-q" placeholder="Rechercher (séance ou exercice)…" value="${esc(sessionsState.q)}">
-      <select id="sessions-period" aria-label="Période">
-        <option value="all" ${sessionsState.period === "all" ? "selected" : ""}>Toute la période</option>
-        <option value="7" ${sessionsState.period === "7" ? "selected" : ""}>7 derniers jours</option>
-        <option value="30" ${sessionsState.period === "30" ? "selected" : ""}>30 derniers jours</option>
-        <option value="90" ${sessionsState.period === "90" ? "selected" : ""}>3 derniers mois</option>
-      </select>
-      <div class="segmented segmented-sm">
-        <button class="seg ${sessionsState.mode === "cartes" ? "active" : ""}" data-mode="cartes">Cartes</button>
-        <button class="seg ${sessionsState.mode === "tableau" ? "active" : ""}" data-mode="tableau">Tableau</button>
-      </div>
-    </div>
-
-    ${list.length === 0 ? `<div class="card empty-live"><p>Aucune séance sur cette période. Va transpirer, je t'attends ici.
-    </p></div>` : ""}
-
-    ${sessionsState.mode === "cartes" ? `
-      <div class="sessions-list">
-        ${sorted.map(r => `
-          <div class="card history-item session-open" data-id="${esc(r.id)}" tabindex="0" role="button">
-            <div class="history-head">
-              <div>
-                <h3>${typeChip(sessionType(r))} ${esc(r.nom)} ${marqueProgres(gains.get(r.id ?? r.date))}</h3>
-                <p class="day-focus">${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}
-                  · ${fmtClock(r.dureeMs)} · ${r.sport ? sportGroupes(r.groupes || []) : `${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""} · ${fmtPoids(r.volume, true)}`}${r.rpe ? ` · RPE ${r.rpe}` : ""}</p>
-              </div>
-            </div>
-          </div>`).join("")}
-      </div>` : `
-      <!-- Colonnes prioritaires : les secondaires disparaissent sur petit
-           écran (classe col-lo) — aucun défilement latéral, le détail
-           complet s'ouvre d'un tap sur la ligne (F1). -->
-      <div class="card">
-        <table class="day-table sessions-table">
-          <thead><tr>
-            <th class="sortable" data-sort="date">Date${arrow("date")}</th>
-            <th>Type</th>
-            <th class="sortable col-lo" data-sort="duree">Durée${arrow("duree")}</th>
-            <th class="sortable col-lo" data-sort="series">Séries${arrow("series")}</th>
-            <th class="sortable" data-sort="volume">Volume${arrow("volume")}</th>
-            <th class="col-lo">RPE</th>
-          </tr></thead>
-          <tbody>
-            ${sorted.map(r => `
-              <tr class="session-open" data-id="${esc(r.id)}" tabindex="0" role="button">
-                <td>${new Date(r.date).toLocaleDateString("fr-FR")}</td>
-                <td>${typeChip(sessionType(r))} <span class="sess-nom">${esc(r.nom)}</span> ${marqueProgres(gains.get(r.id ?? r.date))}</td>
-                <td class="num col-lo">${fmtClock(r.dureeMs)}</td>
-                <td class="num col-lo">${r.sport ? "—" : `${(r.exercises || []).length} / ${r.nbSeries}`}</td>
-                <td class="num">${r.sport ? "—" : fmtPoids(r.volume, true)}</td>
-                <td class="num col-lo">${r.rpe ? r.rpe + "/10" : "—"}</td>
-              </tr>`).join("")}
-          </tbody>
-        </table>
-        <p class="video-hint">Touche une ligne pour le détail complet (durée, repos, RPE, séries).</p>
-      </div>`}
-  `;
-
-  document.getElementById("sessions-q").addEventListener("input", e => {
-    sessionsState.q = e.target.value; renderSessionsPanel();
-    const input = document.getElementById("sessions-q");
-    input.focus(); input.setSelectionRange(input.value.length, input.value.length);
-  });
-  document.getElementById("sessions-period").addEventListener("change", e => {
-    sessionsState.period = e.target.value; renderSessionsPanel();
-  });
-  panel.querySelectorAll(".seg[data-mode]").forEach(b =>
-    b.addEventListener("click", () => { sessionsState.mode = b.dataset.mode; renderSessionsPanel(); }));
-  panel.querySelectorAll(".sortable").forEach(th =>
-    th.addEventListener("click", () => {
-      const k = th.dataset.sort;
-      if (sessionsState.sortBy === k) sessionsState.sortDir *= -1;
-      else { sessionsState.sortBy = k; sessionsState.sortDir = -1; }
-      renderSessionsPanel();
-    }));
-  panel.querySelectorAll(".session-open").forEach(el => {
-    el.addEventListener("click", () => openSessionModal(el.dataset.id));
-    el.addEventListener("keydown", e => {
-      if (e.key === "Enter") openSessionModal(el.dataset.id);
-    });
-  });
+  if (!getHistory().length) { panel.innerHTML = `<div class="sv-rien"><p>Tes séances terminées se rangeront ici, mois par mois.</p><button class="btn btn-primary" data-go-seance>${icon("play")} Commencer</button></div>`; return; }
+  panel.innerHTML = `<div class="se-barre"><input type="search" id="sessions-q" placeholder="Séance ou exercice" aria-label="Rechercher une séance" value="${esc(sessionsState.q)}">
+      <select id="sessions-tri" aria-label="Trier">${[["date", "Récentes"], ["volume", "Volume"], ["duree", "Durée"]].map(([v, n]) => `<option value="${v}"${v === sessionsState.tri ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+    <div id="se-liste"></div>`;
+  document.getElementById("sessions-q").addEventListener("input", e => { sessionsState.q = e.target.value; sessionsState.n = 2; dessineSeances(); });
+  document.getElementById("sessions-tri").addEventListener("change", e => { sessionsState.tri = e.target.value; sessionsState.n = 2; dessineSeances(); });
+  dessineSeances();
 }
+function dessineSeances() {
+  const zone = document.getElementById("se-liste"), list = filteredSessions(), gains = caratsParSeance(), groupes = [];
+  const parMois = sessionsState.tri === "date";
+  list.forEach((r, i) => {
+    const d = new Date(r.date), nom = parMois ? d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) : i < 20 ? "Les plus hautes" : "Les suivantes";
+    if (!groupes.length || groupes[groupes.length - 1].nom !== nom) groupes.push({ nom, l: [] });
+    groupes[groupes.length - 1].l.push(r);
+  });
+  const ligne = r => { const d = new Date(r.date);
+    return `<li class="se-ligne session-open" data-id="${esc(r.id)}" tabindex="0" role="button"><span class="se-jour"><b>${d.getDate()}</b>${parMois ? d.toLocaleDateString("fr-FR", { weekday: "short" }) : d.toLocaleDateString("fr-FR", { month: "short" })}</span>
+      <span class="se-txt"><strong>${esc(r.nom)} ${marqueProgres(gains.get(r.id ?? r.date))}</strong><small>${fmtClock(r.dureeMs)} · ${r.sport ? sportGroupes(r.groupes || []) : `${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""} · ${fmtPoids(r.volume, true)}`}</small></span>${typeChip(sessionType(r))}</li>`; };
+  zone.innerHTML = !list.length ? `<p class="video-hint">Aucune séance ne correspond.</p>` : groupes.slice(0, sessionsState.n).map(g => `<section class="se-mois"><h3>${esc(g.nom.charAt(0).toUpperCase() + g.nom.slice(1))}<span>${g.l.length} séance${g.l.length > 1 ? "s" : ""} · ${fmtPoids(g.l.reduce((s, r) => s + (r.volume || 0), 0), true)}</span></h3><ul>${g.l.map(ligne).join("")}</ul></section>`).join("")
+    + (groupes.length > sessionsState.n ? `<button type="button" class="btn btn-ghost btn-sm se-suite">Voir plus</button>` : "");
+  const suite = zone.querySelector(".se-suite"); if (!suite) return;
+  const plus = () => { sessionsState.n += 2; dessineSeances(); };
+  suite.addEventListener("click", plus);
+  if ("IntersectionObserver" in window) { const io = new IntersectionObserver(v => { if (v.some(x => x.isIntersecting)) { io.disconnect(); if (suite.isConnected) plus(); } }, { rootMargin: "300px" }); io.observe(suite); }
+}
+document.getElementById("panel-seances").addEventListener("click", e => { const l = e.target.closest(".session-open"); if (l) openSessionModal(l.dataset.id); else if (e.target.closest("[data-go-seance]")) activateView("seance"); });
+document.getElementById("panel-seances").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches(".session-open")) openSessionModal(e.target.dataset.id); });
 
 /* ---------- Modale détail / édition / duplication ---------- */
 const sessionModal = document.getElementById("session-modal");

@@ -264,85 +264,13 @@ function opaleRecordCheck(ex, set) {
   }, 700);                                                         // après l'onde de validation
 }
 
-/* ---------- 6. Défis de la semaine ---------- */
-const DEFIS_CLE = "gymcoach.defis";
-const DEFI_GAIN = 2;
-function semainesPrecedentes(n = 4) {
-  const h = getHistory(), out = [];
-  for (let k = 1; k <= n; k++) {
-    const d = new Date(); d.setDate(d.getDate() - 7 * k);
-    const cle = cleSemaine(d);
-    const sem = h.filter(r => cleSemaine(new Date(r.date)) === cle);
-    if (sem.length) out.push({ vol: sem.reduce((s, r) => s + (r.volume || 0), 0), series: sem.reduce((s, r) => s + (r.nbSeries || 0), 0) });
-  }
-  return out;
-}
-function defisDeLaSemaine() {
-  let h = [], gs = { goal: 3 };
-  try { h = getHistory(); gs = goalStatus(); } catch { /* données absentes */ }
-  const cle = cleSemaine();
-  const sem = h.filter(r => cleSemaine(new Date(r.date)) === cle);
-  const vol = sem.reduce((s, r) => s + (r.volume || 0), 0), series = sem.reduce((s, r) => s + (r.nbSeries || 0), 0);
-  const prec = semainesPrecedentes();
-  const arr500 = v => Math.max(500, Math.round(v / 500) * 500);
-  const cibleVol = prec.length ? arr500(prec.reduce((s, p) => s + p.vol, 0) / prec.length * 1.05) : 5000;
-  const cibleSeries = prec.length ? Math.max(6, Math.round(prec.reduce((s, p) => s + p.series, 0) / prec.length)) : Math.max(6, 5 * (gs.goal || 3));
-  return [
-    { id: "seances", nom: `${gs.goal || 3} séances`, val: sem.length, cible: gs.goal || 3 },
-    { id: "series", nom: `${cibleSeries} séries`, val: series, cible: cibleSeries },
-    { id: "volume", nom: `${cibleVol.toLocaleString("fr-FR")} kg soulevés`, val: Math.round(vol), cible: cibleVol },
-    { id: "filantes", nom: "Attraper 2 étoiles filantes (touche-les à l'accueil)", val: filantesSemaine(), cible: 2 }
-  ];
-}
-function defisReclames() {
-  try { const o = JSON.parse(localStorage.getItem(DEFIS_CLE)); return o && o.cle === cleSemaine() ? o.ids : []; } catch { return []; }
-}
-function majDefis() {
-  const bloc = document.querySelector(".op-defis");
-  if (!bloc) return;
-  const reclames = defisReclames();
-  const liste = defisDeLaSemaine();
-  bloc.querySelector(".op-defis-liste").innerHTML = liste.map(d => {
-    const pris = reclames.includes(d.id), fini = d.val >= d.cible, part = Math.min(1, d.val / d.cible);
-    return `<li class="defi${pris ? " pris" : fini ? " pret" : ""}" data-defi="${d.id}">
-      <div class="defi-haut"><span class="defi-nom">${d.nom}</span>
-        ${pris ? `<span class="defi-etat">${icon("tick")} +${DEFI_GAIN} ★</span>`
-               : fini ? `<button type="button" class="defi-btn">Récupérer +${DEFI_GAIN} ★</button>`
-               : `<span class="defi-etat">${Math.min(d.val, d.cible).toLocaleString("fr-FR")} / ${d.cible.toLocaleString("fr-FR")}</span>`}</div>
-      <div class="defi-barre"><span style="width:${Math.round(part * 100)}%"></span></div>
-    </li>`;
-  }).join("");
-}
-function monteDefis() {
-  const place = document.querySelector("#home-content [data-defis]");                    // là où l'accueil personnalisé les veut, ou nulle part
-  if (!place || place.querySelector(".op-defis")) return;
-  const b = document.createElement("div");
-  b.className = "op-defis";
-  b.innerHTML = `<div class="op-const-tete"><span class="op-k">Défis de la semaine</span>
-    <button type="button" class="op-atelier-btn" id="op-atelier-btn">${icon("gem")} Atelier</button></div><ul class="op-defis-liste"></ul>`;
-  place.appendChild(b);
-  majDefis();
-  b.querySelector("#op-atelier-btn").addEventListener("click", ouvrirAtelier);
-  b.addEventListener("click", e => {
-    const btn = e.target.closest(".defi-btn"); if (!btn) return;
-    const li = btn.closest(".defi"), id = li.dataset.defi;
-    const ids = defisReclames();
-    if (ids.includes(id)) return;
-    try { localStorage.setItem(DEFIS_CLE, JSON.stringify({ cle: cleSemaine(), ids: [...ids, id] })); } catch { /* stockage indisponible */ }
-    gagneEtoiles(DEFI_GAIN);
-    sonDoux("defi"); haptique("succes");
-    const r = btn.getBoundingClientRect();
-    jaillit(document.body, r.left + r.width / 2, r.top + r.height / 2, 16, 70, true);
-    opaleToast(`Défi relevé ! +${DEFI_GAIN} ★`);
-    majDefis();
-  });
-}
+/* ---------- 6. Les défis : js/defis.js ---------- */
 
 /* Accueil rendu : on y branche lune et défis (après la constellation de vivant.js). */
 (function () {
   const cible = document.getElementById("home-content");
   if (!cible) return;
-  const maj = () => setTimeout(() => { if (!vivantOk()) return; avecExemple(() => { monteLune(); monteDefis(); majDefis(); majCompteursEtoiles(); }); }, 0);
+  const maj = () => setTimeout(() => { if (!vivantOk()) return; avecExemple(monteLune); monteDefis(); majDefis(); majCompteursEtoiles(); }, 0);
   new MutationObserver(maj).observe(cible, { childList: true });
   const vue = document.getElementById("view-accueil");
   if (vue) new MutationObserver(maj).observe(vue, { attributes: true, attributeFilter: ["class"] });

@@ -137,10 +137,11 @@ function activateView(view) {
     ancienne.style.cssText = `position:fixed;top:${-window.scrollY}px;left:0;right:0;margin:0 auto;pointer-events:none;`;
     ancienne.classList.add("partant");
     ancienne.style.setProperty("--vx", (-sens * 28) + "px");
-    setTimeout(() => { ancienne.classList.remove("partant"); ancienne.style.cssText = ""; plisRemettre(ancienne); },             // une fois effacée : on ne la voit pas se replier
+    setTimeout(() => { ancienne.classList.remove("partant"); ancienne.style.cssText = ""; if (!ancienne.classList.contains("active")) plisRemettre(ancienne); },   // une fois effacée : on ne la voit pas se replier
       Math.round(280 * (typeof vit === "function" ? vit() : 1)) + 20);
   }
   else if (ancienne && ancienne !== nouvelle) plisRemettre(ancienne);
+  if (nouvelle.classList.contains("partant")) plisRemettre(nouvelle);                 // on y revient avant la fin de son départ : repliée tout de suite, pas après coup
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   nouvelle.style.setProperty("--vx", (sens * 28) + "px");
   nouvelle.classList.add("active");

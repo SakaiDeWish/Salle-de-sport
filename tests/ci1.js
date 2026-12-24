@@ -77,7 +77,7 @@ const verifie = (nom, ok, detail) => { if (!ok) ko++; console.log((ok ? '  ok   
   await p.waitForTimeout(400);
   const recup = await p.evaluate(() => { const r = recuperationMuscles(new Date(2024, 2, 6, 21, 42).getTime()); return { pec: r.pectoraux && Math.round(r.pectoraux.pc * 100), dos: r.dos && Math.round(r.dos.pc * 100), mollets: r.mollets }; });
   verifie('Récupération : pectoraux (2 séries = 48 h) à 2 h = 4 %, mollets jamais travaillés', recup.pec === 4 && recup.mollets === null, recup);
-  verifie('Carte Récupération affichée', await p.evaluate(() => !!document.querySelector('[data-disc="dash.recup"]')));
+  verifie('Récupération sur le corps', await p.evaluate(() => { document.querySelector('[data-sv-corps="recup"]').click(); document.querySelector('[data-sv-muscle="pectoraux"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); return document.querySelectorAll('.sv-m-faits > div').length === 3; }));
 
   /* --- mensurations --- */
   await p.evaluate(() => { saveJSON(STORAGE_KEYS.mensurations, [{ date: Date.now() - 20 * 86400000, v: { bras: 36, taille: 82 } }]); renderDashboard(); });

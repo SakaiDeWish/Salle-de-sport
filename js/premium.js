@@ -144,7 +144,7 @@ window.Facturation = window.Facturation || {
    (l'App Store refuse une page qui vend des options « à venir »). Du plus utile au plus accessoire. */
 const PREMIUM_COMPARATIF = [
   ["Exercices en 3D", String(VUE3D_GRATUITS.length), String(VUE3D_EXERCICES.length), "Tourne autour du mouvement, zoome et ralentis. Les plus connus restent gratuits."],
-  ["Analyses avancées", false, true, "Ta force estimée sur chaque exercice (le 1RM : la charge que tu soulèverais une seule fois), ton volume sur 12 semaines et les exercices qui stagnent."],
+  ["Analyses avancées", false, true, "Ta force estimée sur chaque exercice (le 1RM : la charge que tu soulèverais une seule fois), une année de chiffres sur un seul graphique et les exercices qui stagnent."],
   ["Photos de progression", false, true, "Compare ton avant et ton après avec un curseur, et en chiffres : poids, mensurations, charges et séances entre les deux dates."],
   ["Mode plein écran", String(VUE3D_GRATUITS.length), "Tous", "L'exercice en cours en grand : série, charge et repos, lisibles de loin. Gratuit sur les mêmes exercices que la 3D."],
   ["Programmes", String(LIMITE_PROGRAMMES_GRATUITS), "Illimités", "Garde plusieurs programmes, par exemple un pour la salle et un pour la maison."],

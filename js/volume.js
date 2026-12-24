@@ -46,30 +46,6 @@ function volumeZone(groupe, series) {
   return series < r.mev ? 1 : series < r.mav ? 2 : series <= r.mrv ? 3 : 4;
 }
 
-/* Un mannequin de face et de dos, en formes simples : chaque muscle est coloré
-   par sa zone. Le tableau des jauges en dessous dit la même chose en chiffres. */
-function volumeCorpsHTML(n) {
-  const z = g => volumeZone(g, n[g]);
-  const R = (g, x, y, w, h, rx) => `<rect class="vc-r" data-z="${z(g)}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/>`;
-  const E = (g, cx, cy, rx, ry) => `<ellipse class="vc-r" data-z="${z(g)}" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`;
-  const neutre = `<circle class="vc-ne" cx="60" cy="17" r="11"/><rect class="vc-ne" x="54" y="27" width="12" height="9" rx="3"/>
-    <rect class="vc-ne" x="22" y="84" width="11" height="30" rx="5"/><rect class="vc-ne" x="87" y="84" width="11" height="30" rx="5"/>
-    <rect class="vc-ne" x="43" y="98" width="34" height="16" rx="6"/>`;
-  const mollets = R("mollets", 43, 174, 14, 46, 6) + R("mollets", 63, 174, 14, 46, 6);
-  const face = neutre + E("epaules", 35, 45, 10, 9) + E("epaules", 85, 45, 10, 9)
-    + R("pectoraux", 41, 38, 18, 20, 6) + R("pectoraux", 61, 38, 18, 20, 6)
-    + R("biceps", 24, 56, 11, 26, 5) + R("biceps", 85, 56, 11, 26, 5)
-    + R("abdos", 47, 60, 26, 36, 7)
-    + R("quadriceps", 41, 116, 18, 52, 8) + R("quadriceps", 61, 116, 18, 52, 8) + mollets;
-  const dos = neutre + E("epaules", 35, 45, 10, 9) + E("epaules", 85, 45, 10, 9)
-    + R("dos", 41, 38, 38, 36, 8)
-    + R("triceps", 24, 56, 11, 26, 5) + R("triceps", 85, 56, 11, 26, 5)
-    + R("lombaires", 48, 76, 24, 20, 6)
-    + R("ischios-fessiers", 42, 98, 36, 18, 8) + R("ischios-fessiers", 41, 118, 18, 50, 8) + R("ischios-fessiers", 61, 118, 18, 50, 8) + mollets;
-  const fig = (nom, corps) => `<figure class="vc-fig"><svg viewBox="0 0 120 224" aria-hidden="true" focusable="false">${corps}</svg><figcaption>${nom}</figcaption></figure>`;
-  return `<div class="vc-corps">${fig("Face", face)}${fig("Dos", dos)}</div>`;
-}
-
 function volumeJaugesHTML(n) {
   return `<div class="vc-liste">${Object.keys(VOLUME_REPERES).sort((a, b) => n[b] - n[a]).map(g => {
     const r = VOLUME_REPERES[g], max = r.mrv * 1.3, pc = v => Math.min(100, v / max * 100).toFixed(1) + "%";
@@ -80,24 +56,6 @@ function volumeJaugesHTML(n) {
       <span class="vc-n">${n[g]}</span>
     </div>`;
   }).join("")}</div>`;
-}
-
-/* Le bloc du tableau de bord (appelé par renderDashboard). */
-function volumeBlocHTML() {
-  if (!getHistory().length) return "";
-  const n = volumeSemaine();
-  const total = Object.values(n).reduce((s, v) => s + v, 0);
-  const ideal = Object.keys(n).filter(g => volumeZone(g, n[g]) === 3).length;
-  return `<div class="card">
-    ${disclosure("dash.volume", {
-      summary: `<span class="disc-title">Volume de la semaine</span>
-        <span class="disc-meta">${total} série${total > 1 ? "s" : ""}, ${ideal} muscle${ideal > 1 ? "s" : ""} en zone idéale</span>`,
-      what: `Séries des 7 derniers jours, par muscle, face aux repères hebdomadaires (à ajuster à ton ressenti).`,
-      detail: `${volumeCorpsHTML(n)}${volumeJaugesHTML(n)}
-        <p class="vc-legende"><span data-z="1"></span>sous le minimum <span data-z="2"></span>suffisant <span data-z="3"></span>zone idéale <span data-z="4"></span>trop</p>`,
-      dflt: true
-    })}
-  </div>`;
 }
 
 /* ==================== CARTE DE SÉANCE À PARTAGER ====================
