@@ -268,7 +268,54 @@ function peSchemaHTML(ex) {
 /* La scène (le schéma) ne se redessine pas quand les données changent :
    sinon l'animation repartirait à chaque série validée. */
 function peSceneHTML(i) {
-  return `<div class="pe-fig">${peSchemaHTML(live.exercises[i])}</div>${peGuideHTML(live.exercises[i])}`;
+  const en3d = peVue(i) === "3d";
+  return `<div class="pe-fig${en3d ? " pe-fig-3d" : ""}">${en3d ? "" : peSchemaHTML(live.exercises[i])}</div>${peGuideHTML(live.exercises[i])}`;
+}
+
+/* ---------- 3D ou schéma ----------
+   La 3D est proposée d'office quand l'exercice en a une ; le choix est gardé pour les séances suivantes.
+   Le modèle se monte après le glissement d'un exercice à l'autre : une seule vue 3D vit à la fois (js/vue3d.js). */
+const PE_VUE_CLE = "gymcoach.vuePleinEcran";                          // « schema », sinon la 3D
+const pe3dPossible = i => typeof VUE3D_EXERCICES !== "undefined" && VUE3D_EXERCICES.includes(live.exercises[i].exId) && vue3dOuverte(live.exercises[i].exId);
+function peVue(i) {
+  if (!pe3dPossible(i) || pe.panne3d) return "schema";
+  try { return localStorage.getItem(PE_VUE_CLE) === "schema" ? "schema" : "3d"; } catch { return "3d"; }
+}
+function peVuesHTML(i) {
+  if (!pe3dPossible(i)) return "";
+  const v = peVue(i);
+  return `<div class="pe-vues" role="group" aria-label="Vue du mouvement">${[["3d", "3D"], ["schema", "Schéma"]].map(([k, l]) =>
+    `<button type="button" class="pe-vue${v === k ? " on" : ""}" data-act="vue" data-vue="${k}" aria-pressed="${v === k}">${l}</button>`).join("")}</div>`;
+}
+function peChoisirVue(k) {
+  if (pe.moving) return;
+  if (k === peVue(pe.index)) return;
+  pe.panne3d = false;
+  try { localStorage.setItem(PE_VUE_CLE, k); } catch { /* stockage indisponible : le choix vaut pour cette fois */ }
+  if (typeof haptique === "function") haptique("selection");
+  peRedessinerVue();
+  const b = pe.pane.querySelector(`[data-vue="${k}"]`);
+  if (b) b.focus({ preventScroll: true });
+}
+function peRedessinerVue() {
+  vue3dArreter();
+  const fig = pe.pane.querySelector(".pe-fig"), en3d = peVue(pe.index) === "3d";
+  fig.classList.toggle("pe-fig-3d", en3d);
+  fig.innerHTML = en3d ? "" : peSchemaHTML(live.exercises[pe.index]);
+  pe.pane.querySelector(".pe-vues").outerHTML = peVuesHTML(pe.index);
+  peMonter3d();
+}
+/* Monte la 3D de l'exercice affiché. En panne (hors ligne la première fois, téléphone trop ancien), le schéma prend sa place. */
+function peMonter3d() {
+  if (typeof vue3dArreter !== "function") return;
+  vue3dArreter();
+  const fig = pe.open && pe.pane && pe.pane.querySelector(".pe-fig-3d");
+  if (!fig) return;
+  vue3dFigure(fig, pe.pane.dataset.ex, "3d", { integree: true, siPanne: () => {
+    pe.panne3d = true;
+    peRedessinerVue();
+    toast(navigator.onLine === false ? "La 3D demande une connexion la première fois. Voici le schéma." : "La 3D ne peut pas s'afficher ici. Voici le schéma.", 3500);
+  } });
 }
 
 /* Le guide d'exécution de la fiche, visible seulement dans le mode détail :
@@ -307,6 +354,7 @@ function peHudHTML(i) {
     </header>
     ${statique ? holdBloc(i) : ""}
     <div class="pe-bas">${peFriseHTML(i)}</div>
+    ${peVuesHTML(i)}
     ${lire ? `<div class="pe-lire"><div class="pe-champs">${lire}</div>${peAidesHTML(i) || '<p class="pe-indice">Glisse un chiffre, touche pour saisir</p>'}</div>` : ""}`;
 }
 
@@ -400,7 +448,7 @@ function peRefresh() {
        Si l'exercice affiché a été remplacé (échange), tout est refait. */
     const hud = pe.pane.querySelector(".pe-hud");
     if (hud && pe.pane.dataset.ex === live.exercises[pe.index].exId) hud.innerHTML = peHudHTML(pe.index);
-    else { pe.pane.dataset.ex = live.exercises[pe.index].exId; pe.pane.innerHTML = pePaneHTML(pe.index); }
+    else { pe.pane.dataset.ex = live.exercises[pe.index].exId; pe.pane.innerHTML = pePaneHTML(pe.index); peDetail(pe.detail, true); peMonter3d(); }
   }
   peBarre();
 }
@@ -429,7 +477,7 @@ function peAller(cible, sens, dx = 0) {
     { transform: `translateX(${dx - sens * dist}px)`, opacity: reduit ? 0 : 1 }
   ], { ...opts, fill: "forwards" }).finished
     .catch(() => {})
-    .then(() => { ancien.remove(); pe.moving = false; });
+    .then(() => { ancien.remove(); pe.moving = false; peMonter3d(); });
   neuf.animate([
     { transform: `translateX(${sens * dist + (reduit ? 0 : dx)}px)`, opacity: reduit ? 0 : 1 },
     { transform: "translateX(0)", opacity: 1 }
@@ -444,6 +492,7 @@ function peOuvrir(i) {
   pe.index = Math.min(Math.max(i, 0), peN() - 1);
   pe.open = true;
   pe.foot = "";
+  pe.panne3d = false;                                                 // nouvelle ouverture : la 3D a une nouvelle chance
   elPeStage.querySelectorAll(".pe-pane").forEach(p => p.remove());
   pe.pane = peCreerPane(pe.index);
   elPeStage.appendChild(pe.pane);
@@ -452,7 +501,9 @@ function peOuvrir(i) {
   document.documentElement.classList.add("pe-open");
   peBarre();
   peTick();
+  clearInterval(pe.timer);
   pe.timer = setInterval(peTick, 250);
+  peMonter3d();
   pe.pane.querySelector(".pe-name").focus({ preventScroll: true });
 }
 
@@ -461,6 +512,7 @@ function peFermer() {
   if (pe.edition) peAnnulerEdition(true);
   pe.open = false;
   clearInterval(pe.timer);
+  if (typeof vue3dArreter === "function") vue3dArreter();             // rend la mémoire et la batterie
   elPe.classList.add("hidden");
   document.documentElement.classList.remove("pe-open");
   const retour = document.querySelector(".ex-plein");
@@ -473,6 +525,10 @@ function peTick() {
   if (!pe.open || !live) return;
   const hv = document.getElementById("pe-hold-val");
   if (hv && holdEnCours(pe.index)) hv.textContent = fmtSec(holdSecondes());
+  /* Caché par le repos, le mannequin s'arrête (batterie) et repart au retour, sauf s'il était déjà en pause. */
+  const a = typeof vue3dActive !== "undefined" ? vue3dActive : null;
+  if (a && peRepos()) { if (a.joue()) { pe.gele = a; a.lecture(false); } }
+  else if (pe.gele) { if (pe.gele === a) a.lecture(true); pe.gele = null; }
   const reduit = !!(typeof rest !== "undefined" && rest && restMinimized);
   elPeRest.classList.toggle("hidden", !reduit);
   if (reduit) {
@@ -695,6 +751,7 @@ document.addEventListener("click", e => {
   if (act) {
     const a = act.dataset.act;
     if (a === "detail") peDetail(!pe.detail);
+    else if (a === "vue") peChoisirVue(act.dataset.vue);
     else if (a === "note") peNoteOuvrir();
     else if (a === "type") peTypeSuivant();
     else if (a === "plus") { bonusRows.add(live.exercises[pe.index]); renderLiveExercises(); }
@@ -707,6 +764,7 @@ document.addEventListener("click", e => {
     return;
   }
   /* Toucher le schéma lui-même, hors de ses boutons, ouvre ou ferme le détail. */
+  if (pe.tourne && e.target.closest(".v3-toile")) return;             // le doigt vient de tourner le mannequin
   if (e.target.closest(".pe-scene") && !e.target.closest("button, a, .pe-guide")) peDetail(!pe.detail);
 });
 
@@ -976,10 +1034,19 @@ function peNoteFermer() {
 
 /* Glisser horizontalement : le contenu suit le doigt, puis glisse ou revient. */
 let peDrag = null;
+/* Sur le mannequin, le doigt le fait tourner : on ne change d'exercice que par le reste de l'écran ou les flèches. */
+let peToile = null;
+elPeStage.addEventListener("pointerdown", e => {
+  if (!e.target.closest(".v3-toile")) return;
+  if (e.isPrimary) { pe.tourne = false; peToile = [e.clientX, e.clientY]; } else pe.tourne = true;
+}, true);
+elPeStage.addEventListener("pointermove", e => {
+  if (peToile && e.target.closest(".v3-toile") && Math.hypot(e.clientX - peToile[0], e.clientY - peToile[1]) > 8) pe.tourne = true;
+}, true);
 elPeStage.addEventListener("pointerdown", e => {
   if (peRepos() || pe.moving) return;
   if (e.pointerType === "mouse" && e.button !== 0) return;
-  if (e.target.closest("input, button, a, label")) return;
+  if (e.target.closest("input, button, a, label, .v3-toile")) return;
   if (e.clientX < 20 || e.clientX > window.innerWidth - 20) return;   // geste « retour » du système
   peDrag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, t0: performance.now(), actif: false };
 });
