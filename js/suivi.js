@@ -63,13 +63,16 @@ function svPhrase(gs) {
 function svRythmeHtml(gs) {
   return `<section class="sv-zone sv-rythme" aria-label="Rythme">
     <div class="sv-obj goal-card"><span class="sv-pips" role="img" aria-label="${gs.doneThisWeek} ${svPl(gs.doneThisWeek, "séance")} sur ${gs.goal} cette semaine">${Array.from({ length: Math.min(7, Math.max(gs.goal, gs.doneThisWeek)) }, (_, i) => `<i class="${i < gs.doneThisWeek ? "on" : ""}"></i>`).join("")}</span><p>${svPhrase(gs)}</p>${statInfo("streak")}</div>
-    <div class="sv-bloc"><div class="sv-tete"><p class="sv-quand" id="sv-quand"></p><p class="sv-gros"><strong id="sv-n"></strong> <span id="sv-u"></span><span id="sv-i"></span></p><p class="sv-ecart" id="sv-ecart"></p></div>
-    <div class="sv-graph" id="sv-graph" role="slider" tabindex="0" aria-label="Graphique : glisse pour lire chaque barre"></div>
-    <div class="sv-per" role="group" aria-label="Période">${SV_PERIODES.map(([k, nom]) => `<button type="button" data-sv-per="${k}">${nom}</button>`).join("")}</div>
+    <div class="sv-bloc"><div class="sv-lecture"><div class="sv-tete"><p class="sv-quand" id="sv-quand"></p><p class="sv-gros"><strong id="sv-n"></strong> <span id="sv-u"></span><span id="sv-i"></span></p><p class="sv-ecart" id="sv-ecart"></p></div>
+    <div class="sv-graph" id="sv-graph" role="slider" tabindex="0" aria-label="Graphique : glisse pour lire chaque barre"></div></div>
+    <div class="sv-per" role="group" aria-label="Période">${SV_PERIODES.map(([k, nom]) => `<button type="button" data-sv-per="${k}">${nom}${k === "annee" && !estPremium() ? icon("gem") : ""}</button>`).join("")}</div>
     <div class="sv-mes" role="group" aria-label="Mesure">${Object.entries(SV_MESURES).map(([k, m]) => `<button type="button" class="chip" data-sv-mes="${k}">${m.nom}</button>`).join("")}</div></div>
   </section>`;
 }
 let svData = null;
+/* Sans premium : la vraie courbe est là, floutée, avec la raison et le bouton par-dessus. */
+const svVerrou = texte => `<div class="sv-verrou an-verrou"><span class="prem-pastille">${icon("gem")} Premium</span><p>${texte}</p><button class="btn btn-primary btn-sm" type="button" data-premium-pour="analyses">Débloquer</button></div>`;
+const svFerme = () => svEtat.periode === "annee" && !estPremium();
 function svDessineRythme() {
   const g = document.getElementById("sv-graph"); if (!g) return;
   const d = svData = svRythme(), but = svEtat.mesure === "seances" && svEtat.periode === "trimestre" ? getWeeklyGoal() : 0, max = Math.max(1e-9, but, ...d.tr.map(x => x.v)), n = d.tr.length;
@@ -88,12 +91,15 @@ function svDessineRythme() {
   document.querySelectorAll("[data-sv-per]").forEach(b => { const on = b.dataset.svPer === svEtat.periode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   document.querySelectorAll("[data-sv-mes]").forEach(b => { const on = b.dataset.svMes === svEtat.mesure; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on); });
   document.getElementById("sv-i").innerHTML = statInfo(svEtat.mesure);
+  const z = g.closest(".sv-lecture"), ferme = svFerme(); z.classList.toggle("ferme", ferme); z.querySelector(".sv-verrou")?.remove();
+  g.setAttribute("aria-hidden", ferme); g.tabIndex = ferme ? -1 : 0; document.querySelector(".sv-gros").setAttribute("aria-hidden", ferme); document.getElementById("sv-ecart").setAttribute("aria-hidden", ferme);
+  if (ferme) z.insertAdjacentHTML("beforeend", svVerrou("Ton année entière, mois par mois."));
   g.setAttribute("aria-valuemin", 0); g.setAttribute("aria-valuemax", n - 1);
   svLit(-1);
 }
 /* Le grand chiffre : le total de la période, ou la barre sous le doigt. */
 function svLit(i) {
-  const g = document.getElementById("sv-graph"); if (!g || !svData) return;
+  const g = document.getElementById("sv-graph"); if (!g || !svData || (i >= 0 && svFerme())) return;
   const d = svData, x = d.tr[i], [v, u] = svValeur(d.m, x ? x.v : d.total); svEtat.i = x ? i : -1;
   g.classList.toggle("lu", !!x); g.querySelectorAll(".sv-col").forEach((c, k) => c.classList.toggle("ici", k === i));
   document.getElementById("sv-n").textContent = v; document.getElementById("sv-u").textContent = u;
@@ -164,18 +170,19 @@ function svForceHtml() {
   if (!l.some(e => e.id === svEtat.ex)) svEtat.ex = l[0].id;
   return `<section class="sv-zone sv-force" aria-label="Force">
     <div class="sv-titre"><h2>Force</h2>${statInfo("rm1")}</div>
-    <div class="sv-lifts">${l.map(e => `<button type="button" class="sv-lift" data-sv-ex="${esc(e.id)}"><span class="sv-l-nom">${esc(e.nom)}</span><span class="sv-l-val">${fmtPoids(e.best.poids)}<small> × ${e.best.reps}</small></span>${sparkline(e.points, 120, 34) || `<span class="sv-l-un">1 séance</span>`}</button>`).join("")}</div>
+    <div class="sv-lifts">${l.map((e, i) => `<button type="button" class="sv-lift" data-sv-ex="${esc(e.id)}"><span class="sv-l-nom">${esc(e.nom)}</span>${i && !estPremium() ? icon("gem") : ""}<span class="sv-l-val">${fmtPoids(e.best.poids)}<small> × ${e.best.reps}</small></span>${sparkline(e.points, 120, 34) || `<span class="sv-l-un">1 séance</span>`}</button>`).join("")}</div>
     <div class="sv-courbe" id="sv-courbe"></div></section>`;
 }
 function svPeintForce() {
   const z = document.getElementById("sv-courbe"); if (!z) return;
-  const l = svForceDonnees(), e = l.find(x => x.id === svEtat.ex) || l[0], prem = estPremium(), b = l.filter(x => x.stable).length;
+  const l = svForceDonnees(), e = l.find(x => x.id === svEtat.ex) || l[0], prem = estPremium(), ferme = !prem && e !== l[0], st = l.find(x => x.stable) || l[1] || l[0];       // gratuit : la courbe du mouvement le plus suivi
   document.querySelectorAll("[data-sv-ex]").forEach(x => { const on = x.dataset.svEx === e.id; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
   const rm = e.rm.length ? e.rm[e.rm.length - 1].poids : 0;
-  z.innerHTML = `<p class="sv-c-tete"><strong>${rm ? fmtPoids(rm, true) : fmtPoids(e.best.poids)}</strong> <span>${rm ? "sur une seule répétition (estimé)" : "record"}</span></p>
-    ${e.rm.length > 1 ? evolutionChart(e.rm, { w: 340 }) : `<p class="video-hint">Encore une séance avec ce mouvement et sa courbe apparaît.</p>`}
-    <p class="sv-c-pied">Record : ${fmtPoids(e.best.poids)} × ${e.best.reps}, le ${new Date(e.best.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.${prem && e.stable ? ` <b>Stable depuis 3 séances</b> : allège de 10 % pendant une semaine, ou change le nombre de répétitions.` : ""}</p>
-    ${prem ? "" : `<div class="an-verrou sv-prem"><p>${b ? `${b} ${svPl(b, "mouvement")} ne ${b > 1 ? "progressent" : "progresse"} plus. ` : ""}La courbe de chaque exercice et les plateaux détectés.</p><button class="btn btn-primary btn-sm" type="button" data-premium-pour="analyses">${icon("gem")} Débloquer</button></div>`}`;
+  const conseil = "<b>Stable depuis 3 séances</b> : allège de 10 % pendant une semaine, ou change le nombre de répétitions.";
+  z.innerHTML = `<div class="sv-lecture${ferme ? " ferme" : ""}"><div class="sv-flou"${ferme ? " inert aria-hidden=\"true\"" : ""}><p class="sv-c-tete"><strong>${rm ? fmtPoids(rm, true) : fmtPoids(e.best.poids)}</strong> <span>${rm ? "sur une seule répétition (estimé)" : "record"}</span></p>
+    ${e.rm.length > 1 ? evolutionChart(e.rm, { w: 340 }) : `<p class="video-hint">Encore une séance avec ce mouvement et sa courbe apparaît.</p>`}</div>${ferme ? svVerrou("La courbe de chacun de tes mouvements.") : ""}</div>
+    <p class="sv-c-pied">Record : ${fmtPoids(e.best.poids)} × ${e.best.reps}, le ${new Date(e.best.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.${prem && e.stable ? " " + conseil : ""}</p>
+    ${prem || ferme ? "" : `<div class="sv-lecture ferme sv-conseil"><p class="sv-c-pied sv-flou" inert aria-hidden="true">${esc(st.nom)}. ${conseil} Reprends ensuite ta charge habituelle, une répétition de plus à chaque séance.</p>${svVerrou("Les mouvements qui ne progressent plus, et quoi changer.")}</div>`}`;
 }
 
 /* ---------- Mesures : poids et tours, une ligne chacun ---------- */
@@ -231,12 +238,12 @@ function renderDashboard() {
 document.addEventListener("click", e => {
   const c = e.target.closest && e.target.closest("[data-sv-per],[data-sv-mes],[data-sv-corps],[data-sv-liste],[data-sv-muscle],[data-sv-ex],[data-sv-mens]"); if (!c) return;
   const d = c.dataset;
-  if (d.svPer) { if (d.svPer === "annee" && !premiumPour("analyses")) return; svEtat.periode = d.svPer; svDessineRythme(); }
+  if (d.svPer) { svEtat.periode = d.svPer; svDessineRythme(); }
   else if (d.svMes) { svEtat.mesure = d.svMes; svDessineRythme(); c.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }
   else if (d.svCorps) { svEtat.corps = d.svCorps; if (svEtat.liste) svRefaitCorps(); else svPeintCorps(); }
   else if ("svListe" in d) { svEtat.liste = !svEtat.liste; svEtat.muscle = ""; svRefaitCorps(); }
   else if ("svMuscle" in d) { svEtat.muscle = svEtat.muscle === d.svMuscle ? "" : d.svMuscle; svPeintCorps(); }
-  else if (d.svEx) { if (d.svEx !== svEtat.ex && !premiumPour("analyses")) return; svEtat.ex = d.svEx; svPeintForce(); c.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }
+  else if (d.svEx) { svEtat.ex = d.svEx; svPeintForce(); c.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }
   else if (d.svMens) { svEtat.mens = svEtat.mens === d.svMens ? "" : d.svMens; const y = document.querySelector(".sv-mesures"); y.outerHTML = svMesuresHtml(); }
   haptique("selection");
 });

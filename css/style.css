@@ -6646,7 +6646,13 @@ html[data-sans-club] .tab[data-view="club"] { display: none; }
 .sv-lift .spark { width: 100%; height: 34px; } .sv-l-un { height: 34px; display: flex; align-items: center; font-size: .78rem; color: var(--text-soft); }
 .sv-courbe { margin-top: 16px; }
 .sv-c-tete strong { font-size: 1.7rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .sv-c-tete span, .sv-c-pied { color: var(--text-soft); font-size: .88rem; } .sv-c-pied b { color: var(--text); }
-.sv-prem { display: flex; align-items: center; gap: 14px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); font-size: .88rem; color: var(--text-soft); } .sv-prem p { flex: 1; }
+.sv-lecture { position: relative; }
+.sv-lecture.ferme > :is(.sv-flou, .sv-graph), .sv-lecture.ferme :is(.sv-gros, .sv-ecart) { filter: blur(8px); opacity: .75; pointer-events: none; -webkit-user-select: none; user-select: none; } .sv-lecture.ferme { overflow: hidden; }
+.sv-lecture.ferme > .sv-graph { overflow: hidden; } .sv-lecture.ferme > .sv-flou { filter: blur(4.5px); opacity: .9; }
+.sv-verrou { position: absolute; inset: auto 0 14px; z-index: 2; display: grid; justify-items: center; gap: 8px; text-align: center; padding: 0 16px; } .sv-verrou p { max-width: 28ch; font-weight: 650; line-height: 1.35; color: var(--text); text-shadow: 0 0 14px var(--bg), 0 0 6px var(--bg); }
+.sv-verrou::before { content: ""; position: absolute; inset: -34px 0; z-index: -1; background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 66%, transparent), transparent); }
+.sv-conseil { margin-top: 18px; min-height: 128px; } .sv-conseil .sv-flou { font-size: 1.02rem; line-height: 1.6; } .sv-conseil .sv-verrou { bottom: 0; }
+.sv-per button .icon, .sv-lift > .icon { width: 13px; height: 13px; margin-left: 5px; vertical-align: -1px; color: var(--accent); } .sv-lift { position: relative; } .sv-lift > .icon { position: absolute; top: 40px; right: 10px; }
 .sv-mliste { margin-top: 6px; }
 .sv-mrow { display: grid; grid-template-columns: 5.6rem 1fr auto 5rem; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0; border: 0; border-bottom: 1px solid var(--border); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .sv-mrow .spark { width: 100%; max-width: 110px; height: 26px; } .sv-mrow .mens-val { font-weight: 650; } .sv-mrow .mens-delta { text-align: right; }
