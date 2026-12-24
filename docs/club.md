@@ -16,6 +16,17 @@ L'onglet « Club » existe dans l'app avec des personnes inventées. Rien ne par
 
 Les études ont été lues par leurs résumés dans les résultats de recherche, pas en entier : à relire avant de s'appuyer dessus publiquement.
 
+## Trouver un programme
+
+| Constat | Choix |
+|---|---|
+| Sur mobile, un défilement horizontal passe inaperçu sans indice fort, et il ne faut pas trop d'éléments ([NN/g](https://www.nngroup.com/articles/mobile-carousels/)). | La carte suivante dépasse toujours, huit programmes au plus par rangée, puis « Tout voir ». |
+| Le défilement automatique gêne la lecture ([Baymard](https://baymard.com/research-articles/homepage-carousel)). | Rien ne bouge sans le doigt. |
+| Des rangées nommées font explorer plus longtemps et paraissent plus variées qu'une liste ([synthèse](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10450519/)). L'ordre des rangées compte ([étude](https://arxiv.org/pdf/2307.01866)). | Une rangée par catégorie, celle de l'objectif de la personne en tête. |
+| Une explication courte aide à faire confiance ; une proposition qui tombe à côté fait l'inverse ([étude](https://arxiv.org/pdf/2508.07980)). | « Exactement ta demande », ou ce qui diffère : « Presque : 4 séances au lieu de 3 ». Pas de pourcentage. |
+
+La phrase « Je veux prendre du muscle, en 3 séances par semaine, en salle » remplace les filtres. Elle part du profil déjà rempli. Chaque mot souligné ouvre la roulette de l'iPhone, et les cartes glissent à leur nouvelle place.
+
 ## Les avis
 
 Note de 1 à 5 et commentaire, un seul avis par personne et par programme, modifiable. Le tri « Les mieux notés » corrige les petites moyennes : deux avis à 5 ne passent pas devant cent avis à 4,8. Côté serveur : refuser qu'un auteur note son propre programme, filtrer les textes, et faire lire les signalements.
