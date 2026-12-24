@@ -765,5 +765,5 @@ function disquesParCote(total) {
   renderHome();
   renderNutrition();
   // l'onboarding ne s'affiche pas si une séance live est en cours de reprise
-  if (!live && !/^#programme=/.test(location.hash)) maybeOnboard();      // programme reçu par un lien : il passe d'abord (js/partage.js)
+  if (!live && !/^#(programme=|createur$)/.test(location.hash)) maybeOnboard();      // programme reçu par un lien : il passe d'abord (js/partage.js)
 })();
