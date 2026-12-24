@@ -1,7 +1,9 @@
 /* =========================================================
    Carat — le Club : les programmes des autres, le classement de la semaine, le fil.
    Choix de fond (docs/club.md) :
-     · les programmes d'abord : ils servent même seul ; les plus mis en favori passent devant, une place reste aux nouveaux ;
+     · les programmes d'abord, en rangées qui défilent : la phrase « Je veux… » règle la première, les autres vont par catégorie,
+       celle de son objectif en tête ; chaque proposition dit pourquoi, sans pourcentage inventé ; rien ne défile tout seul ;
+     · ils servent même seul ; les plus mis en favori passent devant, une place reste aux nouveaux ;
      · le classement compte les carats GAGNÉS CETTE SEMAINE, dans un groupe de 30 du même niveau ; on n'y montre jamais
        les derniers, et on peut ne pas y être ;
      · les programmes se feuillettent en grandes images (façon Nike Training Club) ; le fil montre des séances avec image,
@@ -13,6 +15,7 @@
    `gymcoach.club` : { pseudo, visage: 0 à 7, "photo" ou null (la pierre), photo: la sienne en 192 px, rang: au classement, prive, favoris, bravos, suivis, masques, bloques, miens,
                      avis: [{ id du programme, n: 1 à 5, t: commentaire, d: date }], un seul par programme }
    ========================================================= */
+const CLUB_BUTS = { masse: "prise de muscle", force: "force", forme: "remise en forme" };
 const CLUB_CLE = "gymcoach.club", CLUB_VISAGES = 8;
 const clubPhotoOk = s => typeof s === "string" && s.length < 2e5 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
 const clubImg = n => `images/club/${n}.webp`;
@@ -35,7 +38,15 @@ const ClubDemo = (function () {
     P("d3", "barre", "Haut / bas sans perdre de temps", 7, { objectif: "masse", niveau: "intermediaire", jours: 4, split: "split", duree: 45 }, 248, 74, 60, "Séances de 45 minutes, pas plus."),
     P("d4", "dos", "Dos large", 2, { objectif: "masse", niveau: "avance", jours: 5, priorite: "dos" }, 187, 29, 140, "Le dos deux fois par semaine, le reste en entretien."),
     P("d5", "halteres", "Haltères à la maison", 5, { objectif: "forme", niveau: "debutant", jours: 3, materiel: "halteres" }, 154, 88, 22, "Un banc, deux haltères, rien d'autre."),
-    P("d6", "rack", "Reprise en douceur", 8, { objectif: "forme", niveau: "debutant", jours: 2 }, 9, 9, 3, "Deux séances pour retrouver l'habitude.")];
+    P("d6", "rack", "Reprise en douceur", 8, { objectif: "forme", niveau: "debutant", jours: 2 }, 9, 9, 3, "Deux séances pour retrouver l'habitude."),
+    P("d7", "tapis", "Rien que le corps", 1, { objectif: "forme", niveau: "debutant", jours: 3, materiel: "corps" }, 203, 52, 80, "Un tapis et un peu de place."),
+    P("d8", "disques", "Fort en cinq jours", 9, { objectif: "force", niveau: "avance", jours: 5 }, 131, 24, 190, "Pour qui dort bien et mange assez."),
+    P("d9", "cordes", "Trente minutes, terminé", 4, { objectif: "masse", niveau: "debutant", jours: 3, duree: 30 }, 226, 97, 26, "Avant le travail, ou à la pause."),
+    P("d10", "soir", "Jambes d'abord", 7, { objectif: "masse", niveau: "intermediaire", jours: 4, priorite: "quadriceps" }, 119, 33, 75, "Deux séances de jambes, pas une de moins."),
+    P("d11", "course", "Courir sans se blesser", 0, { objectif: "forme", niveau: "intermediaire", jours: 2, priorite: "ischios-fessiers" }, 98, 40, 18, "Deux séances à côté de la course."),
+    P("d12", "garage", "Le garage", 3, { objectif: "force", niveau: "intermediaire", jours: 3 }, 142, 21, 160, "Une barre, un banc, trois mouvements."),
+    P("d13", "epaule", "Épaules solides", 5, { objectif: "masse", niveau: "intermediaire", jours: 4, priorite: "epaules" }, 176, 45, 50, "Beaucoup de tirages, pour des épaules qui tiennent."),
+    P("d14", "aube", "Le corps avant le café", 8, { objectif: "forme", niveau: "debutant", jours: 2, materiel: "corps", duree: 30 }, 61, 38, 9, "Deux matins par semaine, chez soi.")];
   const fil = [
     { id: "f1", auteur: G[3], il: "il y a 2 h", type: "seance", titre: "Bas du corps", img: "squat", chiffres: [["Temps", "58 min"], ["Volume", "7,4 t"], ["Séries", "18"]], carats: 2, mot: "Enfin 100 kg au squat.", bravos: [0, 7, 4, 9] },
     { id: "f2", auteur: G[8], il: "il y a 5 h", type: "programme", prog: "d6", bravos: [2, 5] },
@@ -49,15 +60,18 @@ const ClubDemo = (function () {
     d3: [4.5, 58, [[1, 5, "il y a 4 jours", "45 minutes pour de vrai."], [5, 4, "il y a 2 semaines", ""]]],
     d4: [4.2, 41, [[9, 4, "il y a 1 semaine", "Efficace, mais cinq jours c'est beaucoup."], [3, 5, "il y a 1 mois", "Enfin des tractions propres."]]],
     d5: [4.6, 37, [[8, 5, "il y a 5 jours", "Je le fais dans mon salon."], [0, 4, "il y a 3 semaines", "Il faut vite des haltères plus lourds."]]],
-    d6: [5, 2, [[2, 5, "hier", "Idéal après une pause."]]] };
+    d6: [5, 2, [[2, 5, "hier", "Idéal après une pause."]]],
+    d7: [4.6, 49, [[2, 5, "il y a 2 jours", "Fait en vacances, dans une chambre d'hôtel."]]], d8: [4.4, 27, [[3, 4, "il y a 3 semaines", "Exigeant."]]], d9: [4.7, 63, [[8, 5, "il y a 4 jours", "Je tiens enfin le rythme."], [0, 4, "il y a 2 semaines", ""]]],
+    d10: [4.3, 22, []], d11: [4.5, 19, [[6, 5, "il y a 1 semaine", "Mes genoux disent merci."]]], d12: [4.6, 31, [[9, 5, "il y a 1 mois", "Tout ce qu'il faut, rien de trop."]]], d13: [4.5, 34, [[2, 4, "il y a 5 jours", "Les épaules brûlent, dans le bon sens."]]], d14: [4.8, 11, []] };
   const garde = l => { const e = clubEtat(); return l.filter(x => !e.masques.includes(x.id) && !e.bloques.includes(x.auteur.nom)); };
   const libres = l => { const x = clubEtat().bloques; return l.map(k => G[k]).filter(g => !x.includes(g.nom)); };       // sans les personnes bloquées
   const publies = [];                                                      // publications pendant l'aperçu : en mémoire, jamais enregistrées
   return {
     demo: true,
     programmes(tri) {
-      const e = clubEtat(), l = garde(progs).map(p => ({ ...p, moi: false, aime: e.favoris.includes(p.id), favoris: p.favoris + (e.favoris.includes(p.id) ? 1 : 0), fans: libres([0, 1, 2].map(k => (p.favoris + k * 3) % G.length)), sous: `${p.params.jours} séances, ${GOAL_SCHEMES[p.params.objectif].label.toLowerCase()}` }));
-      const miens = e.miens.map(m => ({ id: m.id, nom: m.c.n, img: ["rack", "barre", "halteres"][m.c.d.length % 3], auteur: clubMoi(), moi: true, aime: false, favoris: 0, fans: [], mois: 0, age: 0, mot: m.mot, sous: `${m.c.d.length} séance${m.c.d.length > 1 ? "s" : ""}` }));
+      const e = clubEtat(), l = garde(progs).map(p => ({ ...p, moi: false, aime: e.favoris.includes(p.id), favoris: p.favoris + (e.favoris.includes(p.id) ? 1 : 0), fans: libres([0, 1, 2].map(k => (p.favoris + k * 3) % G.length)), sous: `${p.params.jours} séances, ${CLUB_BUTS[p.params.objectif]}`,
+        but: p.params.objectif, jours: p.params.jours, lieu: p.params.materiel, niveau: p.params.niveau, duree: p.params.duree || 0 }));
+      const miens = e.miens.map(m => ({ id: m.id, nom: m.c.n, img: ["rack", "barre", "halteres"][m.c.d.length % 3], auteur: clubMoi(), moi: true, aime: false, favoris: 0, fans: [], mois: 0, age: 0, but: m.but || "", jours: m.c.d.length, lieu: "", niveau: "", duree: 0, mot: m.mot, sous: `${m.c.d.length} séance${m.c.d.length > 1 ? "s" : ""}` }));
       const par = { moment: (a, b) => b.mois - a.mois, aimes: (a, b) => b.favoris - a.favoris, nouveaux: (a, b) => a.age - b.age,
         /* Une moyenne sur deux avis ne doit pas passer devant cent : chacun part avec dix avis à 4. */
         notes: (a, b) => { const x = p => { const v = this.avis(p.id); return (v.moy * v.n + 40) / (v.n + 10); }; return x(b) - x(a); } }[tri];
@@ -91,7 +105,7 @@ const clubOuvert = () => !Club.demo || !Natif.estNatif();
 document.documentElement.toggleAttribute("data-sans-club", !clubOuvert());          // attribut : changer de thème réécrit les classes
 
 /* ---------- L'écran ---------- */
-const clubVue = { onglet: "programmes", tri: "moment", qui: "tous" };
+const clubVue = { onglet: "programmes", tri: "moment", qui: "tous", cat: null, envie: null, rangs: {}, haut: 0 };
 const clubVisage = (a, cl = "") => `<span class="cl-visage ${cl}">${Number.isInteger(a.visage) || a.visage === "photo" && a.photo ? `<img src="${a.visage === "photo" ? a.photo : clubImg("v" + a.visage)}" alt="" loading="lazy" decoding="async">` : miniPierre(etatPierre(a.carats || 0).etape)}</span>`;
 const clubPile = l => `<span class="cl-pile" aria-hidden="true">${l.slice(0, 3).map(a => clubVisage(a)).join("")}</span>`;
 const clubQui = a => `<span class="cl-qui">${clubVisage(a)}<span>${esc(a.nom)}</span></span>`;
@@ -104,17 +118,85 @@ function clubProgHtml(p, une) {
     <button type="button" class="cl-corps" data-cl="voir" data-id="${esc(p.id)}">${une ? `<span class="cl-tag">${{ moment: "Le plus aimé ce mois-ci", aimes: "Le plus aimé de tous", notes: "Le mieux noté" }[clubVue.tri]}</span>` : ""}
       <strong>${esc(p.nom)}</strong><span class="cl-sous">${esc(p.sous)}</span>${v.n ? `<span class="cl-note5">${icon("star")} ${clubMoy(v.moy)}<span> (${v.n} avis)</span></span>` : ""}${p.mot && une ? `<span class="cl-mot">${esc(p.mot)}</span>` : ""}
       ${une ? `<span class="cl-fans">${clubPile(p.fans)}<span>${p.favoris} personnes l'ont en favori</span></span>` : clubQui(p.auteur)}</button>
-    ${p.moi ? clubPlus(p.id, p.auteur.nom, true) : `<button type="button" class="cl-coeur" data-cl="aimer" data-id="${esc(p.id)}" aria-pressed="${p.aime}" aria-label="${p.aime ? "Retirer des favoris" : "Mettre en favori"}, ${p.favoris} favoris">${icon("heart")}<span>${p.favoris}</span></button>`}
+    ${p.moi ? clubPlus(p.id, p.auteur.nom, true) : clubCoeur(p)}
   </article>`;
 }
+/* ---------- Trouver un programme : la phrase, puis les rangées ---------- */
+const CLUB_ENVIES = {
+  but: [["masse", "prendre du muscle"], ["force", "devenir plus fort"], ["forme", "retrouver la forme"]],
+  jours: [[2, "2 séances"], [3, "3 séances"], [4, "4 séances"], [5, "5 séances"]],
+  lieu: [["salle", "en salle"], ["halteres", "avec des haltères"], ["corps", "sans matériel"]] };
+/* Au départ, la phrase reprend ce que la personne a déjà dit à l'app. */
+function clubEnvie() {
+  if (clubVue.envie) return clubVue.envie;
+  const p = loadJSON(STORAGE_KEYS.profil, null) || {}, ou = (k, v, d) => CLUB_ENVIES[k].some(x => x[0] === v) ? v : d;
+  return clubVue.envie = { but: ou("but", p.objectif, "masse"), jours: ou("jours", Math.min(5, Math.max(2, Number(p.jours) || 3)), 3), lieu: ou("lieu", p.materiel, "salle") };
+}
+/* Le plus proche de la demande d'abord. Ce qui diffère est dit en toutes lettres. */
+function clubPourToi() {
+  const v = clubEnvie(), niv = (loadJSON(STORAGE_KEYS.profil, null) || {}).niveau, chez = { salle: "en salle", halteres: "aux haltères", corps: "sans matériel" };
+  return Club.programmes("aimes").filter(p => !p.moi).map(p => {
+    const e = [], d = Math.abs(p.jours - v.jours), possible = p.lieu === v.lieu || v.lieu === "salle" || v.lieu === "halteres" && p.lieu === "corps";
+    let n = (p.but === v.but ? 6 : 0) + (p.lieu === v.lieu ? 2 : 0) - d * 1.5 + (niv && p.niveau === niv ? 1 : 0);
+    if (p.but !== v.but) e.push(CLUB_BUTS[p.but]); if (d) e.push(`${p.jours} séances au lieu de ${v.jours}`); if (p.lieu !== v.lieu) e.push(chez[p.lieu]);
+    return { ...p, n, possible, pourquoi: e.length ? "Presque : " + e.join(", ") : "Exactement ta demande", juste: !e.length };
+  }).filter(p => p.possible).sort((a, b) => b.n - a.n).slice(0, 6);             // ce qu'on ne peut pas faire n'est pas proposé ; le reste, toujours
+}
+const CLUB_CATS = [["force", "Devenir plus fort", p => p.but === "force"], ["masse", "Prendre du muscle", p => p.but === "masse"], ["forme", "Retrouver la forme", p => p.but === "forme"],
+  ["court", "En moins de 45 minutes", p => p.duree && p.duree <= 45], ["maison", "Sans aller à la salle", p => p.lieu && p.lieu !== "salle"], ["debut", "Pour commencer", p => p.niveau === "debutant"], ["neuf", "Tout juste arrivés", p => p.age <= 30]];
+function clubCats() {
+  const l = Club.programmes("moment"), but = clubEnvie().but, p = loadJSON(STORAGE_KEYS.profil, null) || {}, fav = Club.programmes("favoris");
+  const r = CLUB_CATS.filter(c => c[0] !== "debut" || !p.niveau || p.niveau === "debutant").map(([k, nom, f]) => ({ k, nom, l: l.filter(f) })).filter(c => c.l.length > 1);
+  r.sort((a, b) => (b.k === but) - (a.k === but));
+  return [...(fav.length ? [{ k: "favoris", nom: "Mes favoris", l: fav }] : []), { k: "top", nom: "Les plus aimés", l: Club.programmes("aimes").filter(x => !x.moi).slice(0, 5), rang: true }, ...r.map(c => c.k === "neuf" ? { ...c, l: [...c.l].sort((a, b) => a.age - b.age) } : c)];
+}
+const clubSemaine = n => `<span class="cl-semaine" role="img" aria-label="${n} séances par semaine">${"LMMJVSD".split("").map((j, i) => `<i class="${({ 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4] }[n] || [0, 1, 2, 3, 4, 5]).includes(i) ? "on" : ""}">${j}</i>`).join("")}</span>`;
+const clubCoeur = p => `<button type="button" class="cl-coeur" data-cl="aimer" data-id="${esc(p.id)}" aria-pressed="${p.aime}" aria-label="${p.aime ? "Retirer des favoris" : "Mettre en favori"}, ${p.favoris} favoris">${icon("heart")}<span>${p.favoris}</span></button>`;
+const clubCarteToi = p => `<article class="cl-prog cl-toi" data-p="${esc(p.id)}"><img class="cl-fond" src="${clubImg(p.img)}" alt="" decoding="async">
+    <button type="button" class="cl-corps" data-cl="voir" data-id="${esc(p.id)}"><span class="cl-tag${p.juste ? "" : " presque"}">${esc(p.pourquoi)}</span><strong>${esc(p.nom)}</strong><span class="cl-mot">${esc(p.mot || "")}</span>${clubSemaine(p.jours)}</button>${clubCoeur(p)}</article>`;
+const clubMini = (p, k) => { const v = Club.avis(p.id); return `<li${k ? ` class="rang"` : ""}>${k ? `<b aria-hidden="true">${k}</b>` : ""}<button type="button" class="cl-mini" data-cl="voir" data-id="${esc(p.id)}"><span class="cl-mini-img"><img src="${clubImg(p.img)}" alt="" loading="lazy" decoding="async"></span><strong>${esc(p.nom)}</strong><span>${esc(p.sous)}</span>${v.n ? `<span class="cl-note5">${icon("star")} ${clubMoy(v.moy)}</span>` : ""}</button></li>`; };
+const clubFleches = `<span class="cl-fleches"><button type="button" class="btn-ic" data-cl="defile" data-k="-1" aria-label="Précédents">${icon("chevron-left")}</button><button type="button" class="btn-ic" data-cl="defile" data-k="1" aria-label="Suivants">${icon("chevron-right")}</button></span>`;
 function clubProgrammes() {
-  const l = Club.programmes(clubVue.tri), une = ["moment", "aimes", "notes"].includes(clubVue.tri) && l[0] && !l[0].moi;
+  if (clubVue.cat) return clubGrille();
+  const v = clubEnvie(), mot = (k, fin) => `<span class="cl-mot-fin"><span class="cl-choisir"><span>${CLUB_ENVIES[k].find(x => x[0] === v[k])[1]}</span><select data-envie="${k}" aria-label="${{ but: "Objectif", jours: "Séances par semaine", lieu: "Matériel" }[k]}">${CLUB_ENVIES[k].map(([x, n]) => `<option value="${x}"${x === v[k] ? " selected" : ""}>${n}</option>`).join("")}</select></span>${fin}</span>`;
+  return `<p class="cl-phrase">Je veux ${mot("but", ",")} en ${mot("jours", "")} par semaine, ${mot("lieu", ".")}</p>
+    <section class="cl-rangee" aria-label="Pour toi"><div class="cl-pont" id="cl-pont" data-rang="toi">${clubPourToi().map(clubCarteToi).join("")}</div></section>
+    ${clubCats().map(c => `<section class="cl-rangee"><header><h2>${c.nom}</h2>${clubFleches}<button type="button" class="cl-tout" data-cl="cat" data-k="${c.k}" aria-label="Tout voir : ${c.nom}">Tout voir</button></header>
+      <ul class="cl-file${c.rang ? " chiffres" : ""}" data-rang="${c.k}">${c.l.slice(0, 8).map((p, i) => clubMini(p, c.rang ? i + 1 : 0)).join("")}</ul></section>`).join("")}
+    <button type="button" class="btn btn-primary cl-large" data-cl="proposer">Proposer un programme</button>`;
+}
+/* « Tout voir » : la grille, triable. */
+function clubGrille() {
+  const c = CLUB_CATS.find(x => x[0] === clubVue.cat), l = Club.programmes(clubVue.tri).filter(p => c ? c[2](p) : clubVue.cat === "favoris" ? p.aime : true), une = ["moment", "aimes", "notes"].includes(clubVue.tri) && l[0] && !l[0].moi;
   /* Une place, juste après le premier, pour un programme récent : sans elle, les anciens resteraient devant pour toujours. */
   if (clubVue.tri === "moment") { const k = l.findIndex((p, i) => i > 1 && p.age <= 7); if (k > 1) l.splice(1, 0, l.splice(k, 1)[0]); }
-  return `<div class="cl-tris" role="group" aria-label="Trier">${[["moment", "En ce moment"], ["aimes", "Les plus aimés"], ["notes", "Les mieux notés"], ["nouveaux", "Nouveaux"], ["favoris", "Mes favoris"]].map(([k, n]) =>
+  return `<div class="cl-grille-tete"><button type="button" class="cr-retour" data-cl="cat" data-k="">${icon("chevron-left")} Le club</button><h2>${c ? c[1] : clubVue.cat === "favoris" ? "Mes favoris" : "Tous les programmes"}</h2></div>
+    <div class="cl-tris" role="group" aria-label="Trier">${[["moment", "En ce moment"], ["aimes", "Les plus aimés"], ["notes", "Les mieux notés"], ["nouveaux", "Nouveaux"]].map(([k, n]) =>
       `<button type="button" class="chip${clubVue.tri === k ? " active" : ""}" data-cl="tri" data-k="${k}" aria-pressed="${clubVue.tri === k}">${n}</button>`).join("")}</div>
     ${l.length ? `<div class="cl-grille">${l.map((p, k) => clubProgHtml(p, une && !k)).join("")}</div>` : `<p class="cl-vide">Touche le cœur d'un programme pour le retrouver ici.</p>`}
     <button type="button" class="btn btn-primary cl-large" data-cl="proposer">Proposer un programme</button>`;
+}
+const clubCalme = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* Un mot de la phrase change : les cartes gardées glissent à leur nouvelle place, les autres entrent. */
+function clubMelange() {
+  const z = document.getElementById("cl-pont"), avant = new Map([...z.children].map(e => [e.dataset.p, e.getBoundingClientRect().left])); z.innerHTML = clubPourToi().map(clubCarteToi).join(""); z.scrollLeft = 0; clubCentre(z); if (clubCalme()) return;
+  [...z.children].forEach((e, i) => { const x = avant.get(e.dataset.p), dx = x === undefined ? 0 : x - e.getBoundingClientRect().left, ease = "cubic-bezier(.22, 1, .36, 1)";
+    if (x !== undefined && !dx) return; e.animate(x === undefined ? [{ opacity: 0, translate: "0 24px" }, { opacity: 1, translate: "0 0" }] : [{ translate: `${Math.max(-600, Math.min(600, dx))}px 0` }, { translate: "0 0" }], { duration: 520, delay: i * 40, easing: ease, fill: "backwards" }); });
+}
+/* La carte arrivée au milieu se sent sous le doigt. */
+function clubCentre(z) { const m = z.scrollLeft + z.clientWidth / 2; let k = 0, d = 1e9; [...z.children].forEach((e, i) => { const x = Math.abs(e.offsetLeft - z.offsetLeft + e.offsetWidth / 2 - m); if (x < d) { d = x; k = i; } }); const change = z.dataset.ici !== undefined && Number(z.dataset.ici) !== k; z.dataset.ici = k; return change; }
+document.addEventListener("scroll", e => { const z = e.target; if (!z.dataset || !z.dataset.rang) return; clubVue.rangs[z.dataset.rang] = z.scrollLeft; if (z.id === "cl-pont" && clubCentre(z)) haptique("selection"); }, { capture: true, passive: true });
+/* Un favori : quelques éclats de pierre partent du cœur. */
+function clubEclats(b) {
+  if (clubCalme() || !b.animate) return; const r = b.querySelector(".icon").getBoundingClientRect(), z = document.createElement("div"); z.className = "cl-eclats"; z.setAttribute("aria-hidden", "true"); z.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px`; document.body.append(z);
+  for (let i = 0; i < 9; i++) { const f = document.createElement("i"), a = i / 9 * Math.PI * 2 + .3, d = 26 + i * 7 % 20; z.append(f); f.animate([{ transform: `rotate(${a}rad) translateX(6px) scale(.4)`, opacity: 1 }, { transform: `rotate(${a}rad) translateX(${d}px) scale(1) rotate(${90 + i * 30}deg)`, opacity: 1, offset: .55 }, { transform: `rotate(${a}rad) translate(${d + 6}px, 0) scale(.2) rotate(${160 + i * 30}deg)`, opacity: 0 }], { duration: 620, easing: "cubic-bezier(.16, 1, .3, 1)", fill: "forwards" }); }
+  b.querySelector(".icon").animate([{ scale: 1 }, { scale: .7 }, { scale: 1.25 }, { scale: 1 }], { duration: 380, easing: "ease-out" }); setTimeout(() => z.remove(), 700);
+}
+/* Le cœur change sur place : redessiner l'écran ferait perdre la position des rangées. */
+function clubAimer(b) {
+  const id = b.dataset.id, on = clubBascule("favoris", id); haptique(on ? "succes" : "selection"); if (on) clubEclats(b); const p = Club.programmes("aimes").find(x => x.id === id);
+  if (clubVue.cat === "favoris") { renderClub(); return; }
+  document.querySelectorAll("#club-contenu .cl-coeur").forEach(c => { if (c.dataset.id !== id || !p) return; c.setAttribute("aria-pressed", String(on)); c.setAttribute("aria-label", `${on ? "Retirer des favoris" : "Mettre en favori"}, ${p.favoris} favoris`); c.querySelector("span").textContent = p.favoris; });
 }
 function clubClassement() {
   const l = Club.classement(), moi = l.find(x => x.moi), fin = 7 - (new Date().getDay() + 6) % 7, haut = 5, e = etatPierre(maPierre().carats);
@@ -160,9 +242,14 @@ function renderClub() {
     <div class="segmented cl-onglets" role="group" aria-label="Le club">${[["programmes", "Programmes"], ["fil", "Fil"], ["classement", "Classement"]].map(([k, n]) => `<button type="button" class="seg${o === k ? " active" : ""}" data-cl="onglet" data-k="${k}" aria-pressed="${o === k}">${n}</button>`).join("")}</div>
     ${Club.demo ? `<p class="cl-demo">Aperçu : ces membres sont inventés, les photos sont des illustrations, et rien n'est envoyé.</p>` : ""}
     <div class="cl-zone">${o === "classement" ? clubClassement() : o === "fil" ? clubFil() : clubProgrammes()}</div>`;
+  v.querySelectorAll("[data-rang]").forEach(z => { z.scrollLeft = clubVue.rangs[z.dataset.rang] || 0; }); const pont = document.getElementById("cl-pont"); if (pont) clubCentre(pont);
 }
 
 /* ---------- Fenêtres : profil, proposer, photo, signaler ---------- */
+document.addEventListener("change", e => {
+  const k = e.target.dataset && e.target.dataset.envie; if (!k) return; const v = clubEnvie(), x = k === "jours" ? Number(e.target.value) : e.target.value; clubVue.envie = { ...v, [k]: x };
+  e.target.previousElementSibling.textContent = CLUB_ENVIES[k].find(y => y[0] === x)[1]; haptique("leger"); clubMelange();
+});
 const clubFeuille = (titre, sous, corps) => { document.getElementById("modal-content").innerHTML = `<div class="modal-header"><div><h2>${titre}</h2>${sous ? `<p class="day-focus">${sous}</p>` : ""}</div></div>${corps}`; openSheet(); };
 let clubEnsuite = null;                                                    // ce qu'on voulait faire avant de créer le profil
 function clubAvecProfil(suite) { if (clubEtat().pseudo) suite(); else { clubEnsuite = suite; clubProfil(); } }
@@ -216,7 +303,8 @@ function clubActions(id, nom, moi) {
 let clubProg = null;
 function clubVoir(id, bas) {
   const r = Club.ouvrir(id); if (!r) return; clubProg = id; partageMontrer(r, "", "Programme du club");
-  const v = Club.avis(id), moi = clubEtat().miens.some(m => m.id === id), z = document.getElementById("modal-content");
+  const v = Club.avis(id), moi = clubEtat().miens.some(m => m.id === id), z = document.getElementById("modal-content"), f = Club.programmes("aimes").find(p => p.id === id);
+  if (f) z.insertAdjacentHTML("afterbegin", `<div class="cl-tete-photo" aria-hidden="true"><img src="${clubImg(f.img)}" alt="" decoding="async"></div>`);
   const un = (a, c) => `<li><div class="cl-avis-tete">${clubVisage(a.auteur)}<div><strong>${esc(a.auteur.nom)}</strong><span>${clubEtoiles(a.n)}<small>${a.il}</small></span></div>${c}</div>${a.t ? `<p>${esc(a.t)}</p>` : ""}</li>`;
   z.insertAdjacentHTML("beforeend", `<section class="cl-avis" id="cl-avis"><div class="cl-avis-titre"><h3>Avis</h3>${v.n ? `<span>${clubEtoiles(v.moy)} <b>${clubMoy(v.moy)}</b> sur ${v.n} avis</span>` : ""}</div>
     ${moi ? "" : v.mien ? "" : `<button type="button" class="btn btn-ghost cl-large" data-cl="avis" data-id="${esc(id)}">${icon("star")} Donner mon avis</button>`}
@@ -244,7 +332,9 @@ document.addEventListener("click", e => {
   else if (act === "vers-avis") document.getElementById("cl-avis").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   else if (act === "avis") clubAvecProfil(() => clubAvis(id));
   else if (act === "avis-retirer") { Club.noter(clubProg, 0); renderClub(); clubVoir(clubProg, true); toast("Avis supprimé.", 2500); }
-  else if (act === "aimer") { const on = clubBascule("favoris", id); haptique(on ? "succes" : "selection"); renderClub(); document.querySelector(`.cl-coeur[data-id="${id}"]`)?.focus({ preventScroll: true }); }
+  else if (act === "aimer") clubAimer(x);
+  else if (act === "defile") { const z = x.closest(".cl-rangee").querySelector("[data-rang]"); z.scrollBy({ left: Number(x.dataset.k) * z.clientWidth * .8, behavior: clubCalme() ? "auto" : "smooth" }); }
+  else if (act === "cat") { const k = x.dataset.k; if (k) clubVue.haut = scrollY; clubVue.cat = k || null; if (k) clubVue.tri = { top: "aimes", neuf: "nouveaux" }[k] || "moment"; renderClub(); scrollTo({ top: k ? 0 : clubVue.haut, behavior: "instant" }); document.querySelector(k ? ".cl-grille-tete .cr-retour" : `.cl-tout[data-k="${clubVue.dernier}"]`)?.focus({ preventScroll: true }); if (k) clubVue.dernier = k; }
   else if (act === "bravo") { clubBascule("bravos", id); haptique("leger"); renderClub(); document.querySelector(`.cl-bravo[data-id="${id}"]`)?.focus({ preventScroll: true }); }
   else if (act === "profil") clubProfil();
   else if (act === "proposer") clubAvecProfil(clubProposer);
@@ -282,7 +372,7 @@ document.getElementById("modal-content").addEventListener("submit", e => {
     Club.noter(clubProg, n, partTexte(f.elements.t.value, 300)); haptique("succes"); renderClub(); clubVoir(clubProg, true); toast("Merci pour ton avis.", 2500);
   } else if (f.id === "cl-proposer") {
     e.preventDefault(); const p = getPrograms().find(x => x.id === f.prog.value); if (!p) return;
-    clubEcrire({ miens: [...clubEtat().miens, { id: "m" + Date.now(), c: partageCompact(p), mot: partTexte(f.mot.value, 140) }] }); clubVue.onglet = "programmes"; clubVue.tri = "nouveaux"; clubFini("Programme proposé.");
+    clubEcrire({ miens: [...clubEtat().miens, { id: "m" + Date.now(), but: p.objectif, c: partageCompact(p), mot: partTexte(f.mot.value, 140) }] }); clubVue.onglet = "programmes"; clubVue.tri = "nouveaux"; clubVue.cat = "tout"; clubFini("Programme proposé.");
   } else if (f.id === "cl-photo") {
     e.preventDefault(); const src = f.querySelector("img").src, photo = /^data:image\/jpeg/.test(src), avec = f.seance && f.seance.checked, mot = partTexte(f.mot.value, 140);
     if (!photo && !avec) { dit("Ajoute une photo" + (f.seance ? " ou ta séance." : ".")); return; }
