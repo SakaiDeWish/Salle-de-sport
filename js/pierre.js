@@ -194,27 +194,29 @@ void main() {
   /* Triangle aux coins coupés : deux points par côté. */
   const TRILLION = [0, 1, 2].flatMap(i => { const a = [Math.cos(Math.PI / 2 + i * 2.0944), Math.sin(Math.PI / 2 + i * 2.0944)], b = [Math.cos(Math.PI / 2 + (i + 1) * 2.0944), Math.sin(Math.PI / 2 + (i + 1) * 2.0944)]; return [0.2, 0.8].map(t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); });
   /* Les douze tailles, dans l'ordre de --gem-forme : brillant, ovale, navette, poire, émeraude, cristal, trillion, coussin, princesse, hexagone, rose, écusson. */
-  const FORMES = [
-    () => maillage(),
-    () => taille(ronde(16, 1, 0.74), BRILLANT),
-    () => taille([0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1].map((k, i) => { const x = Math.cos(k * Math.PI / 6); return [x, (i < 7 ? 1 : -1) * 0.62 * (1 - Math.abs(x) ** 1.6)]; }),
-      [[0.5, 0.36], [0.8, 0.2], [1, 0], [1, -0.06], [0.5, -0.5], [0, -0.9]]),
-    () => taille(Array.from({ length: 16 }, (_, i) => { const t = i * Math.PI / 8; return [Math.cos(t) * 0.9, Math.sin(t) * Math.sin(t / 2) ** 1.5 * 1.15]; }), BRILLANT),
-    () => taille([[1, -0.44], [1, 0.44], [0.7, 0.74], [-0.7, 0.74], [-1, 0.44], [-1, -0.44], [-0.7, -0.74], [0.7, -0.74]],
-      [[0.6, 0.4], [0.78, 0.28], [0.92, 0.14], [1, 0], [1, -0.06], [0.84, -0.3], [0.64, -0.55], [0.42, -0.78], [0.3, -0.9]]),
-    () => taille(ronde(6, 0.62, 0.62), [[0.3, 0.98], [1, 0.5], [1, -0.5], [0.3, -0.98]]),
-    () => taille(TRILLION, BRILLANT),
-    () => taille(Array.from({ length: 20 }, (_, i) => { const t = i * Math.PI / 10, c = Math.cos(t), s = Math.sin(t); return [Math.sign(c) * Math.abs(c) ** 0.57, Math.sign(s) * Math.abs(s) ** 0.57 * 0.92]; }), BRILLANT),
+  const PLANS = [
+    null,
+    [ronde(16, 1, 0.74), BRILLANT],
+    [[0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1].map((k, i) => { const x = Math.cos(k * Math.PI / 6); return [x, (i < 7 ? 1 : -1) * 0.62 * (1 - Math.abs(x) ** 1.6)]; }),
+      [[0.5, 0.36], [0.8, 0.2], [1, 0], [1, -0.06], [0.5, -0.5], [0, -0.9]]],
+    [Array.from({ length: 16 }, (_, i) => { const t = i * Math.PI / 8; return [Math.cos(t) * 0.9, Math.sin(t) * Math.sin(t / 2) ** 1.5 * 1.15]; }), BRILLANT],
+    [[[1, -0.44], [1, 0.44], [0.7, 0.74], [-0.7, 0.74], [-1, 0.44], [-1, -0.44], [-0.7, -0.74], [0.7, -0.74]],
+      [[0.6, 0.4], [0.78, 0.28], [0.92, 0.14], [1, 0], [1, -0.06], [0.84, -0.3], [0.64, -0.55], [0.42, -0.78], [0.3, -0.9]]],
+    [ronde(6, 0.62, 0.62), [[0.3, 0.98], [1, 0.5], [1, -0.5], [0.3, -0.98]]],
+    [TRILLION, BRILLANT],
+    [Array.from({ length: 20 }, (_, i) => { const t = i * Math.PI / 10, c = Math.cos(t), s = Math.sin(t); return [Math.sign(c) * Math.abs(c) ** 0.57, Math.sign(s) * Math.abs(s) ** 0.57 * 0.92]; }), BRILLANT],
     /* Princesse : carré aux coins à peine coupés, pavillon profond. */
-    () => taille([[1, 0.86], [0.86, 1], [-0.86, 1], [-1, 0.86], [-1, -0.86], [-0.86, -1], [0.86, -1], [1, -0.86]],
-      [[0.6, 0.42], [0.84, 0.28], [1, 0.06], [1, -0.05], [0.62, -0.5], [0.3, -0.82], [0, -1]]),
+    [[[1, 0.86], [0.86, 1], [-0.86, 1], [-1, 0.86], [-1, -0.86], [-0.86, -1], [0.86, -1], [1, -0.86]],
+      [[0.6, 0.42], [0.84, 0.28], [1, 0.06], [1, -0.05], [0.62, -0.5], [0.3, -0.82], [0, -1]]],
     /* Hexagone : couronne en gradins, comme une taille d'escalier. */
-    () => taille(ronde(6, 1, 1), [[0.56, 0.4], [0.78, 0.27], [1, 0.1], [1, -0.04], [0.8, -0.28], [0.58, -0.54], [0.36, -0.78], [0.16, -0.94]]),
+    [ronde(6, 1, 1), [[0.56, 0.4], [0.78, 0.27], [1, 0.1], [1, -0.04], [0.8, -0.28], [0.58, -0.54], [0.36, -0.78], [0.16, -0.94]]],
     /* Rose : un dôme de facettes triangulaires sur un dessous plat. */
-    () => taille(ronde(10, 1, 1), [[0, 0.7], [0.4, 0.5], [0.76, 0.22], [1, -0.06], [1, -0.34]]),
+    [ronde(10, 1, 1), [[0, 0.7], [0.4, 0.5], [0.76, 0.22], [1, -0.06], [1, -0.34]]],
     /* Écusson : cinq côtés, la pointe en bas. */
-    () => taille([[0.18, -1], [0.9, -0.25], [0.62, 0.9], [-0.62, 0.9], [-0.9, -0.25], [-0.18, -1]], BRILLANT)
+    [[[0.18, -1], [0.9, -0.25], [0.62, 0.9], [-0.62, 0.9], [-0.9, -0.25], [-0.18, -1]], BRILLANT]
   ];
+  const FORMES = PLANS.map(p => () => p ? taille(...p) : maillage());
+  window.plansPierre = PLANS;                          // la pierre ouverte du Suivi (js/strates.js) taille les mêmes formes
 
   /* ---------- Le moteur : un contexte pour toutes les pierres ---------- */
   const TAILLE = 512;
@@ -263,7 +265,8 @@ void main() {
 
   /* ---------- Une pierre par élément .op-gem ---------- */
   const pierres = new Set();
-  window.relitPierres = () => pierres.forEach(p => { p.pal = palette(p.el); });   // appelé quand une teinte change
+  window.palettePierre = palette;
+  window.relitPierres = () => { pierres.forEach(p => { p.pal = palette(p.el); }); document.dispatchEvent(new Event("pierre-couleurs")); };   // appelé quand une teinte change
   window.pierre3dOk = () => !!moteur();   // l'Atelier ne propose les finitions que si on peut les voir
   const calme = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const nombre = (el, k, defaut) => { const x = parseFloat(el.style.getPropertyValue(k)); return Number.isFinite(x) ? x : defaut; };

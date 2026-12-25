@@ -186,15 +186,15 @@ function clubMelange() {
 /* La carte arrivée au milieu se sent sous le doigt. */
 function clubCentre(z) { const m = z.scrollLeft + z.clientWidth / 2; let k = 0, d = 1e9; [...z.children].forEach((e, i) => { const x = Math.abs(e.offsetLeft - z.offsetLeft + e.offsetWidth / 2 - m); if (x < d) { d = x; k = i; } }); const change = z.dataset.ici !== undefined && Number(z.dataset.ici) !== k; z.dataset.ici = k; return change; }
 document.addEventListener("scroll", e => { const z = e.target; if (!z.dataset || !z.dataset.rang) return; clubVue.rangs[z.dataset.rang] = z.scrollLeft; if (z.id === "cl-pont" && clubCentre(z)) haptique("selection"); }, { capture: true, passive: true });
-/* Un favori : quelques éclats de pierre partent du cœur. */
+/* Un favori : le cœur se remplit (js/petits.js), puis quelques éclats de pierre en partent. */
 function clubEclats(b) {
-  if (clubCalme() || !b.animate) return; const r = b.querySelector(".icon").getBoundingClientRect(), z = document.createElement("div"); z.className = "cl-eclats"; z.setAttribute("aria-hidden", "true"); z.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px`; document.body.append(z);
+  if (clubCalme() || !b.animate || !b.isConnected) return; const r = b.querySelector(".icon").getBoundingClientRect(), z = document.createElement("div"); z.className = "cl-eclats"; z.setAttribute("aria-hidden", "true"); z.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px`; document.body.append(z);
   for (let i = 0; i < 9; i++) { const f = document.createElement("i"), a = i / 9 * Math.PI * 2 + .3, d = 26 + i * 7 % 20; z.append(f); f.animate([{ transform: `rotate(${a}rad) translateX(6px) scale(.4)`, opacity: 1 }, { transform: `rotate(${a}rad) translateX(${d}px) scale(1) rotate(${90 + i * 30}deg)`, opacity: 1, offset: .55 }, { transform: `rotate(${a}rad) translate(${d + 6}px, 0) scale(.2) rotate(${160 + i * 30}deg)`, opacity: 0 }], { duration: 620, easing: "cubic-bezier(.16, 1, .3, 1)", fill: "forwards" }); }
-  b.querySelector(".icon").animate([{ scale: 1 }, { scale: .7 }, { scale: 1.25 }, { scale: 1 }], { duration: 380, easing: "ease-out" }); setTimeout(() => z.remove(), 700);
+  setTimeout(() => z.remove(), 700);
 }
 /* Le cœur change sur place : redessiner l'écran ferait perdre la position des rangées. */
 function clubAimer(b) {
-  const id = b.dataset.id, on = clubBascule("favoris", id); haptique(on ? "succes" : "selection"); if (on) clubEclats(b); const p = Club.programmes("aimes").find(x => x.id === id);
+  const id = b.dataset.id, on = clubBascule("favoris", id); haptique(on ? "succes" : "selection"); verse(b.querySelector(".icon"), on); if (on) setTimeout(() => clubEclats(b), 300); const p = Club.programmes("aimes").find(x => x.id === id);
   if (clubVue.cat === "favoris") { renderClub(); return; }
   document.querySelectorAll("#club-contenu .cl-coeur").forEach(c => { if (c.dataset.id !== id || !p) return; c.setAttribute("aria-pressed", String(on)); c.setAttribute("aria-label", `${on ? "Retirer des favoris" : "Mettre en favori"}, ${p.favoris} favoris`); c.querySelector("span").textContent = p.favoris; });
 }
@@ -307,7 +307,7 @@ function clubProfil() {
         <label class="cl-ajout"><input type="file" name="portrait" accept="image/*" aria-label="Choisir une photo"><span class="cl-visage">${icon("camera")}</span></label></fieldset>
       <label class="set-row set-check"><span class="set-lab">Apparaître au classement<span class="set-sub">Ton pseudo et tes carats de la semaine</span></span><input type="checkbox" name="rang"${e.rang ? " checked" : ""}></label>
       <label class="set-row set-check"><span class="set-lab">Profil privé<span class="set-sub">Seules les personnes que tu acceptes voient ton fil</span></span><input type="checkbox" name="prive"${e.prive ? " checked" : ""}></label>
-      ${neuf ? `<label class="set-row set-check"><span class="set-lab">J'ai 15 ans ou plus, et je respecte les règles<span class="set-sub">Pas de nudité, pas d'insultes, pas de produits dopants, et seulement tes propres photos</span></span><input type="checkbox" name="regles"></label>` : ""}
+      ${neuf ? `<label class="set-row set-check"><span class="set-lab">J'ai 15 ans ou plus, et je respecte les règles<span class="set-sub">Pas de nudité, pas d'insultes, pas de produits dopants, et seulement tes propres photos</span></span><input type="checkbox" class="coche" name="regles"></label>` : ""}
       <p class="part-etat" id="cl-etat" role="status"></p>
       <button type="submit" class="btn btn-primary cl-large">${neuf ? "Rejoindre" : "Enregistrer"}</button></form>
       ${neuf ? "" : `<button type="button" class="btn btn-ghost btn-sm cl-quitter" data-cl="quitter">Supprimer mon profil</button>`}`);
@@ -361,7 +361,7 @@ function clubAvis(id) {
 }
 const clubFini = msg => { closeSheet(); renderClub(); toast(msg, 3500); };
 
-document.addEventListener("click", e => {
+document.addEventListener("click", async e => {
   const x = e.target.closest && e.target.closest("[data-cl]"); if (!x) return;
   const act = x.dataset.cl, id = x.dataset.id;
   if (act === "onglet") { if (!x.parentElement.dataset.glisse) { haptique("leger"); clubOnglet(x.dataset.k); } }
@@ -384,7 +384,7 @@ document.addEventListener("click", e => {
   else if (act === "signaler") { clubBascule("masques", id); clubFini("Merci. Ce contenu est masqué pour toi."); }
   else if (act === "bloquer") { clubBascule("bloques", x.dataset.nom); clubFini(`Tu ne verras plus ${x.dataset.nom}.`); }
   else if (act === "retirer") { Club.retirer(id); clubFini("Retiré."); }
-  else if (act === "quitter") { if (confirm("Supprimer ton profil du club ? Tes programmes proposés, tes avis, tes favoris et tes photos publiées seront retirés. Tes séances ne bougent pas.")) { Club.fil().filter(f => f.moi).forEach(f => Club.retirer(f.id)); localStorage.removeItem(CLUB_CLE); clubFini("Ton profil est supprimé."); } }
+  else if (act === "quitter") { if (await demande("Supprimer ton profil du club ? Tes programmes proposés, avis, favoris et photos publiées partent avec lui. Tes séances ne bougent pas.", { oui: "Supprimer" })) { Club.fil().filter(f => f.moi).forEach(f => Club.retirer(f.id)); localStorage.removeItem(CLUB_CLE); clubFini("Ton profil est supprimé."); } }
 });
 document.getElementById("modal-content").addEventListener("change", async e => {
   if (e.target.matches('#cl-profil [name="portrait"]')) {

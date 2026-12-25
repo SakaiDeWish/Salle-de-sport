@@ -49,6 +49,8 @@ const ICON_SPRITE = `
   <symbol id="ic-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></symbol>
   <symbol id="ic-share" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m8 7 4-4 4 4"/><path d="M7 11H5v10h14V11h-2"/></symbol>
   <symbol id="ic-upload" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 21h16"/></symbol>
+  <symbol id="ic-points" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2" stroke-linecap="round"/></symbol>
+  <symbol id="ic-descend" viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h6"/></symbol>
   <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
   <symbol id="ic-note" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5Z"/><path d="M16 3v4h4"/><path d="M9 12h6M9 16h6"/></symbol>
   <symbol id="ic-link" viewBox="0 0 24 24"><path d="M9 15l6-6"/><path d="M11 6.5 13 4.5a4 4 0 0 1 6 6L17 12.5"/><path d="M13 17.5 11 19.5a4 4 0 0 1-6-6L7 11.5"/></symbol>
@@ -89,6 +91,13 @@ const ICON_SPRITE = `
   <symbol id="ic-tick" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
   <symbol id="ic-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /> <path d="M8 16H3v5" /></symbol>
   <symbol id="ic-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /></symbol>
+  <!-- Ta salle : ce qui se décore -->
+  <symbol id="ic-roller" viewBox="0 0 24 24"><rect x="3" y="3" width="14" height="6" rx="1.5"/><path d="M17 6h4v5.5h-9V15"/><rect x="10.3" y="15" width="3.4" height="6" rx="1.2"/></symbol>
+  <symbol id="ic-floor" viewBox="0 0 24 24"><path d="M7.5 6h9L22 18H2Z"/><path d="M12 6v12"/><path d="M5 11.8h14"/></symbol>
+  <symbol id="ic-window" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="15" rx="1.2"/><path d="M12 3v15"/><path d="M4 10.5h16"/><path d="M2.5 21h19"/></symbol>
+  <symbol id="ic-bench" viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="4" rx="1.8"/><path d="M6.5 12v7"/><path d="M17.5 12v7"/><path d="M4 19h5"/><path d="M15 19h5"/></symbol>
+  <symbol id="ic-plant" viewBox="0 0 24 24"><path d="M12 15V9"/><path d="M12 9.5C12 6 9.8 4 6 4c0 3.6 2.2 5.6 6 5.5Z"/><path d="M12 12c0-3 2-4.8 6-4.8 0 3.2-2.2 4.9-6 4.8Z"/><path d="M7 15h10l-1.3 6H8.3Z"/></symbol>
+  <symbol id="ic-kettlebell" viewBox="0 0 24 24"><path d="M8.8 9.6 7.6 5.8A2.2 2.2 0 0 1 9.7 3h4.6a2.2 2.2 0 0 1 2.1 2.8l-1.2 3.8"/><circle cx="12" cy="15" r="6.3"/></symbol>
   <symbol id="ic-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></symbol>
   <symbol id="ic-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></symbol>
   <symbol id="ic-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5" /> <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></symbol>

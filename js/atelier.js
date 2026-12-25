@@ -136,7 +136,7 @@ function construitAtelier() {
   atelier.innerHTML = `
     <button type="button" class="oj-close at-close" aria-label="Fermer">${icon("x")}</button>
     <h2 class="oj-titre">Atelier</h2>
-    <p class="at-sous">Choisis la teinte et la taille de ta pierre. Son éclat, lui, ne se gagne qu'à l'entraînement. Les étoiles se gagnent en attrapant les étoiles filantes, en relevant les défis, en battant des records et en obtenant des badges.</p>
+    <p class="at-sous">Choisis la teinte et la taille de ta pierre. Son éclat, lui, ne se gagne qu'à l'entraînement. Les étoiles se gagnent en attrapant les étoiles filantes, en relevant les défis, en battant des records et en obtenant des badges. Elles décorent aussi ta salle, dans Suivi.</p>
     <div class="at-scene"><div class="op-gem op-gem-atelier" id="at-gem"></div><p class="at-taille" id="at-taille"></p></div>
     <div class="at-solde">Tes étoiles <b>★ <span class="at-solde-n">0</span></b><span class="at-coll">Collection <b id="at-coll"></b></span></div>
     <div class="at-nuancier" id="at-nuancier" role="listbox" aria-label="Teintes"></div>

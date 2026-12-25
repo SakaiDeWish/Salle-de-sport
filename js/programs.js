@@ -210,15 +210,14 @@ function renderProgramsPanel() {
     b.addEventListener("click", () => supprimerProgramme(b.dataset.id)));
 }
 
-/* Supprime un programme (après confirmation). Si c'était l'actif, le suivant de la liste prend sa place ;
-   s'il n'en reste aucun, on revient au générateur. */
+/* Supprime un programme, sans demander : « Annuler » le remet à sa place. Si c'était l'actif, le suivant
+   de la liste prend sa place ; s'il n'en reste aucun, on revient au générateur. */
 function supprimerProgramme(id) {
   syncActive();
-  const p = getPrograms().find(x => x.id === id);
+  const rang = getPrograms().findIndex(x => x.id === id), p = getPrograms()[rang], actif = getActiveId() === id;
   if (!p) return;
-  if (!confirm(`Supprimer le programme « ${p.nom} » ? Tes séances déjà faites sont conservées.`)) return;
   savePrograms(getPrograms().filter(x => x.id !== id));
-  if (getActiveId() === id) {
+  if (actif) {
     const reste = getPrograms();
     if (reste.length) setActiveProgram(reste[0]);
     else {
@@ -231,7 +230,12 @@ function supprimerProgramme(id) {
   }
   renderProgramsPanel();
   if (typeof renderHome === "function") renderHome();
-  if (typeof toast === "function") toast("Programme supprimé.", 2500);
+  annulable(`« ${p.nom} » supprimé. Tes séances faites restent.`, () => {
+    const l = getPrograms(), seul = !l.length;
+    if (!l.some(x => x.id === id)) { l.splice(rang, 0, p); savePrograms(l); }
+    if (actif) { setActiveProgram(p); renderProgram(p); if (seul) document.querySelector('.seg[data-ppanel="actuel"]')?.click(); }
+    renderProgramsPanel(); renderHome();
+  });
 }
 
 /* Plateau : pour chaque exercice du programme, on regarde ses dernières
@@ -287,6 +291,7 @@ function renderProjection(p) {
 /* ==================== ÉDITEUR DE PROGRAMME ==================== */
 const builderModal = document.getElementById("builder");
 let builderState = null; // copie de travail du programme
+let builderDepart = "";  // ce qu'elle était à l'ouverture
 
 function newEmptyProgram() {
   const profil = loadJSON(STORAGE_KEYS.profil, null) || {};
@@ -386,10 +391,20 @@ function openBuilder(programId, prefill = null) {
     : programId
       ? JSON.parse(JSON.stringify(getPrograms().find(p => p.id === programId)))
       : newEmptyProgram();
+  builderDepart = prefill ? "" : JSON.stringify(builderState);
+  montrerBuilder();
+}
+function montrerBuilder() {
   renderBuilder();
   builderModal.classList.remove("hidden");
   focusEntre("builder", builderModal.querySelector(".modal-box"));
   document.body.style.overflow = "hidden";
+}
+/* Fermer sans enregistrer ne demande rien : si quelque chose avait changé, « Rouvrir » rend l'éditeur tel quel. */
+function quitterBuilder() {
+  const b = builderState, change = b.days.some(d => d.exercices.length) && JSON.stringify(b) !== builderDepart;
+  closeBuilder();
+  if (change) annulable("Fermé sans enregistrer.", () => { builderState = b; montrerBuilder(); }, "Rouvrir");
 }
 
 function closeBuilder() {
@@ -397,7 +412,7 @@ function closeBuilder() {
   builderModal.classList.add("hidden");
   document.body.style.overflow = "";
 }
-document.getElementById("builder-close").addEventListener("click", closeBuilder);
+document.getElementById("builder-close").addEventListener("click", quitterBuilder);
 builderModal.querySelector(".modal-backdrop").addEventListener("click", closeBuilder);
 
 /* Suggestion pour un jour : complète les muscles du jour (isolation si les
@@ -508,10 +523,9 @@ function renderBuilder() {
     inp.addEventListener("input", e => { b.days[+inp.dataset.d].titre = e.target.value; }));
   box.querySelectorAll(".b-day-del").forEach(btn =>
     btn.addEventListener("click", () => {
-      if (!confirm("Supprimer cette séance du programme ?")) return;
-      b.days.splice(+btn.dataset.d, 1);
-      b.days.forEach((day, i) => { day.numero = i + 1; });
-      rerender();
+      const d = +btn.dataset.d, [jour] = b.days.splice(d, 1), suite = () => { b.days.forEach((day, i) => { day.numero = i + 1; }); rerender(); };
+      suite();
+      annulable(`« ${jour.titre} » retirée du programme.`, () => { if (builderState === b) { b.days.splice(d, 0, jour); suite(); } });
     }));
   box.querySelectorAll("input[data-f]").forEach(inp =>
     inp.addEventListener("change", () => {
@@ -522,7 +536,10 @@ function renderBuilder() {
   box.querySelectorAll(".b-fiche").forEach(btn =>
     btn.addEventListener("click", () => openExercise(btn.dataset.exid)));
   box.querySelectorAll(".b-del").forEach(btn =>
-    btn.addEventListener("click", () => { b.days[+btn.dataset.d].exercices.splice(+btn.dataset.i, 1); rerender(); }));
+    btn.addEventListener("click", () => {
+      const L = b.days[+btn.dataset.d].exercices, i = +btn.dataset.i, [l] = L.splice(i, 1); rerender();
+      annulable(`« ${l.exercice.nom} » retiré.`, () => { if (builderState === b) { L.splice(i, 0, l); rerender(); } });
+    }));
   box.querySelectorAll(".b-up").forEach(btn =>
     btn.addEventListener("click", () => {
       const arr = b.days[+btn.dataset.d].exercices, i = +btn.dataset.i;
@@ -583,7 +600,7 @@ function renderBuilder() {
     btn.addEventListener("click", () => {
       const day = b.days[+btn.dataset.d];
       const ex = suggestForDay(day);
-      if (!ex) { alert("Rien à suggérer de plus pour cette séance."); return; }
+      if (!ex) { toast("Rien à suggérer de plus pour cette séance.", 3000); return; }
       day.exercices.push(builderLine(ex));
       rerender();
     }));
@@ -621,7 +638,7 @@ function renderBuilder() {
       day.numero = i + 1;
       day.focus = day.focus || [...new Set(day.exercices.map(l => LABELS.groupes[l.exercice.groupe]))].slice(0, 4).join(" · ");
     });
-    if (b.days.every(d => d.exercices.length === 0)) { alert("Ajoute au moins un exercice avant d'enregistrer."); return; }
+    if (b.days.every(d => d.exercices.length === 0)) { toast("Ajoute au moins un exercice avant d'enregistrer.", 3000); return; }
     upsertProgram(b);
     if (activate || b.id === getActiveId()) { setActiveProgram(b); renderProgram(b); }
     closeBuilder();
@@ -629,7 +646,7 @@ function renderBuilder() {
   };
   document.getElementById("b-save").addEventListener("click", () => save(false));
   document.getElementById("b-save-activate").addEventListener("click", () => save(true));
-  document.getElementById("b-cancel").addEventListener("click", closeBuilder);
+  document.getElementById("b-cancel").addEventListener("click", quitterBuilder);
 }
 
 /* ---------- « Refaire ça » : programme depuis une séance passée ---------- */

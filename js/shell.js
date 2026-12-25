@@ -181,7 +181,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v203";
+const APP_VERSION = "v204";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -385,8 +385,7 @@ function settingsHtml() {
           <span class="set-sub" id="set-version-sub">Celle qui tourne en ce moment sur cet appareil.</span></span>
         <span class="set-version" id="set-version">${esc(APP_VERSION)}</span>
       </div>
-      <p class="set-sub">CARAT — Échauffe-toi avant chaque séance ; en cas de doute,
-        consulte un professionnel de santé.</p>
+      <p class="set-sub">Échauffe-toi avant chaque séance. En cas de doute, consulte un professionnel de santé.</p>
       <p class="set-sub"><a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p>
       ${(() => { let n = 0; try { n = (JSON.parse(localStorage.getItem("gymcoach.diag")) || []).length; } catch { /* rien */ } return n
         ? `<div class="set-row"><span class="set-lab">Anomalies d'affichage<span class="set-sub">${n} relevé${n > 1 ? "s" : ""} (barre du bas décalée)</span></span>
@@ -441,10 +440,13 @@ function openSettings() {
   document.getElementById("set-diag")?.addEventListener("click", async () => {
     const txt = localStorage.getItem("gymcoach.diag") || "[]";
     try { await navigator.clipboard.writeText(txt); if (typeof toast === "function") toast("Relevé copié : colle-le dans la conversation.", 3000); }
-    catch { prompt("Copie ce relevé :", txt); }
+    catch {                                                                              // copie refusée : le relevé s'affiche, déjà sélectionné
+      const z = document.getElementById("set-releve") || Object.assign(document.createElement("textarea"), { id: "set-releve", readOnly: true, rows: 4 });
+      z.setAttribute("aria-label", "Relevé à copier"); z.value = txt; document.getElementById("set-diag").closest(".set-row").after(z); z.focus(); z.select();
+    }
   });
   document.getElementById("set-premium").addEventListener("click", () => ouvrirPremium());
-  document.getElementById("set-csv").addEventListener("click", () => premiumPour("csv") && exporterCsv());
+  document.getElementById("set-csv").addEventListener("click", e => premiumPour("csv") && exporterCsv(e));
   document.getElementById("set-gratuit")?.addEventListener("change", e => {   // version de test seulement
     try { if (e.target.checked) { localStorage.setItem("gymcoach.verrou", "1"); localStorage.removeItem(PREMIUM_CLE); } else localStorage.removeItem("gymcoach.verrou"); } catch { /* stockage indisponible */ }
     location.reload();

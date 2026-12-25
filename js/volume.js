@@ -122,18 +122,23 @@ async function carteSeanceBlob(r) {
   return new Promise(ok => c.toBlob(ok, "image/png"));
 }
 
-async function partagerSeance(r, bouton) {
-  if (bouton) bouton.disabled = true;
+/* Le menu de partage du téléphone ; sans lui, l'image est téléchargée. Rend vrai si l'image est partie. */
+async function partagerImage(blob, nom, titre) {
+  if (!blob) return false;
   try {
-    const blob = await carteSeanceBlob(r);
-    if (!blob) return;
-    const fichier = new File([blob], "seance-carat.png", { type: "image/png" });
-    if (!Natif.estNatif() && navigator.canShare && navigator.canShare({ files: [fichier] })) {
-      await navigator.share({ files: [fichier], title: r.nom || "Séance" });
-    } else await Natif.exporterFichier("seance-carat.png", blob);
+    const fichier = new File([blob], nom, { type: "image/png" });
+    if (!Natif.estNatif() && navigator.canShare && navigator.canShare({ files: [fichier] })) { await navigator.share({ files: [fichier], title: titre }); return true; }
+    return await Natif.exporterFichier(nom, blob);
   } catch (e) {
     if (!e || e.name !== "AbortError") console.info("Carat : partage impossible", e && e.name);   // annulé par la personne : rien à dire
-  } finally {
-    if (bouton) bouton.disabled = false;
+    return false;
   }
 }
+/* Un bouton « Partager » : l'image se prépare, part, et le bouton le montre (js/petits.js). */
+async function partageBouton(bouton, image, nom, titre) {
+  if (bouton?.getAttribute("aria-busy")) return;                            // double appui
+  const j = jauge(bouton); let parti = false;
+  try { j.va(.3); const blob = await image(); j.va(1); parti = await partagerImage(blob, nom, titre); }
+  finally { if (parti) j.fini(); else j.rate(); }
+}
+const partagerSeance = (r, bouton) => partageBouton(bouton, () => carteSeanceBlob(r), "seance-carat.png", r.nom || "Séance");

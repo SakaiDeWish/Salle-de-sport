@@ -3,9 +3,9 @@ process.env.CYCLE = '1';
 const { chromium, EXE, servir } = require('./lib.js');
 (async () => {
   const b = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] }), pb = [], err = [], verif = (c, m) => { if (!c) pb.push(m); }, url = await servir(), CAP = process.env.CAPTURES;
-  const page = async (cles = {}, w = 390, h = 844) => { const c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' }), p = await c.newPage(); p.setDefaultTimeout(25000); p.on('pageerror', e => err.push(String(e))); p.on('dialog', d => d.accept());
+  const page = async (cles = {}, w = 390, h = 844) => { const c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' }), p = await c.newPage(); p.setDefaultTimeout(25000); p.on('pageerror', e => err.push(String(e))); await require('./lib.js').oui(p);
     await p.addInitScript(([cles, coque]) => { sessionStorage.setItem('gymcoach.intro', '1'); if (coque) localStorage.setItem('gymcoach.coque', '1'); if (!localStorage.getItem('gymcoach.onboarded')) { localStorage.setItem('gymcoach.onboarded', '1'); for (const k in cles) localStorage.setItem(k, cles[k]); } }, [cles, !!process.env.COQUE]); await p.goto(url); await p.waitForTimeout(700); return p; };
-  const vu = { 'gymcoach.cycle': '{"vu":true}', 'gymcoach.completer': '{"vu":true}' }, txt = (p, s) => p.evaluate(s => (document.querySelector(s)?.innerText || '').replace(/\s+/g, ' '), s), etat = p => p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => !/homeEpure|erreurs/.test(k)).sort()));
+  const vu = { 'gymcoach.cycle': '{"vu":true}', 'gymcoach.completer': '{"vu":true}' }, txt = (p, s) => p.evaluate(s => (document.querySelector(s)?.innerText || '').replace(/\s+/g, ' '), s), etat = p => p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => !/homeEpure|erreurs|eteint/.test(k)).sort()));
   const programme = p => p.evaluate(() => registerGeneratedProgram(generateProgram({ prenom: 'Champion', objectif: 'masse', niveau: 'debutant', jours: 3, materiel: 'salle', priorite: null, split: 'fullbody' })));
 
   /* L'app éteinte : la vraie interface en gris, à sa place, sans trace ; toucher une case l'allume ; la pierre et les défis sont les vrais. */

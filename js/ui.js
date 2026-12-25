@@ -271,6 +271,7 @@ document.addEventListener("click", e => {
   const on = toggleFavorite(btn.dataset.fav);
   btn.classList.toggle("fav-on", on);
   btn.innerHTML = icon("star", on ? "on" : "");
+  verse(btn.firstElementChild, on); haptique(on ? "succes" : "selection");
   btn.setAttribute("aria-pressed", String(on));
   btn.title = on ? "Retirer des favoris" : "Ajouter aux favoris";
   if (typeof renderLibrary === "function" && libState.favOnly) renderLibrary();

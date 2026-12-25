@@ -1,50 +1,49 @@
-/* Score de force : 1RM estimé / poids de corps, placé dans les déciles de van den Hoek et al. 2024. */
-const { ouvrir } = require('./lib.js');
-let ko = 0;
-const verifie = (nom, ok, detail) => { if (!ok) ko++; console.log((ok ? '  ok   ' : '  ÉCHEC ') + nom + (detail !== undefined ? ' : ' + JSON.stringify(detail) : '')); };
-
+/* v204 : la séance sans fenêtres, première partie : repos, charge, correction, défaire, menu */
+const { chromium, servir, EXE } = require('./lib.js');
 (async () => {
-  const { b, p, err } = await ouvrir();
-  const sf = (exId, best, rm) => p.evaluate(([e, bs, r]) => scoreForce(e, { best: bs, rm: r }), [exId, best, rm]);
-  const profil = (n, pesees) => p.evaluate(([n, w]) => { saveJSON(STORAGE_KEYS.nutrition, n); saveJSON(STORAGE_KEYS.weights, w); }, [n, pesees]);
-
-  await profil(null, []);
-  verifie('Sans profil : demande le sexe', (await sf('squat-barre', { poids: 100, reps: 5 }, 117))?.manque === 'ton sexe');
-  verifie('Exercice sans barème : rien', (await sf('curl-biceps', { poids: 10, reps: 5 }, 12)) === null);
-
-  /* homme de 25 ans, nutrition dit 90 kg mais la dernière pesée dit 80 kg */
-  await profil({ sexe: 'h', age: 25, poids: 90 }, [{ date: 1, kg: 85 }, { date: 3, kg: 80 }, { date: 2, kg: 82 }]);
-  const sq = await sf('squat-barre', { poids: 120, reps: 5 }, 140);
-  verifie('Squat 140 / 80 kg = 1,75, pile au 10e percentile homme 18-35', sq.ratio === 1.75 && sq.rang === 'entre le 10e et le 20e percentile' && sq.age === '18 à 35 ans', sq);
-  const dc = await sf('developpe-couche-barre', { poids: 100, reps: 3 }, 110);
-  verifie('Développé couché 110 / 80 = 1,38 : entre 20e et 30e', dc.rang === 'entre le 20e et le 30e percentile', dc);
-  verifie('Au-dessus du 90e', (await sf('souleve-de-terre', { poids: 260, reps: 1 }, 270)).rang === 'au-dessus du 90e percentile');
-  verifie('Sous le 10e', (await sf('souleve-de-terre', { poids: 100, reps: 1 }, 103)).rang === 'sous le 10e percentile');
-  verifie('Plus de 10 répétitions : pas de score', /10 répétitions ou moins/.test((await sf('squat-barre', { poids: 60, reps: 15 }, 90)).manque));
-
-  /* femme de 40 ans, poids pris dans nutrition faute de pesée */
-  await profil({ sexe: 'f', age: 40, poids: 60 }, []);
-  const sdt = await sf('souleve-de-terre', { poids: 100, reps: 1 }, 103);
-  verifie('Soulevé 103 / 60 = 1,72, femme 36-59 : entre 30e et 40e', sdt.ratio === 1.72 && sdt.rang === 'entre le 30e et le 40e percentile' && sdt.age === '36 à 59 ans' && sdt.qui === 'compétitrices', sdt);
-
-  /* âge absent : tranche 18-35, et l'écran le dit */
-  await profil({ sexe: 'h', poids: 80 }, []);
-  verifie('Âge absent : tranche 18-35 signalée', (await sf('squat-barre', { poids: 120, reps: 5 }, 140)).ageDevine === true);
-
-  /* rendu dans le bloc de stats, avec un vrai historique */
-  await p.evaluate(() => {
-    saveJSON(STORAGE_KEYS.nutrition, { sexe: 'h', age: 25, poids: 80 });
-    setHistory([{ date: Date.now(), exercises: [{ exId: 'squat-barre', sets: [{ poids: 120, reps: 5 }] }] }]);
-  });
-  const html = await p.evaluate(() => exerciseStatsBlock({ id: 'squat-barre' }));
-  verifie('Bloc de stats : score et source affichés', /1,75 × ton poids/.test(html) && /van den Hoek et al\. 2024/.test(html) && /CC BY/.test(html));
-  verifie('Bloc d\'un exercice sans barème : pas de case', !/Score de force/.test(await p.evaluate(() => {
-    setHistory([{ date: Date.now(), exercises: [{ exId: 'curl-biceps', sets: [{ poids: 10, reps: 8 }] }] }]);
-    return exerciseStatsBlock({ id: 'curl-biceps' });
-  })));
-
-  verifie('Aucune erreur de page', err.length === 0, err);
-  console.log(ko ? `ÉCHECS ${ko}` : 'tout bon');
-  await b.close();
-  process.exit(ko ? 1 : 0);
-})();
+  const nav = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] }), c = await nav.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', hasTouch: true, isMobile: true }), p = await c.newPage(), err = [];
+  p.on('pageerror', e => err.push(String(e))); p.setDefaultTimeout(8000);
+  await p.addInitScript(q => { try { localStorage.setItem('gymcoach.onboarded', '1'); sessionStorage.setItem('gymcoach.intro', '1'); if (q) localStorage.setItem('gymcoach.coque', '1'); } catch (e) {} }, !!process.env.COQUE);
+  await p.goto(await servir()); await p.waitForTimeout(500);
+  const cdp = await c.newCDPSession(p), doigt = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const pb = [], ok = (v, nom, d = '') => { if (!v) pb.push(nom + (d !== '' ? ' : ' + JSON.stringify(d) : '')); }, ev = f => p.evaluate(f), dodo = ms => p.waitForTimeout(ms);
+  const bas = () => ev(() => document.getElementById('bas').classList.contains('on') ? document.getElementById('bas-texte').textContent : null), defaire = async () => { await p.click('#bas [data-bas="1"]'); await dodo(300); };
+  const centre = async s => { await p.evaluate(x => document.querySelector(x).scrollIntoView({ block: 'center', behavior: 'instant' }), s); await dodo(120); const r = await p.locator(s).first().boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  const lu = () => ev(() => document.querySelector('.ri b').textContent), long = async s => { const [x, y] = await centre(s); await doigt('touchStart', x, y); await dodo(520); await doigt('touchEnd'); await dodo(300); };
+  await p.evaluate(() => { const t = allExercisesForUI(), l = ['squat-barre', 'developpe-couche-barre', 'gainage'].map((id, i) => t.find(e => e.id === id) || t.find(e => e.materiel === ['barre', 'halteres', 'poids-du-corps'][i] && e.id !== 'squat-barre')); startSession('Jambes', l.map((e, i) => newLiveExercise(e, i === 2 ? '3 × 45 s' : '4 × 8-10', 150, '1-2', null))); live.exercises[0].sets.push({ poids: 80, reps: 8, rir: 1, secondes: null, doneAt: Date.now() - 60000, restAfter: 120, note: '' }); saveLive(); showLive(); activateView('seance'); }); await dodo(500);
+  /* 1. cocher lance le repos sous la série */
+  await p.click('.cb[data-check="0"]'); await dodo(500);
+  let r = await ev(() => { const l = [...document.querySelectorAll('.live-ex-open .cb-list > li')].map(e => e.dataset.cle.replace(/\d{6,}/, '') + (e.classList.contains('live-detail-off') ? '(fermé)' : '')); return { l, grand: document.getElementById('rest-overlay').classList.contains('hidden'), n: live.exercises[0].sets.length }; });
+  ok(r.n === 2 && r.grand && r.l[2] === 'repos', 'repos sous la série', r);
+  const a = await lu(); await p.click('[data-repos="15"]'); await dodo(150); const b = await lu(); await p.click('[data-repos="-15"]'); await dodo(100); await p.click('[data-repos="-15"]'); await dodo(150); const d = await lu();
+  const s = t => { const m = /(\d+):(\d+)/.exec(t); return +m[1] * 60 + +m[2]; }; ok(Math.abs(s(b) - s(a) - 15) <= 1 && Math.abs(s(a) - s(d) - 15) <= 1, '+15 / -15', [a, b, d]);
+  ok(await ev(() => document.querySelector('.ri-astuce .rt-txt').textContent.length > 10), 'astuce');
+  const t1 = await ev(() => document.querySelector('.ri-astuce .rt-txt').textContent); await p.click('.ri-astuce'); await dodo(200); ok(t1 !== await ev(() => document.querySelector('.ri-astuce .rt-txt').textContent), 'astuce suivante');
+  await p.click('.ri-temps'); await dodo(300); ok(await ev(() => !document.getElementById('rest-overlay').classList.contains('hidden')), 'grand minuteur'); await p.click('#rest-minimize'); await dodo(400); ok(await ev(() => document.getElementById('rest-overlay').classList.contains('hidden') && !!document.querySelector('.ri')), 'retour à la ligne');
+  /* 2. la charge : règle, boutons, disques */
+  await p.click('.cb-row.next .cb-main'); await dodo(500);
+  const dis = () => ev(() => [...document.querySelectorAll('.next-edit .ch-disques i')].map(e => +e.dataset.d)), val = () => ev(() => document.getElementById('poids-0').value);
+  ok((await val()) === '80' && String(await dis()) === '25,5', 'disques de 80', [await val(), await dis()]);
+  await p.click('.next-edit .charge .step-btn[data-delta="1"]'); await dodo(500); ok((await val()) === '82.5' && String(await dis()) === '25,5,1.25', 'plus un cran', [await val(), await dis()]);
+  const [x, y] = await centre('.next-edit .regle-vue'); await doigt('touchStart', x, y); for (let k = 1; k <= 8; k++) { await doigt('touchMove', x - k * 13, y); await dodo(16); } await dodo(80); await doigt('touchEnd'); await dodo(900);
+  const v2 = await val(); ok(+v2 > 90 && +v2 % 2.5 === 0, 'règle au doigt', v2); ok(await ev(() => document.getElementById('cb-sum-0').textContent.includes(fmtPoids(+document.getElementById('poids-0').value))), 'le résumé suit');
+  /* valider pendant le repos : le précédent est rangé */
+  await dodo(800); await p.click('.cb[data-check="0"]'); await dodo(500);
+  r = await ev(() => live.exercises[0].sets.map(s => [s.poids, s.restAfter])); ok(r.length === 3 && r[1][1] >= 1 && r[2][0] === +v2, 'repos soldé en enchaînant', r);
+  /* 3. corriger une série */
+  await p.click('.cb-row.done [data-open-j="0"]'); await dodo(400); ok(!!await p.$('#ed-poids'), 'correction ouverte');
+  await p.click('[data-target="ed-reps"][data-delta="1"]'); await dodo(120); ok((await ev(() => live.exercises[0].sets[0].reps)) === 9 && (await ev(() => document.getElementById('ed-sum').textContent)).includes('× 9'), 'correction en direct');
+  await p.click('.set-edit-ok'); await dodo(300); ok(/Série 1/.test(await bas() || ''), 'défaire proposé', await bas()); await defaire(); ok((await ev(() => live.exercises[0].sets[0].reps)) === 8, 'correction défaite');
+  /* 4. décocher, remettre */
+  const avant = await ev(() => JSON.stringify(live.exercises[0].sets)); await p.click('.cb.on[data-undo-j="1"]'); await dodo(300); ok((await ev(() => live.exercises[0].sets.length)) === 2 && /retirée/.test(await bas()), 'série retirée', await bas()); await defaire(); ok((await ev(() => JSON.stringify(live.exercises[0].sets))) === avant, 'série remise');
+  /* 5. menu au doigt */
+  await long('.cb-row.done[data-j="0"] .cb-main'); r = await ev(() => { const m = document.querySelector('.mi-boite'); if (!m) return null; const b = m.getBoundingClientRect(); return { t: [...m.querySelectorAll('button')].map(e => e.textContent.trim()), dedans: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight }; });
+  ok(r && r.t.length === 4 && r.dedans, 'menu sous le doigt', r); ok(!await p.$('#ed-poids'), 'la ligne ne s’ouvre pas en plus');
+  await p.tap('.mi-boite [data-act="note"]'); await dodo(400); ok(!!await p.$('#note-input'), 'note'); await p.click('.note-chip'); await dodo(100); await p.click('.note-save'); await dodo(300); ok((await ev(() => live.exercises[0].sets[0].note)).length > 2, 'note gardée');
+  await long('.cb-row.done[data-j="1"] .cb-main'); await p.tap('.mi-boite [data-act="echec"]'); await dodo(300); ok((await ev(() => live.exercises[0].sets[1].type)) === 'echec', 'à l’échec');
+  await long('.cb-row.next .cb-main'); await p.tap('.mi-boite [data-act="echauffement"]'); await dodo(300); ok((await ev(() => live.exercises[0].typeProchaine)) === 'echauffement', 'échauffement prévu'); await p.click('.cb[data-check="0"]'); await dodo(900); ok((await ev(() => live.exercises[0].echauffements.length)) === 1, 'échauffement fait');
+  await long('.cb-row.warm .cb-main'); await p.tap('.mi-boite [data-act="oter"]'); await dodo(300); ok((await ev(() => live.exercises[0].echauffements.length)) === 0, 'échauffement retiré'); await defaire(); ok((await ev(() => live.exercises[0].echauffements.length)) === 1, 'échauffement remis');
+  await long('.cb-row.next .cb-main'); await p.touchscreen.tap(195, 40); await dodo(400); ok(!await p.$('.mi:not(.sort)'), 'menu refermé en touchant ailleurs');
+  console.log(pb.length ? 'PROBLÈMES ' + pb.length + '\n- ' + pb.join('\n- ') : 'PROBLÈMES 0', '| erreurs :', err.length ? err : 'aucune');
+  await nav.close();
+})().catch(e => { console.log('ERR ' + e.message.slice(0, 500)); process.exit(1); });

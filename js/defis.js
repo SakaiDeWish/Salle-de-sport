@@ -214,6 +214,6 @@ document.addEventListener("click", e => {
   else if (a === "autre") { saveJSON(GRAND_CLE, { ...g, tour: (g.tour || 0) + 1 }); haptique("selection"); }
   else if (a === "grand" && G.etat === "gagne") { saveJSON(GRAND_CLE, { tour: (g.tour || 0) + 1, dernier: G.d.id, repos: Date.now() + 7 * JOUR }); return dfGagne(b, GRAND_GAIN, G.d.nom, true); }
   else if (a === "passe") saveJSON(GRAND_CLE, { tour: (g.tour || 0) + 1, dernier: G.d.id });
-  else if (a === "abandon") { if (!confirm("Abandonner ce grand défi ? Ton avancée dessus sera perdue.")) return; saveJSON(GRAND_CLE, { tour: (g.tour || 0) + 1, dernier: G.d.id }); }
+  else if (a === "abandon") { saveJSON(GRAND_CLE, { tour: (g.tour || 0) + 1, dernier: G.d.id }); setTimeout(() => annulable("Grand défi abandonné.", () => { saveJSON(GRAND_CLE, g); renderDefis(); majDefis(); })); }
   renderDefis(); majDefis();
 });

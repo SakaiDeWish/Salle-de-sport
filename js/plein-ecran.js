@@ -784,7 +784,7 @@ document.addEventListener("click", e => {
   }
   /* Toucher le schéma lui-même, hors de ses boutons, ouvre ou ferme le détail. */
   if (pe.tourne && e.target.closest(".v3-toile")) return;             // le doigt vient de tourner le mannequin
-  if (e.target.closest(".pe-scene") && !e.target.closest("button, a, .pe-guide") && !peReserve(pe.index)) peDetail(!pe.detail);
+  if (e.target.closest(".pe-scene") && !e.target.closest("button, a, .pe-guide, .v3-geste") && !peReserve(pe.index)) peDetail(!pe.detail);
 });
 
 /* Faire défiler une valeur : le doigt posé sur le poids, les reps ou le RIR,
@@ -1065,7 +1065,7 @@ elPeStage.addEventListener("pointermove", e => {
 elPeStage.addEventListener("pointerdown", e => {
   if (peRepos() || pe.moving) return;
   if (e.pointerType === "mouse" && e.button !== 0) return;
-  if (e.target.closest("input, button, a, label, .v3-toile")) return;
+  if (e.target.closest("input, button, a, label, .v3-toile, .regle")) return;
   if (e.clientX < 20 || e.clientX > window.innerWidth - 20) return;   // geste « retour » du système
   peDrag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, t0: performance.now(), actif: false };
 });

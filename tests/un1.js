@@ -5,7 +5,7 @@ const verifie = (nom, ok, detail) => { if (!ok) ko++; console.log((ok ? '  ok   
 
 (async () => {
   const { b, p, err } = await ouvrir();
-  p.on('dialog', d => d.accept());
+  await require('./lib.js').oui(p);
 
   /* le réglage : un choix kg / lb dans Réglages */
   await p.evaluate(() => openSettings());
@@ -34,7 +34,7 @@ const verifie = (nom, ok, detail) => { if (!ok) ko++; console.log((ok ? '  ok   
   await p.waitForTimeout(500);
   const i = await p.evaluate(() => live.exercises.findIndex(e => !estStatique(e)));
   await p.evaluate(k => { openNext = k; renderLiveExercises(); }, i);
-  verifie('Champ poids libellé en lb', await p.evaluate(k => document.getElementById('poids-' + k).placeholder, i) === 'Poids (lb)');
+  verifie('Champ poids libellé en lb', await p.evaluate(k => { const c = document.getElementById('poids-' + k); return c.getAttribute('aria-label') + ' | ' + c.nextElementSibling.textContent; }, i) === 'Poids en livres | lb');
   await p.evaluate(k => {
     const f = (c, v) => { const el = document.getElementById(c + '-' + k); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
     f('poids', '135'); f('reps', '5'); derniereValidation = 0; validateSet(k);

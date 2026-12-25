@@ -2,7 +2,7 @@
 const { chromium, EXE, servir } = require('./lib.js');
 (async () => {
   const b = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] }), pb = [], err = [], verif = (c, m) => { if (!c) pb.push(m); }, url = await servir(), CAP = process.env.CAPTURES;
-  const page = async (h = '', serveur, w = 390, ht = 844) => { const c = await b.newContext({ viewport: { width: w, height: ht }, serviceWorkers: 'block' }), p = await c.newPage(); p.setDefaultTimeout(25000); p.on('pageerror', e => err.push(String(e))); p.on('dialog', d => d.accept());
+  const page = async (h = '', serveur, w = 390, ht = 844) => { const c = await b.newContext({ viewport: { width: w, height: ht }, serviceWorkers: 'block' }), p = await c.newPage(); p.setDefaultTimeout(25000); p.on('pageerror', e => err.push(String(e))); await require('./lib.js').oui(p);
     if (serveur) { await p.route('**/js/signaler.js', async r => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()).replace('BUGS_URL = ""', 'BUGS_URL = "https://bugs.test"') }); }); await p.route('https://bugs.test/**', serveur); }
     await p.addInitScript(coque => { sessionStorage.setItem('gymcoach.intro', '1'); if (!sessionStorage.seme) { sessionStorage.seme = 1; localStorage.setItem('gymcoach.onboarded', '1'); } if (coque) localStorage.setItem('gymcoach.coque', '1'); }, !!process.env.COQUE); await p.goto(url.replace(/\/?$/, '/') + h); await p.waitForTimeout(700); return p; };
   const txt = p => p.evaluate(() => document.getElementById('modal-content').innerText.replace(/\s+/g, ' ')), att = (p, ms = 450) => p.waitForTimeout(ms), cap = async (p, n) => { if (CAP) { await att(p, 500); await p.screenshot({ path: `${CAP}/cr-${n}.png` }); } };

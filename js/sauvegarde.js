@@ -97,10 +97,10 @@ async function sauvEnvoyer(nom, texte) {
    de l'app l'ignore et restaure le reste. */
 const SAUV_PHOTOS = "photos";
 const sauvBase64 = blob => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => ko(r.error); r.readAsDataURL(blob); });
-async function sauvPhotosLire() {
-  const l = await photosTout().catch(() => null);
+async function sauvPhotosLire(lue = () => {}) {
+  const l = await photosTout().catch(() => null); let n = 0;
   if (!l) return { photos: [], ratees: 1 };
-  const r = await Promise.all(l.map(p => sauvBase64(p.blob).then(d => d && { date: p.date, type: p.blob.type || "image/jpeg", data: d }, () => null)));
+  const r = await Promise.all(l.map(p => sauvBase64(p.blob).then(d => { lue(++n / l.length); return d && { date: p.date, type: p.blob.type || "image/jpeg", data: d }; }, () => null)));
   const photos = r.filter(Boolean);
   return { photos, ratees: r.length - photos.length };
 }
@@ -119,9 +119,11 @@ async function sauvPhotosRemettre(liste) {
 }
 
 let sauvEnCours = false;
-async function exportData() {
+async function exportData(e) {
   if (sauvEnCours) return;                                                              // double appui
   sauvEnCours = true;
+  const j = jauge(e && e.currentTarget);                                                // le bouton touché montre où on en est (js/petits.js)
+  let parti = false;
   try {
     const fait = { date: Date.now(), n: getHistory().length, report: 0 }, data = {};
     for (let i = 0; i < localStorage.length; i++) {
@@ -129,16 +131,17 @@ async function exportData() {
       if (k && k.startsWith("gymcoach.") && !sauvExclue(k)) data[k] = localStorage.getItem(k);
     }
     data[SAUV_CLE] = JSON.stringify({ ...sauvLire(), ...fait });                        // restaurée, elle compte comme sauvegardée
-    const { photos, ratees } = await sauvPhotosLire();
+    const { photos, ratees } = await sauvPhotosLire(k => j.va(.05 + k * .9, Math.round(5 + k * 90) + " %"));
     if (photos.length) data[SAUV_PHOTOS] = photos;
-    if (!await sauvEnvoyer("carat-sauvegarde-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify(data, null, 2))) return;
-    sauvEcrire(fait);
+    const texte = JSON.stringify(data, null, 2); j.va(1, photos.length ? "100 %" : "");
+    if (!await sauvEnvoyer("carat-sauvegarde-" + new Date().toISOString().slice(0, 10) + ".json", texte)) return;
+    parti = true; sauvEcrire(fait);
     toast(ratees ? "Sauvegarde faite, mais des photos n'ont pas pu être lues. Enregistre-les à part."
       : `Sauvegarde prête${photos.length ? `, avec ${photos.length > 1 ? `tes ${photos.length} photos` : "ta photo"}` : ""}. Garde bien le fichier.`, ratees ? 7000 : 3500);
     const etat = document.getElementById("sauv-etat");
     if (etat) etat.textContent = sauvEtatTexte();
-    renderHome();
-  } finally { sauvEnCours = false; }
+  } finally { sauvEnCours = false; if (!parti) j.rate(); }
+  await j.fini(); renderHome();                                                         // la demande de l'accueil s'en va une fois la validation vue
 }
 
 document.getElementById("import-file").addEventListener("change", async e => {
@@ -147,20 +150,20 @@ document.getElementById("import-file").addEventListener("change", async e => {
   let data;
   try { data = JSON.parse(await file.text()); } catch { /* data reste vide */ }
   e.target.value = "";
-  if (!data || typeof data !== "object") { alert("Fichier illisible : ce n'est pas un JSON valide."); return; }
+  if (!data || typeof data !== "object") { toast("Fichier illisible : ce n'est pas une sauvegarde de Carat."); return; }
   const keys = Object.keys(data).filter(k => k.startsWith("gymcoach.") && !sauvExclue(k));
-  if (!keys.length) { alert("Fichier invalide : aucune donnée Carat trouvée."); return; }
+  if (!keys.length) { toast("Aucune donnée Carat dans ce fichier."); return; }
   const n = Array.isArray(data[SAUV_PHOTOS]) ? data[SAUV_PHOTOS].length : 0;
-  if (!confirm(`Restaurer cette sauvegarde ? Tes séances, programmes et réglages actuels seront remplacés.${n ? ` ${n > 1 ? `Les ${n} photos du fichier s'ajouteront` : "La photo du fichier s'ajoutera"} aux tiennes.` : ""}`)) return;
+  if (!await demande(`Restaurer cette sauvegarde ? Tes séances, programmes et réglages actuels seront remplacés.${n ? ` ${n > 1 ? `Les ${n} photos du fichier s'ajouteront` : "La photo du fichier s'ajoutera"} aux tiennes.` : ""}`, { oui: "Restaurer" })) return;
   try { await sauvPhotosRemettre(data[SAUV_PHOTOS]); }
-  catch { if (!confirm("Les photos n'ont pas pu être restaurées : l'appareil manque peut-être de place. Restaurer le reste ?")) return; }
+  catch { if (!await demande("Les photos n'ont pas pu être restaurées : l'appareil manque peut-être de place. Restaurer le reste ?", { oui: "Restaurer", non: "Arrêter" })) return; }
   try {
     const infos = phInfos();                                                                    // les photos de l'appareil restent : leurs infos aussi
     keys.forEach(k => localStorage.setItem(k, data[k]));
     saveJSON(PHOTOS_INFOS_CLE, { ...infos, ...phInfos() });
     if (!data[SAUV_CLE]) sauvEcrire({ date: Date.now(), n: getHistory().length, report: 0 });   // fichier d'avant ce rappel
     localStorage.setItem("gymcoach.homeEpure", "1");                                            // ne pas effacer l'accueil restauré
-  } catch { alert("L'appareil manque de place : la restauration est incomplète. Garde ton fichier et réessaie."); }
+  } catch { try { sessionStorage.setItem("gymcoach.message", "L'appareil manque de place : la restauration est incomplète. Garde ton fichier et réessaie."); } catch { /* dit au prochain essai */ } }
   location.reload();
 });
 

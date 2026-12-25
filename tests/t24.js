@@ -6,11 +6,11 @@ const { ouvrir } = require('./lib.js');
   console.log('pavé ouvert :', await p.evaluate(() => !document.getElementById('pave').classList.contains('hidden')), '| champ a le focus :', await p.evaluate(() => document.activeElement && document.activeElement.id === 'poids-0'), '| readonly :', await p.evaluate(() => document.getElementById('poids-0').readOnly));
   await p.click('.pave-k[data-k="7"]'); await p.click('.pave-k[data-k="5"]'); await p.click('.pave-ok'); await p.waitForTimeout(100);
   console.log('valeur :', await p.inputValue('#poids-0'));
-  // champ obligatoire vide à la validation -> pavé des reps, sans focus
+  // champ obligatoire vide à la validation -> il se signale sur place, sans rien recouvrir
   await p.evaluate(() => { const r = document.getElementById('reps-0'); r.value = ''; r.dispatchEvent(new Event('input', { bubbles: true })); });
   await p.click('.cb[data-check="0"]'); await p.waitForTimeout(250);
-  console.log('case sans reps -> pavé :', await p.evaluate(() => !document.getElementById('pave').classList.contains('hidden')), '|', await p.textContent('#pave-lab'));
-  await p.click('.pave-k[data-k="8"]'); await p.click('.pave-ok'); await p.waitForTimeout(100);
+  const att = await p.evaluate(() => [document.getElementById('pave').classList.contains('hidden'), !!document.getElementById('reps-0').closest('.attend'), live.exercises[0].sets.length]); console.log('case sans reps :', att, String(att) === 'true,true,0' ? '' : 'PROBLÈMES 1');
+  await p.click('#reps-0'); await p.click('.pave-k[data-k="8"]'); await p.click('.pave-ok'); await p.waitForTimeout(150); await p.click('.cb[data-check="0"]');
   await p.waitForTimeout(400);
   console.log('série validée :', await p.evaluate(() => JSON.stringify(live.exercises[0].sets.map(s => [s.poids, s.reps]))));
   // clavier du téléphone : bouton « Clavier »

@@ -1,6 +1,6 @@
 const { ouvrir } = require('./lib.js');
 (async () => { const { b, p, err } = await ouvrir();
-  p.on('dialog', d => { console.log('  [dialogue]', d.message().slice(0, 70)); d.accept(); });
+  await require('./lib.js').oui(p);
   await p.evaluate(() => { registerGeneratedProgram(generateProgram({ prenom: 'T', objectif: 'masse', niveau: 'debutant', jours: 3, materiel: 'salle', priorite: null, split: 'fullbody' })); const d = loadJSON(STORAGE_KEYS.program).days[0]; startSession('Séance 1 — ' + d.titre, exercicesDuJour(d)); activateView('seance'); expandedIndex = 0; openNext = 0; renderLiveExercises(); });
   await p.waitForTimeout(600);
   const sets = () => p.evaluate(() => JSON.stringify(live.exercises[0].sets.map(s => [s.poids, s.reps])));

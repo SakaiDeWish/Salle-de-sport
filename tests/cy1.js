@@ -3,7 +3,7 @@ process.env.CYCLE = '1';
 const { chromium, EXE, servir } = require('./lib.js');
 (async () => {
   const b = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] }), pb = [], err = [], verif = (c, m) => { if (!c) pb.push(m); }, url = await servir(), CAP = process.env.CAPTURES;
-  const page = async (cycle, w = 390) => { const c = await b.newContext({ viewport: { width: w, height: 844 }, serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', e => err.push(String(e))); p.on('dialog', d => d.accept());
+  const page = async (cycle, w = 390) => { const c = await b.newContext({ viewport: { width: w, height: 844 }, serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', e => err.push(String(e))); await require('./lib.js').oui(p);
     await p.addInitScript(([cycle, coque]) => { sessionStorage.setItem('gymcoach.intro', '1'); localStorage.setItem('gymcoach.onboarded', '1'); localStorage.setItem('gymcoach.completer', '{"vu":true}'); if (coque) localStorage.setItem('gymcoach.coque', '1'); if (cycle && !localStorage.getItem('gymcoach.cycle')) localStorage.setItem('gymcoach.cycle', JSON.stringify(cycle)); }, [cycle, !!process.env.COQUE]);
     await p.goto(url); await p.waitForTimeout(500); return p; };
   const programme = p => p.evaluate(() => { const E = id => allExercisesForUI().find(e => e.id === id), L = (id, series, reps) => ({ exercice: E(id), series, reps, repos: '2 min', rir: '1-3' });

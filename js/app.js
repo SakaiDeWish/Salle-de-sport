@@ -151,6 +151,7 @@ function activateView(view) {
   window.scrollTo({ top: 0 });
   /* Le suivi se dessine à chaque arrivée, quel que soit le chemin (onglet, lien, jalon). */
   if (view === "suivi" && typeof renderSuivi === "function") renderSuivi();
+  if (view === "accueil" && typeof rallumeAccueil === "function") rallumeAccueil();
 }
 
 document.querySelectorAll(".tab").forEach(tab => {
@@ -424,11 +425,14 @@ function openExercise(id) {
   const delBtn = modalContent.querySelector("#delete-custom");
   if (delBtn) {
     delBtn.addEventListener("click", () => {
-      if (!confirm("Supprimer définitivement « " + ex.nom + " » ?")) return;
-      saveJSON(STORAGE_KEYS.custom, getCustomExercises().filter(e => e.id !== ex.id));
-      closeModal();
-      renderLibrary();
-      renderCustomList();
+      const liste = getCustomExercises(), rang = liste.findIndex(e => e.id === ex.id), range = liste[rang];
+      const redessiner = () => { renderLibrary(); renderCustomList(); };
+      saveJSON(STORAGE_KEYS.custom, liste.filter(e => e.id !== ex.id));
+      closeModal(); redessiner();
+      annulable(`« ${ex.nom} » supprimé.`, () => {
+        const l = getCustomExercises(); if (l.some(e => e.id === ex.id)) return;
+        l.splice(rang, 0, range); saveJSON(STORAGE_KEYS.custom, l); redessiner();
+      });
     });
   }
 
@@ -449,7 +453,7 @@ document.addEventListener("keydown", e => {
   /* Les fenêtres empilées se ferment de la plus haute à la plus basse. */
   const ouvertF = id => { const el = document.getElementById(id); return el && !el.classList.contains("hidden"); };
   if (ouvertF("picker")) { closePicker(); return; }
-  if (ouvertF("builder")) { if (confirm("Fermer l'éditeur sans enregistrer ?")) closeBuilder(); return; }
+  if (ouvertF("builder")) { quitterBuilder(); return; }
   // ne ferme la sous-fenêtre que si aucune vraie modale n'est ouverte au-dessus
   const blocking = ["picker", "builder", "session-modal", "onboarding"]
     .some(id => { const el = document.getElementById(id); return el && !el.classList.contains("hidden"); });
@@ -779,16 +783,20 @@ function renderProgram(pr) {
   document.getElementById("btn-regen")?.addEventListener("click", () => {
     const params = loadJSON(STORAGE_KEYS.profil, null);
     if (!params) return;
-    if (!confirm("Régénérer remplace les séances de ce programme par de nouvelles. Continuer ?")) return;
     if (typeof syncActive === "function") syncActive();
     const program = generateProgram(params);
     /* Le programme garde son identité : on remplace son contenu, on n'en crée pas un autre. */
     program.id = pr.id || (typeof getActiveId === "function" ? getActiveId() : null) || ("prog-" + Date.now());
     program.source = pr.source || "genere";
     program.nom = pr.nom || ("Programme " + (program.objectifLabel || "généré"));
-    if (typeof setActiveProgram === "function") setActiveProgram(program); else saveJSON(STORAGE_KEYS.program, program);
-    renderProgram(program);
-    if (typeof renderHome === "function") renderHome();
+    const avant = loadJSON(STORAGE_KEYS.program, null);
+    const poser = p => {
+      if (typeof setActiveProgram === "function") setActiveProgram(p); else saveJSON(STORAGE_KEYS.program, p);
+      renderProgram(p);
+      if (typeof renderHome === "function") renderHome();
+    };
+    poser(program);
+    annulable("Nouvelles séances prêtes. Les anciennes sont remplacées.", () => poser({ ...avant, id: program.id }));
   });
   document.getElementById("btn-print")?.addEventListener("click", () => window.print());
 }

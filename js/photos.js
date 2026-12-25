@@ -106,6 +106,16 @@ async function renderPhotos() {
   const options = sel => photos.map(p => `<option value="${p.id}" ${p.id === sel ? "selected" : ""}>${phDate(phQuand(p))}${phInfo(p).angle ? ", " + phNom("angle", phInfo(p).angle).toLowerCase() : ""}</option>`).join("");
 
   let compare = "";
+  if (!photos.length) compare = `<div id="ph-vide">${photosExemple().vu}</div>`;                       // js/exemple.js : le cadre, éteint
+  else if (photos.length === 1) compare = `
+      <section class="ph-compare">
+        <div class="ph-scene ph-une" style="--cut:50%">
+          <img class="ph-img" src="${url.get(photos[0].id)}" alt="Photo du ${phDate(phQuand(photos[0]))}">
+          <div class="ph-img ph-img-apres ph-ex-apres" aria-hidden="true">${phFigure(24, 14)}</div>
+          <span class="ph-trait" aria-hidden="true"></span>
+        </div>
+        <p class="ph-ecart">Une deuxième photo prendra la place de la silhouette.</p>
+      </section>`;
   if (photos.length >= 2) {
     const a = parId(phState.avant), b = parId(phState.apres);
     compare = `
@@ -131,14 +141,13 @@ async function renderPhotos() {
       <input type="file" id="ph-file" accept="image/*" multiple class="visually-hidden" tabindex="-1" aria-hidden="true">
     </div>
     <p class="ph-note">Tes photos restent sur cet appareil. Elles ne sont envoyées nulle part. Ton fichier de sauvegarde les contient aussi.</p>
-    ${photos.length === 0 ? `<p class="empty-suivi">Pas encore de photo. Prends-la de face, au même endroit et sous la même lumière à chaque fois : c'est ce qui rend la comparaison lisible.</p>`
-      : photos.length === 1 ? `<p class="empty-suivi">Ajoute une deuxième photo pour comparer avant et après.</p>` : ""}
     ${compare}
     ${photos.length ? `<ul class="ph-grille">${photos.slice().reverse().map(p => `
       <li><button type="button" class="ph-voir" data-id="${p.id}" aria-label="Photo du ${phDate(phQuand(p))} : voir et noter des infos"><img src="${url.get(p.id)}" alt="" loading="lazy">
         <span class="ph-date">${phDate(phQuand(p))}</span><span class="ph-date ph-plus">${[phKg(p) != null && fmtPoids(phKg(p)), phInfo(p).angle && phNom("angle", phInfo(p).angle)].filter(Boolean).join(" · ") || "Ajouter des infos"}</span></button>
         <button class="ph-suppr" data-id="${p.id}" aria-label="Supprimer la photo du ${phDate(phQuand(p))}">${icon("trash")}</button></li>`).join("")}</ul>` : ""}`;
 
+  if (photos.length) rallume("photos", panel.querySelectorAll(".ph-compare")); else fantomePhotos(document.getElementById("ph-vide"));
   const file = document.getElementById("ph-file");
   document.getElementById("ph-ajout").addEventListener("click", () => file.click());
   file.addEventListener("change", async () => {
@@ -153,10 +162,17 @@ async function renderPhotos() {
     if (n === 1) phFormulaire(id, true);                              // déjà rangée : le formulaire ne fait que compléter
   });
   panel.querySelectorAll(".ph-suppr").forEach(b => b.addEventListener("click", async () => {
-    if (!confirm("Supprimer cette photo ? Elle sera effacée de cet appareil.")) return;
-    phOublier(parId(Number(b.dataset.id)));
-    await photoSuppr(Number(b.dataset.id));
-    renderPhotos();
+    const p = parId(Number(b.dataset.id)), info = phInfos()[phCle(p)];
+    /* Le contenu est recopié en mémoire : sur iPhone, l'image d'une fiche effacée ne se relit plus. */
+    const garde = { ...p, blob: new Blob([await p.blob.arrayBuffer()], { type: p.blob.type }) };
+    phOublier(p);
+    await photoSuppr(p.id);
+    await renderPhotos();
+    annulable("Photo supprimée.", async () => {
+      await photoAjout(garde);
+      if (info) saveJSON(PHOTOS_INFOS_CLE, { ...phInfos(), [phCle(p)]: info });
+      renderPhotos();
+    });
   }));
   panel.querySelectorAll(".ph-voir").forEach(b => b.addEventListener("click", () => phOuvrir(Number(b.dataset.id))));
 
