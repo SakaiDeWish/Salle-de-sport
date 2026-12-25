@@ -2,7 +2,7 @@ const { ouvrir } = require('./lib.js');
 (async () => {
   const { b, p, err } = await ouvrir();
   await p.evaluate(() => localStorage.setItem('gymcoach.verrou','1')); await p.reload(); await p.waitForTimeout(1200);
-  p.on('dialog', d => d.accept());
+  await require('./lib.js').oui(p);
   const sheet = () => p.evaluate(() => !document.getElementById('modal').classList.contains('hidden') && document.getElementById('modal-content').innerText.slice(0, 40).replace(/\n/g, ' '));
   await p.evaluate(() => {
     const L = allExercisesForUI(); const e0 = L[0], e1 = L[1];

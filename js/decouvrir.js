@@ -15,7 +15,7 @@ const DECOUVRIR = (() => {
     ["seance", "Séance", [
       ["timer", "Séance en direct", "Chrono, repos et séries à cocher, d'un pouce.", vue("seance")],
       ["link", "Supersets", "Enchaîne deux exercices et ne te repose qu'après.", vue("seance")],
-      ["rotate", "Exercices en 3D", () => `Tourne autour du mouvement, même en plein écran. ${VUE3D_GRATUITS.length} gratuits sur ${VUE3D_EXERCICES.length}.`, () => openExercise(VUE3D_GRATUITS[1]), "vue3d", true],
+      ["rotate", "Exercices en 3D", () => `Fais tourner la molette : le mannequin suit, l'angle s'affiche sur l'articulation. ${VUE3D_GRATUITS.length} gratuits sur ${VUE3D_EXERCICES.length}.`, () => openExercise(VUE3D_GRATUITS[1]), "vue3d", true],
       ["bulb", "Astuces de repos", "Un conseil, une anecdote ou un constat sur toi à chaque pause.", reglage("#set-astuces")],
       ["swap", "Machine prise ?", "Remplace l'exercice par un équivalent, sans perdre ta séance.", vue("seance")],
       ["bolt", "Autre sport", "Foot, natation, vélo… il peut remplacer une séance de la semaine.", () => ouvrirSport()],
@@ -35,6 +35,9 @@ const DECOUVRIR = (() => {
       ["apple", "Nutrition", "Tes calories et tes protéines du jour, selon ton objectif.", vue("nutrition")]]],
     ["suivi", "Suivi", [
       ["chart", "Tableau de bord", "Séances, volume, records et muscles travaillés.", suivi("dashboard")],
+      ["gem", "Ton année dans ta pierre", "Elle s'ouvre en tranches, une par mois. Épaisse, le mois était chargé.", () => { svEtat.periode = "annee"; suivi("dashboard")(); }, "analyses", true],
+      ["dumbbell", "Ta salle", "Tes records posés sur les barres. Touche un mur, le sol ou la fenêtre : tes étoiles les changent.", suivi("salle"), "analyses", true],
+      ["trophy", "Ton bilan de l'année", "Chaque fin d'année, tes chiffres un par un, dans ta pierre, à partager.", () => { closeSheet(); bilanAnnees().length ? bilanOuvre() : bilanExemple(); }, "bilan", true],
       ["calendar", "Calendrier", "Tes jours d'entraînement, mois par mois.", suivi("calendrier")],
       ["trend", "Analyses avancées", "Ta force estimée, ton volume et les exercices qui stagnent.", suivi("dashboard"), "analyses"],
       ["camera", "Photos de progression", "Compare avant et après, avec ton poids, tes mesures et tes charges.", suivi("photos"), "photos"],

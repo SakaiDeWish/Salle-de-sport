@@ -5,12 +5,12 @@ const verifie = (nom, ok, detail) => { if (!ok) ko++; console.log((ok ? '  ok   
 
 (async () => {
   const { b, p, err } = await ouvrir();
-  p.on('dialog', d => d.accept());
+  await require('./lib.js').oui(p);
 
   await p.evaluate(() => activateView('suivi'));
   await p.click('.seg[data-panel="photos"]');
   await p.waitForTimeout(300);
-  verifie('Onglet Photos : invite à prendre la première', await p.evaluate(() => /Pas encore de photo/.test(document.getElementById('panel-photos').textContent)));
+  verifie('Onglet Photos : le cadre éteint invite à prendre la première', await p.evaluate(() => document.getElementById('ph-vide').classList.contains('fant') && /encore vide.*deux photos/.test(document.getElementById('ph-vide').getAttribute('aria-label'))));
 
   /* une photo de téléphone (3000 × 4000) passe par le bouton */
   const png = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 3000; c.height = 4000; const g = c.getContext('2d'); g.fillStyle = '#486'; g.fillRect(0, 0, 3000, 4000); return c.toDataURL('image/png').split(',')[1]; });

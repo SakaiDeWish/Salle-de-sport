@@ -1,6 +1,6 @@
 const { ouvrir } = require('./lib.js');
 (async () => { const { b, p, err } = await ouvrir();
-  p.on('dialog', d => d.accept());
+  await require('./lib.js').oui(p);
   await p.evaluate(() => {
     const L = allExercisesForUI();
     const h = []; for (let i = 0; i < 8; i++) { const exs = [0, 3, 8, 15].map(k => { const e = L[(k + i) % 40]; return { exId: e.id, nom: e.nom, groupe: e.groupe, sets: [{ poids: 40 + i, reps: 10 }, { poids: 40 + i, reps: 9 }, { poids: 40, reps: 8 }] }; }); h.push({ id: 's' + i, nom: 'Séance 1 — A', date: Date.now() - i * 86400000, dureeMs: 3000000, reposMs: 400000, nbSeries: 12, volume: 4000, exercises: exs, structure: exs.map(e => e.exId) }); }

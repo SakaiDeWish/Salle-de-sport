@@ -25,6 +25,7 @@ const PREMIUM_RAISONS = {
   vue3d: `La 3D de cet exercice est réservée au premium. Les ${VUE3D_GRATUITS.length} plus connus restent gratuits.`,
   accueil: "La personnalisation de l'accueil est réservée au premium.",
   analyses: "Les analyses avancées sont réservées au premium : courbe du 1RM, volume, plateaux.",
+  bilan: "La suite de ton année est réservée au premium : tu viens d'en voir le début.",
   csv: "L'export CSV est réservé au premium : toutes tes séries dans un tableur."
 };
 /* Plein écran de séance : gratuit sur les exercices dont la 3D est gratuite, premium sur les autres. */
@@ -143,8 +144,9 @@ window.Facturation = window.Facturation || {
 /* [fonction, gratuit, premium, explication dépliée au toucher] : uniquement ce qui marche déjà
    (l'App Store refuse une page qui vend des options « à venir »). Du plus utile au plus accessoire. */
 const PREMIUM_COMPARATIF = [
-  ["Exercices en 3D", String(VUE3D_GRATUITS.length), String(VUE3D_EXERCICES.length), "Tourne autour du mouvement, zoome et ralentis. Les plus connus restent gratuits."],
-  ["Analyses avancées", false, true, "Ta force estimée sur chaque exercice (le 1RM : la charge que tu soulèverais une seule fois), une année de chiffres sur un seul graphique et les exercices qui stagnent."],
+  ["Exercices en 3D", String(VUE3D_GRATUITS.length), String(VUE3D_EXERCICES.length), "Tourne autour du mouvement, fais-le avancer du doigt, lis l'angle et la consigne à chaque étape. Les plus connus restent gratuits."],
+  ["Analyses avancées", false, true, "Ta force estimée sur chaque exercice (le 1RM : la charge que tu soulèverais une seule fois), ton année mois par mois dans ta pierre et dans ta salle, et les exercices qui stagnent."],
+  ["Bilan de l'année", "Début", true, "Chaque fin d'année, tes chiffres étape par étape, dans ta pierre : un cristal par séance, et une image à partager à chaque étape."],
   ["Photos de progression", false, true, "Compare ton avant et ton après avec un curseur, et en chiffres : poids, mensurations, charges et séances entre les deux dates."],
   ["Mode plein écran", String(VUE3D_GRATUITS.length), "Tous", "L'exercice en cours en grand : série, charge et repos, lisibles de loin. Gratuit sur les mêmes exercices que la 3D."],
   ["Programmes", String(LIMITE_PROGRAMMES_GRATUITS), "Illimités", "Garde plusieurs programmes, par exemple un pour la salle et un pour la maison."],
@@ -155,6 +157,7 @@ const PREMIUM_COMPARATIF = [
   ["Thèmes", "3", "5", "Studio et Mono s'ajoutent à Opale, Sombre et Clair."],
   ["Tailles de pierre", "6", "12", "Aurore, Titane, Diamant, Lagon, Nocturne et Tourmaline. L'éclat, lui, ne s'achète pas : il vient de tes séances."],
   ["Finitions de pierre", "1", "4", "Prisme, Braise et Givre : le feu de la pierre s'étale, palpite ou se couvre de givre."],
+  ["Décors de ta salle", "32", "37", "La fresque aux couleurs de ta pierre, le marbre, l'aurore boréale, la lumière changeante et le cerisier s'ajoutent à ceux que tu prends avec tes étoiles."],
   ["Export pour tableur", false, true, "Toutes tes séries dans un fichier CSV, lisible par Excel ou Numbers."]
 ];
 /* Les quatre plus gros avantages, en images. */
@@ -325,14 +328,15 @@ document.addEventListener("click", e => {
 });
 
 /* ---------- Export CSV (premium) ---------- */
-function exporterCsv() {
+async function exporterCsv(e) {
   /* Une cellule texte qui commence par = + - @ serait lue comme une formule : on la neutralise. */
   const echap = v => { let t = String(v ?? ""); if (typeof v === "string" && /^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",;\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   const lignes = [["date", "séance", "exercice", "série", "poids_kg", "reps", "secondes", "rir", "repos_s", "note"]];
   for (const r of getHistory()) for (const ex of (r.exercises || [])) (ex.sets || []).forEach((s, i) =>
     lignes.push([new Date(r.date).toISOString().slice(0, 10), r.nom, ex.nom, i + 1, s.poids ?? "", s.reps ?? "", s.secondes ?? "", s.rir ?? "", s.restAfter ?? "", s.note ?? ""]));
   const blob = new Blob(["﻿" + lignes.map(l => l.map(echap).join(";")).join("\n")], { type: "text/csv;charset=utf-8" });
-  Natif.exporterFichier("carat-seances-" + new Date().toISOString().slice(0, 10) + ".csv", blob);
+  const j = jauge(e && e.currentTarget); j.va(1);
+  if (await Natif.exporterFichier("carat-seances-" + new Date().toISOString().slice(0, 10) + ".csv", blob)) j.fini(); else j.rate();
 }
 /* Une séance rouverte se dessine avant que ce fichier soit chargé : la liste se redessine pour signaler ce qui est gratuit ou premium. */
 if (typeof live !== "undefined" && live && !estPremium()) renderLiveExercises();

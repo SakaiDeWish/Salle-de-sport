@@ -60,7 +60,7 @@ document.getElementById("modal-content").addEventListener("click", async e => {
   if (act === "liste") { ouvrirCreateur(); return; } if (act === "voir") { crVoir(x.dataset.id); return; } if (!b) return;
   const mot = (document.getElementById("cr-mot") || {}).value || "";
   if (act === "revoir" && !mot.trim()) { dit("Dis en quelques mots ce qui ne va pas."); document.getElementById("cr-mot").focus(); return; }
-  if (act === "supprimer" && !confirm("Supprimer ce signalement ? Il disparaît pour de bon.")) return;
+  if (act === "supprimer" && !await demande("Supprimer ce signalement ? Il disparaît pour de bon.", { oui: "Supprimer" })) return;
   x.disabled = true;
   try { await (act === "supprimer" ? crAppel("DELETE", `/bug/${b.id}`) : crAppel("POST", `/bug/${b.id}/decider`, { choix: act, mot: mot.trim(), maj: b.maj })); toast({ accepter: "Accepté. La correction sera mise en ligne.", revoir: "Renvoyé avec ta remarque.", classer: "Classé.", supprimer: "Supprimé." }[act], 3000); await ouvrirCreateur(); } catch (er) { x.disabled = false; dit(er.message); }
 });

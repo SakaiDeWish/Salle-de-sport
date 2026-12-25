@@ -54,7 +54,7 @@ function ouvrirSeancesVersProgramme(preselection = []) {
   const toutes = getHistory().filter(r => !r.sport).sort((a, b) => b.date - a.date);
   /* 80 séances récentes, PLUS celles qu'on a présélectionnées (même très anciennes). */
   const histo = toutes.filter((r, i) => i < 80 || preselection.includes(r.id));
-  if (!histo.length) { alert("Aucune séance réalisée pour l'instant : fais une séance, puis reviens ici."); return; }
+  if (!histo.length) { toast("Aucune séance réalisée pour l'instant : fais une séance, puis reviens ici.", 4000); return; }
   const programmes = (typeof getPrograms === "function") ? getPrograms() : [];
   const actifId = typeof getActiveId === "function" ? getActiveId() : null;
   spOrdre = preselection.filter(id => histo.some(r => r.id === id));

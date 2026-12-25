@@ -1,11 +1,12 @@
 /* Carat — moteur de la vue 3D (three.js). Source ; le fichier servi est js/vue3d-moteur.js,
-   produit par `bash outils/3d/construire.sh`. Expose window.Vue3D.monter(). */
+   produit par `bash outils/3d/construire.sh moteur`. Expose window.Vue3D.monter(), et window.TROIS pour la salle et le bilan. */
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Vector3, DirectionalLight, HemisphereLight, PMREMGenerator, AnimationMixer,
   MeshStandardMaterial, BufferAttribute, Mesh, CircleGeometry, ShadowMaterial, PCFSoftShadowMap, NeutralToneMapping, LoopOnce, Texture, DataTexture, LinearFilter, LinearMipmapLinearFilter
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import * as TROIS from "./trois.src.js";
 
 /* Style « planche d'anatomie » : corps blanc dessiné au crayon, muscle visé en orange. Fond blanc, ou foncé (`sombre`) dans les thèmes sombres. */
 /* Teinte translucide : elle multiplie la couleur de la peau, donc le muscle garde la clarté et le modelé du corps. */
@@ -28,7 +29,7 @@ function masque(img, muscles) {
   const t = new DataTexture(r, N, N); t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
-/** Monte la vue dans `canvas`. Rend { lecture(bool), vitesse(k), vue(nom), rejouer(), detruire() }. */
+/** Monte la vue dans `canvas`. Rend { lecture(bool), vitesse(k), vue(nom), aller(s), figer(s), parcourir(n, f), os(nom), point(p), apres(f), detruire() }. */
 async function monter(canvas, { exercice, url, enLecture = true, balance = true, sombre = false, auGeste }) {
   const dos = url.replace(/[^/]*$/, ""), [buf, bufEx, iEncre, iZones] = await Promise.all([charger(url), charger(`${dos}ex/${exercice}.glb`), chargerImage(dos + "peau.webp"), chargerImage(dos + "zones.png")]);
   const lecteur = new GLTFLoader(), [gltf, geste] = await Promise.all([lecteur.parseAsync(buf.slice(0), ""), lecteur.parseAsync(bufEx.slice(0), "")]);
@@ -85,13 +86,14 @@ async function monter(canvas, { exercice, url, enLecture = true, balance = true,
 
   /* --- Mouvement --- */
   const mixer = new AnimationMixer(gltf.scene), clip = geste.animations[0], action = mixer.clipAction(clip); action.setLoop(LoopOnce); action.clampWhenFinished = true; action.play();
-  let t = 0, k = 1, joue = enLecture, sale = true;
+  let t = 0, k = 1, joue = enLecture, sale = true, but = null;             // but : le moment visé par la molette, rejoint en douceur
   const poser = () => { action.time = Math.min(t, clip.duration - 1e-4); action.paused = false; action.enabled = true; mixer.update(0); const p = t / E.duree * (E.eclat.length - 1), i = Math.floor(p), x = E.eclat[i] + ((E.eclat[i + 1] ?? E.eclat[i]) - E.eclat[i]) * (p - i); force.value = Math.min(1, Math.max(0, (x - .6) / .4)); };
 
   /* --- Caméra : le doigt tourne à l'horizontale, la page défile à la verticale, deux doigts zooment --- */
   const vues = { depart: [az0, E.camera.haut], profil: [Math.PI / 2, .12], face: [0, .16], dos: [Math.PI, .16] };
   let az = az0, ht = E.camera.haut, zoom = 1, vA = 0, cible = null, touche = !balance, tb = 0; const doigts = new Map(); let ecart = 0;
-  const bas = e => { doigts.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture?.(e.pointerId); touche = true; cible = null; vA = 0; ecart = 0; auGeste?.(); };
+  const poserCam = () => { if (!touche) { az += Math.sin(tb * .55) * .22; touche = true; } };                // la caméra cesse de se balancer, là où elle est
+  const bas = e => { doigts.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture?.(e.pointerId); poserCam(); cible = null; vA = 0; ecart = 0; auGeste?.(); };
   const bouge = e => {
     const p = doigts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; doigts.set(e.pointerId, [e.clientX, e.clientY]);
     if (doigts.size === 1) { vA = -dx * .011; az += vA; ht = Math.min(1.25, Math.max(-.05, ht + dy * .007)); }
@@ -103,7 +105,7 @@ async function monter(canvas, { exercice, url, enLecture = true, balance = true,
   const evts = [["pointerdown", bas], ["pointermove", bouge], ["pointerup", haut], ["pointercancel", haut], ["wheel", molette]];
   evts.forEach(([n, f]) => canvas.addEventListener(n, f, { passive: false }));
 
-  let larg = 0, hauteur = 0;
+  let larg = 0, hauteur = 0, suite = null;
   const cadrer = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return false;
     if (w !== larg || h !== hauteur) { larg = w; hauteur = h; rendu.setPixelRatio(Math.min(2, devicePixelRatio || 1)); rendu.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); sale = true; }
@@ -121,6 +123,7 @@ async function monter(canvas, { exercice, url, enLecture = true, balance = true,
     const dt = Math.max(0, Math.min(.1, (now - avant) / 1000)); avant = now;
     if (!visible || document.hidden || !cadrer()) return;
     if (joue) { t = (t + dt * k) % E.duree; sale = true; }
+    else if (but !== null) { const D = E.duree; let d = ((but - t) % D + D) % D; if (d > D / 2) d -= D; if (Math.abs(d) < .002) { t = but; but = null; } else t = (t + d * (1 - Math.exp(-dt * 24)) + D) % D; sale = true; }
     let a = az;
     if (cible) { const f = 1 - Math.exp(-dt * 9); let d = cible[0] - az; d = Math.atan2(Math.sin(d), Math.cos(d)); az += d * f; ht += (cible[1] - ht) * f; zoom += (1 - zoom) * f; a = az; sale = true; if (Math.abs(d) < .002) cible = null; }
     else if (!doigts.size && Math.abs(vA) > .0004) { az += vA; vA *= Math.exp(-dt * 5); a = az; sale = true; }
@@ -129,15 +132,24 @@ async function monter(canvas, { exercice, url, enLecture = true, balance = true,
     poser();
     const d = E.camera.dist * 2 * zoom / Math.min(1, cam.aspect);
     cam.position.set(c0.x + Math.sin(a) * Math.cos(ht) * d, c0.y + Math.sin(ht) * d, c0.z + Math.cos(a) * Math.cos(ht) * d); cam.lookAt(c0);
-    if (machine.length) effacer(a); rendu.render(scene, cam);
+    if (machine.length) effacer(a); rendu.render(scene, cam); suite?.(t);
   }
   raf = requestAnimationFrame(image);
   return {
-    lecture(v) { joue = v; sale = true; }, vitesse(v) { k = v; }, rejouer() { t = 0; joue = true; sale = true; },
+    lecture(v) { joue = v; but = null; sale = true; }, vitesse(v) { k = v; },
     teinte: LEGENDE,
-    vue(nom) { touche = true; vA = 0; cible = vues[nom] || vues.depart; }, detruire,
+    vue(nom) { poserCam(); vA = 0; cible = vues[nom] || vues.depart; }, detruire,
     etat: () => ({ t, joue, k, az, ht, zoom, force: force.value, triangles: rendu.info.render.triangles, appels: rendu.info.render.calls }),
-    figer(x) { t = x; joue = false; touche = true; sale = true; }
+    figer(x) { t = x; but = null; joue = false; poserCam(); sale = true; },
+    aller(x) { but = (x % E.duree + E.duree) % E.duree; joue = false; poserCam(); sale = true; },
+    duree: E.duree, eclat: E.eclat, taille: () => [larg, hauteur],
+    /* Pose le corps à n + 1 moments répartis sur le geste, sans rien dessiner : pour mesurer un angle du début à la fin. */
+    parcourir(n, f) { const garde = t; for (let i = 0; i <= n; i++) { t = E.duree * i / n; poser(); gltf.scene.updateMatrixWorld(true); f(i); } t = garde; poser(); sale = true; },
+    /* Une articulation, dans la scène ; `ecart` : un point fixé à cet os (l'orteil, l'avant du buste). */
+    os(nom, ecart) { const n = noeuds[nom], p = ecart ? n.localToWorld(new Vector3(...ecart)) : n.getWorldPosition(new Vector3()); return [p.x, p.y, p.z]; },
+    /* Un point de la scène, à l'écran : x, y, pixels par mètre à cet endroit, distance à l'œil. */
+    point(p) { const v = new Vector3(...p), d = v.distanceTo(cam.position); v.project(cam); return [(v.x + 1) / 2 * larg, (1 - v.y) / 2 * hauteur, hauteur / 2 / Math.tan(cam.fov * Math.PI / 360) / d, d]; },
+    apres(f) { suite = f; sale = true; }
   };
 }
-window.Vue3D = { monter };
+window.Vue3D = { monter }; window.TROIS = TROIS;

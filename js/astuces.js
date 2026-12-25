@@ -31,7 +31,11 @@ const ASTUCES = {
     "Le volume du bip se règle à part, dans les réglages.",
     "« Découvrir Carat », dans le menu +, range toutes les fonctions par thème.",
     "En fin de séance, tu peux partager ton résumé en image.",
-    "Avec la 3D, tu peux tourner autour du mouvement pour vérifier ta position."],
+    "Avec la 3D, tu peux tourner autour du mouvement pour vérifier ta position.",
+    "Sous le mannequin 3D, tourne la molette : l'angle du genou ou du coude s'affiche à chaque moment.",
+    "Dans Suivi, « Un an » ouvre ta pierre : une tranche par mois. Touche-en une pour voir ses séances.",
+    "Ta salle, dans Suivi : tes records chargent les barres, et la plante pousse avec ta série.",
+    "Dans ta salle, touche un mur, le sol ou la fenêtre : tes étoiles changent le décor."],
   progres: [
     "En haut de ta fourchette de répétitions sur toutes les séries ? Ajoute un peu de poids la prochaine fois.",
     "Une répétition de plus qu'avant, c'est déjà un progrès. Et un carat.",
@@ -145,15 +149,22 @@ function astuceSuivante(ex) {
 }
 
 /* La carte du repos : posée à l'ouverture, changée au toucher. Sa hauteur est réservée, les boutons ne bougent jamais. */
-let astuceEx = null;
+let astuceEx = null, astuceVue = null;
 function astuceRepos(ex) {
   const c = document.getElementById("rest-tip"); if (!c) return;
-  astuceEx = ex || null;
+  astuceEx = ex || null; astuceVue = null;
   c.classList.toggle("hidden", !astucesActives());
   if (!astucesActives()) return;
-  const { g, t } = astuceSuivante(astuceEx), [ic, titre] = ASTUCE_GENRES[g];
+  const { g, t } = astuceVue = astuceSuivante(astuceEx), [ic, titre] = ASTUCE_GENRES[g];
   c.dataset.genre = g;
   c.innerHTML = `<span class="rt-tete">${icon(ic)}${titre}<span class="rt-suite">${icon("chevron-right")}</span></span><span class="rt-txt">${esc(t)}</span>`;
+  const ici = document.querySelector(".ri-astuce"); if (ici) ici.outerHTML = astuceLigneHtml();
+}
+/* La même astuce, sous la ligne du repos (js/seance-ici.js) : une phrase, sa hauteur est réservée. */
+function astuceLigneHtml() {
+  if (!astuceVue || !astucesActives()) return "";
+  const { g, t } = astuceVue, [ic, titre] = ASTUCE_GENRES[g];
+  return `<button type="button" class="ri-astuce" data-repos="astuce" data-genre="${g}" aria-label="${titre} : ${esc(t)} Toucher pour une autre.">${icon(ic)}<span class="rt-txt">${esc(t)}</span></button>`;
 }
 document.getElementById("rest-tip")?.addEventListener("click", e => {
   astuceRepos(astuceEx);
@@ -161,4 +172,4 @@ document.getElementById("rest-tip")?.addEventListener("click", e => {
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) e.currentTarget.querySelector(".rt-txt").animate([{ opacity: 0, transform: "translateX(14px)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: "ease-out" });
 });
 /* Séance rouverte en plein repos (mise à jour, rechargement) : la carte revient avec lui. */
-if (typeof rest !== "undefined" && rest && live) astuceRepos(live.exercises[rest.setRef.exIndex]);
+if (typeof rest !== "undefined" && rest && live) { astuceRepos(restEx); renderLiveExercises(); }

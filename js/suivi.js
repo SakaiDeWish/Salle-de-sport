@@ -1,7 +1,7 @@
 /* =========================================================
    Carat — le tableau de bord du Suivi, sans fenêtres
-   Quatre zones posées à même la page : Rythme (un graphique pour toutes les mesures), Corps (un muscle à toucher),
-   Force (une rangée de mouvements, une courbe), Mesures. Tout vient de l'historique (js/tracking.js).
+   Quatre zones posées à même la page : Rythme (un graphique pour toutes les mesures ; sur l'année, ta pierre ouverte
+   en tranches, js/strates.js), Corps (un muscle à toucher), Force (une rangée de mouvements, une courbe), Mesures. Tout vient de l'historique (js/tracking.js).
    ========================================================= */
 const SV_MESURES = {
   seances: { nom: "Séances", un: "séance", des: "séances", de: () => 1 },
@@ -29,7 +29,7 @@ function svTranches(periode, h) {
       out.push({ t: +d, fin: +new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7), lab: neuf && (i < 12 || new Date(d.getFullYear(), d.getMonth(), d.getDate() + 14).getMonth() === mois) ? f(d, { month: "short" }) : "", nom: i ? "Semaine du " + f(d, { day: "numeric", month: "long" }) : "Cette semaine" });
     }
   } else if (periode === "annee") {
-    for (let i = 11; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); out.push({ t: +d, fin: +new Date(d.getFullYear(), d.getMonth() + 1, 1), lab: f(d, { month: "narrow" }).toUpperCase(), nom: svMaj(f(d, { month: "long", year: "numeric" })) }); }
+    for (let i = 11; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); out.push({ t: +d, fin: +new Date(d.getFullYear(), d.getMonth() + 1, 1), lab: f(d, { month: "narrow" }).toUpperCase(), nom: svMaj(f(d, { month: "long", year: "numeric" })), court: svMaj(f(d, { month: "short" })) }); }
   } else {
     const p = jour(new Date(h.length ? Math.min(...h.map(r => r.date)) : Date.now())), mois = (now.getFullYear() - p.getFullYear()) * 12 + now.getMonth() - p.getMonth() + 1;
     const pas = mois <= 12 ? 1 : mois <= 42 ? 3 : 12, d0 = new Date(p.getFullYear(), Math.floor(p.getMonth() / pas) * pas, 1); let an = 0;
@@ -64,18 +64,124 @@ function svRythmeHtml(gs) {
   return `<section class="sv-zone sv-rythme" aria-label="Rythme">
     <div class="sv-obj goal-card"><span class="sv-pips" role="img" aria-label="${gs.doneThisWeek} ${svPl(gs.doneThisWeek, "séance")} sur ${gs.goal} cette semaine">${Array.from({ length: Math.min(7, Math.max(gs.goal, gs.doneThisWeek)) }, (_, i) => `<i class="${i < gs.doneThisWeek ? "on" : ""}"></i>`).join("")}</span><p>${svPhrase(gs)}</p>${statInfo("streak")}</div>
     <div class="sv-bloc"><div class="sv-lecture"><div class="sv-tete"><p class="sv-quand" id="sv-quand"></p><p class="sv-gros"><strong id="sv-n"></strong> <span id="sv-u"></span><span id="sv-i"></span></p><p class="sv-ecart" id="sv-ecart"></p></div>
-    <div class="sv-graph" id="sv-graph" role="slider" tabindex="0" aria-label="Graphique : glisse pour lire chaque barre"></div></div>
+    <div class="sv-cadre"><div class="sv-graph" id="sv-graph" role="slider" tabindex="0" aria-label="Graphique : glisse pour lire chaque barre"></div></div></div>
     <div class="sv-per" role="group" aria-label="Période">${SV_PERIODES.map(([k, nom]) => `<button type="button" data-sv-per="${k}">${nom}${k === "annee" && !estPremium() ? icon("gem") : ""}</button>`).join("")}</div>
-    <div class="sv-mes" role="group" aria-label="Mesure">${Object.entries(SV_MESURES).map(([k, m]) => `<button type="button" class="chip" data-sv-mes="${k}">${m.nom}</button>`).join("")}</div></div>
+    <div class="sv-mes" role="group" aria-label="Mesure">${Object.entries(SV_MESURES).map(([k, m]) => `<button type="button" class="chip" data-sv-mes="${k}">${m.nom}</button>`).join("")}</div>
+    <div class="sv-bilans" hidden>${bilanLiensHtml()}</div></div>
   </section>`;
 }
 let svData = null;
 /* Sans premium : la vraie courbe est là, floutée, avec la raison et le bouton par-dessus. */
 const svVerrou = texte => `<div class="sv-verrou an-verrou"><span class="prem-pastille">${icon("gem")} Premium</span><p>${texte}</p><button class="btn btn-primary btn-sm" type="button" data-premium-pour="analyses">Débloquer</button></div>`;
 const svFerme = () => svEtat.periode === "annee" && !estPremium();
+
+/* ---------- L'année : ta pierre s'ouvre, une tranche par mois ----------
+   Épaisse, le mois était chargé (mesure choisie) ; brute, l'objectif n'était pas tenu ; une lumière par séance.
+   Sans carte graphique, les douze barres restent. */
+const svEnPierre = () => svEtat.periode === "annee" && !!window.pierre3dOk && pierre3dOk();
+/* Le record du mois : la série la plus lourde parmi celles qui ont battu l'ancien meilleur (mêmes règles que les carats). */
+function svRecords(h) {
+  const best = new Map(), mois = new Map();
+  for (const r of [...h].sort((a, b) => a.date - b.date)) {
+    const d = new Date(r.date), cle = d.getFullYear() * 12 + d.getMonth(), ici = new Map();
+    for (const ex of r.exercises || []) for (const x of ex.sets || []) { const v = x && valeurSerie(x), k = v && (ex.exId || ex.nom) + "|" + v[0]; if (v && v[1] > (ici.get(k)?.v || 0)) ici.set(k, { v: v[1], u: v[0], nom: ex.nom, x }); }
+    for (const [k, o] of ici) {
+      const avant = best.get(k), m = mois.get(cle);
+      if (avant != null && o.v > avant + 1e-6 && (!m || (o.u === "kg") > (m.u === "kg") || (o.u === "kg") === (m.u === "kg") && o.v >= m.v)) mois.set(cle, o);
+      if (o.v > (avant || 0)) best.set(k, o.v);
+    }
+  }
+  return (t, d = new Date(t), o = mois.get(d.getFullYear() * 12 + d.getMonth())) => !o ? "" : `${o.nom}, ${o.u === "kg" ? `${fmtPoids(o.x.poids)} × ${o.x.reps}` : o.u === "reps" ? o.x.reps + " répétitions" : fmtSec(o.x.secondes)}`;
+}
+/* L'éclat d'un mois : la part de l'objectif tenue, semaine par semaine (une semaine compte dans le mois de son jeudi).
+   Les vacances ne ternissent rien, la semaine en cours ne compte que si elle est déjà tenue. */
+function svEclat(a, b, gs, premiere) {
+  const ici = weekKey(Date.now()); let s = 0, n = 0;
+  for (let w = weekKey(a - 3 * 864e5); w < b; w = semaineSuivante(w)) {
+    const jeudi = w + 3.5 * 864e5, fait = gs.perWeek.get(w) || 0; if (jeudi < a || jeudi >= b || w < premiere || w > ici) continue;
+    if (w === ici && !gs.tenue(w) || !fait && gs.enPause(w)) continue;
+    s += Math.min(1, fait / Math.max(1, gs.objectif(w))); n++;
+  }
+  return n ? s / n : null;
+}
+function svMois(d) {
+  const h = getHistory(), premiere = Math.min(...h.map(r => r.date)), gains = caratsParSeance(), gs = goalStatus(), record = svRecords(h);
+  return d.tr.slice(Math.max(0, d.tr.findIndex(x => x.fin > premiere))).map(x => {
+    const l = h.filter(r => r.date >= x.t && r.date < x.fin).sort((a, b) => a.date - b.date), top = Math.max(1, ...l.map(r => r.volume || 0)), e = svEclat(x.t, x.fin, gs, weekKey(premiere));
+    return { ...x, n: l.length, volume: l.reduce((a, r) => a + (r.volume || 0), 0), record: record(x.t), poli: e ?? (l.length ? 1 : .3), seances: l.map(r => ({ jour: new Date(r.date).getDate(), part: (r.volume || 0) / top, record: !!gains.get(r.id ?? r.date)?.progres })) };
+  });
+}
+/* La valeur courte, au bout du fil : « 14 », « 12,4 t », « 9 h ». */
+const svCourt = v => svEtat.mesure === "volume" ? (enLb() ? svNombre(Math.round(versAff(v) / 1000)) + " k" : fmtNb(Math.round(v / 100) / 10) + " t") : svEtat.mesure === "temps" ? (v < 36e5 ? Math.round(v / 6e4) + " min" : Math.round(v / 36e5) + " h") : svNombre(v);
+
+let svPierre = null;                                                          // { zone, vue, mois, cle, choix }
+function svRangePierre() {
+  const p = svPierre; if (!p) return; svPierre = null; p.vue?.detruire(); clearTimeout(p.ouvre);
+  p.zone.classList.add("part"); setTimeout(() => p.zone.remove(), 260);
+}
+function svPosePierre(d) {
+  const cadre = document.querySelector(".sv-cadre"), M = svMois(d), N = M.length, libre = svFerme() ? Math.max(0, N - 3) : 0, pal = palettePierre(document.documentElement);
+  const cle = JSON.stringify([libre, pal, M.map(m => [m.t, m.poli, m.seances])]);
+  if (svPierre && svPierre.cle === cle) {                                     // même année : on garde la pierre telle quelle, seule l'épaisseur suit la mesure
+    svPierre.mois = M; if (svPierre.zone.parentNode !== cadre) cadre.append(svPierre.zone); svPierre.vue.mesure(M.map(m => m.v)); svPierre.dit(); return;
+  }
+  const avant = svPierre; svPierre = null;
+  if (avant) { avant.vue?.detruire(); avant.zone.remove(); }
+  const zone = document.createElement("div"); zone.className = "sv-scene"; zone.setAttribute("role", "group"); zone.setAttribute("aria-label", "Ta pierre, une tranche par mois");
+  zone.innerHTML = `<canvas aria-hidden="true"></canvas><svg class="sv-fils" aria-hidden="true"><path/></svg>
+    <div class="sv-noms">${M.map((m, i) => `<button type="button" data-i="${i}"${i < libre ? ' class="cache" tabindex="-1" aria-hidden="true"' : ""}><span>${m.court}</span><b></b></button>`).reverse().join("")}</div>
+    <p class="sv-dit">${N > 1 ? "Épaisse : mois chargé. Brute : mois creux." : "Une tranche de plus chaque mois."}</p>
+    <div class="sv-fiche" hidden><p class="sv-or"></p><p class="sv-lum">Une lumière par séance, dorée quand tu bats un record.</p>
+      <button type="button" class="btn btn-ghost btn-sm" data-va="voir">Voir les séances</button>
+      <div>${N - libre > 1 ? `<button type="button" data-va="-1" aria-label="Mois précédent">${icon("chevron-left")}</button><button type="button" data-va="1" aria-label="Mois suivant">${icon("chevron-right")}</button>` : ""}<button type="button" data-va="0">Toute la pierre</button></div></div>`;
+  cadre.append(zone);
+  const B = [...zone.querySelectorAll(".sv-noms button")].reverse(), fils = zone.querySelector("path"), noms = zone.querySelector(".sv-noms"), fiche = zone.querySelector(".sv-fiche"), mot = zone.querySelector(".sv-dit");
+  const p = svPierre = { zone, mois: M, cle, choix: avant && avant.choix < N ? avant.choix : -1, vue: null,
+    dit() { p.mois.forEach((m, i) => { B[i].lastChild.textContent = svCourt(m.v); B[i].setAttribute("aria-label", `${m.nom} : ${svValeur(svData.m, m.v).join(" ")}`); }); svLit(p.choix); } };
+  const montre = i => {
+    p.choix = i; zone.classList.toggle("choisi", i >= 0); fiche.hidden = i < 0; svLit(i); if (i < 0) { noms.style.visibility = "visible"; return; } const m = p.mois[i];
+    fiche.querySelector(".sv-or").textContent = m.record ? "Record : " + m.record : m.n ? "Aucun record ce mois-ci" : "Aucune séance ce mois-ci"; fiche.querySelector(".sv-or").classList.toggle("sans", !m.record);
+    fiche.querySelector(".sv-lum").hidden = !m.n; const v = fiche.querySelector("[data-va=voir]"); v.hidden = !m.n; v.textContent = m.n > 1 ? `Voir les ${m.n} séances` : "Voir la séance";
+  };
+  p.vue = Strates.monter(zone.querySelector("canvas"), { mois: M, palette: pal, libre, choix: p.choix, ouverte: !!avant,
+    auChoix(i, ouverte) { haptique(ouverte ? "selection" : "leger"); montre(i); },
+    auFerme() { const b = document.querySelector(".sv-rythme .sv-verrou .btn"); if (b) rebond(b, 1, 1.08, 300); },
+    auPerdu() { if (svPierre === p) { svPierre = null; zone.remove(); const refait = () => { if (document.hidden) return; document.removeEventListener("visibilitychange", refait); if (svEnPierre() && document.querySelector(".sv-cadre")) svDessineRythme(); }; document.addEventListener("visibilitychange", refait); setTimeout(refait, 400); } },
+    /* À chaque image, les noms et leurs fils suivent les tranches. */
+    auCadre({ ouvert, detail, lieux, w }) {
+      const o = Math.min(1, Math.max(0, ouvert * 1.6 - .6)) * (1 - Math.min(1, detail * 2)), X = w - 134; mot.style.opacity = N > 1 ? o : 1 - Math.min(1, detail * 2); noms.style.visibility = o > .02 || p.choix < 0 && ouvert > .3 ? "visible" : "hidden"; noms.style.opacity = fils.style.opacity = o; if (o <= .02) return; let t = "";
+      lieux.forEach((l, i) => { B[i].style.transform = `translate(${X}px,${l.y.toFixed(1)}px)`; t += `M${(l.bord + 5).toFixed(1)} ${l.y.toFixed(1)}H${X + 2}`; }); fils.setAttribute("d", t);
+    } });
+  if (!p.vue) { svPierre = null; zone.remove(); return false; }
+  zone.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.i) { p.vue.choisir(+b.dataset.i); if (!e.detail) fiche.querySelector("[data-va='1'], [data-va='0']").focus(); }                            // au clavier, on continue dans la fiche
+    else if (b.dataset.va === "voir") { const d = new Date(p.mois[p.choix].t); calState.y = d.getFullYear(); calState.m = d.getMonth(); document.querySelector('.seg[data-panel="calendrier"]').click(); scrollTo({ top: 0 }); }
+    else { const pas = +b.dataset.va, n = N - libre, k = p.choix; p.vue.choisir(pas ? libre + (k - libre + pas + n) % n : -1); if (!pas && !e.detail) B[k].focus(); }
+  });
+  zone.addEventListener("keydown", e => { if (e.key === "Escape" && p.choix >= 0) { const k = p.choix; p.vue.choisir(-1); B[k].focus(); } });
+  p.dit(); montre(p.choix);
+  if (!avant && N > 1) p.ouvre = setTimeout(() => p.vue.ouvrir(true), 520);  // elle se montre entière un instant, puis s'ouvre
+  return true;
+}
+document.addEventListener("pierre-couleurs", () => { if (svPierre) svPierre.vue.couleurs(palettePierre(document.documentElement)); });
+/* Les onglets que le doigt vient de toucher (et les mesures) restent à l'écran pendant que la pierre prend sa place,
+   jusqu'au bout du mouvement, même quand le téléphone traîne. */
+function svGardeOnglets() {
+  const per = document.querySelector(".sv-mes"), tete = document.querySelector(".sv-tete"), cadre = document.querySelector(".sv-cadre"), t0 = performance.now(); let stop = false; const lache = () => { stop = true; };
+  addEventListener("touchstart", lache, { once: true, passive: true }); addEventListener("wheel", lache, { once: true, passive: true });
+  const pas = t => {
+    if (stop || !per.isConnected) return; const barre = document.querySelector(".bottom-nav"), bas = (barre && barre.offsetHeight ? barre.getBoundingClientRect().top : innerHeight) - 6, m = Math.min(per.getBoundingClientRect().bottom - bas, tete.getBoundingClientRect().top - 10);
+    if (m > 0) scrollBy({ top: m, behavior: "instant" }); if (t - t0 < 560 || t - t0 < 3000 && cadre.getAnimations().length) requestAnimationFrame(pas);
+  };
+  requestAnimationFrame(pas);
+}
+
 function svDessineRythme() {
   const g = document.getElementById("sv-graph"); if (!g) return;
-  const d = svData = svRythme(), but = svEtat.mesure === "seances" && svEtat.periode === "trimestre" ? getWeeklyGoal() : 0, max = Math.max(1e-9, but, ...d.tr.map(x => x.v)), n = d.tr.length;
+  const enPierre = svEnPierre(), d = svData = svRythme(), but = svEtat.mesure === "seances" && svEtat.periode === "trimestre" ? getWeeklyGoal() : 0, max = Math.max(1e-9, but, ...d.tr.map(x => x.v)), n = d.tr.length;
+  const lect = g.closest(".sv-lecture"), change = lect.classList.contains("pierre") !== enPierre; lect.classList.toggle("pierre", enPierre);
+  if (!enPierre) svRangePierre();
   /* Les barres restent en place d'une mesure à l'autre : elles se déforment au lieu de clignoter. */
   if (g.dataset.n !== String(n) || g.dataset.per !== svEtat.periode) {
     g.innerHTML = `<i class="sv-but"></i>${d.tr.map(() => `<span class="sv-col"><i style="height:0"></i><em></em></span>`).join("")}`;
@@ -89,23 +195,26 @@ function svDessineRythme() {
   });
   const lb = g.querySelector(".sv-but"); lb.style.bottom = `calc(22px + (100% - 22px) * ${but / max})`; lb.classList.toggle("on", !!but); lb.dataset.but = but ? `Objectif ${but}` : "";
   document.querySelectorAll("[data-sv-per]").forEach(b => { const on = b.dataset.svPer === svEtat.periode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  document.querySelector(".sv-bilans").hidden = svEtat.periode !== "annee";
   document.querySelectorAll("[data-sv-mes]").forEach(b => { const on = b.dataset.svMes === svEtat.mesure; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on); });
   document.getElementById("sv-i").innerHTML = statInfo(svEtat.mesure);
-  const z = g.closest(".sv-lecture"), ferme = svFerme(); z.classList.toggle("ferme", ferme); z.querySelector(".sv-verrou")?.remove();
-  g.setAttribute("aria-hidden", ferme); g.tabIndex = ferme ? -1 : 0; document.querySelector(".sv-gros").setAttribute("aria-hidden", ferme); document.getElementById("sv-ecart").setAttribute("aria-hidden", ferme);
+  const z = lect, ferme = svFerme(); z.classList.toggle("ferme", ferme); z.classList.remove("net"); z.querySelector(".sv-verrou")?.remove();
+  g.setAttribute("aria-hidden", ferme || enPierre); g.tabIndex = ferme || enPierre ? -1 : 0; document.querySelector(".sv-gros").setAttribute("aria-hidden", ferme); document.getElementById("sv-ecart").setAttribute("aria-hidden", ferme);
   if (ferme) z.insertAdjacentHTML("beforeend", svVerrou("Ton année entière, mois par mois."));
   g.setAttribute("aria-valuemin", 0); g.setAttribute("aria-valuemax", n - 1);
-  svLit(-1);
+  if (enPierre && svPosePierre(d) !== false) { if (change && g.dataset.vu) svGardeOnglets(); }
+  else { if (enPierre) lect.classList.remove("pierre"); svLit(-1); }
+  g.dataset.vu = 1;
 }
 /* Le grand chiffre : le total de la période, ou la barre sous le doigt. */
 function svLit(i) {
-  const g = document.getElementById("sv-graph"); if (!g || !svData || (i >= 0 && svFerme())) return;
-  const d = svData, x = d.tr[i], [v, u] = svValeur(d.m, x ? x.v : d.total); svEtat.i = x ? i : -1;
-  g.classList.toggle("lu", !!x); g.querySelectorAll(".sv-col").forEach((c, k) => c.classList.toggle("ici", k === i));
+  const g = document.getElementById("sv-graph"); if (!g || !svData || (i >= 0 && svFerme() && !svPierre)) return;
+  const d = svData, x = svPierre ? svPierre.mois[i] : d.tr[i], [v, u] = svValeur(d.m, x ? x.v : d.total); svEtat.i = x ? i : -1;
+  g.closest(".sv-lecture").classList.toggle("net", !!x && !!svPierre); g.classList.toggle("lu", !!x); g.querySelectorAll(".sv-col").forEach((c, k) => c.classList.toggle("ici", k === i));
   document.getElementById("sv-n").textContent = v; document.getElementById("sv-u").textContent = u;
   document.getElementById("sv-quand").textContent = x ? x.nom : { semaine: "Cette semaine", trimestre: "Ces 3 derniers mois", annee: "Ces 12 derniers mois", tout: "Depuis le début" }[svEtat.periode];
   const e = document.getElementById("sv-ecart"), sem = Math.max(1, (Date.now() - Math.max(d.tr[0].t, Math.min(...getHistory().map(r => r.date)))) / 6048e5);
-  e.innerHTML = x ? "&nbsp;" : d.ecart != null ? `<b class="${d.ecart >= 0 ? "haut" : ""}">${d.ecart > 0 ? "+" : d.ecart < 0 ? "−" : ""}${Math.abs(d.ecart)} %</b> par rapport ${{ semaine: "à la semaine d'avant", trimestre: "aux 3 mois d'avant", annee: "à l'année d'avant" }[svEtat.periode]}`
+  e.innerHTML = x && svPierre ? (!x.n ? "&nbsp;" : svEtat.mesure === "volume" ? `<b>${x.n}</b> ${svPl(x.n, "séance")}` : `<b>${fmtPoids(x.volume, true)}</b> soulevés`) : x ? "&nbsp;" : d.ecart != null ? `<b class="${d.ecart >= 0 ? "haut" : ""}">${d.ecart > 0 ? "+" : d.ecart < 0 ? "−" : ""}${Math.abs(d.ecart)} %</b> par rapport ${{ semaine: "à la semaine d'avant", trimestre: "aux 3 mois d'avant", annee: "à l'année d'avant" }[svEtat.periode]}`
     : svEtat.periode === "semaine" ? "&nbsp;" : `${(d.m.fmt ? d.m.fmt(d.total / sem) : svNombre(Math.round(d.total / sem * 10) / 10))} par semaine en moyenne`;
   g.setAttribute("aria-valuenow", x ? i : d.tr.length - 1); g.setAttribute("aria-valuetext", `${document.getElementById("sv-quand").textContent} : ${v} ${u}`);
 }
@@ -232,8 +341,10 @@ function renderDashboard() {
   const p = document.getElementById("panel-dashboard"), vide = !getHistory().length;
   if (vide) return fantomeSuivi(p);                                           // js/exemple.js : les mêmes cases, éteintes
   const gs = goalStatus();
+  svPierre?.zone.remove();                                                    // la pierre ouverte survit au nouveau dessin de la page
   p.innerHTML = svRythmeHtml(gs) + svCorpsHtml() + svForceHtml() + svPierreHtml(gs) + svMesuresHtml();
   svDessineRythme(); svPeintCorps(); svPeintForce();
+  rallume("suivi", p.querySelectorAll(".sv-bloc, .sv-corps, .sv-force"));
 }
 document.addEventListener("click", e => {
   const c = e.target.closest && e.target.closest("[data-sv-per],[data-sv-mes],[data-sv-corps],[data-sv-liste],[data-sv-muscle],[data-sv-ex],[data-sv-mens]"); if (!c) return;
@@ -262,5 +373,5 @@ function svRefaitCorps() { document.querySelector(".sv-corps").outerHTML = svCor
     else if (c.matches && c.matches("path[data-sv-muscle]") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); c.dispatchEvent(new MouseEvent("click", { bubbles: true })); }
   });
   /* En quittant la page, tout revient à l'état de départ. */
-  document.addEventListener("remballe", e => { if (e.target.id !== "view-suivi" && e.target.id !== "panel-dashboard") return; Object.assign(svEtat, { mesure: "seances", periode: "trimestre", i: -1, corps: "volume", muscle: "", liste: false, ex: "", mens: "poids" }); sessionsState.n = 2; });
+  document.addEventListener("remballe", e => { if (e.target.id !== "view-suivi" && e.target.id !== "panel-dashboard") return; svRangePierre(); Object.assign(svEtat, { mesure: "seances", periode: "trimestre", i: -1, corps: "volume", muscle: "", liste: false, ex: "", mens: "poids" }); sessionsState.n = 2; });
 })();

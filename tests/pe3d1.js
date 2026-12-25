@@ -12,10 +12,13 @@ const { ouvrir } = require('./lib.js');
   const r = await p.evaluate(() => { const c = document.querySelector('.v3-toile').getBoundingClientRect(); return [c.x + c.width / 2, c.y + c.height / 2]; }), az = e.az;
   await p.mouse.move(...r); await p.mouse.down(); await p.mouse.move(r[0] + 110, r[1], { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(500); e = await et(); verif(Math.abs(e.az - az) > .5 && e.index === 0 && !e.detail, 'le geste tourne le mannequin ' + JSON.stringify(e));
   await p.mouse.click(...r); await p.waitForTimeout(700); e = await et(); verif(e.detail && e.toiles === 1, 'un appui ouvre le détail'); await p.screenshot({ path: 'pe3d-detail.png' });
-  verif(await p.evaluate(() => !!document.querySelector('.pe-scene [data-v3-act="angle"]').offsetParent && !document.querySelector('.pe-scene .v3-agrandir')), 'commandes du détail');
+  verif(await p.evaluate(() => !!document.querySelector('.pe-scene [data-v3-act="angle"]').offsetParent && !document.querySelector('.pe-scene .v3-agrandir') && !!document.querySelector('.pe-scene .v3-regle').offsetParent), 'commandes du détail');
+  /* la molette du détail se tire sans changer d'exercice ; pendant la série, elle est cachée */
+  const m0 = await p.evaluate(() => { const r = document.querySelector('.pe-scene .v3-regle').getBoundingClientRect(); return [r.x + r.width / 2, r.y + 22]; }); await p.mouse.move(m0[0] + 60, m0[1]); await p.mouse.down(); await p.mouse.move(m0[0] - 100, m0[1], { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(500);
+  e = await et(); verif(e.index === 0 && e.detail && await p.evaluate(() => !vue3dActive.joue()), 'molette tirée dans le détail ' + JSON.stringify(e)); await p.evaluate(() => vue3dActive.lecture(true));
   const dansEcran = () => p.evaluate(() => { const v = document.querySelector('.pe-vues').getBoundingClientRect(); return v.left >= 0 && v.right <= innerWidth && v.top >= 0 && !document.querySelector('.pe-pane').scrollLeft && getComputedStyle(document.querySelector('.pe-vues')).visibility === 'visible'; }); verif(await dansEcran(), 'choix hors écran dans le détail');
   await p.click('.pe-vue[data-vue="schema"]'); await p.waitForTimeout(500); e = await et(); verif(e.detail && !e.toiles && e.svg && !e.actif && e.on === 'schema', 'schéma dans le détail ' + JSON.stringify(e)); await p.screenshot({ path: 'pe3d-detail-schema.png' });
-  await p.click('.pe-loupe'); await p.waitForTimeout(500); await p.screenshot({ path: 'pe3d-schema.png' });
+  await p.click('.pe-loupe'); await p.waitForTimeout(500); await p.screenshot({ path: 'pe3d-schema.png' }); verif(await p.evaluate(() => !document.querySelector('.pe-scene .v3-regle')?.offsetParent), 'molette visible pendant la série');
   // le choix est gardé d'un exercice à l'autre et après fermeture
   await p.click('#pe-next'); await p.waitForTimeout(700); e = await et(); verif(e.on === 'schema' && !e.toiles && e.svg, 'choix gardé ' + JSON.stringify(e));
   await p.evaluate(() => { peFermer(); peOuvrir(1); }); verif((await et()).on === 'schema', 'choix gardé après fermeture');

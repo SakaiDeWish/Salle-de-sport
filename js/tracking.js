@@ -20,6 +20,15 @@ if (!localStorage.getItem(STORAGE_KEYS.schema)) {
 
 /* ---------- Accès aux données ---------- */
 function getHistory() { return loadJSON(STORAGE_KEYS.history, []); }
+/* Retire une séance ou un sport. « Annuler » les remet à leur rang, sans toucher à ce qui s'est enregistré entre-temps. */
+function retirerSeance(id, apres) {
+  const rang = getHistory().findIndex(s => s.id === id), r = getHistory()[rang]; if (!r) return;
+  setHistory(getHistory().filter(s => s.id !== id)); apres();
+  annulable(r.sport ? `${r.nom} supprimé.${r.remplace ? " La séance remplacée redevient à faire." : ""}` : "Séance supprimée.", () => {
+    const h = getHistory(); if (h.some(s => s.id === id)) return;
+    h.splice(rang, 0, r); setHistory(h); apres();
+  });
+}
 function setHistory(h) { saveJSON(STORAGE_KEYS.history, h); setTimeout(() => encaisseBadges(), 0); }   // un badge obtenu rapporte ses étoiles
 
 function getWeeklyGoal() {
@@ -207,6 +216,7 @@ document.querySelectorAll('.seg[data-panel]').forEach(seg =>
     seg.classList.add("active");
     document.querySelectorAll(".suivi-panel").forEach(p => p.classList.add("hidden"));
     document.getElementById("panel-" + seg.dataset.panel).classList.remove("hidden");
+    if (seg.dataset.panel !== "salle") salleFerme();
     renderSuivi();
   }));
 
@@ -216,6 +226,7 @@ function renderSuivi() {
   if (!document.getElementById("panel-dashboard").classList.contains("hidden")) renderDashboard();
   if (!document.getElementById("panel-seances").classList.contains("hidden")) renderSessionsPanel();
   if (!document.getElementById("panel-calendrier").classList.contains("hidden")) renderCalendar();
+  if (!document.getElementById("panel-salle").classList.contains("hidden")) renderSalle();
   if (!document.getElementById("panel-photos").classList.contains("hidden")) renderPhotos();
 }
 
@@ -231,14 +242,14 @@ function filteredSessions() {
 /* Une ligne par séance, rangées par mois : le jour, le nom, l'essentiel. */
 function renderSessionsPanel() {
   const panel = document.getElementById("panel-seances");
-  if (!getHistory().length) { panel.innerHTML = `<div class="sv-rien"><p>Tes séances terminées se rangeront ici, mois par mois.</p><button class="btn btn-primary" data-go-seance>${icon("play")} Commencer</button></div>`; return; }
-  panel.innerHTML = `<div class="se-barre"><input type="search" id="sessions-q" placeholder="Séance ou exercice" aria-label="Rechercher une séance" value="${esc(sessionsState.q)}">
-      <select id="sessions-tri" aria-label="Trier">${[["date", "Récentes"], ["volume", "Volume"], ["duree", "Durée"]].map(([v, n]) => `<option value="${v}"${v === sessionsState.tri ? " selected" : ""}>${n}</option>`).join("")}</select></div>
-    <div id="se-liste"></div>`;
+  if (!getHistory().length) return fantomeSeances(panel);                       // js/exemple.js : la même liste, éteinte
+  panel.innerHTML = `${seBarreHtml()}<div id="se-liste"></div>`;
   document.getElementById("sessions-q").addEventListener("input", e => { sessionsState.q = e.target.value; sessionsState.n = 2; dessineSeances(); });
   document.getElementById("sessions-tri").addEventListener("change", e => { sessionsState.tri = e.target.value; sessionsState.n = 2; dessineSeances(); });
-  dessineSeances();
+  dessineSeances(); rallume("seances", panel.querySelectorAll(".se-mois"));
 }
+const seBarreHtml = () => `<div class="se-barre"><input type="search" id="sessions-q" placeholder="Séance ou exercice" aria-label="Rechercher une séance" value="${esc(sessionsState.q)}">
+      <select id="sessions-tri" aria-label="Trier">${[["date", "Récentes"], ["volume", "Volume"], ["duree", "Durée"]].map(([v, n]) => `<option value="${v}"${v === sessionsState.tri ? " selected" : ""}>${n}</option>`).join("")}</select></div>`;
 function dessineSeances() {
   const zone = document.getElementById("se-liste"), list = filteredSessions(), gains = caratsParSeance(), groupes = [];
   const parMois = sessionsState.tri === "date";
@@ -278,9 +289,7 @@ function openSessionModal(id, edit = false) {
   if (r.sport) {
     sessionModalContent.innerHTML = sportDetailHtml(r);
     document.getElementById("sm-del").addEventListener("click", () => {
-      if (!confirm(r.remplace ? "Supprimer ce sport ? La séance remplacée redevient à faire." : "Supprimer ce sport ?")) return;
-      setHistory(getHistory().filter(s => s.id !== id));
-      closeSessionModal(); sportRafraichir();
+      closeSessionModal(); retirerSeance(id, sportRafraichir);
     });
   } else if (!edit) {
     sessionModalContent.innerHTML = `
@@ -320,10 +329,7 @@ function openSessionModal(id, edit = false) {
       if (typeof ouvrirSeancesVersProgramme === "function") ouvrirSeancesVersProgramme([id]);
     });
     document.getElementById("sm-del").addEventListener("click", () => {
-      if (!confirm("Supprimer définitivement cette séance ?")) return;
-      setHistory(getHistory().filter(s => s.id !== id));
-      closeSessionModal();
-      renderSuivi();
+      closeSessionModal(); retirerSeance(id, renderSuivi);
     });
   } else {
     /* Mode édition : nom, RPE, notes, et chaque série (poids/reps) */
@@ -396,10 +402,10 @@ function openSessionModal(id, edit = false) {
 }
 
 /* Dupliquer : relance une séance en direct avec les mêmes exercices */
-function duplicateSession(id) {
+async function duplicateSession(id) {
   const r = getHistory().find(s => s.id === id);
   if (!r) return;
-  if (live && !confirm("Une séance est déjà en cours. La remplacer ?")) return;
+  if (live && !await demande(`« ${live.nom} » est en cours. La remplacer sans l'enregistrer ?`, { oui: "Remplacer" })) return;
   const exercises = r.exercises.map(ex => {
     const ref = allExercisesForUI().find(e => e.id === ex.exId) || { id: ex.exId, nom: ex.nom, groupe: ex.groupe };
     if (ex.sets.every(s => s.secondes != null)) {

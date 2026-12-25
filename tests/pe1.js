@@ -2,7 +2,7 @@
 const { ouvrir } = require('./lib.js');
 (async () => {
   const { b, p, err } = await ouvrir();
-  p.on('dialog', d => d.accept());
+  await require('./lib.js').oui(p);
   await p.evaluate(() => {
     registerGeneratedProgram(generateProgram({ prenom: 'T', objectif: 'masse', niveau: 'debutant', jours: 3, materiel: 'salle', priorite: null, split: 'fullbody' }));
     const prog = loadJSON(STORAGE_KEYS.program); prog.days[0].exercices[1].superset = true; setActiveProgram(prog);   // un super set entre 2 exercices

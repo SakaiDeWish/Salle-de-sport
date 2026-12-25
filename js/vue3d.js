@@ -1,12 +1,12 @@
 /* =========================================================
-   Carat — Vues 3D d'un exercice (PROTOTYPE, 182 exercices)
+   Carat : vues 3D d'un exercice (182 exercices)
    Deux rendus du même mannequin et du même mouvement, à comparer :
    - « 3D »    : en direct (three.js), on tourne autour au doigt ;
    - « Vidéo » : images calculées dans Blender, angle fixe.
    Le schéma 2D reste la vue par défaut. Rien n'est téléchargé tant
    qu'on n'a pas ouvert l'onglet : le moteur (js/vue3d-moteur.js), le
    mannequin (3d/mannequin.glb) et le geste (3d/ex/<exercice>.glb)
-   viennent à la demande.
+   viennent à la demande, avec la molette du mouvement (js/geste.js).
    Fabrication : outils/3d (voir outils/3d/LISEZMOI.md).
    ========================================================= */
 const VUE3D_EXERCICES = [
@@ -94,7 +94,7 @@ function vue3dReservee(scene, id) {
   scene.innerHTML = premiumApercu("vue3d", { vu: `<div class="v3-flou"></div>`, cache: "", reel: true,
     texte: `Vois ce mouvement net et sous tous les angles. ${VUE3D_GRATUITS.length} exercices gratuits, ${VUE3D_EXERCICES.length} avec le premium.` });
   const f = scene.querySelector(".v3-flou");
-  vue3dFigure(f, id, "3d", { integree: true, siPanne: () => { f.innerHTML = `<p class="prem-ap-ex">Exemple</p>${vue3dExemple().vu}`; } });
+  vue3dFigure(f, id, "3d", { integree: true, geste: false, siPanne: () => { f.innerHTML = `<p class="prem-ap-ex">Exemple</p>${vue3dExemple().vu}`; } });
 }
 
 /* Plein écran. L'iPhone ne l'accorde qu'aux vidéos : la figure (toile et boutons) passe donc dans une couche posée sur
@@ -103,6 +103,7 @@ let vue3dRetour = null;                                             // repère l
 function vue3dPlein(ouvrir) {
   const b = document.querySelector('.v3-fig [data-v3-act="plein"]'), fig = b && b.closest(".v3-fig");
   if (!fig || ouvrir === !!vue3dRetour) return;
+  vue3dActive?.replacer?.();                                        // déplacée, la molette repart de zéro : on la remet où elle était, sans qu'elle le prenne pour un geste
   if (ouvrir) {
     const c = document.createElement("div"); c.id = "v3-plein"; c.className = "v3-plein" + (fig.querySelector(".v3-sombre") ? " v3-sombre" : "");
     c.setAttribute("role", "dialog"); c.setAttribute("aria-modal", "true"); c.setAttribute("aria-label", "Vue 3D en plein écran");
@@ -112,12 +113,12 @@ function vue3dPlein(ouvrir) {
     const c = document.getElementById("v3-plein"); vue3dRetour.replaceWith(fig); vue3dRetour = null; c.remove();
   }
   b.innerHTML = icon(ouvrir ? "x" : "expand"); b.setAttribute("aria-label", ouvrir ? "Quitter le plein écran" : "Voir en plein écran");
-  b.focus({ preventScroll: true });
+  vue3dActive?.replacer?.(); b.focus({ preventScroll: true });
 }
 document.addEventListener("keydown", e => {                         // avant les autres : Échap ne ferme que cette couche ; Tab reste dedans
   if (!vue3dRetour) return;
   if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); vue3dPlein(false); }
-  else if (e.key === "Tab") { const l = [...document.querySelectorAll("#v3-plein button")], i = l.indexOf(document.activeElement); e.preventDefault(); e.stopImmediatePropagation(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }
+  else if (e.key === "Tab") { const l = [...document.querySelectorAll('#v3-plein button, #v3-plein [tabindex="0"]')].filter(x => x.offsetParent), i = l.indexOf(document.activeElement); e.preventDefault(); e.stopImmediatePropagation(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }
 }, true);
 
 function vue3dArreter() {
@@ -132,6 +133,11 @@ function vue3dChargerMoteur() {
     document.head.appendChild(s);
   }).catch(e => { vue3dMoteur = null; throw e; }));
 }
+/* La molette, les angles et les consignes. S'ils manquent, la vue 3D marche quand même. */
+let vue3dGestes = null;
+const vue3dChargerGeste = () => window.gesteMonter ? Promise.resolve() : vue3dGestes || (vue3dGestes = new Promise(ok => {
+  const s = document.createElement("script"); s.src = "js/geste.js"; s.onload = ok; s.onerror = () => { s.remove(); vue3dGestes = null; ok(); }; document.head.appendChild(s);
+}));
 function vue3dLegende(id) {
   const spec = EXERCISE_MOTIONS[id];
   return (spec.muscles || []).map(m => m.nom).concat(collectPartMuscleNames(spec.parts || [])).filter(Boolean)
@@ -144,25 +150,28 @@ function vue3dMonter(racine) {
   const bloc = racine && racine.querySelector(".v3"); if (!bloc) return;
   const scene = bloc.querySelector(".v3-scene"), id = bloc.dataset.v3, c = vue3dChoix(id);
   scene.innerHTML = ""; if (c === "schema") return;
+  if (racine.closest("#modal")) setTimeout(() => { if (scene.isConnected && scene.firstElementChild && sheetSnap !== "full") applySheetSnap("full"); }, 0);   // la fiche s'ouvre en grand : le mannequin et sa molette tiennent ensemble
   return vue3dFigure(scene, id, c);
 }
 
 /* Monte la figure dans `scene` (une fiche, ou le plein écran de la séance). `integree` : déjà en plein écran, pas de
-   bouton pour agrandir ; `siPanne` remplace le message quand la 3D ne peut pas s'afficher. Une seule vue vit à la fois. */
-async function vue3dFigure(scene, id, c, { integree = false, siPanne } = {}) {
-  const tour = vue3dTour;
+   bouton pour agrandir ; `geste` : avec la molette, l'angle et les consignes ; `siPanne` remplace le message quand la 3D
+   ne peut pas s'afficher. Une seule vue vit à la fois. */
+async function vue3dFigure(scene, id, c, { integree = false, geste = c === "3d", siPanne } = {}) {
+  const tour = vue3dTour, tenue = /^(planche|gainage|hollow|l-sit|wall-sit)/.test(id);             // un maintien n'a rien à faire défiler
   const nom = allExercisesForUI().find(x => x.id === id)?.nom || "", alt = `${nom}. ${EXERCISE_MOTIONS[id].alt || EXERCISE_MOTIONS[id].vue2?.alt || ""}`;
   const sombre = !document.documentElement.classList.contains("theme-epure");      // Épuré et Studio sont clairs
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
   scene.innerHTML = `<figure class="motion-wrap v3-fig" data-v3-type="${c}" data-nom="${esc(nom)}">
-    <div class="v3-cadre${sombre && c === "3d" ? " v3-sombre" : ""}">${c === "3d" ? `<canvas class="v3-toile" role="img" aria-label="Mannequin 3D : ${esc(alt)}"></canvas><p class="v3-etat" role="status">Chargement…</p>${integree ? "" : `<button type="button" class="v3-agrandir" data-v3-act="plein" aria-label="Voir en plein écran">${icon("expand")}</button>`}`
+    <div class="v3-cadre${sombre && c === "3d" ? " v3-sombre" : ""}">${c === "3d" ? `<canvas class="v3-toile" role="img" aria-label="Mannequin 3D : ${esc(alt)}"></canvas>${geste ? `<svg class="v3-calque" aria-hidden="true"></svg>` : ""}<p class="v3-etat" role="status">Chargement…</p>${integree ? "" : `<button type="button" class="v3-agrandir" data-v3-act="plein" aria-label="Voir en plein écran">${icon("expand")}</button>`}`
       : `<video class="v3-video" src="3d/${id}.mp4" poster="3d/${id}.jpg" muted loop playsinline ${calme ? "" : "autoplay"} preload="auto" aria-label="Vidéo 3D : ${esc(alt)}"></video><p class="v3-etat hidden" role="status"></p>`}</div>
+    ${geste ? `<div class="v3-geste"><p class="v3-repere"></p><div class="v3-regle${tenue ? " hidden" : ""}"></div></div>` : ""}
     <figcaption class="motion-cap"><span class="mo-legend">${vue3dLegende(id)}</span>
       <span class="mo-ctl">
         ${c === "3d" ? `<button type="button" class="mo-btn v3-angle" data-v3-act="angle" aria-label="Changer d'angle">3/4</button>` : ""}
-        <button type="button" class="mo-btn" data-v3-act="play" aria-label="${calme ? "Lancer" : "Mettre en pause"}">${icon(calme ? "play" : "pause")}</button>
-        <button type="button" class="mo-btn" data-v3-act="replay" aria-label="Rejouer">${icon("rotate")}</button>
-        <button type="button" class="mo-btn mo-speed" data-v3-act="speed" aria-label="Vitesse">1×</button>
+        ${c === "3d" && tenue ? "" : `<button type="button" class="mo-btn" data-v3-act="play" aria-label="${calme ? "Lancer" : "Mettre en pause"}">${icon(calme ? "play" : "pause")}</button>
+        ${geste ? "" : `<button type="button" class="mo-btn" data-v3-act="replay" aria-label="Rejouer">${icon("rotate")}</button>`}
+        <button type="button" class="mo-btn mo-speed" data-v3-act="speed" aria-label="Vitesse">1×</button>`}
       </span></figcaption></figure>`;
   const fig = scene.firstElementChild, etat = fig.querySelector(".v3-etat");         // fig : elle quitte la fiche en plein écran
   const panne = txt => { etat.textContent = txt; etat.classList.remove("hidden"); };
@@ -178,14 +187,16 @@ async function vue3dFigure(scene, id, c, { integree = false, siPanne } = {}) {
     return;
   }
   try {
-    await vue3dChargerMoteur(); if (tour !== vue3dTour) return;
+    await Promise.all([vue3dChargerMoteur(), geste && vue3dChargerGeste()]); if (tour !== vue3dTour) return;
     const m = await Vue3D.monter(fig.querySelector("canvas"), { exercice: id, url: "3d/mannequin.glb", enLecture: !calme, balance: !calme, sombre,
       auGeste: () => { const b = fig.querySelector(".v3-angle"); if (b) { b.textContent = "Vue"; delete b.dataset.i; } } });
     if (!m) return;
     if (tour !== vue3dTour) { m.detruire(); return; }
     fig.style.setProperty("--v3-muscle", m.teinte);   // la légende prend la couleur du muscle
-    let joue = !calme;
-    vue3dActive = { ...m, joue: () => joue, lecture: x => { joue = x; m.lecture(x); boutonLecture(x); }, rejouer: () => { joue = true; m.rejouer(); boutonLecture(true); } };
+    let joue = !calme, g = null;
+    if (geste && window.gesteMonter) try { g = gesteMonter(fig, m, id, { joue, auDoigt: () => { joue = false; boutonLecture(false); } }); } catch (e) { console.error("Molette du geste", id, e); }
+    if (geste && !g) fig.querySelectorAll(".v3-geste, .v3-calque").forEach(x => x.remove());
+    vue3dActive = { ...m, joue: () => joue, lecture: x => { joue = x; g?.joue(x); m.lecture(x); boutonLecture(x); }, rejouer: () => { m.figer(0); vue3dActive.lecture(true); }, geste: () => g?.etat() || null, replacer: () => g?.replacer(), detruire: () => { g?.retirer(); m.detruire(); } };
     etat.classList.add("hidden");
   } catch (e) {
     if (tour === vue3dTour && siPanne) siPanne(e); else if (tour === vue3dTour) panne(navigator.onLine === false ? "La vue 3D demande une connexion la première fois." : "La vue 3D ne peut pas s'afficher ici. Le schéma reste disponible.");

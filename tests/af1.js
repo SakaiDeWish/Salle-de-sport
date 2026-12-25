@@ -1,5 +1,5 @@
 const { ouvrir } = require('./lib.js');
-(async () => { const { b, p, err } = await ouvrir(); p.on('dialog', d => d.accept());
+(async () => { const { b, p, err } = await ouvrir(); await require('./lib.js').oui(p);
   await p.evaluate(() => { registerGeneratedProgram(generateProgram({ prenom: 'T', objectif: 'masse', niveau: 'debutant', jours: 3, materiel: 'salle', priorite: null, split: 'fullbody' })); activateView('accueil'); renderHome(); });
   const cas = [
     ['réglages', () => openSettings(), '#panel:not(.hidden)'], ['bibliothèque', () => activateView('bibliotheque'), '#panel:not(.hidden)'],

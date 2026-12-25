@@ -1,7 +1,7 @@
 const { ouvrir } = require('./lib.js');
 (async () => {
   const { b, p, err } = await ouvrir();
-  p.on('dialog', d => d.accept());
+  await require('./lib.js').oui(p);
   await p.evaluate(() => { registerGeneratedProgram(generateProgram({ prenom: 'T', objectif: 'masse', niveau: 'debutant', jours: 3, materiel: 'salle', priorite: null, split: 'fullbody' })); });
   const etat = () => p.evaluate(() => loadJSON(STORAGE_KEYS.program).days[0].exercices.map(l => (l.superset ? '⛓' : '') + l.exercice.nom.slice(0, 12) + ' ' + l.series + 'x' + l.reps + (l.alternatives && l.alternatives.length ? ' [alt:' + l.alternatives.map(a => a.nom.slice(0, 8)).join(',') + ']' : '')));
   console.log('avant', JSON.stringify(await etat()));

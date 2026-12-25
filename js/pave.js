@@ -13,6 +13,10 @@ const BARRE_CLE = () => "gymcoach.barre" + (enLb() ? ".lb" : "");   // { exId: p
 const PAS_POIDS = () => materiel().pas;
 const BARRES = () => materiel().barres;
 const DISQUES = () => materiel().disques;
+/* Couleurs des disques de compétition ; les petits reprennent celle du grand frère. */
+const COULEURS_DISQUES = { kg: { 25: "#c8372f", 20: "#2a62c4", 15: "#dba92a", 10: "#2f9a5a", 5: "#e3e8e5", 2.5: "#b2352d", 1.25: "#9aa7a4" },
+  lb: { 45: "#2a62c4", 35: "#dba92a", 25: "#2f9a5a", 10: "#e3e8e5", 5: "#b2352d", 2.5: "#9aa7a4" } };
+const couleurDisque = d => COULEURS_DISQUES[uPoids()][d] || "#9aa7a4";
 
 function lireMap(cle) { try { return JSON.parse(localStorage.getItem(cle)) || {}; } catch { return {}; } }
 function ecrireMap(cle, exId, v) {

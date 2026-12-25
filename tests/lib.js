@@ -5,8 +5,13 @@ const charge = () => { if (process.env.PLAYWRIGHT_CORE) return require(process.e
   try { return require('playwright-core'); } catch (e) { return require('playwright'); } };
 const { chromium: navigateur } = charge();
 /* Les fenêtres « Suivre cette progression ? » et « Complète ton app » s'ouvrent une fois, toutes seules : elles recouvriraient la page des autres tests. CYCLE=1 les garde. */
-const dejaVue = x => x.addInitScript(() => { try { if (!localStorage.getItem('gymcoach.cycle')) localStorage.setItem('gymcoach.cycle', '{"vu":true}'); if (!localStorage.getItem('gymcoach.completer')) localStorage.setItem('gymcoach.completer', '{"vu":true}'); } catch (e) {} });
-const chromium = { launch: async o => { const b = await navigateur.launch(o); if (!process.env.CYCLE) for (const k of ['newPage', 'newContext']) { const f = b[k].bind(b); b[k] = async a => { const x = await f(a); await dejaVue(x); return x; }; } return b; } };
+/* L'app n'ouvre plus aucune fenêtre grise du téléphone (confirm, alert, prompt) : une seule suffit à faire échouer le test. */
+const grise = d => { console.log('PROBLÈMES 1 : fenêtre grise « ' + d.message().slice(0, 90) + ' »'); d.accept().catch(() => {}); };
+/* Répond oui aux questions posées en bas de l'écran (js/annuler.js), rechargements compris. */
+const repondOui = () => new MutationObserver(() => { const b = document.querySelector('#bas.question.on [data-bas="1"]'); if (b) b.click(); }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+const oui = async p => { await p.addInitScript(repondOui); await p.evaluate(repondOui).catch(() => {}); };
+const dejaVue = x => (x.on('dialog', grise), x).addInitScript(() => { try { if (!localStorage.getItem('gymcoach.cycle')) localStorage.setItem('gymcoach.cycle', '{"vu":true}'); if (!localStorage.getItem('gymcoach.completer')) localStorage.setItem('gymcoach.completer', '{"vu":true}'); } catch (e) {} });
+const chromium = { launch: async o => { const b = await navigateur.launch(o); for (const k of ['newPage', 'newContext']) { const f = b[k].bind(b); b[k] = async a => { const x = await f(a); if (process.env.CYCLE) x.on('dialog', grise); else await dejaVue(x); return x; }; } return b; } };
 const EXE = process.env.CHROME || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
 const URL = 'file://' + path.resolve(__dirname, '..', 'index.html');
 /* Les tests passent par un petit serveur local : en file://, Chromium perd parfois tout le stockage au rechargement
@@ -41,4 +46,4 @@ async function ouvrir(url) {
   if (await p.locator('.of-passer').isVisible().catch(() => false)) { await p.click('.of-passer'); await p.click('.of-passer'); await p.waitForTimeout(900); }
   return { b, p, err };
 }
-module.exports = { ouvrir, servir, chromium, EXE, URL };
+module.exports = { ouvrir, servir, oui, chromium, EXE, URL };

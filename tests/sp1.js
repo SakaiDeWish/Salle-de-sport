@@ -23,7 +23,7 @@ const { ouvrir } = require('./lib.js');
   await clic('[data-go-opale="sport"]'); await p.waitForTimeout(400); verif(await p.evaluate(() => document.querySelector('[data-sp="football"]').classList.contains('active')), 'menu + ou dernier sport');
   await p.click('[data-sp="autre"]'); await p.fill('#sport-nom', '<b>Surf'); await p.click('[data-spg="dos"]'); verif(await p.inputValue('#sport-nom') === '<b>Surf', 'nom perdu'); await p.selectOption('#sport-seance', '0'); await p.click('[data-spg="biceps"]'); verif(await p.inputValue('#sport-seance') === '0', 'choix de séance perdu'); await p.evaluate(() => closeSheet()); await p.waitForTimeout(400);
   // historique : liste, tableau, détail, suppression
-  p.on('dialog', d => d.accept()); await p.evaluate(() => { activateView('suivi'); document.querySelector('[data-panel="seances"]')?.click(); renderSessionsPanel(); });
+  await require('./lib.js').oui(p); await p.evaluate(() => { activateView('suivi'); document.querySelector('[data-panel="seances"]')?.click(); renderSessionsPanel(); });
   verif(await p.evaluate(() => /Quadriceps, Ischios/.test(document.getElementById('panel-seances').textContent)), 'liste des séances'); await p.evaluate(() => openSessionModal(getHistory().find(r => r.sport).id)); verif(await p.evaluate(() => /À la place de : séance 2 — Jambes/.test(document.getElementById('session-modal-content').textContent) && !document.getElementById('sm-dup')), 'détail');
   await clic('#sm-del'); await p.waitForTimeout(300); verif(await suite() === 'Jambes' && await p.evaluate(() => getHistory().length === 1), 'suppression : la séance doit redevenir à faire');
   // sans programme : le sport compte quand même

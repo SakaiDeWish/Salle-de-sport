@@ -2,7 +2,7 @@
 const { chromium, EXE, servir } = require('./lib.js');
 (async () => {
   const b = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] }), err = [], pb = [], verif = (c, m) => { if (!c) pb.push(m); }, u = await servir(), CAP = process.env.CAPTURES;
-  const p = await b.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }); p.setDefaultTimeout(20000); p.on('pageerror', e => err.push(String(e))); p.on('dialog', d => d.accept());
+  const p = await b.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }); p.setDefaultTimeout(20000); p.on('pageerror', e => err.push(String(e))); await require('./lib.js').oui(p);
   await p.addInitScript(coque => { sessionStorage.setItem('gymcoach.intro', '1'); localStorage.setItem('gymcoach.onboarded', '1'); localStorage.setItem('gymcoach.completer', '{"vu":true}'); if (coque) localStorage.setItem('gymcoach.coque', '1'); }, !!process.env.COQUE);
   await p.goto(u); await p.waitForTimeout(500);
   /* débutant : tout est réglé sans historique, le grand défi attend */

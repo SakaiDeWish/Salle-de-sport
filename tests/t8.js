@@ -1,6 +1,6 @@
 const { ouvrir } = require('./lib.js'); const D = __dirname + '/sortie/';
 (async () => {
-  const { b, p, err } = await ouvrir(); p.on('dialog', d => d.accept());
+  const { b, p, err } = await ouvrir(); await require('./lib.js').oui(p);
   await p.evaluate(() => {
     const ex = allExercisesForUI();
     startSession("T", ['pompes-inclinees','tractions','curl-barre'].map(i => newLiveExercise(ex.find(e => e.id === i), '3 × 10', 60)));

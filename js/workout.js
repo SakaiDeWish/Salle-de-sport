@@ -17,7 +17,8 @@ STORAGE_KEYS.lastWeights = "gymcoach.lastWeights"; // { exId: [{poids, reps} par
 let live = null;          // séance en cours
 let liveTimer = null;     // interval d'affichage
 let rest = null;          // { setRef, exName, startAt, targetSec, beeped }
-let restMinimized = false; // repos réduit dans la mini-barre
+let restMinimized = false; // vrai quand le grand minuteur est fermé : le repos vit alors sous la série (js/seance-ici.js)
+let restEx = null;         // l'exercice qui se repose, par référence : sa place dans la liste peut changer
 let editingSet = null;     // { i, j } : série validée en cours de modification
 let expandedIndex = null;  // accordéon : seul cet exercice est déplié
 
@@ -80,6 +81,7 @@ function holdSecondes() {
 function demarrerHold(i) {
   if (!live) return;
   if (warmupOn()) endWarmup();
+  if (rest) soldeRepos();                       // on repart : le repos est fini
   live.holdStart = Date.now();
   live.holdIndex = i;
   if (!live.exercises[i].startedAt) live.exercises[i].startedAt = live.holdStart;
@@ -96,7 +98,7 @@ function arreterHold() {
   saveLive();
   renderLiveExercises();
   const champ = document.getElementById("temps-" + i);
-  if (champ) champ.value = String(s);
+  if (champ) { champ.value = String(s); champ.dispatchEvent(new Event("input", { bubbles: true })); }
 }
 
 /* Suggestion de progression (double progression). Tant que toutes les
@@ -545,6 +547,7 @@ const elPicker = document.getElementById("picker");
 function saveLive() {
   /* Le repos en cours est rangé avec la séance : une mise à jour de l'app
      (ou un rechargement) ne doit pas faire disparaître le chrono. */
+  if (rest && restEx) { const k = live ? live.exercises.indexOf(restEx) : -1; rest.setRef = k < 0 ? { exIndex: 0, setIndex: -1 } : { ...rest.setRef, exIndex: k }; }
   if (live) live.restSauve = rest ? { ...rest, min: restMinimized } : null;
   saveJSON(STORAGE_KEYS.live, live);
 }
@@ -565,12 +568,11 @@ let restSigSauve = "";
    (terminer et abandonner) passent par là, ce qui les empêche de
    diverger comme elles avaient commencé à le faire. */
 function clearLive() {
-  bonusRows.clear(); openNext = -1;
-  for (const k in saisie) delete saisie[k];
+  bonusRows.clear(); openNext = -1; editingSet = null; notingSet = null; swapOuvert = null;
   localStorage.removeItem(STORAGE_KEYS.live);
   live = null;
   if (rest && typeof pushAnnuler === "function") pushAnnuler();     // plus de repos : plus de notification de reprise
-  rest = null;
+  rest = null; restEx = null;
   restMinimized = false;
   if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
   libererEcran();           // plus de séance, plus de raison de garder l'écran
@@ -1068,6 +1070,7 @@ function updateProgress() {
 
   const pillLeft = document.getElementById("hdr-pill-left");
   if (pillLeft) pillLeft.textContent = currentProgressText(true);
+  if (rest && typeof peindRepos === "function") peindRepos();       // pendant le repos, l'en-tête dit le temps qui reste
 }
 
 /* ---------- Point 1 · chrono collant qui se réduit au scroll ----------
@@ -1197,6 +1200,7 @@ function tick() {
   });
 
   updateMinibar();
+  if (typeof peindRepos === "function") peindRepos();          // la ligne sous la série et le rappel de l'en-tête
 
   // minuteur de repos + anneau de progression
   if (rest) {
@@ -1237,7 +1241,8 @@ function updateMinibar() {
   const bar = document.getElementById("live-minibar");
   if (!bar) return;
   const onSeance = document.getElementById("view-seance").classList.contains("active");
-  const show = !!live && (!!live.pausedAt || !onSeance || (rest && restMinimized));
+  /* Sur la séance, le repos se lit sous la série et dans l'en-tête : la mini-barre ne sert qu'ailleurs, ou en pause. */
+  const show = !!live && (!!live.pausedAt || !onSeance);
   bar.classList.toggle("hidden", !show);
   if (!show) return;
   const chrono = fmtClock(liveElapsed());
@@ -1255,8 +1260,8 @@ document.getElementById("live-minibar").addEventListener("click", () => {
   activateView("seance");
   if (live) {
     showLive();
-    if (rest && restMinimized) { restMinimized = false; elRestOverlay.classList.remove("hidden"); }
     if (live.pausedAt) resumeSession();
+    if (rest && restMinimized && typeof reposVu === "function") reposVu();
   }
 });
 
@@ -1320,11 +1325,14 @@ function targetSecondsOf(ex) {
 /* Valeurs proposées pour la PROCHAINE série : celles de la dernière fois,
    à défaut celles de la série qui vient d'être faite, à défaut la
    prescription. Cocher revient donc à dire « pareil ». */
-const saisie = {};      // ce qu'on a TAPÉ pour la prochaine série, qui survit aux rendus
-function prefillSet(ex, i) {
+/* Ce qu'on a TAPÉ pour la prochaine série, qui survit aux rendus. Rangé par exercice (la référence), pas par
+   place dans la liste : retirer ou déplacer un exercice ne donne plus ses valeurs au voisin. */
+const saisies = new WeakMap();
+const saisieDe = ex => { let s = saisies.get(ex); if (!s) saisies.set(ex, s = {}); return s; };
+function prefillSet(ex) {
   const n = ex.sets.length;
   const tape = champ => {
-    const v = saisie[i + ":" + n + ":" + champ];
+    const v = saisieDe(ex)[n + ":" + champ];
     return v === undefined ? undefined : (v === "" ? null : champ === "poids" ? versKg(parseFloat(v)) : parseFloat(v));
   };
   const base = prefillBase(ex);
@@ -1365,63 +1373,67 @@ const TYPES_SERIE = [
   { id: "echec", nom: "À l'échec" }
 ];
 const typeNom = id => (TYPES_SERIE.find(t => t.id === id) || TYPES_SERIE[0]).nom;
-function typesChips(cle, actif, ids) {
-  return `<div class="type-serie" role="group" aria-label="Type de série">${TYPES_SERIE.filter(t => ids.includes(t.id)).map(t =>
-    `<button type="button" class="chip type-chip${t.id === actif ? " active" : ""}" data-type-i="${cle}" data-type="${t.id}" aria-pressed="${t.id === actif}">${t.nom}</button>`).join("")}</div>`;
-}
 function echauffementsTexte(ex, statique) {
   return (ex.echauffements || []).map(w => resumeSerie(statique, w.poids, w.reps, w.secondes, null)).join(", ");
 }
 function resumeSerie(statique, poids, reps, secondes, rir) {
   const kg = poids != null ? fmtPoids(poids) : (statique ? "" : "au poids du corps");
-  if (statique) return [kg, secondes != null ? fmtSec(secondes) : "—"].filter(Boolean).join(" · ");
+  if (statique) return [kg, secondes != null ? fmtSec(secondes) : "—"].filter(Boolean).join(", ");
   return [poids != null ? `${fmtPoids(poids)} × ${reps ?? "—"}` : `${reps ?? "—"} reps`, rir != null ? `${rir} en réserve` : ""]
-    .filter(Boolean).join(" · ");
+    .filter(Boolean).join(", ");
 }
+/* Une ligne par série : la case valide, le reste de la ligne règle, « ••• » (ou le doigt qui reste dessus) ouvre
+   le menu, posé par js/seance-ici.js. `data-cle` dit qui est la ligne d'un rendu à l'autre : js/transitions.js la
+   fait glisser à sa nouvelle place au lieu de la faire sauter. */
 function casesHtml(ex, i, statique, p, pre) {
   const nb = ex.sets.length;
   const slots = p.target != null ? Math.max(p.target, nb) : nb;
   const lignes = [];
-  const chev = ouvert => `<span class="cb-chev${ouvert ? " open" : ""}" aria-hidden="true">${icon("chevron-down")}</span>`;
+  const qui = (quoi, j, cle) => `data-ligne="${quoi}" data-i="${i}" data-j="${j}" data-cle="${cle}"`;
+  const plus = nom => `<button type="button" class="cb-plus" aria-haspopup="menu" aria-label="Autres actions, ${nom}">${icon("points")}</button>`;
   (ex.echauffements || []).forEach((w, k) => {
-    const ed = editingSet && editingSet.w && editingSet.i === i && editingSet.j === k;
-    lignes.push(`<li class="cb-row done warm${ed ? " open" : ""}">
+    const ed = !!editingSet && !!editingSet.w && editingSet.i === i && editingSet.j === k;
+    lignes.push(`<li class="cb-row done warm${ed ? " open" : ""}" ${qui("ech", k, "w" + (w.doneAt || k))}>
       <button type="button" class="cb on" data-undo-w-i="${i}" data-undo-w-k="${k}" aria-label="Échauffement ${k + 1} validé, toucher pour le retirer">${icon("tick")}</button>
-      <button type="button" class="cb-main" data-open-w-i="${i}" data-open-w-k="${k}" aria-expanded="${ed}" aria-label="Modifier l'échauffement ${k + 1}">
-        <span class="cb-lab">Échauffement ${k + 1}</span><span class="cb-sum">${esc(resumeSerie(statique, w.poids, w.reps, w.secondes, null))}</span>
-        ${chev(ed)}
-      </button>
+      <button type="button" class="cb-main" data-open-w-i="${i}" data-open-w-k="${k}" aria-expanded="${ed}" aria-label="Corriger l'échauffement ${k + 1}">
+        <span class="cb-lab">Échauffement ${k + 1}</span><span class="cb-sum"${ed ? ' id="ed-sum"' : ""}>${esc(resumeSerie(statique, w.poids, w.reps, w.secondes, null))}</span>
+      </button>${plus(`échauffement ${k + 1}`)}
     </li>`);
-    if (ed) lignes.push(`<li class="cb-edit">${editionEchauffement(ex, i, k, statique)}</li>`);
+    if (ed) lignes.push(`<li class="cb-edit" data-cle="ed">${correctionHtml(ex, k, statique, true)}</li>`);
   });
   for (let j = 0; j < nb; j++) {
-    const s = ex.sets[j];
-    const ed = editingSet && !editingSet.w && editingSet.i === i && editingSet.j === j;
-    lignes.push(`<li class="cb-row done${ed ? " open" : ""}">
-      <button type="button" class="cb on" data-undo-i="${i}" data-undo-j="${j}" aria-label="Série ${j + 1} validée — toucher pour dé-valider">${icon("tick")}</button>
-      <button type="button" class="cb-main" data-open-i="${i}" data-open-j="${j}" aria-expanded="${ed}" aria-label="Modifier la série ${j + 1}">
+    const s = ex.sets[j], cle = s.doneAt || j;
+    const ed = !!editingSet && !editingSet.w && editingSet.i === i && editingSet.j === j;
+    lignes.push(`<li class="cb-row done${ed ? " open" : ""}" ${qui("serie", j, "s" + cle)}>
+      <button type="button" class="cb on" data-undo-i="${i}" data-undo-j="${j}" aria-label="Série ${j + 1} validée, toucher pour la retirer">${icon("tick")}</button>
+      <button type="button" class="cb-main" data-open-i="${i}" data-open-j="${j}" aria-expanded="${ed}" aria-label="Corriger la série ${j + 1}">
         <span class="cb-lab">Série ${j + 1}</span>
-        <span class="cb-sum">${s.type ? `<span class="cb-type">${typeNom(s.type)}</span> ` : ""}${s.note ? icon("message") + " " : ""}${esc(resumeSerie(statique, s.poids, s.reps, s.secondes, s.rir))}${badgeTendance(ex, j, statique)}</span>
-        ${chev(ed)}
-      </button>
+        <span class="cb-sum"${ed ? ' id="ed-sum"' : ""}>${s.type ? `<span class="cb-type">${typeNom(s.type)}</span> ` : ""}${esc(resumeSerie(statique, s.poids, s.reps, s.secondes, s.rir))}${badgeTendance(ex, j, statique)}</span>
+      </button>${plus(`série ${j + 1}`)}
     </li>`);
-    if (ed) lignes.push(`<li class="cb-edit">${editionSerie(ex, i, j, statique)}</li>`);
+    if (ed) lignes.push(`<li class="cb-edit" data-cle="ed">${correctionHtml(ex, j, statique)}</li>`);
+    if (notingSet && notingSet.i === i && notingSet.j === j) lignes.push(`<li class="cb-edit cb-noter" data-cle="noter">${noteHtml(i, j, notingSet.texte ?? s.note)}</li>`);
+    else if (s.note) lignes.push(`<li class="cb-note" data-cle="n${cle}"><button type="button" data-note-i="${i}" data-note-j="${j}" aria-label="Modifier la note de la série ${j + 1} : ${esc(s.note)}">${esc(s.note)}</button></li>`);
   }
+  if (typeof reposIciHtml === "function") lignes.push(reposIciHtml(ex, i));          // le repos, juste sous la série qu'on vient de cocher
   const prochaine = nb < slots || p.target == null || bonusRows.has(ex);
   if (prochaine) {
     const ouv = openNext === i;
-    lignes.push(`<li class="cb-row next${ouv ? " open" : ""}">
+    const nom = ex.typeProchaine === "echauffement" ? "Échauffement " + ((ex.echauffements || []).length + 1)
+      : `Série ${nb + 1}${ex.typeProchaine ? " (" + typeNom(ex.typeProchaine).toLowerCase() + ")" : ""}${nb >= slots && p.target != null ? " (en plus)" : ""}`;
+    lignes.push(`<li class="cb-row next${ouv ? " open" : ""}" ${qui("suite", nb, "suite")}>
       <button type="button" class="cb" data-check="${i}" aria-label="Valider la série ${nb + 1}"></button>
       <button type="button" class="cb-main" data-open-i="${i}" data-open-j="${nb}" aria-expanded="${ouv}" aria-label="Régler la série ${nb + 1}">
-        <span class="cb-lab">${ex.typeProchaine === "echauffement" ? "Échauffement " + ((ex.echauffements || []).length + 1) : `Série ${nb + 1}${ex.typeProchaine ? " (" + typeNom(ex.typeProchaine).toLowerCase() + ")" : ""}${nb >= slots && p.target != null ? " (en plus)" : ""}`}</span>
+        <span class="cb-lab">${nom}</span>
         <span class="cb-sum" id="cb-sum-${i}">${esc(resumeSerie(statique, pre.poids, pre.reps, pre.secondes, pre.rir))}</span>
-        ${chev(ouv)}
-      </button>
+      </button>${plus(`série ${nb + 1}`)}
     </li>`);
-    lignes.push(`<li class="cb-edit next-edit${ouv ? "" : " live-detail-off"}">${formulaireProchaine(ex, i, statique, pre)}</li>`);
+    if (notingSet && notingSet.i === i && notingSet.j === nb) lignes.push(`<li class="cb-edit cb-noter" data-cle="noter">${noteHtml(i, nb, notingSet.texte ?? ex.noteProchaine)}</li>`);
+    else if (ex.noteProchaine) lignes.push(`<li class="cb-note" data-cle="n-suite"><button type="button" data-note-i="${i}" data-note-j="${nb}" aria-label="Modifier la note de la série ${nb + 1} : ${esc(ex.noteProchaine)}">${esc(ex.noteProchaine)}</button></li>`);
+    lignes.push(`<li class="cb-edit next-edit${ouv ? "" : " live-detail-off"}" data-cle="suite-e">${formulaireProchaine(ex, i, statique, pre)}</li>`);
   }
   for (let j = nb + 1; j < slots; j++) {
-    lignes.push(`<li class="cb-row todo"><span class="cb off" aria-hidden="true"></span>
+    lignes.push(`<li class="cb-row todo" ${qui("avenir", j, "t" + (slots - j))}><span class="cb off" aria-hidden="true"></span>
       <span class="cb-lab">Série ${j + 1}</span><span class="cb-sum">à venir</span></li>`);
   }
   /* Pied de liste : combien de séries on veut faire, et « j'ai fini ».
@@ -1430,13 +1442,14 @@ function casesHtml(ex, i, statique, p, pre) {
      on s'arrête : l'exercice est terminé, ni plus ni moins). */
   const prevu = Math.max(slots, 1);
   const peutRetirer = prevu > Math.max(nb, 1);
-  const pied = `<li class="cb-pied">
+  const pied = `<li class="cb-pied" data-cle="pied">
       <div class="cb-nb" role="group" aria-label="Nombre de séries prévues">
         <button type="button" class="cb-nb-btn" data-nb="-1" data-i="${i}" ${peutRetirer ? "" : "disabled"} aria-label="Retirer une série">${icon("minus")}</button>
         <span class="cb-nb-val"><strong>${prevu}</strong> série${prevu > 1 ? "s" : ""} prévue${prevu > 1 ? "s" : ""}</span>
         <button type="button" class="cb-nb-btn" data-nb="1" data-i="${i}" ${prevu < 20 ? "" : "disabled"} aria-label="Ajouter une série">${icon("plus")}</button>
       </div>
       ${nb > 0 && !p.fini ? `<button type="button" class="btn btn-ghost btn-sm cb-fin" data-fin="${i}">${icon("tick")} Valider l'exercice</button>` : ""}
+      ${i === live.currentIndex && p.fini && nextUnfinished(i) != null ? `<button type="button" class="btn btn-primary go-next" data-i="${nextUnfinished(i)}"><span>Ensuite : ${esc(live.exercises[nextUnfinished(i)].nom)}</span>${icon("arrow-right")}</button>` : ""}
     </li>`;
   return `<ul class="cb-list">${lignes.join("")}${pied}</ul>`;
 }
@@ -1475,7 +1488,7 @@ function validerExercice(i) {
   if (!ex.sets.length) return;
   bonusRows.delete(ex);
   fixeNbSeries(ex, ex.sets.length);
-  openNext = -1; editingSet = null;
+  openNext = -1; fermeCorrection();
   vibre([12, 40, 12]);
   saveLive();
   const suivant = i === live.currentIndex ? nextUnfinished(i) : null;
@@ -1483,9 +1496,19 @@ function validerExercice(i) {
   else renderLiveExercises();
 }
 
-/* Cocher : on valide avec ce que la case annonce. Si un champ obligatoire
-   est vide (rien à proposer), on montre le détail et on y met le curseur. */
+/* Cocher : on valide avec ce que la case annonce. Si une valeur manque (rien à proposer), le réglage s'ouvre
+   sous la ligne et le dit ; la case est toujours au même endroit pour valider ensuite. */
 const sansChargeOk = new WeakSet();          // exercices pour lesquels on a déjà demandé le poids une fois
+function reclame(i, champ, dit) {
+  openNext = i; expandedIndex = i; fermeCorrection(); notingSet = null;
+  renderLiveExercises();
+  const c = document.getElementById(champ + "-" + i), b = c && c.closest(".stepper"); if (!b) return;
+  if (typeof haptique === "function") haptique("seuil");
+  b.classList.add("attend");
+  const mot = b.querySelector(".ch-mot span"); if (mot) mot.textContent = dit;
+  c.addEventListener("input", () => b.classList.remove("attend"), { once: true });
+  b.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
 function cocherSerie(i) {
   const ex = live.exercises[i];
   const statique = estStatique(ex);
@@ -1493,141 +1516,75 @@ function cocherSerie(i) {
   const chronoEnCours = statique && holdEnCours(i);
   /* Un exercice avec charge (barre, haltères, machine, poulie) dont le poids est vide : on le demande
      d'abord. Sinon un débutant valide « au poids du corps » sans le savoir et sa progression ne
-     s'enregistre jamais. S'il referme le pavé sans rien saisir, le tap suivant valide tel quel. */
+     s'enregistre jamais. S'il ne règle rien, le tap suivant valide tel quel. */
   const poidsChamp = document.getElementById("poids-" + i);
   const defExo = allExercisesForUI().find(e => e.id === ex.exId);
   const chargee = !!defExo && ["barre", "halteres", "machine", "poulie"].includes(defExo.materiel) && !statique;
   if (chargee && poidsChamp && poidsChamp.value === "" && !sansChargeOk.has(ex)) {
     sansChargeOk.add(ex);
-    openNext = i; editingSet = null;
-    renderLiveExercises();
-    const c = document.getElementById("poids-" + i);
-    window.__validerApresPave = i;
-    if (c) focusChamp(c);
+    reclame(i, "poids", "Choisis ta charge, puis coche");
     return;
   }
   if (!chronoEnCours && !(champ && parseInt(champ.value, 10) > 0)) {
-    openNext = i; editingSet = null;
-    renderLiveExercises();
-    const c = document.getElementById((statique ? "temps-" : "reps-") + i);
-    window.__validerApresPave = i;
-    if (c) focusChamp(c);
+    reclame(i, statique ? "temps" : "reps");
     return;
   }
-  window.__validerApresPave = null;
   validateSet(i);
 }
 
-/* Formulaire de la PROCHAINE série (pas-à-pas) et rappel de la dernière
-   fois. Il vit sous la ligne de la série, replié tant qu'on ne l'ouvre pas ;
-   les champs restent dans la page, seulement cachés : validateSet les lit
-   par leur id comme avant. */
-function formulaireProchaine(ex, i, statique, pre) {
-  return `
-      ${(() => {
-        const mem = recallSet(ex.exId, ex.sets.length);
-        if (!mem) return "";
-        if (statique) {
-          return mem.secondes != null
-            ? `<p class="last-hint">Dernière fois (série ${ex.sets.length + 1}) : <strong>${fmtSec(mem.secondes)}</strong>${
-                mem.poids != null ? ` · ${fmtPoids(mem.poids)}` : ""}</p>`
-            : "";
-        }
-        const rir = mem.rir != null ? ` · ${mem.rir} en réserve` : "";
-        return `<p class="last-hint">Dernière fois (série ${ex.sets.length + 1}) : <strong>${mem.poids != null ? fmtPoids(mem.poids) : "—"} × ${mem.reps}</strong>${rir}</p>`;
-      })()}
-      <!-- PAS-À-PAS. Les <input> restent la source de vérité : validateSet
-           les lit toujours par leur id, et recallSet les pré-remplit comme
-           avant. Les boutons ± ne font qu'écrire dedans. En salle, la
-           charge bouge par paliers de 2,5 kg — deux taps valent mieux que
-           le clavier numérique avec les mains moites. Le champ reste
-           tapable pour une valeur inhabituelle. -->
-      ${typesChips(i, ex.typeProchaine || "normal", ["normal", "echauffement", "degressive", "echec"])}
-      <div class="set-form">
-        ${statique ? `
-        <div class="stepper" data-step="5" data-min="1">
-          <button type="button" class="step-btn" data-target="temps-${i}" data-delta="-1" aria-label="Cinq secondes de moins">−</button>
-          <input type="number" inputmode="none" readonly min="1" step="1" placeholder="Temps (s)" id="temps-${i}" class="set-input" aria-label="Temps de maintien en secondes"
-            value="${pre.secondes ?? ""}">
-          <button type="button" class="step-btn" data-target="temps-${i}" data-delta="1" aria-label="Cinq secondes de plus">+</button>
-        </div>
-        <div class="stepper" data-step="${pasPoids(ex.exId)}" data-min="0">
-          <button type="button" class="step-btn" data-target="poids-${i}" data-delta="-1" aria-label="Retirer du lest">−</button>
-          <input type="number" inputmode="none" readonly min="0" step="0.5" placeholder="Lest (${uPoids()})" id="poids-${i}" class="set-input" aria-label="Lest en ${enLb() ? "livres" : "kilogrammes"}"
-            value="${versAff(pre.poids) ?? ""}">
-          <button type="button" class="step-btn" data-target="poids-${i}" data-delta="1" aria-label="Ajouter du lest">+</button>
-          <button type="button" class="step-pas" data-exid="${ex.exId}" aria-label="Changer le pas du poids">±${fmtNb(pasPoids(ex.exId))}</button>
-        </div>` : `
-        <div class="stepper" data-step="${pasPoids(ex.exId)}" data-min="0">
-          <button type="button" class="step-btn" data-target="poids-${i}" data-delta="-1" aria-label="Retirer du poids">−</button>
-          <input type="number" inputmode="none" readonly min="0" step="0.5" placeholder="Poids (${uPoids()})" id="poids-${i}" class="set-input" aria-label="Poids en ${enLb() ? "livres" : "kilogrammes"}"
-            value="${versAff(pre.poids) ?? ""}">
-          <button type="button" class="step-btn" data-target="poids-${i}" data-delta="1" aria-label="Ajouter du poids">+</button>
-          <button type="button" class="step-pas" data-exid="${ex.exId}" aria-label="Changer le pas du poids">±${fmtNb(pasPoids(ex.exId))}</button>
-        </div>
-        <div class="stepper" data-step="1" data-min="1">
-          <button type="button" class="step-btn" data-target="reps-${i}" data-delta="-1" aria-label="Une répétition de moins">−</button>
-          <input type="number" inputmode="none" readonly min="1" step="1" placeholder="Reps" id="reps-${i}" class="set-input" aria-label="Répétitions"
-            value="${pre.reps ?? ""}">
-          <button type="button" class="step-btn" data-target="reps-${i}" data-delta="1" aria-label="Une répétition de plus">+</button>
-        </div>
-        <div class="stepper" data-step="1" data-min="0" title="Répétitions en réserve : combien tu aurais pu en faire de plus">
-          <button type="button" class="step-btn" data-target="rir-${i}" data-delta="-1" aria-label="Une répétition en réserve de moins">−</button>
-          <input type="number" inputmode="none" readonly min="0" step="1" placeholder="RIR${ex.rir ? " " + ex.rir : ""}" id="rir-${i}" class="set-input" aria-label="Répétitions en réserve"
-            value="${pre.rir ?? ""}">
-          <button type="button" class="step-btn" data-target="rir-${i}" data-delta="1" aria-label="Une répétition en réserve de plus">+</button>
-        </div>`}
-      </div>
-  `;
-}
-/* Édition d'une série DÉJÀ validée, sous sa propre ligne : poids, reps,
-   RIR, note, et dé-validation. */
-function editionSerie(ex, i, j, statique) {
-  const s = ex.sets[j];
-  return `
-                  ${typesChips("ed", s.type || "normal", ["normal", "degressive", "echec"])}
-                  <div class="set-edit-row">
-                    <span class="set-edit-n">Série ${j + 1}</span>
-                    <input type="number" inputmode="none" readonly min="0" step="0.5" id="ed-poids" value="${versAff(s.poids) ?? ""}" placeholder="${uPoids()}" aria-label="Poids en ${enLb() ? "livres" : "kilogrammes"}">
-                    ${statique
-                      ? `<input type="number" inputmode="none" readonly min="1" step="5" id="ed-temps" value="${s.secondes ?? ""}" placeholder="secondes" aria-label="Temps de maintien en secondes">`
-                      : `<input type="number" inputmode="none" readonly min="1" step="1" id="ed-reps" value="${s.reps ?? ""}" placeholder="reps" aria-label="Répétitions">
-                         <input type="number" inputmode="none" readonly min="0" step="1" id="ed-rir" value="${s.rir ?? ""}" placeholder="RIR" aria-label="Répétitions en réserve">`}
-                    <button class="btn btn-primary btn-sm set-edit-save" data-i="${i}" data-j="${j}">Enregistrer</button>
-                    <button class="btn btn-ghost btn-sm set-edit-cancel">Annuler</button>
-                    <button class="btn btn-danger-ghost btn-sm set-unvalidate" data-i="${i}" data-j="${j}">Dé-valider</button>
-                  </div>
-                  <!-- La note vit ici aussi : on revient sur une série pour
-                       la corriger OU pour dire comment elle s'est passée,
-                       et rien n'oblige à deviner laquelle des deux avant
-                       d'ouvrir. -->
-                  <div class="set-edit-note">
-                    <input type="text" id="ed-note" maxlength="${NOTE_MAX}" class="set-note-input"
-                      placeholder="Note (facultatif) — ex : aidé sur les 2 dernières"
-                      value="${esc(s.note || "")}" aria-label="Note sur cette série">
-                  </div>
-                  <div class="note-suggests">
-                    ${NOTE_RAPIDES.map(t => `<button type="button" class="chip note-chip" data-cible="ed-note">${esc(t)}</button>`).join("")}
-                  </div>
-    ${s.restAfter != null ? `<p class="set-sub-line">Repos pris : ${fmtSec(s.restAfter)}</p>` : ""}
-  `;
+/* Régler une série : la barre qui se charge et la règle graduée (js/seance-ici.js les monte dans `.charge`), puis
+   les répétitions. LES <input> RESTENT LA SOURCE DE VÉRITÉ : validateSet et le plein écran les lisent par leur id,
+   les boutons ± et la règle ne font qu'écrire dedans. En lecture seule : les toucher ouvre le pavé numérique, pour
+   une valeur exacte. `id(champ)` : « poids-0 » pour la prochaine série, « ed-poids » pour une série corrigée. */
+function reglagesHtml(ex, statique, id, v, sansRir) {
+  const def = allExercisesForUI().find(e => e.id === ex.exId), lest = statique || (!!def && def.materiel === "poids-du-corps");
+  const unite = enLb() ? "livres" : "kilogrammes", pas = pasPoids(ex.exId);
+  const compteur = (champ, nom, mot, val, pasC, min, moins, enPlus, vide = "") => `
+        <div class="stepper" data-step="${pasC}" data-min="${min}">
+          <button type="button" class="step-btn" data-target="${id(champ)}" data-delta="-1" aria-label="${moins}">−</button>
+          <label class="st-val"><input type="number" inputmode="none" readonly min="${min}" step="1" placeholder="${esc(vide)}" id="${id(champ)}" class="set-input" aria-label="${nom}" value="${val ?? ""}"><span aria-hidden="true">${mot}</span></label>
+          <button type="button" class="step-btn" data-target="${id(champ)}" data-delta="1" aria-label="${enPlus}">+</button>
+        </div>`;
+  const charge = `
+        <div class="stepper charge" data-step="${pas}" data-min="0" data-charge="${id("poids")}" data-exid="${esc(ex.exId)}"${lest ? " data-lest" : ""}>
+          <div class="ch-haut"><div class="ch-barre" aria-hidden="true"></div>
+            <label class="ch-val"><input type="number" inputmode="none" readonly min="0" step="0.5" placeholder="${lest ? "Lest" : "Poids"}" id="${id("poids")}" class="set-input" aria-label="${lest ? "Lest" : "Poids"} en ${unite}" value="${versAff(v.poids) ?? ""}"><span aria-hidden="true">${uPoids()}</span></label></div>
+          <p class="ch-mot"><span></span><button type="button" class="step-pas" data-exid="${esc(ex.exId)}" aria-label="Changer le pas du poids">±${fmtNb(pas)}</button></p>
+          <button type="button" class="step-btn" data-target="${id("poids")}" data-delta="-1" aria-label="${lest ? "Retirer du lest" : "Retirer du poids"}">−</button>
+          <div class="ch-regle"></div>
+          <button type="button" class="step-btn" data-target="${id("poids")}" data-delta="1" aria-label="${lest ? "Ajouter du lest" : "Ajouter du poids"}">+</button>
+        </div>`;
+  const effort = statique
+    ? compteur("temps", "Temps de maintien en secondes", "secondes", v.secondes, 5, 1, "Cinq secondes de moins", "Cinq secondes de plus")
+    : compteur("reps", "Répétitions", "reps", v.reps, 1, 1, "Une répétition de moins", "Une répétition de plus")
+      + (sansRir ? "" : compteur("rir", "Répétitions en réserve : combien tu aurais pu en faire de plus", "en réserve", v.rir, 1, 0, "Une répétition en réserve de moins", "Une répétition en réserve de plus", ex.rir || "?"));
+  return `<div class="set-form">${lest ? "" : charge}<div class="st-rang">${effort}</div>${lest ? charge : ""}</div>`;
 }
 
-/* Un échauffement validé se corrige comme une série : poids et reps (ou temps),
-   sans type, RIR ni note. Il se retire en touchant sa case. */
-function editionEchauffement(ex, i, k, statique) {
-  const w = ex.echauffements[k];
-  return `
-                  <div class="set-edit-row">
-                    <span class="set-edit-n">Échauffement ${k + 1}</span>
-                    <input type="number" inputmode="none" readonly min="0" step="0.5" id="ed-poids" value="${versAff(w.poids) ?? ""}" placeholder="${uPoids()}" aria-label="Poids en ${enLb() ? "livres" : "kilogrammes"}">
-                    ${statique
-                      ? `<input type="number" inputmode="none" readonly min="1" step="5" id="ed-temps" value="${w.secondes ?? ""}" placeholder="secondes" aria-label="Temps de maintien en secondes">`
-                      : `<input type="number" inputmode="none" readonly min="1" step="1" id="ed-reps" value="${w.reps ?? ""}" placeholder="reps" aria-label="Répétitions">`}
-                    <button class="btn btn-primary btn-sm set-edit-save" data-w="1" data-i="${i}" data-j="${k}">Enregistrer</button>
-                    <button class="btn btn-ghost btn-sm set-edit-cancel">Annuler</button>
-                  </div>
-  `;
+/* Réglages de la PROCHAINE série et rappel de la dernière fois, sous sa ligne. Repliés, ils restent dans la page. */
+function formulaireProchaine(ex, i, statique, pre) {
+  const mem = recallSet(ex.exId, ex.sets.length);
+  const avant = !mem ? "" : statique
+    ? (mem.secondes != null ? `<strong>${fmtSec(mem.secondes)}</strong>${mem.poids != null ? `, ${fmtPoids(mem.poids)}` : ""}` : "")
+    : `<strong>${mem.poids != null ? fmtPoids(mem.poids) + " × " : ""}${mem.reps ?? "?"}</strong>${mem.rir != null ? `, ${mem.rir} en réserve` : ""}`;
+  return `${avant ? `<p class="last-hint">Dernière fois : ${avant}</p>` : ""}${reglagesHtml(ex, statique, c => c + "-" + i, pre)}`;
+}
+
+/* Corriger une série (ou un échauffement) DÉJÀ validée, sous sa ligne. Chaque changement s'applique tout de suite,
+   la ligne le montre ; à la fermeture, « Annuler » remet la série d'avant (fermeCorrection). */
+function correctionHtml(ex, j, statique, ech) {
+  const s = (ech ? ex.echauffements : ex.sets)[j];
+  return `${reglagesHtml(ex, statique, c => "ed-" + c, s, ech)}
+      <div class="ed-bas"><span class="set-sub-line">${s.restAfter != null ? `Repos pris : ${fmtSec(s.restAfter)}` : ""}</span>
+        <button type="button" class="btn btn-primary btn-sm set-edit-ok">OK</button></div>`;
+}
+/* La note d'une série : quelques mots d'un tap, ou les siens. */
+function noteHtml(i, j, valeur) {
+  return `<input type="text" id="note-input" maxlength="${NOTE_MAX}" class="set-note-input" enterkeyhint="done" autocomplete="off"
+        placeholder="Genou ok, aidé sur la fin" value="${esc(valeur || "")}" aria-label="Note de la série ${j + 1}">
+      <div class="note-suggests">${NOTE_RAPIDES.map(t => `<button type="button" class="chip note-chip">${esc(t)}</button>`).join("")}</div>
+      <div class="ed-bas"><button type="button" class="btn btn-ghost btn-sm note-cancel">Fermer</button>
+        <button type="button" class="btn btn-primary btn-sm note-save" data-i="${i}" data-j="${j}">Garder la note</button></div>`;
 }
 
 /* ---------- Aperçu du mouvement, dans la carte de l'exercice ----------
@@ -1696,7 +1653,7 @@ function renderLiveExercises() {
     /* Mesuré en temps ou en répétitions : la question se pose une fois
        par carte, et décide du tableau, du formulaire et de l'édition. */
     const statique = estStatique(ex);
-    const pre = prefillSet(ex, i);
+    const pre = prefillSet(ex);
     const poidsUtilises = [...new Set(ex.sets.map(s => s.poids).filter(v => v != null))];
     /* Un maintien s'y résume par le temps TOTAL tenu : « 3 séries ·
        02:15 tenu » dit quelque chose, « 3 séries » seul ne dit rien. */
@@ -1734,13 +1691,12 @@ function renderLiveExercises() {
         <button class="btn btn-ghost btn-sm ex-fiche" data-exid="${esc(ex.exId)}" title="Fiche" aria-label="Fiche de l'exercice">${icon("book")}</button>
         ${isCurrent ? pleinBoutonHtml(ex, i) : ""}
         ${live.exercises.length > 1 ? `<button class="btn btn-ghost btn-sm ex-move" type="button" title="Ordre" aria-label="Changer l'ordre">${icon("arrows-v")}</button>` : ""}
-        <button class="btn btn-ghost btn-sm swap-ex" data-i="${i}" title="Remplacer par une alternative" aria-label="Remplacer par une alternative">${icon("swap")}</button>
+        <button class="btn btn-ghost btn-sm swap-ex" data-i="${i}" aria-expanded="${swapOuvert === ex}" title="Remplacer par une alternative" aria-label="Remplacer par une alternative">${icon("swap")}</button>
         <button class="btn btn-danger-ghost btn-sm remove-ex" data-i="${i}" title="Retirer l'exercice" aria-label="Retirer l'exercice">${icon("trash")}</button>
         ${isCurrent ? "" : `<button class="btn btn-ghost btn-sm set-current" data-i="${i}" title="Passer à cet exercice" aria-label="Passer à cet exercice">${icon("play")}</button>`}
-        ${isCurrent && p.fini && nextUnfinished(i) != null
-          ? `<button class="btn btn-primary btn-sm go-next" data-i="${nextUnfinished(i)}" title="Exercice suivant" aria-label="Exercice suivant">${icon("arrow-right")}</button>` : ""}
       </div>
 
+      ${open ? remplacerHtml(ex, i) : ""}
       ${open ? cycleConseilHtml(ex, i) : ""}
 
       ${casesHtml(ex, i, statique, p, pre)}
@@ -1760,6 +1716,7 @@ function renderLiveExercises() {
       </div></div><!-- /live-ex-body -->
     </div>`;
   });
+  const plume = document.activeElement && document.activeElement.id === "note-input" ? document.activeElement.selectionStart : null;
   elLiveExercises.innerHTML = ssAssemble(cartes);
   if (typeof peRefresh === "function") peRefresh();   // le plein écran relit ces champs
 
@@ -1787,22 +1744,7 @@ function renderLiveExercises() {
   elLiveExercises.querySelectorAll(".cb[data-undo-i]").forEach(btn =>
     btn.addEventListener("click", () => unvalidateSet(+btn.dataset.undoI, +btn.dataset.undoJ)));
   elLiveExercises.querySelectorAll(".cb[data-undo-w-i]").forEach(btn =>
-    btn.addEventListener("click", () => {
-      const ex = live.exercises[+btn.dataset.undoWI];
-      if (!ex || !ex.echauffements) return;
-      ex.echauffements.splice(+btn.dataset.undoWK, 1);
-      saveLive(); renderLiveExercises();
-    }));
-  elLiveExercises.querySelectorAll(".type-chip").forEach(b =>
-    b.addEventListener("click", () => {
-      if (b.dataset.typeI === "ed") {              // édition d'une série validée : le choix se lit à l'enregistrement
-        b.parentNode.querySelectorAll(".type-chip").forEach(c => { c.classList.toggle("active", c === b); c.setAttribute("aria-pressed", c === b); });
-        return;
-      }
-      const ex = live.exercises[+b.dataset.typeI];
-      ex.typeProchaine = b.dataset.type === "normal" ? null : b.dataset.type;
-      saveLive(); renderLiveExercises();
-    }));
+    btn.addEventListener("click", () => retireEchauffement(+btn.dataset.undoWI, +btn.dataset.undoWK)));
   elLiveExercises.querySelectorAll(".cb-nb-btn").forEach(btn =>
     btn.addEventListener("click", () => changerNbSeries(+btn.dataset.i, +btn.dataset.nb)));
   elLiveExercises.querySelectorAll(".cb-fin").forEach(btn =>
@@ -1810,25 +1752,17 @@ function renderLiveExercises() {
   elLiveExercises.querySelectorAll(".cb-bonus").forEach(btn =>
     btn.addEventListener("click", () => { bonusRows.add(live.exercises[+btn.dataset.bonus]); renderLiveExercises(); }));
   elLiveExercises.querySelectorAll(".cb-main[data-open-w-i]").forEach(btn =>
-    btn.addEventListener("click", () => {
-      const i = +btn.dataset.openWI, k = +btn.dataset.openWK;
-      const deja = editingSet && editingSet.w && editingSet.i === i && editingSet.j === k;
-      editingSet = deja ? null : { i, j: k, w: true }; openNext = -1; notingSet = null;
-      renderLiveExercises();
-    }));
+    btn.addEventListener("click", () => ouvreCorrection(+btn.dataset.openWI, +btn.dataset.openWK, true)));
   elLiveExercises.querySelectorAll(".cb-main[data-open-i]").forEach(btn =>
     btn.addEventListener("click", () => {
       const i = +btn.dataset.openI, j = +btn.dataset.openJ;
-      const ex = live.exercises[i];
-      if (j < ex.sets.length) {                    // série validée : on la modifie
-        const deja = editingSet && editingSet.i === i && editingSet.j === j;
-        editingSet = deja ? null : { i, j }; openNext = -1;
-      } else {                                      // prochaine série : on la règle
-        openNext = openNext === i ? -1 : i; editingSet = null;
-      }
-      notingSet = null;
+      if (j < live.exercises[i].sets.length) { ouvreCorrection(i, j); return; }        // série validée : on la corrige
+      fermeCorrection();                                                                // prochaine série : on la règle
+      openNext = openNext === i ? -1 : i; notingSet = null;
       renderLiveExercises();
     }));
+  elLiveExercises.querySelectorAll(".set-edit-ok").forEach(b =>
+    b.addEventListener("click", () => { fermeCorrection(); renderLiveExercises(); }));
   /* La ligne de la prochaine série annonce ce qu'un tap va enregistrer :
      elle suit donc les champs quand on les modifie dans le détail. */
   live.exercises.forEach((ex, i) => {
@@ -1866,38 +1800,27 @@ function renderLiveExercises() {
     btn.addEventListener("click", () => swapExercise(parseInt(btn.dataset.i, 10))));
   elLiveExercises.querySelectorAll(".ex-fiche").forEach(btn =>
     btn.addEventListener("click", () => openExercise(btn.dataset.exid)));
-  /* NOTES DE SÉRIE. Le clic est capturé AVANT la ligne, qui ouvre sinon
-     l'édition poids/reps : les deux vivent dans la même cellule. */
-  elLiveExercises.querySelectorAll(".set-note-btn").forEach(btn =>
-    btn.addEventListener("click", e => {
-      e.preventDefault(); e.stopPropagation();
-      openSetNote(+btn.dataset.noteI, +btn.dataset.noteJ);
-    }, true));
+  elLiveExercises.querySelectorAll("[data-note-i]").forEach(btn =>
+    btn.addEventListener("click", () => openSetNote(+btn.dataset.noteI, +btn.dataset.noteJ)));
   elLiveExercises.querySelectorAll(".note-save").forEach(btn =>
     btn.addEventListener("click", () => saveSetNote(+btn.dataset.i, +btn.dataset.j)));
   elLiveExercises.querySelectorAll(".note-cancel").forEach(btn =>
     btn.addEventListener("click", () => { notingSet = null; renderLiveExercises(); }));
-  elLiveExercises.querySelectorAll(".note-chip").forEach(chip =>
-    chip.addEventListener("click", () => {
-      /* Les mêmes puces servent au champ rapide et au champ de la fiche
-         d'édition ; chacune sait lequel elle remplit. */
-      const inp = document.getElementById(chip.dataset.cible || "note-input");
-      if (!inp) return;
-      const t = chip.textContent.trim();
-      inp.value = (inp.value ? inp.value.replace(/\s*$/, "") + ", " : "") + t;
-      inp.value = inp.value.slice(0, NOTE_MAX);
-      inp.focus();
-    }));
   const noteInp = document.getElementById("note-input");
-  if (noteInp) noteInp.addEventListener("keydown", e => {
-    if (e.key === "Enter") { e.preventDefault(); saveSetNote(notingSet.i, notingSet.j); }
-    if (e.key === "Escape") { notingSet = null; renderLiveExercises(); }
-  });
-  const edNote = document.getElementById("ed-note");
-  if (edNote) edNote.addEventListener("keydown", e => {
-    if (e.key === "Enter") { e.preventDefault(); saveSetEdit(editingSet.i, editingSet.j); }
-    if (e.key === "Escape") { editingSet = null; renderLiveExercises(); }
-  });
+  if (noteInp) {
+    /* La liste peut se redessiner pendant qu'on écrit (repos passé, série annulée) : le texte et le curseur restent. */
+    const garde = () => { if (notingSet) notingSet.texte = noteInp.value; };
+    noteInp.addEventListener("input", garde);
+    if (plume != null) { noteInp.focus({ preventScroll: true }); noteInp.setSelectionRange(plume, plume); }
+    /* Les mots tout prêts s'ajoutent sans ouvrir le clavier. */
+    elLiveExercises.querySelectorAll(".note-chip").forEach(chip => chip.addEventListener("click", () => {
+      noteInp.value = ((noteInp.value ? noteInp.value.replace(/\s*$/, "") + ", " : "") + chip.textContent.trim()).slice(0, NOTE_MAX); garde();
+    }));
+    noteInp.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); saveSetNote(notingSet.i, notingSet.j); }
+      if (e.key === "Escape") { notingSet = null; renderLiveExercises(); }
+    });
+  }
 
   /* Flèches de réorganisation. Elles vivent HORS du bouton d'en-tête —
      un bouton dans un bouton n'est pas du HTML valide — mais un clic qui
@@ -1932,88 +1855,86 @@ function renderLiveExercises() {
     elLiveExercises.classList.remove("ss-picking");
   }
 
-  elLiveExercises.querySelectorAll(".set-edit-cancel").forEach(b =>
-    b.addEventListener("click", () => { editingSet = null; renderLiveExercises(); }));
-  elLiveExercises.querySelectorAll(".set-edit-save").forEach(b =>
-    b.addEventListener("click", () => (b.dataset.w ? saveEchauffementEdit : saveSetEdit)(+b.dataset.i, +b.dataset.j)));
-  elLiveExercises.querySelectorAll(".set-unvalidate").forEach(b =>
-    b.addEventListener("click", () => unvalidateSet(+b.dataset.i, +b.dataset.j)));
-
+  if (typeof seanceIci === "function") seanceIci();             // barre qui se charge, règle, repos (js/seance-ici.js)
   updateProgress();
 }
 
-/* Modifier une série déjà validée : poids et reps.
-   Le volume, les stats et les records sont recalculés depuis l'historique,
-   donc corriger la série suffit — rien n'est stocké en double. */
-function saveSetEdit(i, j) {
-  const ex = live.exercises[i];
-  const set = ex && ex.sets[j];
-  if (!set) return;
-  const statique = estStatique(ex);
-  const poidsRaw = document.getElementById("ed-poids").value;
-  const rirRaw = (document.getElementById("ed-rir") || {}).value;
-  if (statique) {
-    const sec = parseInt(document.getElementById("ed-temps").value, 10);
-    if (!sec || sec < 1) { focusChamp(document.getElementById("ed-temps")); return; }
-    set.secondes = sec;
-  } else {
-    const reps = parseInt(document.getElementById("ed-reps").value, 10);
-    if (!reps || reps < 1) { focusChamp(document.getElementById("ed-reps")); return; }
-    set.reps = reps;
-    set.rir = rirRaw == null || rirRaw === "" ? null : Math.max(0, parseInt(rirRaw, 10));
-  }
-  set.poids = poidsRaw === "" ? null : versKg(parseFloat(poidsRaw));
-  const note = document.getElementById("ed-note");
-  if (note) set.note = note.value.trim().slice(0, NOTE_MAX);
-  const chip = elLiveExercises.querySelector('.type-chip[data-type-i="ed"].active');
-  if (chip) { if (chip.dataset.type === "normal") delete set.type; else set.type = chip.dataset.type; }
-  set.editedAt = Date.now();
-  rememberSet(ex.exId, j, set.poids, set.reps, set.rir, set.secondes);   // la mémoire suit
-  editingSet = null;
-  saveLive();
-  renderLiveExercises();
-  tick();
-}
-
-function saveEchauffementEdit(i, k) {
-  const ex = live.exercises[i];
-  const w = ex && ex.echauffements && ex.echauffements[k];
-  if (!w) return;
-  if (estStatique(ex)) {
-    const sec = parseInt(document.getElementById("ed-temps").value, 10);
-    if (!sec || sec < 1) { focusChamp(document.getElementById("ed-temps")); return; }
-    w.secondes = sec;
-  } else {
-    const reps = parseInt(document.getElementById("ed-reps").value, 10);
-    if (!reps || reps < 1) { focusChamp(document.getElementById("ed-reps")); return; }
-    w.reps = reps;
-  }
-  const poidsRaw = document.getElementById("ed-poids").value;
-  w.poids = poidsRaw === "" ? null : versKg(parseFloat(poidsRaw));
-  editingSet = null;
-  saveLive();
+/* Corriger une série déjà validée. Le volume, les stats et les records sont recalculés depuis l'historique, donc
+   corriger la série suffit : rien n'est stocké en double. */
+let avantCorrection = null, corrigeMin = 0;        // la série telle qu'elle était à l'ouverture
+const serieDe = (ex, j, ech) => ((ech ? ex.echauffements : ex.sets) || [])[j];
+function ouvreCorrection(i, j, ech) {
+  const deja = editingSet && editingSet.i === i && editingSet.j === j && !!editingSet.w === !!ech;
+  fermeCorrection();
+  const ex = live.exercises[i], s = serieDe(ex, j, ech);
+  if (!deja && s) { editingSet = ech ? { i, j, w: true } : { i, j }; avantCorrection = { ex, s, copie: { ...s } }; }
+  openNext = -1; notingSet = null;
   renderLiveExercises();
 }
+/* Appelé à chaque changement d'un champ « ed-… ». Un champ vide garde la valeur d'avant. */
+function corrigeSerie() {
+  const ex = live && editingSet && live.exercises[editingSet.i], s = ex && serieDe(ex, editingSet.j, editingSet.w); if (!s) return;
+  const statique = estStatique(ex), lu = c => { const e = document.getElementById("ed-" + c), v = e ? parseFloat(e.value) : NaN; return Number.isFinite(v) ? v : null; };
+  const effort = lu(statique ? "temps" : "reps"), kg = versKg(lu("poids"));
+  if (effort >= 1 && effort <= (statique ? 36000 : 500)) s[statique ? "secondes" : "reps"] = Math.round(effort);
+  if (kg == null || (kg >= 0 && kg <= 1000)) s.poids = kg;
+  if (!editingSet.w) { if (!statique) s.rir = lu("rir"); s.editedAt = Date.now(); }
+  const ligne = document.getElementById("ed-sum");
+  if (ligne) ligne.textContent = resumeSerie(statique, s.poids, s.reps, s.secondes, s.rir);
+  clearTimeout(corrigeMin); corrigeMin = setTimeout(() => { if (live) { recaleMemoire(ex); saveLive(); tick(); } }, 250);
+}
+function fermeCorrection() {
+  const e = editingSet, a = avantCorrection; editingSet = null; avantCorrection = null;
+  if (!e || !a || !live) return;
+  clearTimeout(corrigeMin); recaleMemoire(a.ex); saveLive();
+  if (!["poids", "reps", "secondes", "rir"].some(k => (a.s[k] ?? null) !== (a.copie[k] ?? null))) return;
+  const seance = live;
+  annulable(`${e.w ? "Échauffement" : "Série"} ${e.j + 1} : ${resumeSerie(estStatique(a.ex), a.s.poids, a.s.reps, a.s.secondes, null)}.`, () => {
+    if (live !== seance) return;
+    for (const k of Object.keys(a.s)) delete a.s[k];
+    Object.assign(a.s, a.copie); recaleMemoire(a.ex); saveLive(); renderLiveExercises(); tick();
+  });
+}
+/* La mémoire des charges se recale sur les séries restantes. */
+function recaleMemoire(ex) { ex.sets.forEach((s, k) => rememberSet(ex.exId, k, s.poids, s.reps, s.rir, s.secondes)); }
+elLiveExercises.addEventListener("input", e => { if (/^ed-(poids|reps|rir|temps)$/.test(e.target.id)) corrigeSerie(); });
 
-/* Dé-valider : la série disparaît (erreur de saisie, série non faite). */
+/* Retirer une série (erreur de saisie, série non faite) : fait tout de suite, « Annuler » la remet à sa place. */
 function unvalidateSet(i, j) {
-  const ex = live.exercises[i];
-  if (!ex || !ex.sets[j]) return;
-  if (!confirm(`Dé-valider la série ${j + 1} de « ${ex.nom} » ? Elle sera retirée de la séance.`)) return;
+  const ex = live.exercises[i], serie = ex && ex.sets[j], seance = live;
+  if (!serie) return;
+  editingSet = null; avantCorrection = null;
   ex.sets.splice(j, 1);
-  // le repos en cours pointait peut-être sur cette série
-  if (rest && rest.setRef.exIndex === i && rest.setRef.setIndex >= j) {
-    rest = null;
-    if (typeof pushAnnuler === "function") pushAnnuler();
-    restMinimized = false;
-    elRestOverlay.classList.add("hidden");
+  /* Le repos parti de cette série s'arrête avec elle ; parti d'une série suivante, il la suit. */
+  let repos = null;
+  if (rest && restEx === ex) {
+    if (rest.setRef.setIndex === j) { repos = rest; coupeRepos(); } else if (rest.setRef.setIndex > j) rest.setRef.setIndex--;
   }
-  // la mémoire des charges se recale sur les séries restantes
-  ex.sets.forEach((s, k) => rememberSet(ex.exId, k, s.poids, s.reps, s.rir, s.secondes));
-  editingSet = null;
-  saveLive();
-  renderLiveExercises();
-  tick();
+  recaleMemoire(ex); saveLive(); renderLiveExercises(); tick();
+  annulable(`Série ${j + 1} retirée.`, () => {
+    if (live !== seance || !live.exercises.includes(ex)) return;
+    ex.sets.splice(Math.min(j, ex.sets.length), 0, serie);
+    if (rest && restEx === ex && rest.setRef.setIndex >= j) rest.setRef.setIndex++;
+    if (repos && !rest) reprendRepos(repos, ex);
+    recaleMemoire(ex); saveLive(); renderLiveExercises(); tick();
+  });
+}
+function retireEchauffement(i, k) {
+  const ex = live.exercises[i], w = ex && ex.echauffements && ex.echauffements[k], seance = live;
+  if (!w) return;
+  editingSet = null; avantCorrection = null;
+  ex.echauffements.splice(k, 1); saveLive(); renderLiveExercises();
+  annulable(`Échauffement ${k + 1} retiré.`, () => {
+    if (live !== seance || !live.exercises.includes(ex)) return;
+    ex.echauffements.splice(Math.min(k, ex.echauffements.length), 0, w); saveLive(); renderLiveExercises();
+  });
+}
+/* Le type d'une série validée, ou de la prochaine. Le même, choisi deux fois, redevient « normale ». */
+function typeSerie(i, j, type) {
+  const ex = live.exercises[i], s = ex.sets[j];
+  if (s) { if (s.type === type) delete s.type; else s.type = type; }
+  else ex.typeProchaine = ex.typeProchaine === type ? null : type;
+  saveLive(); renderLiveExercises();
 }
 
 function setCurrentExercise(i) {
@@ -2029,71 +1950,85 @@ function setCurrentExercise(i) {
   renderLiveExercises();
 }
 
+/* L'exercice en cours, celui qui est ouvert et le maintien se retrouvent par référence : retirer celui d'avant
+   ne donne plus la main au voisin. */
+function sansPerdreLeFil(changer) {
+  const e = live.exercises, courant = e[live.currentIndex], ouvert = e[expandedIndex], tenu = live.holdStart ? e[live.holdIndex] : null, avant = live.currentIndex;
+  changer();
+  const ou = x => live.exercises.indexOf(x), n = live.exercises.length;
+  live.currentIndex = ou(courant) >= 0 ? ou(courant) : Math.min(Math.max(avant, 0), n - 1);
+  expandedIndex = ou(ouvert) >= 0 ? ou(ouvert) : live.currentIndex;
+  if (tenu) { if (ou(tenu) >= 0) live.holdIndex = ou(tenu); else { live.holdStart = null; live.holdIndex = null; } }
+  editingSet = null; avantCorrection = null; notingSet = null; openNext = -1;
+  saveLive(); renderLiveExercises(); tick();
+}
 function removeExercise(i) {
-  const ex = live.exercises[i];
-  if (ex.sets.length && !confirm(`Retirer « ${ex.nom} » et ses ${ex.sets.length} série(s) enregistrée(s) ?`)) return;
-  live.exercises.splice(i, 1);
-  if (live.currentIndex >= live.exercises.length) live.currentIndex = live.exercises.length - 1;
-  expandedIndex = live.currentIndex;
-  ssCleanup();
-  saveLive();
+  const ex = live.exercises[i], seance = live, gid = ex && ex.ss; if (!ex) return;
+  const paire = gid ? ssMembers(gid).map(k => live.exercises[k]) : [], repos = rest && restEx === ex ? rest : null, enCours = live.currentIndex === i;
+  if (repos) coupeRepos();
+  sansPerdreLeFil(() => { live.exercises.splice(i, 1); ssCleanup(); });
+  annulable(ex.sets.length ? `« ${ex.nom} » retiré avec ses ${ex.sets.length} série${ex.sets.length > 1 ? "s" : ""}.` : `« ${ex.nom} » retiré.`, () => {
+    if (live !== seance || live.exercises.includes(ex)) return;
+    sansPerdreLeFil(() => {
+      live.exercises.splice(Math.min(i, live.exercises.length), 0, ex);
+      paire.forEach(e => { if (live.exercises.includes(e)) e.ss = gid; }); ssCleanup();
+    });
+    if (enCours) live.currentIndex = expandedIndex = live.exercises.indexOf(ex);
+    if (repos && !rest) reprendRepos(repos, ex);
+    if (enCours || repos) { saveLive(); renderLiveExercises(); tick(); }
+  });
+}
+
+/* Remplacer un exercice : la liste s'ouvre dans sa carte. On choisit parmi SES alternatives enregistrées, les
+   suggestions de l'app, ou n'importe quel exercice de la bibliothèque (banc pris : on cherche autre chose de
+   similaire). Si des séries sont déjà validées, le nouvel exercice est ajouté à la suite pour ne pas fausser
+   l'historique et les records. */
+let swapOuvert = null;                       // l'exercice dont la liste de remplacement est ouverte
+function remplacantsDe(cur) {
+  const biblio = allExercisesForUI(), ref = biblio.find(e => e.id === cur.exId) || cur, dans = new Set(live.exercises.map(e => e.exId));
+  const miennes = [...new Set([...(cur.alts || []), ...(cur.remplace ? [cur.remplace.id] : [])])]
+    .map(id => biblio.find(e => e.id === id)).filter(e => e && !dans.has(e.id));
+  const vues = new Set(miennes.map(e => e.id));
+  return { miennes, suggerees: findAlternatives(ref, 6).filter(a => !dans.has(a.id) && !vues.has(a.id)).slice(0, 4) };
+}
+function remplacerHtml(ex, i) {
+  if (swapOuvert !== ex) return "";
+  const { miennes, suggerees } = remplacantsDe(ex);
+  const rang = (titre, l) => l.length ? `<p class="lr-titre">${titre}</p>${l.map(e => `<button type="button" class="picker-item rem-item" data-rem="${esc(e.id)}" data-i="${i}"><span>${esc(e.nom)}</span><span class="tag">${esc(LABELS.materiel[e.materiel] || "")}</span></button>`).join("")}` : "";
+  return `<div class="live-remplace">${rang("Tes alternatives", miennes)}${rang(ex.sets.length ? "À faire ensuite à la place" : "À faire à la place", suggerees)}
+        <button type="button" class="btn btn-ghost btn-sm rem-chercher" data-i="${i}">${icon("search")} Chercher un autre exercice</button></div>`;
+}
+function swapExercise(i) {
+  const cur = live.exercises[i]; if (!cur) return;
+  swapOuvert = swapOuvert === cur ? null : cur;
   renderLiveExercises();
 }
-
-/* Remplacer un exercice : on choisit parmi SES alternatives enregistrées, les suggestions de l'app,
-   ou n'importe quel exercice de la bibliothèque (banc pris → on cherche autre chose de similaire).
-   Si des séries sont déjà validées, le nouvel exercice est ajouté à la suite pour ne pas fausser
-   l'historique et les records. */
-function swapExercise(i) {
-  const cur = live.exercises[i];
-  if (!cur) return;
-  const biblio = allExercisesForUI();
-  const ref = biblio.find(e => e.id === cur.exId) || cur;
-  const dans = new Set(live.exercises.map(e => e.exId));
-  const parId = id => biblio.find(e => e.id === id);
-  const miennes = [...new Set([...(cur.alts || []), ...(cur.remplace ? [cur.remplace.id] : [])])]
-    .map(parId).filter(e => e && !dans.has(e.id));
-  const dejaMiennes = new Set(miennes.map(e => e.id));
-  const suggerees = findAlternatives(ref, 6).filter(a => !dans.has(a.id) && !dejaMiennes.has(a.id)).slice(0, 4);
-  const box = document.getElementById("modal-content");
-  if (!box) return;
-  const bouton = (e, k) => `<button type="button" class="picker-item rem-item" data-rem="${k}">
-      <span>${esc(e.nom)}</span><span class="tag">${esc(LABELS.materiel[e.materiel] || "")}</span></button>`;
-  box.innerHTML = `
-    <div class="modal-header"><div><h2>Remplacer</h2><p class="day-focus">${esc(cur.nom)}</p></div></div>
-    ${miennes.length ? `<p class="chrono-label">Tes alternatives</p>${miennes.map((e, k) => bouton(e, "m" + k)).join("")}` : ""}
-    ${suggerees.length ? `<p class="chrono-label">Suggestions</p>${suggerees.map((e, k) => bouton(e, "s" + k)).join("")}` : ""}
-    <button type="button" class="btn btn-ghost btn-lg" id="rem-chercher" aria-label="Chercher un autre exercice dans la bibliothèque">${icon("search")} Chercher un autre exercice</button>`;
-  box.querySelectorAll("[data-rem]").forEach(b => b.addEventListener("click", () => {
-    const k = b.dataset.rem, e = (k[0] === "m" ? miennes : suggerees)[+k.slice(1)];
-    if (typeof closeSheet === "function") closeSheet();
-    appliquerRemplacement(i, e);
-  }));
-  document.getElementById("rem-chercher").addEventListener("click", () => {
-    if (typeof closeSheet === "function") closeSheet();
-    openPicker(e => appliquerRemplacement(i, e));
-  });
-  openSheet();
-}
+elLiveExercises.addEventListener("click", e => {
+  const b = e.target.closest("[data-rem], .rem-chercher"); if (!b || !live) return;
+  const i = +b.dataset.i;
+  if (b.dataset.rem) appliquerRemplacement(i, allExercisesForUI().find(x => x.id === b.dataset.rem));
+  else openPicker(x => appliquerRemplacement(i, x));
+});
 
 function appliquerRemplacement(i, alt) {
-  const cur = live.exercises[i];
+  const cur = live.exercises[i], seance = live;
   if (!cur || !alt) return;
-  if (live.exercises.some(e => e.exId === alt.id)) { alert("Cet exercice est déjà dans la séance."); return; }
+  if (live.exercises.some(e => e.exId === alt.id)) { toast(`« ${alt.nom} » est déjà dans la séance.`, 3000); return; }
   const fresh = newLiveExercise(alt, cur.target, null, cur.rir, cur.tempo);
   /* On retient l'exercice d'origine : c'est lui qui, à la fin, permettra de proposer d'enregistrer
      le remplaçant dans le programme. */
   fresh.remplace = cur.remplace || { id: cur.exId, nom: cur.nom };
   if (cur.alts) fresh.alts = cur.alts;
   if (cur.targetAvant) fresh.targetAvant = cur.targetAvant;
-  if (cur.sets.length > 0) {
-    if (!confirm(`Ajouter « ${alt.nom} » à la suite ? (les séries déjà validées de « ${cur.nom} » sont conservées)`)) return;
-    live.exercises.splice(i + 1, 0, fresh);
-  } else {
-    live.exercises.splice(i, 1, fresh);
-  }
-  saveLive();
-  renderLiveExercises();
+  const suite = cur.sets.length > 0, enCours = live.currentIndex === i;
+  swapOuvert = null;
+  sansPerdreLeFil(() => { live.exercises.splice(suite ? i + 1 : i, suite ? 0 : 1, fresh); });
+  annulable(suite ? `« ${alt.nom} » ajouté juste après.` : `« ${cur.nom} » devient « ${alt.nom} ».`, () => {
+    const k = live === seance ? live.exercises.indexOf(fresh) : -1; if (k < 0) return;
+    if (fresh.sets.length) { toast(`« ${alt.nom} » a déjà des séries : il reste.`, 3500); return; }
+    sansPerdreLeFil(() => { suite ? live.exercises.splice(k, 1) : live.exercises.splice(k, 1, cur); });
+    if (enCours && !suite) { live.currentIndex = expandedIndex = live.exercises.indexOf(cur); saveLive(); renderLiveExercises(); }
+  });
 }
 
 /* ---------- Point 2 · NOTES DE SÉRIE ----------
@@ -2108,24 +2043,27 @@ function appliquerRemplacement(i, alt) {
 const NOTE_MAX = 100;
 const NOTE_RAPIDES = ["difficile", "très facile", "aidé sur la fin",
                       "bien contrôlé", "technique compromise", "distrait"];
-let notingSet = null;   // { i, j } : la série dont on édite la note
+let notingSet = null;   // { i, j, texte } : la série dont on édite la note, et ce qui est déjà tapé
 
+/* `j` = nombre de séries faites : la note attend la prochaine série et part avec elle. */
 function openSetNote(i, j) {
-  notingSet = { i, j };
-  editingSet = null;                 // les deux éditions s'excluent
+  fermeCorrection();                 // les deux éditions s'excluent
+  notingSet = { i, j }; openNext = -1;
   expandedIndex = i;
   renderLiveExercises();
   const inp = document.getElementById("note-input");
-  if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  if (inp && matchMedia("(hover: hover)").matches) { inp.focus({ preventScroll: true }); inp.setSelectionRange(inp.value.length, inp.value.length); }
 }
-
-function saveSetNote(i, j) {
-  const inp = document.getElementById("note-input");
-  if (!inp) return;
-  const ex = live.exercises[i];
-  if (ex && ex.sets[j]) ex.sets[j].note = inp.value.trim().slice(0, NOTE_MAX);
-  notingSet = null;
+function noteSerie(ex, j, texte) {
+  const t = String(texte || "").trim().slice(0, NOTE_MAX);
+  if (ex.sets[j]) ex.sets[j].note = t; else if (t) ex.noteProchaine = t; else delete ex.noteProchaine;
   saveLive();
+}
+function saveSetNote(i, j) {
+  const inp = document.getElementById("note-input"), ex = live && live.exercises[i];
+  if (!inp || !ex) return;
+  noteSerie(ex, j, inp.value);
+  notingSet = null;
   renderLiveExercises();
 }
 
@@ -2385,10 +2323,10 @@ function validateSet(i) {
     } else {
       secondes = parseInt(document.getElementById("temps-" + i).value, 10);
     }
-    if (!secondes || secondes < 1) { focusChamp(document.getElementById("temps-" + i)); return; }
+    if (!secondes || secondes < 1) { reclame(i, "temps"); return; }
   } else {
     reps = parseInt(document.getElementById("reps-" + i).value, 10);
-    if (!reps || reps < 1) { focusChamp(document.getElementById("reps-" + i)); return; }
+    if (!reps || reps < 1) { reclame(i, "reps"); return; }
   }
   const now = Date.now();
   derniereValidation = now;
@@ -2403,31 +2341,29 @@ function validateSet(i) {
   if (!ex.startedAt) ex.startedAt = now;
   ex.endedAt = null;
 
+  if (rest) soldeRepos();                       // on enchaîne sans toucher « Passer » : le repos pris est rangé quand même
+
   /* Échauffement : rangé à part, sans repos ni mémoire de charge. Les valeurs
      tapées sont effacées, la vraie série retrouve ses valeurs habituelles. */
   if (ex.typeProchaine === "echauffement") {
     ex.typeProchaine = null;
     (ex.echauffements = ex.echauffements || []).push({ poids: isNaN(poids) ? null : poids, reps, secondes, doneAt: now });
-    for (const k of Object.keys(saisie)) if (k.startsWith(i + ":" + ex.sets.length + ":")) delete saisie[k];
+    const tape = saisieDe(ex); for (const k in tape) if (k.startsWith(ex.sets.length + ":")) delete tape[k];
+    openNext = -1;
     vibre([30, 40]);
-    saveLive();
-    renderLiveExercises();
     const reposW = getReposEchauffement();
-    if (reposW > 0) {
-      lancerRepos(i, ex, -1, reposW, now, ex.nom + " — échauffement " + ex.echauffements.length + " terminé");
-      tick();
-    }
+    if (reposW > 0) lancerRepos(i, ex, -1, reposW, now, ex.nom + " — échauffement " + ex.echauffements.length + " terminé");
+    else { saveLive(); renderLiveExercises(); }
+    tick();
     return;
   }
-  const set = { poids: isNaN(poids) ? null : poids, reps, rir, secondes, doneAt: now, restAfter: null, note: "" };
+  const set = { poids: isNaN(poids) ? null : poids, reps, rir, secondes, doneAt: now, restAfter: null, note: ex.noteProchaine || "" };
   if (ex.typeProchaine) set.type = ex.typeProchaine;
-  ex.typeProchaine = null;
+  ex.typeProchaine = null; delete ex.noteProchaine;
   ex.sets.push(set);
   openNext = -1;
   rememberSet(ex.exId, ex.sets.length - 1, set.poids, set.reps, set.rir, set.secondes);
   vibre([30, 40, 70]);       // série validée : deux tapes puis une plus longue, distinctes des pas de valeur (10 à 45 ms)
-  saveLive();
-  renderLiveExercises();
 
   /* SUPER SET : tant qu'on n'est pas sur le DERNIER exercice du groupe,
      aucun repos — on bascule directement sur le partenaire. Le repos ne
@@ -2448,62 +2384,82 @@ function validateSet(i) {
     return;                       // pas de minuteur : c'est tout l'intérêt
   }
 
-  // lance le minuteur de repos
+  /* Après un super set, la manche suivante repart sur le PREMIER membre. */
+  if (membres.length > 1) { live.currentIndex = membres[0]; expandedIndex = membres[0]; }
+  /* Tout est fait : il n'y a plus de série à attendre, donc pas de repos. */
+  if (live.exercises.every(e => exerciseProgress(e).fini)) { saveLive(); renderLiveExercises(); tick(); return; }
   const cible = ex.ss ? ssRest(ex.ss) : ex.restSec;
   lancerRepos(i, ex, ex.sets.length - 1, cible, now, ex.ss
     ? "Super set bouclé — repos " + cible + " s"
     : ex.nom + " — série " + ex.sets.length + " terminée");
-  /* Après un super set, la manche suivante repart sur le PREMIER membre. */
-  if (membres.length > 1) { live.currentIndex = membres[0]; expandedIndex = membres[0]; renderLiveExercises(); }
   tick();
 }
 
-/* Ouvre le minuteur de repos. `setIndex` vaut -1 après un échauffement : aucune série n'y range son repos. */
+/* Lance le repos et redessine la séance. `setIndex` vaut -1 après un échauffement : aucune série n'y range son repos.
+   Dans la liste, il se loge sous la série qu'on vient de cocher (js/seance-ici.js) : rien ne recouvre la séance, on
+   règle la suivante en soufflant. En plein écran, le grand minuteur s'ouvre comme avant. */
 function lancerRepos(i, ex, setIndex, cible, now, titre) {
   rest = { setRef: { exIndex: i, setIndex }, exName: ex.nom, startAt: now, targetSec: cible, beeped: false };
-  restMinimized = false;
-  /* Minuteur d'arrière-plan : tick() dort quand la page est masquée. */
-  const ref = rest;
-  if (typeof pushProgrammer === "function") pushProgrammer(cible, ex.nom);
-  setTimeout(() => { if (rest === ref && !ref.beeped && nowRef() - ref.startAt >= ref.targetSec * 1000 - 200) { ref.beeped = true; beep(); notifierReprise(ref.exName); } },
-    cible * 1000 + 100);
+  restEx = ex;
+  const grand = typeof pe !== "undefined" && pe.open;
+  restMinimized = !grand;
+  armeRepos();
   document.getElementById("rest-exercise-name").textContent = titre;
   if (typeof astuceRepos === "function") astuceRepos(ex);          // js/astuces.js
-  /* Thème Opale : on laisse l'onde de validation se jouer à l'écran avant que
-     le repos ne le recouvre (0,55 s). Ailleurs, le repos s'affiche aussitôt. */
-  const delaiRepos = typeof estOpale === "function" && estOpale() && typeof opaleOn === "function" && opaleOn() ? 550 : 0;
-  if (!delaiRepos) elRestOverlay.classList.remove("hidden");
-  else setTimeout(() => { if (rest === ref && !restMinimized) elRestOverlay.classList.remove("hidden"); }, delaiRepos);
+  saveLive();
+  renderLiveExercises();
+  if (!grand) return;
+  /* Thème Opale : on laisse l'onde de validation se jouer à l'écran avant que le minuteur ne le recouvre (0,55 s). */
+  const ref = rest, delai = typeof estOpale === "function" && estOpale() && typeof opaleOn === "function" && opaleOn() ? 550 : 0;
+  if (!delai) elRestOverlay.classList.remove("hidden");
+  else setTimeout(() => { if (rest === ref && !restMinimized) elRestOverlay.classList.remove("hidden"); }, delai);
 }
-
-function endRest() {
-  if (!rest) return;
-  restMinimized = false;
-  const actual = Math.round((nowRef() - rest.startAt) / 1000);
-  const ex = live.exercises[rest.setRef.exIndex];
-  if (ex && ex.sets[rest.setRef.setIndex]) ex.sets[rest.setRef.setIndex].restAfter = actual;
-  rest = null;
+/* La notification de reprise et le bip d'arrière-plan : tick() dort quand la page est masquée. */
+function armeRepos() {
+  const ref = rest, reste = Math.max(0, ref.targetSec - (nowRef() - ref.startAt) / 1000);
+  if (reste > 0 && typeof pushProgrammer === "function") pushProgrammer(Math.max(1, Math.ceil(reste)), ref.exName);
+  setTimeout(() => { if (rest === ref && !ref.beeped && nowRef() - ref.startAt >= ref.targetSec * 1000 - 200) { ref.beeped = true; beep(); notifierReprise(ref.exName); } }, reste * 1000 + 100);
+}
+/* Un repos coupé par une série retirée, qu'on remet : il reprend où il en est, comme si de rien n'était. */
+function reprendRepos(r, ex) { rest = r; restEx = ex; restMinimized = true; armeRepos(); }
+/* Le repos s'arrête sans rien ranger. */
+function coupeRepos() {
+  rest = null; restEx = null; restMinimized = false;
   if (typeof pushAnnuler === "function") pushAnnuler();
   elRestOverlay.classList.add("hidden");
+}
+/* Le repos est fini : sa durée réelle est rangée sur la série qui l'a déclenché. */
+function soldeRepos() {
+  if (!rest) return;
+  const s = restEx && restEx.sets[rest.setRef.setIndex];
+  if (s) s.restAfter = Math.round((nowRef() - rest.startAt) / 1000);
+  coupeRepos();
+}
+function endRest() {
+  if (!rest) return;
+  soldeRepos();
   saveLive();
   renderLiveExercises();
 }
+/* Plus ou moins de repos, sans descendre sous cinq secondes. */
+function ajouteRepos(sec) {
+  if (!rest) return;
+  const reste = rest.targetSec - (nowRef() - rest.startAt) / 1000;
+  /* Repos déjà dépassé : « +15 » donne quinze secondes à partir de maintenant, pas quinze de moins de retard. */
+  rest.targetSec = sec > 0 && reste < 0 ? Math.round(rest.targetSec - reste + sec) : Math.max(5, rest.targetSec + sec);
+  if (rest.targetSec - (nowRef() - rest.startAt) / 1000 > 0) { rest.beeped = false; rest.preavis = 0; }
+  armeRepos(); tick();
+}
 
 document.getElementById("rest-resume").addEventListener("click", endRest);
-/* Réduire le repos : le compte continue dans la mini-barre, on peut
-   naviguer librement (fiche, historique, nutrition…) sans le perdre. */
+/* « Voir la séance » : le grand minuteur se range, le repos continue sous la série. */
 document.getElementById("rest-minimize").addEventListener("click", () => {
   restMinimized = true;
   elRestOverlay.classList.add("hidden");
   tick();
 });
-document.getElementById("rest-plus").addEventListener("click", () => { if (rest) { rest.targetSec += 15; rest.beeped = false; if (typeof pushProgrammer === "function") pushProgrammer(Math.max(1, Math.ceil(rest.targetSec - (nowRef() - rest.startAt) / 1000)), rest.exName); tick(); } });
-document.getElementById("rest-minus").addEventListener("click", () => {
-  if (!rest) return;
-  rest.targetSec = Math.max(5, rest.targetSec - 15);
-  if (typeof pushProgrammer === "function") pushProgrammer(Math.max(1, Math.ceil(rest.targetSec - (nowRef() - rest.startAt) / 1000)), rest.exName);
-  tick();
-});
+document.getElementById("rest-plus").addEventListener("click", () => ajouteRepos(15));
+document.getElementById("rest-minus").addEventListener("click", () => ajouteRepos(-15));
 
 /* ---------- Sélecteur d'exercice ---------- */
 let pickerCallback = null; // si défini, le picker renvoie l'exercice choisi
@@ -2632,7 +2588,7 @@ let ssPicking = false, ssPickFirst = null;
 
 function ssPickStart() {
   if (!live || live.exercises.length < 2) {
-    alert("Ajoute au moins deux exercices à ta séance pour créer un super set.");
+    toast("Ajoute au moins deux exercices pour créer un super set.", 3500);
     return;
   }
   ssPicking = true; ssPickFirst = null;
@@ -3063,14 +3019,14 @@ function railDefilement(on) {
 
 function reorderStart() {
   if (!live || live.exercises.length < 2) {
-    alert("Il faut au moins deux exercices pour changer l'ordre.");
+    toast("Il faut au moins deux exercices pour changer l'ordre.", 3500);
     return;
   }
   if (ssPicking) ssPickCancel();
   reordering = true;
   railDefilement(true);
   swapSel = null; majMessageOrdre();
-  editingSet = null; notingSet = null;
+  fermeCorrection(); notingSet = null; swapOuvert = null;
   reorderBar(true);
   renderLiveExercises();
 }
@@ -3095,7 +3051,8 @@ document.getElementById("reorder-done").addEventListener("click", reorderStop);
 elLiveExercises.addEventListener("input", e => {
   const m = /^(poids|reps|rir|temps)-(\d+)$/.exec(e.target.id || "");
   if (!m || !live || !live.exercises[+m[2]]) return;
-  saisie[m[2] + ":" + live.exercises[+m[2]].sets.length + ":" + m[1]] = e.target.value;
+  const ex = live.exercises[+m[2]];
+  saisieDe(ex)[ex.sets.length + ":" + m[1]] = e.target.value;
 });
 
 /* ---------- Fin de séance ---------- */
@@ -3112,27 +3069,23 @@ document.getElementById("live-compact-toggle").addEventListener("click", () => {
 /* Un toucher sur la bande (hors boutons) la réduit ; la pilule la rouvre. */
 document.getElementById("live-header").addEventListener("click", e => {
   /* composedPath : le bouton pause remplace son icône pendant le clic, la cible n'a alors plus de parent */
-  if (e.composedPath().some(n => n.matches && n.matches("button, a, input, select"))) return;
+  if (e.composedPath().some(n => n.matches && n.matches("button, a, input, select, .lf"))) return;
   if (!headerMinimized()) toggleHeaderManual(true);
 });
 document.getElementById("hdr-pill-open").addEventListener("click", () => toggleHeaderManual(false));
-document.getElementById("hdr-pill-finish").addEventListener("click", () => demanderFin());
-/* Une fonction fléchée, pas `finishSession` directement : l'écouteur recevrait l'événement du clic
-   comme premier argument, donc `auto` serait « vrai » et chaque séance terminée à la main serait
-   enregistrée comme clôturée automatiquement (et daterait sa fin de la dernière activité). */
-document.getElementById("live-finish").addEventListener("click", () => demanderFin());
-document.getElementById("live-abort").addEventListener("click", () => {
-  if (!confirm("Abandonner la séance ? Rien ne sera enregistré.")) return;
+/* Terminer : garder le doigt appuyé (js/seance-ici.js branche les trois boutons), ou toucher et répondre à la
+   question posée en bas. Un toucher de trop ne ferme jamais la séance. */
+document.getElementById("live-abort").addEventListener("click", async () => {
+  if (!await demande("Abandonner la séance ? Rien ne sera enregistré.", { oui: "Abandonner", non: "Continuer", perte: true }) || !live) return;
   clearLive();              // repos, minuteur, surcouche et mini-barre compris
   showSetup();
 });
-
-/* Terminer à la main : on confirme, un toucher de trop ferme la séance. */
-function demanderFin() {
+async function demanderFin() {
   if (!live) return;
-  const n = live.exercises.reduce((t, e) => t + e.sets.length, 0);
-  if (n && !confirm(`Terminer la séance ? ${n} série${n > 1 ? "s" : ""} validée${n > 1 ? "s" : ""}.`)) return;   // sans série, finishSession pose sa propre question
-  finishSession();
+  const n = setCount();
+  const ok = n ? await demande(`Terminer la séance ? ${n} série${n > 1 ? "s" : ""} validée${n > 1 ? "s" : ""}.`, { oui: "Terminer", non: "Continuer" })
+               : await demande("Aucune série validée. Quitter sans rien enregistrer ?", { oui: "Quitter", non: "Rester" });
+  if (ok && live) finishSession();
 }
 
 function finishSession(auto = false) {
@@ -3205,17 +3158,8 @@ function finishSession(auto = false) {
   record.volume = record.exercises.reduce((v, e) =>
     v + e.sets.reduce((s, x) => s + (x.poids || 0) * (x.reps || 0), 0), 0);
 
-  if (record.nbSeries === 0) {
-    if (!confirm("Aucune série validée : terminer sans rien enregistrer ?")) {
-      live.endedAt = null;
-      if (cur) cur.endedAt = null;
-      liveTimer = setInterval(tick, 250);
-      return;
-    }
-    clearLive();
-    showSetup();
-    return;
-  }
+  /* Aucune série : rien à enregistrer (demanderFin a déjà posé la question). */
+  if (record.nbSeries === 0) { clearLive(); showSetup(); return; }
 
   const history = loadJSON(STORAGE_KEYS.history, []);
   history.unshift(record);
@@ -3521,10 +3465,7 @@ function renderHistory() {
     }));
   container.querySelectorAll(".delete-session").forEach(btn =>
     btn.addEventListener("click", () => {
-      const id = btn.closest(".history-item").dataset.id;
-      if (!confirm("Supprimer cette séance de l'historique ?")) return;
-      saveJSON(STORAGE_KEYS.history, loadJSON(STORAGE_KEYS.history, []).filter(r => r.id !== id));
-      renderHistory();
+      retirerSeance(btn.closest(".history-item").dataset.id, renderHistory);
     }));
 }
 
@@ -3573,15 +3514,11 @@ document.querySelectorAll('.tab[data-view="seance"]').forEach(tab =>
     if (rs && rs.setRef && rs.startAt && Date.now() - rs.startAt < (rs.targetSec + 600) * 1000) {
       const { min, ...r } = rs;
       rest = r; restMinimized = !!min;
-      const ex = live.exercises[r.setRef.exIndex];
+      const ex = restEx = live.exercises[r.setRef.exIndex] || null;
       restSigSauve = [rest.startAt, rest.targetSec, rest.beeped, restMinimized].join();
       document.getElementById("rest-exercise-name").textContent = ex ? ex.nom + (r.setRef.setIndex < 0 ? " — échauffement terminé" : " — série " + (r.setRef.setIndex + 1) + " terminée") : "";
       if (!restMinimized && elRestOverlay) elRestOverlay.classList.remove("hidden");
-      /* Réarme ce que startRest avait programmé : notification push et bip d'arrière-plan. */
-      const reste = Math.max(0, rest.targetSec - (nowRef() - rest.startAt) / 1000);
-      if (reste > 0 && typeof pushProgrammer === "function") pushProgrammer(Math.max(1, Math.ceil(reste)), rest.exName);
-      const ref = rest;
-      setTimeout(() => { if (rest === ref && !ref.beeped) { ref.beeped = true; beep(); notifierReprise(ref.exName); } }, reste * 1000 + 100);
+      armeRepos();
     }
     // reprendre la séance interrompue (rafraîchissement de page)
     activateView("seance");

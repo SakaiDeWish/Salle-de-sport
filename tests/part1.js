@@ -16,6 +16,9 @@ const { chromium, EXE, servir } = require('./lib.js');
   verif(await p.evaluate(async l => !/Secret|secret/.test(JSON.stringify(partageCompact(loadJSON(STORAGE_KEYS.program)))), lien), 'le prénom part avec');
 
   /* Quelqu'un de nouveau, sur iPhone dans Safari : l'aperçu passe avant la présentation. */
+  /* première visite sur un réseau lent : les fichiers qui suivent celui du partage arrivent bien après le lien */
+  const lent = async () => { const q = await page({ userAgent: IPHONE }, true); let vu = false; await q.route(/\/js\/[^/]+\.js/, async r => { if (vu) await new Promise(f => setTimeout(f, 700)); if (/\/partage\.js/.test(r.request().url())) vu = true; await r.continue(); });
+    await q.goto(lien, { waitUntil: 'commit' }); verif(await q.waitForSelector('#modal.sheet-in .part-jours', { timeout: 15000 }).then(() => true, () => false), 'réseau lent : programme perdu'); await q.close(); };
   const recoit = async () => { const q = await page({ userAgent: IPHONE }, true); await q.goto(lien); await q.waitForSelector('#modal.sheet-in .part-jours'); await q.waitForTimeout(600); if (CAP) await q.screenshot({ path: CAP + '/part-recu.png' });
     verif(await q.evaluate(() => document.getElementById('parcours').classList.contains('hidden') && location.hash === ''), 'présentation par-dessus'); const t = await q.innerText('#modal-content'); verif(/Push d'Éric/.test(t) && /2 séances, 3 exercices/.test(t) && /Copier pour l'app/.test(t) && /exercice personnel/.test(t), 'aperçu ' + t.slice(0, 200));
     await q.click('[data-part="suivre"]'); await q.waitForTimeout(700); const r = await q.evaluate(() => { const p = loadJSON(STORAGE_KEYS.program), l = p.days[0].exercices[0]; return { n: p.nom, o: p.objectif, v: p.niveau, l: [l.exercice.id, l.series, l.reps, l.repos, l.rir, l.tempo, l.superset, l.prioritaire, l.note, l.alternatives[0].id].join('|'), c: getCustomExercises().map(e => e.id + e.videoUrl).join(), d2: p.days[1].exercices[0].reps, pre: p.prenom, vue: document.querySelector('#view-programme').classList.contains('active') }; });
@@ -33,6 +36,6 @@ const { chromium, EXE, servir } = require('./lib.js');
       const vides = []; for (const t of ['', 'null', '{}', '[]', '{"days":[{}]}', '{"days":[null]}', '#programme=jAAAAAAAAAA', '#programme=zAAAAAAAAAA']) { try { await partageLire(t); vides.push('accepté ' + t); } catch (e) { if (!/lien|programme/i.test(e.message)) vides.push(t + ' ' + e.message); } }
       return { pirate: window.__pirate, img: document.querySelectorAll('img[src="x"]').length, brut: /[<>]/.test(JSON.stringify(p.days.map(d => [d.titre, d.exercices.map(l => [l.reps, l.repos, l.note])]))), n: e.length, s: e.map(l => l.series).join(), v: getCustomExercises().some(c => c.id === 'perso-9' && c.videoUrl), vides }; });
     verif(!x.pirate && x.img === 0 && !x.brut && x.n === 2 && x.s === '3,20' && !x.v && !x.vides.length, 'contenu piégé ' + JSON.stringify(x)); await q.close(); };
-  await Promise.all([recoit(), colle()]);
+  await Promise.all([recoit(), colle(), lent()]);
   console.log('PROBLÈMES', pb.length, pb.join(' | ')); console.log('ERR', JSON.stringify(err)); await b.close(); process.exit(0);
 })().catch(e => { console.log('TypeError', e); process.exit(1); });

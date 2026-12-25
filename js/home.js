@@ -410,7 +410,7 @@ function dessineAccueil(next, exemple, [pierre, gsVrai]) {
         <div class="op-stat"><span class="op-k">Volume</span>
           <span class="op-v"><span class="chrono-value">${Math.round(versAff(moisVolume)).toLocaleString("fr-FR")}</span>${moisVolume > precVolume ? '<i class="op-up">▲</i>' : moisVolume < precVolume ? '<i class="op-down">▼</i>' : ""}</span><span class="op-d">${uPoids()} ce mois</span></div>
       </div>
-      ${/* juste sous les trois chiffres, avant la semaine et les défis ajoutés ensuite dans ce bloc */ vacCarte || sauvCarte}
+      ${/* juste sous les trois chiffres, avant la semaine et les défis ajoutés ensuite dans ce bloc */ (exemple ? "" : bilanCarteHtml()) + (vacCarte || sauvCarte)}
     </section>
     ${completer + rendered.join("")}
     <div class="home-maj">
@@ -670,19 +670,19 @@ function renderNutriResult(d) {
       <h3 class="panel-title">Partager mes besoins</h3>
       <p class="disc-what">Envoie tes cibles et tes 12 dernières pesées par mail, par exemple
         à l'outil qui prépare tes menus.</p>
-      <button type="button" class="btn btn-ghost" id="nutri-export">Envoyer par mail</button>
+      <form id="nutri-envoi" class="nutri-envoi">
+        <label>Adresse qui reçoit <input type="email" id="nutri-mail" autocomplete="email" required value="${esc(localStorage.getItem("gymcoach.exportMail") || "")}"></label>
+        <button type="submit" class="btn btn-ghost" id="nutri-export">Envoyer par mail</button>
+      </form>
     </div>
   `;
 
-  /* L'adresse n'est pas dans le code (dépôt public) : demandée une fois,
+  /* L'adresse n'est pas dans le code (dépôt public) : écrite une fois ici,
      puis gardée sur l'appareil. */
-  document.getElementById("nutri-export").addEventListener("click", () => {
-    let dest = localStorage.getItem("gymcoach.exportMail");
-    if (!dest) {
-      dest = prompt("Adresse qui reçoit l'export (retenue pour les prochaines fois) :");
-      if (!dest) return;
-      localStorage.setItem("gymcoach.exportMail", dest.trim());
-    }
+  document.getElementById("nutri-envoi").addEventListener("submit", e => {
+    e.preventDefault();
+    const dest = document.getElementById("nutri-mail").value.trim();
+    localStorage.setItem("gymcoach.exportMail", dest);
     const data = {
       gymcoachExport: 1,
       date: new Date().toISOString().slice(0, 10),
@@ -690,7 +690,7 @@ function renderNutriResult(d) {
       cibles: { kcal: cible, proteines_g: protG, lipides_g: lipG, glucides_g: glucG },
       poids: loadJSON(STORAGE_KEYS.weights, []).slice(-12)
     };
-    location.href = `mailto:${dest.trim()}?subject=${encodeURIComponent("Carat : export nutrition")}&body=${encodeURIComponent(JSON.stringify(data))}`;
+    location.href = `mailto:${dest}?subject=${encodeURIComponent("Carat : export nutrition")}&body=${encodeURIComponent(JSON.stringify(data))}`;
   });
 }
 

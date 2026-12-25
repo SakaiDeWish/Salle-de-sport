@@ -426,6 +426,7 @@
             <span class="hdr-pill-left" id="hdr-pill-left"></span>
             <span class="hdr-pill-chev" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#ic-chevron-down"/></svg></span>
           </button>
+          <button type="button" class="btn-ic hdr-pill-loupe" id="hdr-pill-loupe" title="Chercher ou noter" aria-label="Chercher ou noter" aria-expanded="false" aria-controls="live-champ"><svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg></button>
           <button type="button" class="btn-ic hdr-pill-pause" id="hdr-pill-pause" title="Pause" aria-label="Mettre la séance en pause"><svg class="icon" aria-hidden="true"><use href="#ic-pause"/></svg></button>
           <button type="button" class="btn-ic hdr-pill-finish" id="hdr-pill-finish" title="Terminer la séance" aria-label="Terminer la séance"><svg class="icon" aria-hidden="true"><use href="#ic-tick"/></svg></button>
         </div>
@@ -436,6 +437,7 @@
           <h2 id="live-title" class="display-sm">Séance en cours</h2>
           <span id="live-carat" class="live-carat hidden" title="Tu as progressé : +1 carat" role="img" aria-label="Tu as progressé : un carat de plus"></span>
           <div class="live-title-actions">
+            <button type="button" class="btn-ic" id="live-loupe" title="Chercher ou noter" aria-label="Chercher ou noter" aria-expanded="false" aria-controls="live-champ"><svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg></button>
             <button class="btn-ic" id="live-compact-toggle" title="Affichage réduit des exercices" aria-label="Basculer l'affichage réduit"><svg class="icon" aria-hidden="true"><use href="#ic-stack"/></svg></button>
             <button class="btn-ic" id="live-pause" title="Pause" aria-label="Mettre la séance en pause"><svg class="icon" aria-hidden="true"><use href="#ic-pause"/></svg></button>
             <span class="live-dot" title="En direct" aria-label="En direct">●</span>
@@ -468,6 +470,14 @@
         </div>
 
         </div></div><!-- /live-hdr-full -->
+
+        <!-- Un seul champ : une charge, un repos, une note, un exercice (js/seance-ici.js). Il se déplie depuis la loupe. -->
+        <div class="lf" id="live-champ" role="search">
+          <div class="lf-rang"><svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg>
+            <input type="text" id="lf-saisie" inputmode="text" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="82,5 kg, repos 2 min, fentes" aria-label="Écris ce que tu veux faire" aria-controls="lf-rep">
+            <button type="button" class="btn-ic" id="lf-fermer" aria-label="Fermer"><svg class="icon" aria-hidden="true"><use href="#ic-x"/></svg></button></div>
+          <div class="lf-rep" id="lf-rep" aria-live="polite"></div>
+        </div>
       </div>
 
       <!-- ACTIONS : volontairement HORS de l'en-tête collant.
@@ -504,6 +514,7 @@
 
       <div id="live-cycle"></div>
       <div id="live-exercises"></div>
+      <button type="button" class="tenir" id="live-tenir"><span class="tenir-plein" aria-hidden="true"><b>Maintiens encore</b></span><b>Maintenir pour terminer</b></button>
     </section>
 
     <!-- Écran 3 : résumé -->
@@ -541,7 +552,7 @@
       <div class="rest-controls">
         <button class="btn btn-ghost" id="rest-minus">−15 s</button>
         <button class="btn btn-ghost" id="rest-plus">+15 s</button>
-        <button class="btn btn-ghost" id="rest-minimize" title="Réduire" aria-label="Réduire : le repos continue dans la mini-barre"><svg class="icon" aria-hidden="true"><use href="#ic-chevron-down"/></svg> Voir la séance</button>
+        <button class="btn btn-ghost" id="rest-minimize" title="Réduire" aria-label="Voir la séance, le repos continue sous la série"><svg class="icon" aria-hidden="true"><use href="#ic-chevron-down"/></svg> Voir la séance</button>
       </div>
       <button class="btn btn-primary btn-lg" id="rest-resume" aria-label="Reprendre l'entraînement"><svg class="icon" aria-hidden="true"><use href="#ic-play"/></svg> Reprendre</button>
     </div>
@@ -660,6 +671,7 @@
       <button class="seg active" data-panel="dashboard" role="tab" aria-label="Tableau de bord" title="Tableau de bord"><svg class="icon" aria-hidden="true"><use href="#ic-chart"/></svg></button>
       <button class="seg" data-panel="seances" role="tab" aria-label="Mes séances" title="Mes séances"><svg class="icon" aria-hidden="true"><use href="#ic-stack"/></svg></button>
       <button class="seg" data-panel="calendrier" role="tab" aria-label="Calendrier" title="Calendrier"><svg class="icon" aria-hidden="true"><use href="#ic-calendar"/></svg></button>
+      <button class="seg" data-panel="salle" role="tab" aria-label="Ta salle" title="Ta salle"><svg class="icon" aria-hidden="true"><use href="#ic-dumbbell"/></svg></button>
       <button class="seg" data-panel="photos" role="tab" aria-label="Photos de progression" title="Photos de progression"><svg class="icon" aria-hidden="true"><use href="#ic-camera"/></svg></button>
     </div>
 
@@ -667,6 +679,7 @@
     <section id="panel-dashboard" class="suivi-panel"></section>
     <section id="panel-seances" class="suivi-panel hidden"></section>
     <section id="panel-calendrier" class="suivi-panel hidden"></section>
+    <section id="panel-salle" class="suivi-panel hidden"></section>
     <section id="panel-photos" class="suivi-panel hidden"></section>
 
     <!-- Import de sauvegarde JSON (déclenché par le bouton du tableau de bord) -->
@@ -769,12 +782,15 @@
   <script src="js/ui.js"></script>
   <!-- avant les vues qui l'utilisent : tracking.js et home.js appellent
        statInfo() dès leur premier rendu, au chargement -->
+  <script src="js/annuler.js"></script>
   <script src="js/stats-info.js"></script>
   <script src="js/pave.js"></script>
+  <script src="js/regle.js"></script>
   <script src="js/polissage.js"></script>
   <script src="js/cycle.js"></script>
   <script src="js/workout.js"></script>
   <script src="js/plein-ecran.js"></script>
+  <script src="js/seance-ici.js"></script>
   <script src="js/vacances.js"></script>
   <script src="js/sauvegarde.js"></script>
   <script src="js/sport.js"></script>
@@ -789,6 +805,7 @@
   <script src="js/exemple.js"></script>
   <script src="js/corps-traces.js"></script>
   <script src="js/completer.js"></script>
+  <script src="js/bilan.js"></script>
   <script src="js/home.js"></script>
   <script src="js/exercice-nouveau.js"></script>
   <script src="js/import-programme.js"></script>
@@ -803,12 +820,15 @@
   <script src="js/ancrage.js"></script>
   <script src="js/premium.js"></script>
   <script src="js/analyses.js"></script>
+  <script src="js/strates.js"></script>
   <script src="js/suivi.js"></script>
+  <script src="js/salle.js"></script>
   <script src="js/push.js"></script>
   <script src="js/shell.js"></script>
   <script src="js/pc.js"></script>
   <script src="js/haptique.js"></script>
   <script src="js/transitions.js"></script>
+  <script src="js/petits.js"></script>
   <script src="js/opale.js"></script>
   <script src="js/vivant.js"></script>
   <script src="js/defis.js"></script>

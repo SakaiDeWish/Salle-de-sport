@@ -75,7 +75,7 @@ function cycleSerieEnPlus() {
 }
 function cycleFait(msg) {
   /* Les valeurs tapées pour la série à venir laissent la place à celles qu'on vient de choisir. */
-  for (const k of Object.keys(saisie)) if (/:(poids|reps)$/.test(k)) delete saisie[k];
+  for (const e of live.exercises) { const s = saisieDe(e); for (const k in s) if (/:(poids|reps)$/.test(k)) delete s[k]; }
   saveLive(); renderLiveExercises(); toast(msg, 3000);
 }
 

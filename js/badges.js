@@ -194,7 +194,7 @@ function encaisseBadges() {
   if (badgesAuResume(dus)) return;
   const texte = dus.length === 1
     ? `Badge « ${dus[0].nom} » : +${total} étoile${total > 1 ? "s" : ""}. Dépense-les dans l'Atelier.`
-    : `${dus.length} badges rapportent ${total} étoiles. Dépense-les dans l'Atelier.`;
+    : `${dus.length} badges rapportent ${total} étoiles. Dépense-les dans l'Atelier ou dans ta salle.`;
   const annoncer = () => document.querySelector("#toast.on") ? setTimeout(annoncer, 400) : toast(texte, 7000);
   annoncer();                                             // après le message en cours (« sauvegarde faite »), jamais à sa place
 }

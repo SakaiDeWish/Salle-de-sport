@@ -1,7 +1,7 @@
 /* Infos jointes aux photos : formulaire à l'ajout, poids et mensurations dans leurs courbes, chiffres comparés, date corrigée, sauvegarde, suppression. */
 const { ouvrir } = require('./lib.js'); const fs = require('fs'), os = require('os'), path = require('path');
 (async () => {
-  const { b, p, err } = await ouvrir(), pb = [], verif = (c, m) => { if (!c) pb.push(m); }, J = 864e5; p.on('dialog', d => d.accept());
+  const { b, p, err } = await ouvrir(), pb = [], verif = (c, m) => { if (!c) pb.push(m); }, J = 864e5; await require('./lib.js').oui(p);
   const png = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 800; const g = c.getContext('2d'); g.fillStyle = '#486'; g.fillRect(0, 0, 600, 800); g.fillStyle = '#eca'; g.fillRect(200, 100, 200, 600); return c.toDataURL('image/png').split(',')[1]; }), img = n => ({ name: n, mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
   await p.evaluate(J => { const S = (id, j, kg) => ({ id, nom: 'S', date: Date.now() - j * J, dureeMs: 36e5, nbSeries: 1, volume: 4000, exercises: [{ exId: 'squat-barre', nom: 'Squat à la barre', groupe: 'quadriceps', sets: [{ poids: kg, reps: 5 }] }] }); saveJSON(STORAGE_KEYS.history, [S('a', 70, 80), S('b', 40, 90), S('c', 5, 100)]); saveJSON(STORAGE_KEYS.weights, [{ date: Date.now() - 60 * J, kg: 82 }]); activateView('suivi'); }, J);
   await p.click('.seg[data-panel="photos"]'); await p.waitForTimeout(300);

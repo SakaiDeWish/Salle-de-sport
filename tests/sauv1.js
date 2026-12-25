@@ -21,7 +21,7 @@ const { ouvrir } = require('./lib.js'), fs = require('fs'), path = require('path
   await poser(3); await p.evaluate(() => openSettings()); await p.waitForTimeout(400); verif(await p.evaluate(() => /Aucune sauvegarde/.test(document.getElementById('sauv-etat').textContent) && document.querySelector('[data-sauv="14"]').classList.contains('active')), 'réglages');
   await p.evaluate(() => document.querySelector('[data-sauv="7"]').scrollIntoView({ block: 'center' })); await p.click('[data-sauv="7"]'); await p.waitForTimeout(200); await p.evaluate(() => document.getElementById('toast')?.remove()); await p.screenshot({ path: 'sauv1-reglages.png' }); verif(await p.evaluate(() => sauvLire().jours === 7), 'rythme non gardé');
   // import : la copie restaurée compte comme sauvegardée, un ancien fichier aussi
-  p.on('dialog', d => d.accept()); const importer = async g => { await p.setInputFiles('#import-file', g); await p.waitForTimeout(1200); };
+  await require('./lib.js').oui(p); const importer = async g => { await p.setInputFiles('#import-file', g); await p.waitForTimeout(1200); };
   await p.evaluate(() => { localStorage.removeItem('gymcoach.history'); localStorage.removeItem('gymcoach.sauvegarde'); }); await importer(f); verif(await p.evaluate(() => getHistory().length === 3 && sauvLire().date > 0) && !(await carte()), 'restauration');
   delete D['gymcoach.sauvegarde']; fs.writeFileSync(f, JSON.stringify(D)); await p.evaluate(() => localStorage.removeItem('gymcoach.sauvegarde')); await importer(f); verif(await p.evaluate(() => sauvLire().n === 3) && !(await carte()), 'ancien fichier'); 
   // photos : dans le fichier, rendues à l'identique, sans doublon ni perte ; photo abîmée ignorée, le reste passe

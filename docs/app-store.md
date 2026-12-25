@@ -20,13 +20,16 @@ Au premier jour, la pierre de ton accueil est brute. Chaque séance lui donne de
 Pour y arriver, Carat t'accompagne pendant toute ta séance de musculation.
 
 SÉANCE EN DIRECT
-• Chrono de séance, repos calculé par exercice
-• Pavé numérique pensé pour la salle, calcul des disques de la barre
+• Chrono de séance, repos calculé par exercice, juste sous la série que tu viens de cocher
+• La barre se charge à l'écran : tu vois quels disques mettre de chaque côté
+• Écris « 82,5 kg » ou « repos 2 min » : c'est fait
 • Super sets, exercices alternatifs, réorganisation en glissant
+• Une erreur ? Un bouton Annuler, et rien n'est perdu
 
 EXERCICES
 • 182 exercices expliqués : exécution, erreurs à éviter, muscles visés, schéma animé
 • Vue 3D à faire tourner du doigt, muscles sollicités en couleur (10 exercices gratuits, tous avec Premium)
+• Une molette sous le mannequin : tu fais avancer le mouvement et tu lis l'angle de l'articulation
 
 PROGRAMMES
 • Génère un programme selon ton objectif, ton niveau et ton matériel
@@ -35,6 +38,9 @@ PROGRAMMES
 
 PROGRESSION
 • Records, volume, séries, régularité, objectifs hebdomadaires
+• Ta pierre s'ouvre en tranches, une par mois : épaisse, le mois était chargé
+• Ta salle en 3D : tes records posés sur les barres, un décor à choisir avec tes étoiles
+• Ton bilan de fin d'année, une étape par chiffre
 • Calendrier, historique de chaque série, notes et récapitulatif de séance
 
 TES DONNÉES T'APPARTIENNENT
@@ -42,7 +48,8 @@ TES DONNÉES T'APPARTIENNENT
 
 PREMIUM (optionnel)
 • Les 182 exercices en 3D
-• Analyses avancées : 1RM estimé, graphique sur une année, plateaux
+• Analyses avancées : 1RM estimé, ton année entière dans ta pierre, plateaux
+• Le bilan de l'année complet, avec une image à partager à chaque étape
 • Mode plein écran, voix du décompte, mode vacances
 • Photos de progression et mensurations
 • Programmes illimités, thèmes et pierres exclusifs, accueil personnalisé, export CSV

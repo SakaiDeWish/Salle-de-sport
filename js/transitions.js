@@ -36,8 +36,13 @@ function rebondCase(cb) {
     const avant = new Map();
     liste.querySelectorAll(".live-ex").forEach(c => {
       if (!c.__ex) return;
-      const r = c.getBoundingClientRect();
-      avant.set(c.__ex, { top: r.top, h: r.height });
+      const r = c.getBoundingClientRect(), lignes = new Map();
+      /* Les lignes de la carte ouverte, par identité (`data-cle`) puis par rang : une série cochée garde sa place. */
+      if (c.classList.contains("live-ex-open")) c.querySelectorAll("[data-cle]").forEach(l => {
+        const y = l.getBoundingClientRect(); if (!y.height) return;
+        lignes.set(l.dataset.cle, y.top); if (l.dataset.j != null && l.dataset.ligne !== "ech") lignes.set("rang" + l.dataset.j, y.top);
+      });
+      avant.set(c.__ex, { top: r.top, h: r.height, lignes });
     });
     const sortie = original.apply(this, arguments);
     liste.querySelectorAll(".live-ex").forEach(c => {
@@ -55,6 +60,13 @@ function rebondCase(cb) {
       if (!a) return;
       const r = c.getBoundingClientRect();
       const dy = a.top - r.top, dh = a.h - r.height;
+      /* Une ligne qui change de place y glisse ; une ligne neuve se pose. */
+      if (a.lignes.size && c.classList.contains("live-ex-open")) c.querySelectorAll("[data-cle]").forEach(l => {
+        const y = l.getBoundingClientRect(); if (!y.height) return;
+        const de = a.lignes.get(l.dataset.cle) ?? (l.dataset.j != null && l.dataset.ligne !== "ech" ? a.lignes.get("rang" + l.dataset.j) : undefined);
+        if (de == null) l.animate([{ opacity: 0, transform: "translateY(-10px)" }, { opacity: 1, transform: "none" }], { duration: DUREE_BASE * vit(), easing: COURBE });
+        else if (Math.abs(de - y.top - dy) >= 1) l.animate([{ transform: `translateY(${de - y.top - dy}px)` }, { transform: "none" }], { duration: DUREE_BASE * vit(), easing: COURBE });
+      });
       if (Math.abs(dy) < 1 && Math.abs(dh) < 1) return;
       /* Un simple déplacement (même hauteur) rebondit en arrivant ; un
          changement de hauteur reste sans dépassement, qui ferait baver

@@ -120,7 +120,7 @@ function encaissePaliers(e = maPierre()) {
 /* À l'ouverture : les paliers déjà franchis (après une mise à jour ou une importation). Après le message des badges. */
 window.addEventListener("load", () => setTimeout(() => {
   const n = encaissePaliers();
-  if (n && typeof opaleToast === "function") opaleToast(`Les paliers de ta pierre rapportent ${n} ★`);
+  if (n && typeof opaleToast === "function") opaleToast(`Les paliers de ta pierre rapportent ${n}\u00a0★`);
 }, 9000));
 
 /* Fin de séance : la pierre passe sous les yeux de son éclat d'avant à celui d'après. */
@@ -182,7 +182,7 @@ function ouvrirPierre() {
         ${question("Et si je rate une semaine ?", "Le bonus de série repart à +1. Tes carats restent : ta pierre ne redevient jamais plus brute.")}
         ${question("Je pars en vacances", "Le mode vacances (premium) met ta série en pause. Elle reprend où tu l'as laissée.")}
         ${question("J'ai fait un autre sport", "Il peut remplacer une séance : il rapporte 1 carat et compte pour ta semaine.")}
-        ${question("À quoi servent les paliers ?", `Entre deux états, ta pierre passe des paliers. Chacun rapporte ${ETOILES_PALIER} ★, un nouvel état ${ETOILES_ETAT} ★. Les étoiles se dépensent dans l'Atelier.`)}
+        ${question("À quoi servent les paliers ?", `Entre deux états, ta pierre passe des paliers. Chacun rapporte ${ETOILES_PALIER} ★, un nouvel état ${ETOILES_ETAT} ★. Les étoiles se dépensent dans l'Atelier et dans ta salle.`)}
         ${question("La lumière autour de la pierre", "Elle suit ta série : plus tu enchaînes de semaines, plus elle est vive.")}</section>
     </div>`;
   openSheet();
