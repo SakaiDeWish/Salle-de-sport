@@ -130,8 +130,9 @@ async function partagerImage(blob, nom, titre) {
     if (!Natif.estNatif() && navigator.canShare && navigator.canShare({ files: [fichier] })) { await navigator.share({ files: [fichier], title: titre }); return true; }
     return await Natif.exporterFichier(nom, blob);
   } catch (e) {
-    if (!e || e.name !== "AbortError") console.info("Carat : partage impossible", e && e.name);   // annulé par la personne : rien à dire
-    return false;
+    if (e && e.name === "AbortError") return false;                          // annulé par la personne : rien à dire
+    console.info("Carat : partage impossible", e && e.name);
+    return Natif.exporterFichier(nom, blob).catch(() => false);              // refus du système (image longue à préparer) : elle s'enregistre
   }
 }
 /* Un bouton « Partager » : l'image se prépare, part, et le bouton le montre (js/petits.js). */
