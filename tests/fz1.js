@@ -16,6 +16,7 @@ const { chromium, EXE, servir } = require('./lib.js');
     registerGeneratedProgram(generateProgram({ prenom: 'T', objectif: 'masse', niveau: 'debutant', jours: 3, materiel: 'salle', priorite: null, split: 'fullbody' }));
     const d = loadJSON(STORAGE_KEYS.program).days[0]; startSession('Séance 1 — ' + d.titre, exercicesDuJour(d)); live.exercises[0].sets.push({ poids: 20, reps: 10 }); saveLive();
     localStorage.setItem('gymcoach.etoiles', '5'); localStorage.setItem('gymcoach.defis', '{"cle":"x","ids":[]}');
+    for (const [k, v] of [['salle', '{"ok":[],"deco":{},"exos":{}}'], ['bilan', '2020'], ['vueExercice', '"schema"'], ['vuePleinEcran', 'schema']]) localStorage.setItem('gymcoach.' + k, v);
   });
   const etat = await p0.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('gymcoach.')).map(k => [k, localStorage.getItem(k)])));
   await ctx0.close();
@@ -23,8 +24,9 @@ const { chromium, EXE, servir } = require('./lib.js');
   console.log(cles.length, 'clés :', cles.join(', '));
   const pires = ['{{', 'null', '[]', '{}', '"x"'];
   const echecs = [];
-  // chaque cas a son propre contexte : quatre à la fois, sinon le test dépasse le temps permis
-  const cas = cles.flatMap(cle => pires.map(g => [cle, g])); let faits = 0;
+  // chaque cas a son propre contexte, sept à la fois (ils attendent plus qu'ils ne calculent), sinon le test dépasse le temps permis
+  const dedans = { 'gymcoach.salle': ['{"ok":{}}', '{"ok":null}', '{"deco":null}', '{"exos":null}'] };      // la bonne forme, abîmée à l'intérieur
+  const cas = cles.flatMap(cle => [...pires, ...(dedans[cle] || [])].map(g => [cle, g])), total = cas.length; let faits = 0;
   const serie = async () => {
     for (let c; (c = cas.shift());) { const [cle, g] = c;
       const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
@@ -39,12 +41,13 @@ const { chromium, EXE, servir } = require('./lib.js');
           await p.waitForTimeout(120);
         }
         await p.evaluate(() => { document.querySelector('.seg[data-panel="seances"]')?.click(); document.querySelector('.seg[data-panel="calendrier"]')?.click(); }).catch(() => {});
+        if (cle === 'gymcoach.salle') { await p.evaluate(() => { window.pierre3dOk = () => false; activateView('suivi'); document.querySelector('.seg[data-panel="salle"]').click(); salleHabits(); if (!document.querySelector('.sa-liste li')) throw new Error('vide'); }).catch(e => err.push('salle: ' + String(e).slice(0, 90))); await p.waitForTimeout(120); }
       } catch (e) { err.push('chargement: ' + String(e).slice(0, 80)); }
       if (err.length) echecs.push(cle + ' = ' + g + ' → ' + [...new Set(err)].slice(0, 2).join(' | '));
       await ctx.close(); faits++;
     }
   };
-  await Promise.all([serie(), serie(), serie(), serie()]); if (faits !== cles.length * pires.length) echecs.push('cas non joués : ' + faits); console.log(faits, 'cas');
+  await Promise.all(Array.from({ length: 7 }, serie)); if (faits !== total) echecs.push('cas non joués : ' + faits); console.log(faits, 'cas');
   console.log('ÉCHECS', echecs.length); echecs.forEach(x => console.log(' -', x));
   await b.close();
 })();

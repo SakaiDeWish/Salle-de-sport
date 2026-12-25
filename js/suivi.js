@@ -165,13 +165,14 @@ function svPosePierre(d) {
   return true;
 }
 document.addEventListener("pierre-couleurs", () => { if (svPierre) svPierre.vue.couleurs(palettePierre(document.documentElement)); });
-/* Les onglets que le doigt vient de toucher (et les mesures) restent à l'écran pendant que la pierre prend sa place. */
+/* Les onglets que le doigt vient de toucher (et les mesures) restent à l'écran pendant que la pierre prend sa place,
+   jusqu'au bout du mouvement, même quand le téléphone traîne. */
 function svGardeOnglets() {
-  const per = document.querySelector(".sv-mes"), tete = document.querySelector(".sv-tete"), t0 = performance.now(); let stop = false; const lache = () => { stop = true; };
+  const per = document.querySelector(".sv-mes"), tete = document.querySelector(".sv-tete"), cadre = document.querySelector(".sv-cadre"), t0 = performance.now(); let stop = false; const lache = () => { stop = true; };
   addEventListener("touchstart", lache, { once: true, passive: true }); addEventListener("wheel", lache, { once: true, passive: true });
   const pas = t => {
     if (stop || !per.isConnected) return; const barre = document.querySelector(".bottom-nav"), bas = (barre && barre.offsetHeight ? barre.getBoundingClientRect().top : innerHeight) - 6, m = Math.min(per.getBoundingClientRect().bottom - bas, tete.getBoundingClientRect().top - 10);
-    if (m > 0) scrollBy({ top: m, behavior: "instant" }); if (t - t0 < 560) requestAnimationFrame(pas);
+    if (m > 0) scrollBy({ top: m, behavior: "instant" }); if (t - t0 < 560 || t - t0 < 3000 && cadre.getAnimations().length) requestAnimationFrame(pas);
   };
   requestAnimationFrame(pas);
 }

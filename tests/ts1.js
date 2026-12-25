@@ -16,7 +16,7 @@ const verifie = (nom, ok, detail) => { if (!ok) ko++; console.log((ok ? '  ok   
   const saisir = (champ, v) => p.evaluate(([c, k, x]) => { const f = document.getElementById(c + '-' + k); f.value = x; f.dispatchEvent(new Event('input', { bubbles: true })); }, [champ, i, v]);
   const valider = () => p.evaluate(k => { derniereValidation = 0; validateSet(k); }, i);
   /* Le type se choisit dans le menu « ••• » de la ligne. */
-  const choisir = t => p.evaluate(t => { document.querySelector('.live-ex-open .cb-row.next .cb-plus').click(); document.querySelector(`.mi-boite [data-act="${t}"]`).click(); }, t);
+  const choisir = t => p.evaluate(t => { document.querySelector('.live-ex-open .cb-row.next .cb-plus').click(); document.querySelector(`.mi:not(.sort) [data-act="${t}"]`).click(); }, t);
   await p.evaluate(k => { openNext = k; renderLiveExercises(); }, i);
 
   /* échauffement : rangé à part */
@@ -38,7 +38,7 @@ const verifie = (nom, ok, detail) => { if (!ok) ko++; console.log((ok ? '  ok   
   verifie('Types enregistrés : normale, dégressive, échec', JSON.stringify(e) === '[[80,8,null],[60,10,"degressive"],[60,6,"echec"]]', e);
 
   /* correction du type d'une série validée */
-  await p.evaluate(() => { document.querySelector('.cb-row.done[data-j="0"]:not(.warm) .cb-plus').click(); document.querySelector('.mi-boite [data-act="echec"]').click(); });
+  await p.evaluate(() => { document.querySelector('.cb-row.done[data-j="0"]:not(.warm) .cb-plus').click(); document.querySelector('.mi:not(.sort) [data-act="echec"]').click(); });
   e = await p.evaluate(k => live.exercises[k].sets[0].type, i);
   verifie('Édition : le type d\'une série validée change', e === 'echec', e);
 

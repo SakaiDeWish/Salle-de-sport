@@ -150,7 +150,7 @@ function ouvreMenuIci({ x, y, titre, items, retour }) {
   b.style.cssText = `left:${g}px;top:${Math.max(10, t)}px;transform-origin:${x - g}px ${y - t}px`;
   b.animate(iciCalme() ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: "scale(.4)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 230, easing: "cubic-bezier(.2,.9,.3,1.1)" });
   menuIci = { el, retour };
-  b.addEventListener("click", e => { const k = e.target.closest("button"); if (!k) return; fermeMenuIci(false); items[+k.dataset.k].fait(); });
+  b.addEventListener("click", e => { const k = e.target.closest("button"); if (!k || el.inert) return; fermeMenuIci(false); items[+k.dataset.k].fait(); });
   b.addEventListener("keydown", e => {
     const l = [...b.querySelectorAll("button")], k = l.indexOf(document.activeElement), d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (e.key === "Tab") { e.preventDefault(); fermeMenuIci(); } if (d) { e.preventDefault(); l[(k + d + l.length) % l.length].focus(); }
@@ -186,11 +186,13 @@ elLiveExercises.addEventListener("click", e => {
   const b = e.target.closest(".cb-plus"); if (!b) return;
   const r = b.getBoundingClientRect(); menuLigne(b.closest(".cb-row"), r.left + r.width / 2, r.top + r.height / 2, b);
 });
-/* Appui long : 420 ms sans bouger. Le clic qui suit le lever est avalé, sinon la ligne s'ouvrirait en plus du menu. */
+/* Appui long : 420 ms sans bouger. Le clic qui suit le lever est avalé, sinon la ligne s'ouvrirait en plus du menu.
+   Un nouveau toucher rend la main tout de suite : cocher juste après avoir choisi dans le menu doit marcher. */
 (function () {
   let p = null, avale = 0;
   const fin = () => { if (!p) return; clearTimeout(p.t); p.l.classList.remove("presse"); p = null; };
   elLiveExercises.addEventListener("pointerdown", e => {
+    avale = 0;
     if (reordering || ssPicking || e.button > 0) return;
     const l = e.target.closest(".cb-row"); if (!l || e.target.closest(".cb-plus")) return;
     fin(); l.classList.add("presse");
@@ -324,6 +326,7 @@ function aTenir(b) {
   b.classList.add("a-tenir");
   const vide = () => { clearTimeout(t); t = 0; b.classList.remove("tenu"); };
   b.addEventListener("pointerdown", e => {
+    avale = 0;
     if (e.button > 0 || !live || !setCount()) return;                        // aucune série : la question d'abord
     b.classList.add("tenu"); iciTic("selection");
     t = setTimeout(() => { vide(); avale = performance.now() + 900; iciTic("succes"); if (live) finishSession(); }, TENIR_MS);

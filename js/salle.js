@@ -22,7 +22,8 @@ const salleCourt = nom => { for (const [r, v] of SALLE_NOMS) { const m = nom.mat
 const sallePuce = (nom, k) => { const n = nom.replace(/ \(.*\)$/, ""); return k === "tirage" || k === "ardoise" ? n : n.replace(/( à la| aux)? (barre(?! hexa)|haltères?)(?= |,|$)/, ""); };
 /* Ce que tu as choisi pour ta salle : { ok : décors pris, deco : ceux qui sont posés, exos : l'exercice de chaque poste }. */
 const SALLE_CLE = "gymcoach.salle";
-const salleLit = () => ({ ok: [], deco: {}, exos: {}, ...(loadJSON(SALLE_CLE, null) || {}) });
+/* Une donnée abîmée (sauvegarde retouchée à la main) n'empêche jamais la salle de s'ouvrir. */
+const salleLit = () => { const s = loadJSON(SALLE_CLE, null) || {}, o = v => v && typeof v === "object" && !Array.isArray(v) ? v : {}; return { ok: Array.isArray(s.ok) ? s.ok : [], deco: o(s.deco), exos: o(s.exos) }; };
 const salleNote = f => { const s = salleLit(); f(s); saveJSON(SALLE_CLE, s); };
 let salle = null, sallePannes = 0;                                         // { vue, regle, m, D, film, zone, essai } ; fois où la carte graphique a lâché
 

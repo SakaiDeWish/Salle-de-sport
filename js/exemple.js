@@ -72,10 +72,11 @@ function fantTextes(el) {
    Un écran montré éteint s'allume une seule fois, la première fois qu'on le voit avec de vraies données : les barres grises
    laissent la place aux chiffres, au même endroit. Rien n'attend : l'écran répond déjà pendant ce temps. */
 const ETEINT_CLE = "gymcoach.eteint";                                          // écrans montrés éteints et pas encore rallumés
-const eteintNote = (quoi, oui = true) => { const l = loadJSON(ETEINT_CLE, []), a = l.includes(quoi); if (a !== oui) saveJSON(ETEINT_CLE, oui ? [...l, quoi] : l.filter(x => x !== quoi)); };
+const eteints = () => { const l = loadJSON(ETEINT_CLE, []); return Array.isArray(l) ? l : []; };
+const eteintNote = (quoi, oui = true) => { const l = eteints(), a = l.includes(quoi); if (a !== oui) saveJSON(ETEINT_CLE, oui ? [...l, quoi] : l.filter(x => x !== quoi)); };
 function rallume(quoi, cases) {
   cases = [...cases].filter(c => c && c.offsetParent);
-  if (!loadJSON(ETEINT_CLE, []).includes(quoi) || !cases.length) return;       // pas à l'écran : ce sera à la prochaine arrivée
+  if (!eteints().includes(quoi) || !cases.length) return;       // pas à l'écran : ce sera à la prochaine arrivée
   eteintNote(quoi, false);
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const retours = cases.map((c, k) => { c.style.setProperty("--k", k); c.classList.add("allume"); return fantTextes(c); });
