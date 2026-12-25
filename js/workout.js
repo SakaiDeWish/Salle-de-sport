@@ -1412,7 +1412,7 @@ function casesHtml(ex, i, statique, p, pre) {
       </button>${plus(`série ${j + 1}`)}
     </li>`);
     if (ed) lignes.push(`<li class="cb-edit" data-cle="ed">${correctionHtml(ex, j, statique)}</li>`);
-    if (notingSet && notingSet.i === i && notingSet.j === j) lignes.push(`<li class="cb-edit cb-noter" data-cle="noter">${noteHtml(i, j, s.note)}</li>`);
+    if (notingSet && notingSet.i === i && notingSet.j === j) lignes.push(`<li class="cb-edit cb-noter" data-cle="noter">${noteHtml(i, j, notingSet.texte ?? s.note)}</li>`);
     else if (s.note) lignes.push(`<li class="cb-note" data-cle="n${cle}"><button type="button" data-note-i="${i}" data-note-j="${j}" aria-label="Modifier la note de la série ${j + 1} : ${esc(s.note)}">${esc(s.note)}</button></li>`);
   }
   if (typeof reposIciHtml === "function") lignes.push(reposIciHtml(ex, i));          // le repos, juste sous la série qu'on vient de cocher
@@ -1428,7 +1428,7 @@ function casesHtml(ex, i, statique, p, pre) {
         <span class="cb-sum" id="cb-sum-${i}">${esc(resumeSerie(statique, pre.poids, pre.reps, pre.secondes, pre.rir))}</span>
       </button>${plus(`série ${nb + 1}`)}
     </li>`);
-    if (notingSet && notingSet.i === i && notingSet.j === nb) lignes.push(`<li class="cb-edit cb-noter" data-cle="noter">${noteHtml(i, nb, ex.noteProchaine)}</li>`);
+    if (notingSet && notingSet.i === i && notingSet.j === nb) lignes.push(`<li class="cb-edit cb-noter" data-cle="noter">${noteHtml(i, nb, notingSet.texte ?? ex.noteProchaine)}</li>`);
     else if (ex.noteProchaine) lignes.push(`<li class="cb-note" data-cle="n-suite"><button type="button" data-note-i="${i}" data-note-j="${nb}" aria-label="Modifier la note de la série ${nb + 1} : ${esc(ex.noteProchaine)}">${esc(ex.noteProchaine)}</button></li>`);
     lignes.push(`<li class="cb-edit next-edit${ouv ? "" : " live-detail-off"}" data-cle="suite-e">${formulaireProchaine(ex, i, statique, pre)}</li>`);
   }
@@ -1716,6 +1716,7 @@ function renderLiveExercises() {
       </div></div><!-- /live-ex-body -->
     </div>`;
   });
+  const plume = document.activeElement && document.activeElement.id === "note-input" ? document.activeElement.selectionStart : null;
   elLiveExercises.innerHTML = ssAssemble(cartes);
   if (typeof peRefresh === "function") peRefresh();   // le plein écran relit ces champs
 
@@ -1807,9 +1808,13 @@ function renderLiveExercises() {
     btn.addEventListener("click", () => { notingSet = null; renderLiveExercises(); }));
   const noteInp = document.getElementById("note-input");
   if (noteInp) {
+    /* La liste peut se redessiner pendant qu'on écrit (repos passé, série annulée) : le texte et le curseur restent. */
+    const garde = () => { if (notingSet) notingSet.texte = noteInp.value; };
+    noteInp.addEventListener("input", garde);
+    if (plume != null) { noteInp.focus({ preventScroll: true }); noteInp.setSelectionRange(plume, plume); }
     /* Les mots tout prêts s'ajoutent sans ouvrir le clavier. */
     elLiveExercises.querySelectorAll(".note-chip").forEach(chip => chip.addEventListener("click", () => {
-      noteInp.value = ((noteInp.value ? noteInp.value.replace(/\s*$/, "") + ", " : "") + chip.textContent.trim()).slice(0, NOTE_MAX);
+      noteInp.value = ((noteInp.value ? noteInp.value.replace(/\s*$/, "") + ", " : "") + chip.textContent.trim()).slice(0, NOTE_MAX); garde();
     }));
     noteInp.addEventListener("keydown", e => {
       if (e.key === "Enter") { e.preventDefault(); saveSetNote(notingSet.i, notingSet.j); }
@@ -2038,7 +2043,7 @@ function appliquerRemplacement(i, alt) {
 const NOTE_MAX = 100;
 const NOTE_RAPIDES = ["difficile", "très facile", "aidé sur la fin",
                       "bien contrôlé", "technique compromise", "distrait"];
-let notingSet = null;   // { i, j } : la série dont on édite la note
+let notingSet = null;   // { i, j, texte } : la série dont on édite la note, et ce qui est déjà tapé
 
 /* `j` = nombre de séries faites : la note attend la prochaine série et part avec elle. */
 function openSetNote(i, j) {
