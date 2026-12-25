@@ -174,4 +174,5 @@ function partageDepuisAdresse() {
   montre(60); return true;
 }
 window.addEventListener("hashchange", partageDepuisAdresse);
-partageDepuisAdresse();
+/* L'aperçu a besoin des fichiers qui suivent celui-ci : sur un réseau lent, à la première visite, ils arrivent après la lecture du lien. */
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", partageDepuisAdresse); else partageDepuisAdresse();
