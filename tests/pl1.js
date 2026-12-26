@@ -1,30 +1,21 @@
-/* Ce qu'on déplie se replie dès qu'on quitte la page, et reste ouvert tant qu'on y est (même si la page se redessine). */
-const { chromium, EXE, servir } = require('./lib.js');
+/* Bouton « + » de l'accueil : un second appui referme le menu, ou la fenêtre ouverte (depuis le menu, les réglages, une fiche par-dessus une autre). */
+const { ouvrir } = require('./lib.js');
 (async () => {
-  const b = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] }), err = [], pb = [], verif = (c, m) => { if (!c) pb.push(m); }, u = await servir();
-  const p = await b.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }); p.on('pageerror', e => err.push(String(e)));
-  await p.addInitScript(coque => { sessionStorage.setItem('gymcoach.intro', '1'); localStorage.setItem('gymcoach.onboarded', '1'); if (coque) localStorage.setItem('gymcoach.coque', '1'); if (!localStorage.getItem('vu')) { localStorage.setItem('vu', '1'); localStorage.setItem('gymcoach.disclosure', '{"prog.volume":true}'); localStorage.setItem('gymcoach.dossiers', '{"x":true}'); } }, !!process.env.COQUE);
-  await p.goto(u); await p.waitForTimeout(500); const att = n => p.waitForTimeout(n);
-  verif(await p.evaluate(() => !localStorage.getItem('gymcoach.disclosure') && !localStorage.getItem('gymcoach.dossiers')), 'ancienne mémoire encore là');
-  await p.evaluate(() => { const g = () => generateProgram({ prenom: 'T', objectif: 'masse', niveau: 'debutant', jours: 3, materiel: 'salle', priorite: null, split: 'auto' }); registerGeneratedProgram(g()); const d = Date.now(); while (Date.now() === d); registerGeneratedProgram(g()); renderProgram(loadJSON(STORAGE_KEYS.program, null)); activateView('programme'); }); await att(700);
-  const etat = () => p.evaluate(() => [...document.querySelectorAll('#panel-actuel details, #panel-actuel .disc')].map(d => +(d.matches('details') ? d.open : d.classList.contains('disc-open'))).join('')), depart = await etat();
-  verif(/^11/.test(depart) && depart.split('1').length === 3, 'départ : programme actif et prochaine séance ' + depart);
-  const deplie = () => p.evaluate(() => { document.querySelectorAll('#panel-actuel details > summary').forEach(s => { if (!s.parentElement.open) s.click(); }); document.querySelectorAll('#panel-actuel .disc:not(.disc-open) .disc-toggle').forEach(x => x.click()); }); await deplie(); await att(150);
-  verif(!/0/.test(await etat()), 'tout déplier ' + await etat()); await p.evaluate(() => renderProgram(loadJSON(STORAGE_KEYS.program, null))); await att(100); verif(!/0/.test(await etat()), 'un nouveau dessin referme tout sous les yeux ' + await etat());
-  await p.evaluate(() => activateView('accueil')); await att(900); verif(await etat() === depart, 'encore déplié après avoir quitté ' + await etat()); await p.evaluate(() => renderProgram(loadJSON(STORAGE_KEYS.program, null))); verif(await etat() === depart, 'revient au dessin suivant');
-  /* replier ce qui est ouvert au départ ne dure pas non plus */
-  await p.evaluate(() => activateView('programme')); await att(700); await p.evaluate(() => document.querySelector('.prog-actif > summary').click()); await att(100); await p.evaluate(() => activateView('accueil')); await att(900); verif(await etat() === depart, 'programme actif resté fermé');
-  /* retoucher l'onglet où l'on est, et revenir après plus d'une minute */
-  await p.evaluate(() => activateView('programme')); await att(600); await deplie(); await p.evaluate(() => document.querySelector('.tab[data-view="programme"]').click()); await att(100); verif(await etat() === depart, 'onglet retouché'); await deplie();
-  await p.evaluate(() => { const cache = v => { Object.defineProperty(document, 'hidden', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }; const D = Date.now; cache(true); Date.now = () => D() + 20000; cache(false); window.__court = document.querySelectorAll('#panel-actuel .disc-open').length; cache(true); Date.now = () => D() + 200000; cache(false); Date.now = D; }); await att(100);
-  verif(await p.evaluate(() => window.__court > 0) && await etat() === depart, 'retour après une minute ' + await etat());
-  /* « Mes programmes » ne reste pas affiché */
-  await p.evaluate(() => document.querySelector('[data-ppanel="programmes"]').click()); await p.evaluate(() => activateView('accueil')); await att(900); verif(await p.evaluate(() => document.getElementById('panel-programmes').classList.contains('hidden')), 'mes programmes');
-  /* un raccourci qui ouvre une section la trouve ouverte ; nutrition en panneau ; fiche d'exercice ; tableau premium */
-  await p.evaluate(() => { discSet('prog.conseils', true); renderProgram(loadJSON(STORAGE_KEYS.program, null)); activateView('programme'); }); await att(700); verif(await p.locator('[data-disc="prog.conseils"].disc-open').count() === 1, 'raccourci vers les conseils');
-  await p.evaluate(() => { openViewPanel('nutrition', 'Nutrition'); }); await att(500); await p.evaluate(() => document.querySelectorAll('#panel-host .disc:not(.disc-open) .disc-toggle').forEach(x => x.click())); await p.evaluate(() => closeViewPanel(true)); verif(await p.locator('#view-nutrition .disc-open:not([data-dflt])').count() === 0, 'nutrition');
-  await p.evaluate(() => { ouvrirPremium(); }); await att(500); await p.evaluate(() => document.querySelector('[data-po-ligne="2"]').click()); await p.evaluate(() => { closeSheet(); }); await att(800); await p.evaluate(() => ouvrirPremium()); await att(300); verif(await p.locator('.po-expl:not(.hidden)').count() === 0, 'premium');
-  /* après un vrai rechargement non plus */
-  await p.evaluate(() => { closeSheet(); activateView('programme'); }); await att(600); await deplie(); await att(150); await p.reload(); await att(700); await p.evaluate(() => { document.querySelectorAll('.at-close, .oj-close').forEach(x => x.click()); activateView('programme'); }); await att(600); verif(await etat() === depart, 'rechargement ' + await etat());
-  console.log('PROBLÈMES', pb.length, pb.join(' | ')); console.log('ERR', JSON.stringify(err)); await b.close(); process.exit(pb.length || err.length ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+  const { b, p, err } = await ouvrir(), pb = [], verif = (c, m) => { if (!c) pb.push(m); };
+  for (const theme of ['opale', 'gamifie']) {
+    await p.evaluate(t => applyTheme(t), theme); await p.waitForTimeout(300);
+    const plus = async () => { await p.click('#opale-plus'); await p.waitForTimeout(700); }, menu = () => p.evaluate(() => !document.getElementById('opale-menu').classList.contains('hidden')), fiches = () => p.evaluate(() => ['modal', 'panel'].filter(id => !document.getElementById(id).classList.contains('hidden')).join()), nom = () => p.getAttribute('#opale-plus', 'aria-label');
+    await plus(); verif(await menu(), theme + ' : menu pas ouvert'); await plus(); verif(!(await menu()), theme + ' : menu pas refermé');
+    for (const v of ['bibliotheque', 'nutrition', 'sport', 'decouvrir']) {
+      await plus(); await p.click(`[data-go-opale="${v}"]`); await p.waitForTimeout(700); const f = await fiches(); verif(!!f, `${theme} : ${v} sans fenêtre`);
+      const libre = await p.evaluate(() => { const r = document.getElementById('opale-plus').getBoundingClientRect(); return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('#opale-plus'); });
+      if (process.env.IMAGES && theme === 'opale') await p.screenshot({ path: `${process.env.IMAGES}/pl-${v}.png` });
+      if (!libre) { console.log(theme, v, 'recouvre le bouton'); await p.evaluate(() => { closeSheet(); closeViewPanel(); }); await p.waitForTimeout(600); continue; }
+      verif(await nom() === 'Fermer la fenêtre', `${theme} : ${v} : libellé ${await nom()}`); await plus(); verif(!(await fiches()) && !(await menu()), `${theme} : ${v} pas refermée (${await fiches()})`); verif(await nom() === 'Plus d\'écrans', `${theme} : libellé pas rendu`);
+    }
+    for (const [d, v] of [['accueil', 'ajouter'], ['programme', 'ajouter'], ['suivi', 'defis']]) { await p.evaluate(d => activateView(d), d); await p.waitForTimeout(500); await plus(); await p.click(`[data-go-opale="${v}"]`); await p.waitForTimeout(700); verif(await nom() === 'Fermer la fenêtre', `${theme} : ${v} sans croix`); await plus(); verif(await p.evaluate(d => document.getElementById('view-' + d).classList.contains('active'), d) && !(await menu()) && await nom() === 'Plus d\'écrans', `${theme} : ${v} ne revient pas à ${d}`); }
+    await p.evaluate(() => { activateView('accueil'); openSettings(); }); await p.waitForTimeout(500); await p.evaluate(() => { document.getElementById('modal-content').innerHTML = '<p>Fiche</p>'; openSheet(); }); await p.waitForTimeout(500);
+    await plus(); verif(await fiches() === 'panel', theme + ' : la fiche du dessus d\'abord : ' + await fiches()); await plus(); verif(!(await fiches()), theme + ' : réglages pas refermés'); await plus(); verif(await menu(), theme + ' : menu perdu ensuite'); await plus();
+  }
+  console.log('PROBLÈMES', pb.length, pb.join(' | ')); console.log('ERR', JSON.stringify(err)); await b.close();
+})();

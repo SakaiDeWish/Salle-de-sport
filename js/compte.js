@@ -16,6 +16,9 @@ const COMPTE_GOOGLE = true, COMPTE_MAIL = false, COMPTE_APPLE = false;   // e-ma
 
 const COMPTE_PHOTOS = "gymcoach.comptePhotos", PHOTOS_OTEES = "gymcoach.photosOtees";
 const comptePret = () => /^https:\/\//.test(COMPTE_URL) && !!COMPTE_CLE;
+/* Une façon de se connecter existe ici (dans l'app native, Google demande encore une extension). */
+const compteGoogle = () => COMPTE_GOOGLE && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());     // js/natif.js n'est pas encore chargé au premier lancement
+const comptePossible = () => comptePret() && (compteGoogle() || COMPTE_APPLE || COMPTE_MAIL);
 const compteLire = k => { try { return JSON.parse(localStorage.getItem("compte." + k)); } catch { return null; } };
 const compteEcrire = (k, v) => { try { v === null ? localStorage.removeItem("compte." + k) : localStorage.setItem("compte." + k, JSON.stringify(v)); return true; } catch { return false; } };
 const compteSession = () => { const s = compteLire("session"); return comptePret() && s && s.refresh && s.id ? s : null; };
@@ -190,10 +193,12 @@ async function comptePhotosTour(s) {
 /* ---------- Se connecter ---------- */
 const compteB64 = o => btoa(String.fromCharCode(...o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 async function compteAller(fournisseur) {
+  if (!navigator.onLine) { toast("Pas de réseau pour l'instant. Réessaie.", 3500); return; }     // sinon l'iPhone afficherait une page d'erreur, sans retour
   const v = compteB64(crypto.getRandomValues(new Uint8Array(48))), defi = compteB64(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))));
   if (!compteEcrire("verif", { v, t: Date.now() })) { toast("L'appareil manque de place.", 3500); return; }
   location.href = `${COMPTE_URL}/auth/v1/authorize?provider=${fournisseur}&redirect_to=${encodeURIComponent(location.origin + location.pathname)}&code_challenge=${defi}&code_challenge_method=s256`;
 }
+const compteRevient = () => comptePret() && new URLSearchParams(location.search).has("code") && !!compteLire("verif");
 /* Retour de Google ou d'Apple : l'adresse porte un code, valable une fois et seulement pour cet appareil. */
 async function compteRetour() {
   const q = new URLSearchParams(location.search), code = q.get("code"), erreur = q.get("error_description") || q.get("error"), verif = compteLire("verif");
@@ -206,6 +211,7 @@ async function compteRetour() {
 }
 const compteMot = e => e.code === "reseau" ? "Pas de réseau pour l'instant. Réessaie." : e.code === "place" ? "L'appareil manque de place." : /otp|token/.test(e.code) && e.statut < 429 ? "Ce code n'est pas bon, ou il a expiré." : e.statut === 429 ? "Trop d'essais. Attends une minute." : /email|validation/.test(e.code) ? "Cette adresse n'est pas acceptée." : "La connexion n'a pas abouti. Réessaie.";
 /* Connecté. Si les séances d'ici appartiennent à un autre compte, on demande avant de les ajouter. */
+let compteRecharge = false;
 async function compteEntre(t) {
   const base = compteLire("base"), id = t.user && t.user.id;
   if (base && base.user && base.user !== id && getHistory().length && !await demande("Les séances de ce téléphone viennent d'un autre compte. Les ajouter à celui-ci ?", { oui: "Ajouter", non: "Annuler" })) {
@@ -214,7 +220,8 @@ async function compteEntre(t) {
   const s = compteGarde(t); const n = await compteSync({ appliquer: "force" });
   if (compteEtat) { toast("Tu es connecté. La sauvegarde se fera dès que possible.", 4500); compteDire(); return; }
   sessionStorage.setItem("compte.dit", n ? "Connecté. Tes données sont là." : "Connecté. Tes séances s'enregistrent maintenant toutes seules.");
-  if (n) { location.reload(); return; }
+  if (n && (getHistory().length || loadJSON(STORAGE_KEYS.program, null))) localStorage.setItem(STORAGE_KEYS.onboarded, "1");     // il connaît déjà l'app : pas de présentation
+  if (n) { compteRecharge = true; location.reload(); return; }
   compteBonjour(); if (document.getElementById("cp-fenetre")) closeSheet(); compteDire(); renderHome();
 }
 function compteBonjour() { const m = sessionStorage.getItem("compte.dit"); if (m) { sessionStorage.removeItem("compte.dit"); toast(m, 4000); } }
@@ -243,8 +250,7 @@ function compteQuand() {
   const m = Math.floor((Date.now() - d) / 60000); return m < 1 ? "Tout est enregistré." : `Tout est enregistré, il y a ${m < 60 ? m + " min" : m < 1440 ? Math.floor(m / 60) + " h" : Math.floor(m / 1440) + " j"}.`;
 }
 function compteReglagesHtml() {
-  if (!comptePret()) return "";
-  const s = compteSession();
+  const s = compteSession(); if (!s && !comptePossible()) return "";
   return `<div class="card set-card" id="set-compte"><h3 class="set-h">Compte</h3>${s ? `
       <div class="set-row"><span class="set-lab">${esc(s.mail || "Connecté")}<span class="set-sub" id="cp-quand" role="status">${compteQuand()}</span></span>
         <button type="button" class="btn-ic" data-compte="sync" aria-label="Enregistrer maintenant">${icon("refresh")}</button></div>
@@ -264,7 +270,7 @@ function compteOuvrir(etape) {
   document.getElementById("modal-content").innerHTML = `<div class="modal-header"><div><h2>${etape ? "Regarde tes e-mails" : "Me connecter"}</h2><p class="day-focus">${etape ? `Un code est parti vers ${esc(compteAdresse)}.` : "Facultatif. L'app marche aussi sans compte et sans réseau."}</p></div></div>
     <div id="cp-fenetre">${etape ? `<form id="cp-code"><label class="sg-champ">Ton code<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Les chiffres reçus"></label>
         <p class="part-etat" id="cp-etat" role="status"></p><button type="submit" class="btn btn-primary cl-large">Valider</button><button type="button" class="btn btn-ghost cl-large" data-compte="ouvrir">Changer d'adresse</button></form>`
-      : `${COMPTE_GOOGLE && !Natif.estNatif() ? `<button type="button" class="btn btn-ghost cl-large" data-compte="google">${COMPTE_G} Continuer avec Google</button>` : ""}
+      : `${compteGoogle() ? `<button type="button" class="btn btn-ghost cl-large" data-compte="google">${COMPTE_G} Continuer avec Google</button>` : ""}
         ${COMPTE_APPLE ? `<button type="button" class="btn btn-ghost cl-large" data-compte="apple">Continuer avec Apple</button>` : ""}
         ${COMPTE_MAIL ? `<form id="cp-mail"><label class="sg-champ">Ton e-mail<input type="email" name="mail" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" value="${esc(compteAdresse)}"></label>
         <p class="part-etat" id="cp-etat" role="status"></p><button type="submit" class="btn btn-primary cl-large">Recevoir un code</button></form>` : ""}
@@ -275,7 +281,7 @@ function compteOuvrir(etape) {
 document.addEventListener("click", async e => {
   const b = e.target.closest && e.target.closest("[data-compte]"); if (!b) return; const a = b.dataset.compte;
   if (a === "ouvrir") { if (document.getElementById("panel-host")?.contains(b)) closeViewPanel(); compteOuvrir(); }
-  else if (a === "google" || a === "apple") { b.disabled = true; await compteAller(a); }
+  else if (a === "google" || a === "apple") { b.disabled = true; await compteAller(a); b.disabled = false; }
   else if (a === "sync") { if (await compteSync() !== false && !compteEtat) haptique("succes"); }
   else if (a === "sortir") compteSortir();
   else if (a === "supprimer") compteSupprimer();
@@ -295,14 +301,14 @@ document.getElementById("modal-content").addEventListener("submit", async e => {
   b.disabled = true; dit("");
   try {
     if (f.id === "cp-mail") { await compteAppel("/auth/v1/otp", { methode: "POST", corps: { email: compteAdresse, create_user: true } }); compteOuvrir("code"); document.querySelector("#cp-code input").focus(); }
-    else { dit("Un instant…"); await compteEntre(await compteAppel("/auth/v1/verify", { methode: "POST", corps: { type: "email", email: compteAdresse, token: code } })); }
+    else { dit("Un instant…"); await compteEntre(await compteAppel("/auth/v1/verify", { methode: "POST", corps: { type: "email", email: compteAdresse, token: code } })); if (!compteRecharge) window.parcoursPorte?.(!!compteSession()); }
   } catch (x) { dit(compteMot(x)); } finally { if (b.isConnected) b.disabled = false; }
 });
 
 /* ---------- Quand ---------- */
 if (comptePret()) {
   const vers = o => compteSync(o).then(n => { if (n && o.appliquer) { sessionStorage.setItem("compte.dit", "Tes données sont à jour."); location.reload(); } });
-  addEventListener("load", async () => { compteBonjour(); if (!await compteRetour()) setTimeout(() => vers({ appliquer: true }), 600); }, { once: true });
+  addEventListener("load", async () => { compteBonjour(); if (!await compteRetour()) setTimeout(() => vers({ appliquer: true }), 600); if (compteRecharge) return; window.parcoursPorte?.(!!compteSession()); window.parcoursSuite?.(); }, { once: true });
   let dernier = Date.now();
   document.addEventListener("visibilitychange", () => { if (document.hidden) { compteSync(); dernier = Date.now(); } else if (Date.now() - dernier > 60000) vers({ appliquer: true }); });
   addEventListener("online", () => compteSync());
