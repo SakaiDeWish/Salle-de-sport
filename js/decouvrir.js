@@ -8,7 +8,7 @@ const DECOUVRIR = (() => {
   const vue = v => () => { closeSheet(); activateView(v); };
   const suivi = panneau => () => { closeSheet(); activateView("suivi"); document.querySelector(`.seg[data-panel="${panneau}"]`)?.click(); };
   const programme = panneau => () => { closeSheet(); activateView("programme"); document.querySelector(`[data-ppanel="${panneau}"]`)?.click(); };
-  const reglage = cible => () => { closeSheet(); openSettings(); document.querySelector("#panel-host " + cible)?.closest(".set-card, .set-row")?.scrollIntoView({ block: "center" }); };
+  const reglage = cible => () => { closeSheet(); reglageMontrer(cible); };
   const nbEx = () => getAllExercises().length;
   /* [icône, titre, phrase, action, option premium (la pastille), vrai si une partie est gratuite] */
   return [

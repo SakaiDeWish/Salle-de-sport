@@ -60,7 +60,7 @@ const { chromium, EXE, servir } = require('./lib.js');
   await p.evaluate(() => renderHome()); verif(!(await etat()).propose, 'proposition revenue au rendu suivant');
 
   // 6) réglages : marche / arrêt manuels ; une période de quelques minutes est oubliée
-  await p.evaluate(() => openSettings()); await p.waitForTimeout(300);
+  await p.evaluate(() => openSettings('entrainement')); await p.waitForTimeout(300);
   // dernière séance il y a plus de 2 semaines : on demande d'où partir
   await p.evaluate(s => document.querySelector(s).click(), '#set-vacances'); await p.waitForTimeout(300);
   const choix = await p.evaluate(() => { const c = document.getElementById('set-vac-choix'); return c && !c.classList.contains('hidden') ? c.innerText.replace(/\s+/g, ' ') : null; });
@@ -75,7 +75,7 @@ const { chromium, EXE, servir } = require('./lib.js');
   verif(e8.vac && e8.streak === 4, 'réglages : « depuis » ne récupère pas la série');
   await p.evaluate(() => vacancesTerminer());
   // dernière séance aujourd'hui : activation directe, sans question
-  await remplir(4, 1, 0); await p.evaluate(() => openSettings()); await p.waitForTimeout(300);
+  await remplir(4, 1, 0); await p.evaluate(() => openSettings('entrainement')); await p.waitForTimeout(300);
   await p.evaluate(s => document.querySelector(s).click(), '#set-vacances'); await p.waitForTimeout(300);
   verif((await etat()).vac, 'réglages : activation directe');
   await p.evaluate(() => closeSheet());

@@ -21,7 +21,7 @@ const { chromium, EXE, servir } = require('./lib.js');
     await p.click('[data-cyf="non"]'); await p.waitForTimeout(500); await seance(p); verif(await texte(p, '#live-cycle') === '' && await p.locator('.progress-hint').count() === 0 && await p.evaluate(() => peObjectif(0) === null), 'messages après un refus'); verif(await poids(p) === '80', 'charge habituelle');
     await p.evaluate(() => clearLive()); await p.reload(); await p.waitForTimeout(2200); verif(await p.evaluate(() => sheetEl().classList.contains('hidden')), 'reproposée');
     /* remise en route dans les réglages, au début du cycle */
-    await p.evaluate(() => openSettings()); await p.waitForTimeout(400); verif(!await p.isChecked('#set-cycle'), 'réglage'); await p.evaluate(() => document.getElementById('set-cycle').click()); await p.waitForTimeout(400); verif(await p.evaluate(() => cycleSemaine().n === 1 && cycleEtat().suivi === 'oui') && /semaine 1 sur 8/.test(await texte(p, '#view-panel, .view-panel, body')), 'réactivée'); await p.close(); };
+    await p.evaluate(() => openSettings('entrainement')); await p.waitForTimeout(400); verif(!await p.isChecked('#set-cycle'), 'réglage'); await p.evaluate(() => document.getElementById('set-cycle').click()); await p.waitForTimeout(400); verif(await p.evaluate(() => cycleSemaine().n === 1 && cycleEtat().suivi === 'oui') && /semaine 1 sur 8/.test(await texte(p, '#view-panel, .view-panel, body')), 'réactivée'); await p.close(); };
 
   /* Semaine de deload : proposée, appliquée, annulée, et les vraies charges restent en mémoire. */
   const deload = async () => { const p = await page({ suivi: 'oui', vu: true, debut: lundi(5) }); await programme(p); await seance(p); if (CAP) await p.screenshot({ path: CAP + '/cy-deload.png' });

@@ -25,7 +25,7 @@ const { chromium, EXE, servir } = require('./lib.js');
         if (r.x || r.hors.length) problemes.push(`${w}px ${t}/${v} ${JSON.stringify(r)}`);
       }
       // feuilles et fenêtres
-      for (const [nom, fn] of [['réglages', () => openSettings()], ['premium', () => ouvrirPremium()], ['aperçu', () => { activateView('accueil'); renderHome(); apercuProgramme(); }], ['éditeur', () => openBuilder(getActiveId())]]) {
+      for (const [nom, fn] of [['réglages', () => openSettings()], ['réglages compte', () => openSettings('compte')], ['réglages entraînement', () => openSettings('entrainement')], ['réglages séance', () => openSettings('seance')], ['réglages sons', () => openSettings('sons')], ['réglages apparence', () => openSettings('apparence')], ['réglages à propos', () => openSettings('apropos')], ['premium', () => ouvrirPremium()], ['aperçu', () => { activateView('accueil'); renderHome(); apercuProgramme(); }], ['éditeur', () => openBuilder(getActiveId())]]) {
         await p.evaluate(fn).catch(e => err.push(nom + ': ' + String(e).slice(0, 60)));
         /* attend que la fenêtre soit immobile (quatre mesures égales de suite) : un délai fixe la surprenait en route sur une machine chargée */
         await p.waitForTimeout(300); await p.waitForFunction(() => { const b = document.querySelector('.sheet:not(.hidden) .sheet-box, .modal:not(.hidden) .modal-box'), r = b && b.getBoundingClientRect(), k = r ? [r.x, r.y, r.width, r.height].map(Math.round).join() : 'absent'; const m = window.__immobile || {}; window.__immobile = { k, n: m.k === k ? m.n + 1 : 0 }; return window.__immobile.n >= 4; }, null, { polling: 100, timeout: 15000 }).catch(() => {}); await p.evaluate(() => { window.__immobile = null; });
