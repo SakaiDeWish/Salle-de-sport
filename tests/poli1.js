@@ -40,7 +40,7 @@ const { ouvrir, chromium, EXE, servir } = require('./lib.js');
   await b.close();
   // parcours de bienvenue : la pierre brute se polit, rien ne déborde sur un petit iPhone
   const b2 = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] }), q = await b2.newPage({ viewport: { width: 375, height: 667 } }); q.on('pageerror', e => err.push(String(e))); await q.addInitScript(() => sessionStorage.setItem('gymcoach.intro', '1'));
-  await q.goto(await servir()); await q.waitForTimeout(1800); if (process.env.CAPTURES) await q.screenshot({ path: process.env.CAPTURES + '/poli-parcours1.png' });
+  await q.goto(await servir()); await q.waitForTimeout(1800); await q.click('.of-suite'); await q.waitForTimeout(1200); if (process.env.CAPTURES) await q.screenshot({ path: process.env.CAPTURES + '/poli-parcours1.png' });
   verif(await q.evaluate(() => { const g = document.querySelector('.of-page.actif .op-gem-parcours'); return /pierre brute/.test(document.querySelector('.of-page.actif').innerText) && g && g.getBoundingClientRect().width > 100 && g.getBoundingClientRect().right <= innerWidth; }), 'parcours de bienvenue');
   await q.waitForTimeout(5500); if (process.env.CAPTURES) await q.screenshot({ path: process.env.CAPTURES + '/poli-parcours2.png' }); await b2.close();
   console.log('PROBLÈMES', pb.length, pb.join(' | ')); console.log('ERR', JSON.stringify(err));
