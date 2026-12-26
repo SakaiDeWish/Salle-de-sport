@@ -264,17 +264,32 @@ function compteDire() {
   const q = document.getElementById("cp-quand"); if (q && compteSession()) { q.textContent = compteQuand(); return; }
   z.outerHTML = compteReglagesHtml();
 }
-let compteAdresse = "";
+let compteAdresse = "", compteEnvoi = null;                            // le dernier code parti : { a: adresse, t: quand }
+const COMPTE_ATTENTE = 60;                                             // Supabase refuse deux codes à moins d'une minute
+const compteReste = () => compteEnvoi && compteEnvoi.a === compteAdresse.toLowerCase() ? Math.max(0, Math.ceil(COMPTE_ATTENTE - (Date.now() - compteEnvoi.t) / 1000)) : 0;
+async function compteEnvoyer() { await compteAppel("/auth/v1/otp", { methode: "POST", corps: { email: compteAdresse, create_user: true } }); compteEnvoi = { a: compteAdresse.toLowerCase(), t: Date.now() }; }
+const compteMotEnvoi = x => x.statut >= 500 ? "Le mail n'a pas pu partir. Réessaie dans un moment." : compteMot(x);
+/* Le bouton « Renvoyer le code » compte les secondes, puis s'ouvre. */
+function compteCompte() {
+  const b = document.getElementById("cp-renvoi"); if (!b) return; const r = compteReste();
+  b.disabled = r > 0; b.textContent = r ? `Renvoyer le code dans ${r} s` : "Renvoyer le code"; if (r) setTimeout(() => { if (b.isConnected) compteCompte(); }, 1000);
+}
+async function compteRenvoyer(b) {
+  const dit = t => { const z = document.getElementById("cp-etat"); if (z) z.textContent = t; }; b.disabled = true; dit("Un instant…");
+  try { await compteEnvoyer(); if (!b.isConnected) return; const c = document.querySelector("#cp-code input"); c.value = ""; c.focus(); dit("Un nouveau code est parti. Seul le dernier reçu marche."); compteCompte(); }
+  catch (x) { dit(compteMotEnvoi(x)); if (x.statut === 429) { compteEnvoi = { a: compteAdresse.toLowerCase(), t: Date.now() }; compteCompte(); } else b.disabled = false; }
+}
 const COMPTE_G = `<svg viewBox="0 0 24 24" class="icon cp-g" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3A11.5 11.5 0 0 0 12 23.5z"/><path fill="#FBBC05" d="M5.600 14.200a6.900 6.900 0 0 1 0-4.400v-3H1.800a11.500 11.500 0 0 0 0 10.400z"/><path fill="#EA4335" d="M12 5.100c1.700 0 3.200.6 4.400 1.700l3.300-3.300A11.500 11.500 0 0 0 1.800 6.800l3.800 3C6.500 7.100 9 5.100 12 5.100z"/></svg>`;
 function compteOuvrir(etape) {
   document.getElementById("modal-content").innerHTML = `<div class="modal-header"><div><h2>${etape ? "Regarde tes e-mails" : "Me connecter"}</h2><p class="day-focus">${etape ? `Un code est parti vers ${esc(compteAdresse)}. Rien reçu ? Regarde aussi dans les indésirables.` : "Facultatif. L'app marche aussi sans compte et sans réseau."}</p></div></div>
     <div id="cp-fenetre">${etape ? `<form id="cp-code"><label class="sg-champ">Ton code<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Les chiffres reçus"></label>
-        <p class="part-etat" id="cp-etat" role="status"></p><button type="submit" class="btn btn-primary cl-large">Valider</button><button type="button" class="btn btn-ghost cl-large" data-compte="ouvrir">Changer d'adresse</button></form>`
+        <p class="part-etat" id="cp-etat" role="status"></p><button type="submit" class="btn btn-primary cl-large">Valider</button><button type="button" class="btn btn-ghost cl-large" id="cp-renvoi" data-compte="renvoyer">Renvoyer le code</button><button type="button" class="btn btn-ghost cl-large" data-compte="ouvrir">Changer d'adresse</button></form>`
       : `${compteGoogle() ? `<button type="button" class="btn btn-ghost cl-large" data-compte="google">${COMPTE_G} Continuer avec Google</button>` : ""}
         ${COMPTE_APPLE ? `<button type="button" class="btn btn-ghost cl-large" data-compte="apple">Continuer avec Apple</button>` : ""}
         ${COMPTE_MAIL ? `<form id="cp-mail"><label class="sg-champ">Ton e-mail<input type="email" name="mail" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" value="${esc(compteAdresse)}"></label>
         <p class="part-etat" id="cp-etat" role="status"></p><button type="submit" class="btn btn-primary cl-large">Recevoir un code</button></form>` : ""}
         <p class="set-sub cp-note">Tes séances, programmes, mesures et réglages sont gardés en ligne, visibles par toi seul. Les photos restent sur ce téléphone, sauf si tu l'actives. Dès 15 ans. <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`}</div>`;
+  compteCompte();
   document.getElementById("modal").inert = false;                     // ouverte par-dessus le parcours de bienvenue
   openSheet();
 }
@@ -283,6 +298,7 @@ document.addEventListener("click", async e => {
   if (a === "ouvrir") { if (document.getElementById("panel-host")?.contains(b)) closeViewPanel(); compteOuvrir(); }
   else if (a === "google" || a === "apple") { b.disabled = true; await compteAller(a); b.disabled = false; }
   else if (a === "sync") { if (await compteSync() !== false && !compteEtat) haptique("succes"); }
+  else if (a === "renvoyer") compteRenvoyer(b);
   else if (a === "sortir") compteSortir();
   else if (a === "supprimer") compteSupprimer();
 });
@@ -300,9 +316,9 @@ document.getElementById("modal-content").addEventListener("submit", async e => {
   const code = f.code ? f.code.value.replace(/\D/g, "") : ""; if (f.id === "cp-code" && code.length < 6) { dit("Le code a au moins 6 chiffres."); f.code.focus(); return; }
   b.disabled = true; dit("");
   try {
-    if (f.id === "cp-mail") { await compteAppel("/auth/v1/otp", { methode: "POST", corps: { email: compteAdresse, create_user: true } }); compteOuvrir("code"); document.querySelector("#cp-code input").focus(); }
+    if (f.id === "cp-mail") { if (!compteReste()) await compteEnvoyer(); compteOuvrir("code"); document.querySelector("#cp-code input").focus(); }
     else { dit("Un instant…"); await compteEntre(await compteAppel("/auth/v1/verify", { methode: "POST", corps: { type: "email", email: compteAdresse, token: code } })); if (!compteRecharge) window.parcoursPorte?.(!!compteSession()); }
-  } catch (x) { dit(f.id === "cp-mail" && x.statut >= 500 ? "Le mail n'a pas pu partir. Réessaie dans un moment." : compteMot(x)); } finally { if (b.isConnected) b.disabled = false; }
+  } catch (x) { dit(f.id === "cp-mail" ? compteMotEnvoi(x) : compteMot(x)); } finally { if (b.isConnected) b.disabled = false; }
 });
 
 /* ---------- Quand ---------- */
