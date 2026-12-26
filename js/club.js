@@ -271,13 +271,13 @@ function clubListe() {
     ${l.map(f => clubPost(f, e)).join("") || `<p class="cl-vide">Rien de publié pour l'instant.</p>`}`;
 }
 function clubFil() {
-  return `<div class="cl-barre"><label class="cl-cherche">${icon("search")}<input type="search" id="cl-cherche" placeholder="Chercher un pseudo" aria-label="Chercher un pseudo" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(clubVue.cherche)}"><button type="button" class="cl-vider" id="cl-vider" data-cl="vider" aria-label="Effacer"${clubVue.cherche ? "" : " hidden"}>${icon("x")}</button></label>
+  return `<div class="cl-barre rang-loupe${clubVue.cherche ? " ouverte" : ""}">${loupeHtml("cl-cherche", "Chercher un pseudo", "Chercher un pseudo", clubVue.cherche, `maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"`)}
       <button type="button" class="btn btn-primary btn-sm" data-cl="publier">${icon("plus")} Publier</button></div>
     <div class="cl-tris" id="cl-qui" role="group" aria-label="Afficher"${clubVue.cherche.trim() ? " hidden" : ""}>${[["tous", "Tout"], ["amis", "Amis"], ["suivis", "Suivis"], ["decouvrir", "À découvrir"]].map(([k, n]) => `<button type="button" class="chip${clubVue.qui === k ? " active" : ""}" data-cl="qui" data-k="${k}" aria-pressed="${clubVue.qui === k}">${n}</button>`).join("")}</div>
     <div id="cl-liste" aria-live="polite">${clubListe()}</div>`;
 }
 /* Seule la liste se redessine pendant la frappe : le champ garde le clavier ouvert. */
-document.addEventListener("input", e => { if (e.target.id !== "cl-cherche") return; clubVue.cherche = e.target.value; document.getElementById("cl-vider").hidden = !clubVue.cherche; document.getElementById("cl-qui").hidden = !!clubVue.cherche.trim(); document.getElementById("cl-liste").innerHTML = clubListe(); });
+document.addEventListener("input", e => { if (e.target.id !== "cl-cherche") return; clubVue.cherche = e.target.value; document.getElementById("cl-qui").hidden = !!clubVue.cherche.trim(); document.getElementById("cl-liste").innerHTML = clubListe(); });
 document.addEventListener("keydown", e => { if (e.target.id === "cl-cherche" && e.key === "Enter") e.target.blur(); });
 /* Le profil de quelqu'un. */
 let clubVu = null;
@@ -292,7 +292,7 @@ function clubMembre(nom) {
 /* Suivre se change sur place, partout où la personne apparaît : rien ne saute sous le doigt, et un oubli se rattrape. */
 function clubSuivre(nom) {
   clubBascule("suivis", nom); haptique("selection"); const s = clubLien(nom);
-  document.querySelectorAll('[data-cl="suivre"]').forEach(b => { if (b.dataset.nom === nom) { b.textContent = s.mot; b.setAttribute("aria-pressed", String(s.on)); } });
+  document.querySelectorAll('[data-cl="suivre"]').forEach(b => { if (b.dataset.nom === nom) { b.setAttribute("aria-pressed", String(s.on)); motRoule(b, s.mot); } });
   const n = document.getElementById("cl-abonnes"), m = clubVu === nom && Club.membre(nom); if (n && m) n.textContent = m.abonnes;
 }
 /* ---------- Les onglets : trois objets en 3D ----------
@@ -442,7 +442,6 @@ document.addEventListener("click", async e => {
   else if (act === "publier") clubAvecProfil(clubPublier);
   else if (act === "qui") { clubVue.qui = x.dataset.k; renderClub(); document.querySelector(`[data-cl="qui"][data-k="${x.dataset.k}"]`).focus({ preventScroll: true }); }
   else if (act === "suivre") clubSuivre(x.dataset.nom);
-  else if (act === "vider") { e.preventDefault(); const c = document.getElementById("cl-cherche"); c.value = ""; c.dispatchEvent(new Event("input", { bubbles: true })); c.focus(); }
   else if (act === "personne") clubMembre(x.dataset.nom);
   else if (act === "debloquer") { clubBascule("bloques", x.dataset.nom); x.closest("li").remove(); renderClub(); toast(`${x.dataset.nom} est débloqué.`, 2500); }
   else if (act === "rang") { clubEcrire({ rang: !clubEtat().rang }); renderClub(); }

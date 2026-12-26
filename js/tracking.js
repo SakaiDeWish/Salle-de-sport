@@ -23,10 +23,11 @@ function getHistory() { return loadJSON(STORAGE_KEYS.history, []); }
 /* Retire une séance ou un sport. « Annuler » les remet à leur rang, sans toucher à ce qui s'est enregistré entre-temps. */
 function retirerSeance(id, apres) {
   const rang = getHistory().findIndex(s => s.id === id), r = getHistory()[rang]; if (!r) return;
+  const ligne = () => [...document.querySelectorAll(".session-open, .history-item")].find(l => l.dataset.id === String(id) && l.offsetParent), k = casse(ligne());
   setHistory(getHistory().filter(s => s.id !== id)); apres();
   annulable(r.sport ? `${r.nom} supprimé.${r.remplace ? " La séance remplacée redevient à faire." : ""}` : "Séance supprimée.", () => {
     const h = getHistory(); if (h.some(s => s.id === id)) return;
-    h.splice(rang, 0, r); setHistory(h); apres();
+    h.splice(rang, 0, r); setHistory(h); apres(); k.recolle(ligne());
   });
 }
 function setHistory(h) { saveJSON(STORAGE_KEYS.history, h); setTimeout(() => encaisseBadges(), 0); }   // un badge obtenu rapporte ses étoiles
@@ -248,7 +249,7 @@ function renderSessionsPanel() {
   document.getElementById("sessions-tri").addEventListener("change", e => { sessionsState.tri = e.target.value; sessionsState.n = 2; dessineSeances(); });
   dessineSeances(); rallume("seances", panel.querySelectorAll(".se-mois"));
 }
-const seBarreHtml = () => `<div class="se-barre"><input type="search" id="sessions-q" placeholder="Séance ou exercice" aria-label="Rechercher une séance" value="${esc(sessionsState.q)}">
+const seBarreHtml = () => `<div class="se-barre rang-loupe${sessionsState.q ? " ouverte" : ""}">${loupeHtml("sessions-q", "Séance ou exercice", "Rechercher une séance", sessionsState.q)}
       <select id="sessions-tri" aria-label="Trier">${[["date", "Récentes"], ["volume", "Volume"], ["duree", "Durée"]].map(([v, n]) => `<option value="${v}"${v === sessionsState.tri ? " selected" : ""}>${n}</option>`).join("")}</select></div>`;
 function dessineSeances() {
   const zone = document.getElementById("se-liste"), list = filteredSessions(), gains = caratsParSeance(), groupes = [];

@@ -49,7 +49,7 @@ document.getElementById("modal-content").addEventListener("submit", e => {
   const f = e.target.closest("[data-cpf]"); if (!f) return;
   e.preventDefault();
   const pb = COMPLETER.find(x => x.id === f.dataset.cpf).ecrit(f.querySelector("input").value);
-  if (pb) { f.querySelector(".cp-err").textContent = pb; return; }
+  if (pb) { f.querySelector(".cp-err").textContent = pb; refuse(f.querySelector("button")); return; }
   haptique("succes"); completerFenetre(); renderHome();
   document.querySelector("#modal-content .cp-ligne:is(button), #modal-content .cp-form input")?.focus({ preventScroll: true });
 });

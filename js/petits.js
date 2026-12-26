@@ -58,7 +58,7 @@ document.addEventListener("animationend", e => { if (/^inter-/.test(e.animationN
    rate() : annulé ou raté, le bouton revient tel quel. */
 function jauge(b) {
   if (!b || !b.isConnected || b.querySelector(".jg")) return { va() {}, fini: () => Promise.resolve(), rate() {} };
-  const r = b.getBoundingClientRect(), t0 = performance.now(), attend = ms => new Promise(ok => setTimeout(ok, ms)), mot = b.innerHTML, j = document.createElement("span");
+  const r = b.getBoundingClientRect(), t0 = performance.now(), attend = ms => new Promise(ok => setTimeout(ok, ms)), mot = (b.querySelectorAll(".onde-doigt").forEach(o => o.remove()), b.innerHTML), j = document.createElement("span");
   j.className = "jg"; j.setAttribute("aria-hidden", "true"); j.innerHTML = `<span class="jg-m">${mot}</span><span class="jg-m jg-p">${mot}</span><svg class="jg-ok" viewBox="0 0 24 24"><path d="M5 12.8 10 17.6 19.2 7.2"/></svg>`;
   b.style.setProperty("--h", r.height + "px"); b.style.setProperty("--m", r.width > 170 ? "11%" : "0%"); b.style.setProperty("--k", 0);
   b.append(j); b.classList.add("en-jauge"); b.setAttribute("aria-busy", "true"); void b.offsetWidth; b.classList.add("va");
