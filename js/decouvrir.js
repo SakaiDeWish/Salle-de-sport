@@ -43,7 +43,7 @@ const DECOUVRIR = (() => {
       ["camera", "Photos de progression", "Compare avant et après, avec ton poids, tes mesures et tes charges.", suivi("photos"), "photos"],
       ["scale", "Mensurations", "Bras, taille, cuisses, avec leur courbe.", suivi("dashboard"), "mensurations"],
       ["sun", "Mode vacances", "Mets ta série en pause sans la perdre.", reglage("#set-vacances"), "vacances"],
-      ...(comptePret() ? [["refresh", "Compte", "Facultatif : tes séances en ligne, et sur tous tes appareils.", reglage("#set-compte")]] : []),
+      ...(comptePossible() ? [["refresh", "Compte", "Facultatif : tes séances en ligne, et sur tous tes appareils.", reglage("#set-compte")]] : []),
       ["download", "Sauvegarde", "Une copie de tout, photos comprises. L'app te la rappelle.", reglage("#set-export")],
       ["file", "Export pour tableur", "Toutes tes séries dans un fichier CSV.", reglage("#set-csv"), "csv"]]],
     ["pierre", "Ta pierre", [

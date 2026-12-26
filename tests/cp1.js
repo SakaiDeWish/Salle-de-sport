@@ -61,8 +61,8 @@ async function serveur(route) {
   await sync(A); const avant = S.vus.length; await sync(A); verif(S.vus.length === avant + 1, 'passage sans changement : ' + (S.vus.length - avant) + ' appels');
 
   // téléphone B, neuf, depuis le parcours de bienvenue
-  const B = await tel({ neuf: true }); verif(await B.isVisible('.of-compte'), 'pas de « J\'ai déjà un compte »'); if (process.env.IMAGES) await B.screenshot({ path: process.env.IMAGES + '/bienvenue.png' });
-  await B.click('.of-compte'); await B.waitForTimeout(700); await B.fill('#cp-mail input', 'a@exemple.fr'); await B.click('#cp-mail [type="submit"]'); await B.waitForSelector('#cp-code'); await B.fill('#cp-code input', S.code); await B.click('#cp-code [type="submit"]'); await B.waitForTimeout(2500); await calme(B);
+  const B = await tel({ neuf: true }); verif(/déjà un compte/.test(await B.textContent('.of-second')), 'pas de « J\'ai déjà un compte »'); if (process.env.IMAGES) await B.screenshot({ path: process.env.IMAGES + '/bienvenue.png' });
+  await B.click('.of-second'); await B.waitForTimeout(700); await B.fill('#cp-mail input', 'a@exemple.fr'); await B.click('#cp-mail [type="submit"]'); await B.waitForSelector('#cp-code'); await B.fill('#cp-code input', S.code); await B.click('#cp-code [type="submit"]'); await B.waitForTimeout(2500); await calme(B);
   verif(await ids(B) === 's2,s1', 'reprise sur un téléphone neuf : ' + await ids(B)); verif(await B.evaluate(() => document.getElementById('parcours').classList.contains('hidden')), 'parcours encore là après la reprise'); verif(await B.evaluate(() => !localStorage.getItem('gymcoach.premium')), 'premium recopié');
 
   // chacun ajoute une séance hors ligne, puis tout se réunit ; une suppression ne revient pas

@@ -30,7 +30,7 @@ const { ouvrir } = require('./lib.js');
   verif(await p.evaluate(() => Math.round((premiumEtat().jusqua - Date.now()) / 86400000)) === 7, 'essai différent de 7 jours');
   verif(v3.suite === 'Continuer' && /S'abonner/i.test(v3.achat || ''), 'après essai : bouton ou abonnement');
   // fin du parcours : l'essai reste actif
-  for (let k = 0; k < 4 && !(await p.evaluate(() => document.getElementById('parcours').classList.contains('hidden'))); k++) { await p.evaluate(() => document.querySelector('.of-suite').click()); await p.waitForTimeout(800); }
+  for (let k = 0; k < 4 && !(await p.evaluate(() => document.getElementById('parcours').classList.contains('hidden'))); k++) { await p.evaluate(() => (document.querySelector('.of-second:not([hidden])') || document.querySelector('.of-suite')).click()); await p.waitForTimeout(800); }
   verif(await p.evaluate(() => document.getElementById('parcours').classList.contains('hidden') && estPremium()), 'parcours non terminé ou essai perdu');
   // essai échu -> plus premium ; l'essai ne se reprend pas ; on peut s'abonner au prix de bienvenue
   await p.evaluate(() => { const e = premiumEtat(); e.jusqua = Date.now() - 1000; localStorage.setItem('gymcoach.premium', JSON.stringify(e)); ouvrirPremium(); }); await p.waitForTimeout(300);

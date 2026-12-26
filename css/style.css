@@ -7050,4 +7050,3 @@ html.bl-ouvert, html.bl-ouvert body { overflow: hidden; }
 #cp-fenetre input { font-size: 16px; font-weight: 400; min-height: 48px; } #cp-code input { letter-spacing: .18em; font-variant-numeric: tabular-nums; } #cp-code input::placeholder { letter-spacing: normal; }
 .cp-note { margin: 6px 0 0; line-height: 1.45; } .cp-note a { color: var(--accent-2); }
 #set-compte .set-lab { min-width: 0; overflow-wrap: anywhere; } #set-compte .btn-ic { flex: none; width: 44px; height: 44px; } #set-compte .set-lab .set-sub { display: block; margin: 2px 0 0; font-weight: 400; }
-.of-compte { margin: 8px auto 0; min-height: 44px; }

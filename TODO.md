@@ -104,6 +104,7 @@ Fait, sans serveur ni compte développeur :
 - [x] v207 : compte facultatif (Google, e-mail par code), sauvegarde en ligne automatique, reprise et réunion sur plusieurs appareils, photos en option, suppression du compte
 - [x] v208 : serveur branché, connexion avec Google, page de confidentialité à jour
 - [x] v209 : le bouton « + » de l'accueil referme aussi la fenêtre ouverte
+- [x] v210 : premier lancement, « J'ai déjà un compte » dès le premier écran, choix du thème, proposition de compte à la fin (« Rester anonyme » possible)
 - [ ] Compte : envoi d'e-mails (domaine et service d'envoi, puis `COMPTE_MAIL`), Apple et connexion dans l'app native à la publication
 - [x] v202 : club, onglets en objets 3D animés (la lumière suit le doigt, la barre se réduit en descendant) ; tout ce qu'on déplie se replie en quittant la page ; défis de la semaine déplaçables sur l'accueil ; bouton de séance droit
 - [x] v201 : club, programmes en rangées qui défilent par catégorie, phrase « Je veux… » qui réorganise les propositions, carte en relief au défilement, éclats sur les favoris

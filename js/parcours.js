@@ -1,9 +1,11 @@
 /* =========================================================
    Carat — parcours de bienvenue
    Plein écran, une étape par page, les pages glissent de côté.
-   Quatre pages de présentation (qu'on peut passer d'un geste), puis
-   les questions une par une, puis le programme construit avec les
-   réponses. Rien n'est écrit tant qu'on n'a pas validé la dernière page.
+   D'abord la porte : « J'ai déjà un compte » ramène ses données sans rien
+   demander d'autre. Sinon quatre pages de présentation (qu'on peut passer
+   d'un geste), les questions une par une, le programme construit avec les
+   réponses, puis la proposition de compte, qu'on peut refuser.
+   À part le thème, rien n'est écrit tant qu'on n'a pas validé la dernière page.
 
    Mouvement : tout glisse ou se fond, rien ne saute. En mouvement réduit
    la durée raccourcit et le glissement s'adoucit, il ne disparaît pas.
@@ -57,7 +59,15 @@
     </div>`;
 
   /* ---------- Les pages ---------- */
+  const compteAProposer = () => premiere && comptePossible() && !compteSession();
   const ETAPES = [
+    { id: "porte", intro: true, titre: "Bienvenue", si: () => compteAProposer(),
+      html: () => `
+        <div class="of-visuel of-porte of-in" style="--d:0" aria-hidden="true"><span class="op-gem op-gem-parcours" style="--poli-de:0;--poli:.72;--poli-attente:0"></span></div>
+        <div class="of-texte of-porte">
+          <h2 class="of-titre display of-in" style="--d:1">Bienvenue<span class="accent">.</span></h2>
+          <p class="of-sous of-in" style="--d:2" id="of-porte-etat" role="status">Déjà un compte ? Tes séances reviennent toutes seules.</p>
+        </div>` },
     { id: "accueil", intro: true, titre: "Bienvenue sur Carat",
       html: () => `
         <div class="of-texte">
@@ -69,7 +79,6 @@
           <ol class="of-coups" aria-hidden="true">${PIERRE_ETAPES.slice(1).map(() => "<li></li>").join("")}</ol>
           <p class="of-etat" aria-live="polite"><strong>Touche-la</strong><span>pour voir ce qu'elle devient</span></p>
           <p class="of-legende">Gratuit, sans compte obligatoire, et tout marche sans réseau.</p>
-          ${comptePret() && !compteSession() ? `<button type="button" class="btn btn-ghost btn-sm of-compte" data-compte="ouvrir">J'ai déjà un compte</button>` : ""}
         </div>` },
     { id: "pierre", intro: true, titre: "Ta pierre, c'est toi",      // la fiche complète s'ouvre depuis l'accueil (js/polissage.js)
       html: () => `
@@ -105,6 +114,13 @@
         <div class="of-visuel of-in" style="--d:2" aria-hidden="true">
           <div class="of-barres">${[38, 52, 46, 64, 58, 72, 66, 84].map((h, k) => `<span style="--h:${h};--k:${k}"></span>`).join("")}</div>
           <p class="of-legende">Exemple de volume par semaine</p>
+        </div>` },
+    { id: "style", titre: "Choisis ton style", si: () => premiere,      // les thèmes se dessinent à l'arrivée (js/shell.js se charge après ce fichier)
+      html: () => `
+        <div class="of-texte of-centre">
+          <h2 class="of-titre display of-in" style="--d:0">Choisis ton style</h2>
+          <p class="of-sous of-in" style="--d:1">Touche un thème : l'app change tout de suite.</p>
+          <div class="of-themes of-in" style="--d:2" role="radiogroup" aria-label="Thème"></div>
         </div>` },
     { id: "prenom", titre: "Comment t'appelles-tu ?",
       html: rep => `
@@ -199,12 +215,22 @@
           <div class="of-in" style="--d:2" id="of-po"></div>
         </div>` },
     { id: "pret", titre: "Ton programme est prêt", final: true,
-      html: () => `<div class="of-texte of-centre" id="of-recap"></div>` }
+      html: () => `<div class="of-texte of-centre" id="of-recap"></div>` },
+    { id: "compte", titre: "Mets ta pierre à l'abri", si: () => compteAProposer(),
+      html: () => `
+        <div class="of-texte of-centre">
+          <h2 class="of-titre display of-in" style="--d:0">Mets ta pierre à l'abri<span class="accent">.</span></h2>
+          <p class="of-sous of-in" style="--d:1">Un compte est conseillé, jamais obligatoire.</p>
+          <ul class="of-atouts">
+            ${[["download", "Sauvegarde automatique", "Rien ne se perd si l'app est supprimée."], ["refresh", "Sur tous tes appareils", "Nouveau téléphone, tes séances suivent."], ["people", "Au Club", "Ton pseudo et ton profil restent les tiens."]].map(([ic, t, a], k) => `<li class="of-in" style="--d:${k + 2}">${icon(ic)}<span><strong>${t}</strong><span>${a}</span></span></li>`).join("")}
+          </ul>
+          <p class="of-legende of-in" style="--d:5">Anonyme, tout reste sur ce téléphone et tu peux changer d'avis dans les réglages. Compte dès 15 ans. <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>
+        </div>` }
   ];
   const NB_INTRO = ETAPES.filter(e => e.intro).length;
   const N = ETAPES.length;
 
-  let racine, piste, pages, i, rep, programme, inertes = [], retourFocus, importe, analyseT;
+  let racine, piste, pages, i, rep, programme, inertes = [], premiere = false, sansReponses = false, retourFocus, importe, analyseT;
 
   function nouvelleReponse() {
     return { prenom: "", objectif: "masse", niveau: "debutant", materiel: "salle", jours: "3", sexe: "h", age: "", taille: "", poids: "",
@@ -218,6 +244,7 @@
   /* Les pages que la voie choisie fait traverser. Les autres restent dans la
      piste, invisibles, pour que la piste ne change jamais de forme. */
   const visible = k => !ETAPES[k].si || ETAPES[k].si(rep);
+  const rangDe = id => ETAPES.findIndex(e => e.id === id);
   const chemin = () => ETAPES.map((_, k) => k).filter(visible);
   const voisine = (de, sens) => {
     for (let k = de + sens; k >= 0 && k < N; k += sens) if (visible(k)) return k;
@@ -228,6 +255,7 @@
   window.ouvrirParcours = function (debut) {
     racine = document.getElementById("parcours");
     if (!racine || !racine.classList.contains("hidden")) return;
+    premiere = !localStorage.getItem(STORAGE_KEYS.onboarded); sansReponses = false;
     rep = nouvelleReponse();
     programme = null;
     importe = null;
@@ -245,17 +273,19 @@
           ${e.html(rep)}
         </section>`).join("")}
       </div></div>
-      <div class="of-bas"><button class="btn btn-primary btn-lg of-suite" type="button"></button></div>
+      <div class="of-bas"><button class="btn btn-primary btn-lg of-suite" type="button"></button><button class="btn btn-ghost btn-lg of-second" type="button"></button></div>
       <p class="visually-hidden" id="of-annonce" aria-live="polite"></p>`;
     piste = racine.querySelector(".of-piste");
     pages = [...racine.querySelectorAll(".of-page")];
 
     racine.querySelector(".of-retour").addEventListener("click", () => aller(voisine(i, -1)));
     racine.querySelector(".of-passer").addEventListener("click", () => {
-      if (ETAPES[i].intro) aller(NB_INTRO);
+      if (ETAPES[i].intro) aller(voisine(NB_INTRO - 1, 1));
+      else if (visible(rangDe("compte"))) { sansReponses = true; aller(rangDe("compte")); }      // questions passées : le compte se propose quand même
       else fermer(false);
     });
     racine.querySelector(".of-suite").addEventListener("click", suivant);
+    racine.querySelector(".of-second").addEventListener("click", () => ETAPES[i].id === "porte" ? compteOuvrir() : finir());
     racine.addEventListener("input", saisie);
     racine.addEventListener("change", ev => {
       if (ev.target.id === "of-imp-input") { const f = ev.target.files && ev.target.files[0]; if (f) lireFichier(f); ev.target.value = ""; }
@@ -278,7 +308,9 @@
     racine.style.setProperty("--sens", "1");
     i = -1;
     piste.style.transition = "none";        // à l'ouverture la piste se pose, c'est le fondu qui arrive
-    aller(Math.max(0, Math.min(N - 1, debut || 0)), true);
+    const la = Math.min(N - 1, debut || 0);
+    aller(visible(la) ? la : voisine(la, 1), true);
+    if (ETAPES[i].id === "porte" && compteRevient()) porteAttend(true);
     void piste.offsetWidth;
     piste.style.transition = "";
     /* Un cadre plus tard : la classe « entree » déclenche le fondu d'arrivée. */
@@ -333,14 +365,15 @@
     if (e.final) construireRecap();
     if (e.id === "jours") majAideJours();
     if (e.id === "premium") offrePremium();
+    if (e.id === "style") dessineThemes();
 
     majProgres();
     majSuite();
     const retour = racine.querySelector(".of-retour");
-    retour.style.visibility = i === 0 ? "hidden" : "visible";
+    retour.style.visibility = i === chemin()[0] || sansReponses ? "hidden" : "visible";
     const passer = racine.querySelector(".of-passer");
     passer.textContent = e.intro ? "Passer la présentation" : "Plus tard";
-    passer.style.visibility = e.final || e.id === "premium" ? "hidden" : "visible";   // « Plus tard » fermerait sans rien enregistrer
+    passer.style.visibility = e.final || ["premium", "porte", "compte"].includes(e.id) ? "hidden" : "visible";   // « Plus tard » fermerait sans rien enregistrer
     racine.querySelector("#of-annonce").textContent = `Étape ${chemin().indexOf(i) + 1} sur ${chemin().length} : ${e.titre}`;
 
     /* Le focus suit la page, une fois qu'elle est arrivée : le déplacer
@@ -352,6 +385,20 @@
       if (cible && !cible.matches("input")) cible.setAttribute("tabindex", "-1");
       cible && cible.focus({ preventScroll: true });
     }, 480);
+  }
+
+  /* Chaque tuile montre le thème avec ses vraies couleurs et sa vraie police ; la toucher l'applique à toute l'app. */
+  function dessineThemes() {
+    const zone = racine.querySelector(".of-themes"), t = currentTheme(), noms = { opale: "Opale", gamifie: "Sombre", epure: "Clair", figma: "Studio", mono: "Mono" };
+    zone.innerHTML = THEMES.map(v => { const ferme = THEMES_PREMIUM.includes(v) && !estPremium(); return `
+      <label class="oth ${themeClasses(v)}"><input type="radio" name="of-theme" value="${v}" ${v === t ? "checked" : ""}>
+        <span class="oth-vue" aria-hidden="true"><b>82,5</b><i></i><i></i><em></em></span>
+        <span class="oth-nom">${noms[v]}${ferme ? ` <span class="prem-pastille">${icon("gem")} Premium</span>` : ""}</span></label>`; }).join("");
+    zone.onchange = ev => {
+      const v = ev.target.value;
+      if (THEMES_PREMIUM.includes(v) && !estPremium()) { zone.querySelector(`[value="${currentTheme()}"]`).checked = true; toast("Ce thème va avec Premium. On t'en parle juste après.", 3000); return; }
+      applyTheme(v); if (typeof haptique === "function") haptique("selection");
+    };
   }
 
   /* Barre d'avancement et grands numéros : comptés sur le chemin choisi, pas sur toute la piste. */
@@ -381,7 +428,12 @@
     /* Sur l'étape Premium, le bouton du bas s'efface devant celui de l'essai. */
     suite.classList.toggle("btn-ghost", e.id === "premium" && !premiumActifIci());
     suite.classList.toggle("btn-primary", !(e.id === "premium" && !premiumActifIci()));
-    suite.textContent = e.final ? (rep.voie === "construire" ? "Choisir mes exercices" : "Entrer dans Carat")
+    const second = racine.querySelector(".of-second"), deux = e.id === "porte" || e.id === "compte";
+    second.hidden = !deux; second.textContent = e.id === "porte" ? "J'ai déjà un compte" : "Rester anonyme";
+    suite.innerHTML = e.id === "porte" ? "Je découvre Carat"
+      : e.id === "compte" ? (compteGoogle() ? COMPTE_G + " Continuer avec Google" : "Créer mon compte")
+      : e.final && voisine(i, 1) !== i ? "Continuer"
+      : e.final ? (rep.voie === "construire" ? "Choisir mes exercices" : "Entrer dans Carat")
       : i === NB_INTRO - 1 ? "Commencer"
       : e.id === "importer" && !(importe && importe.nbOk) ? "Je le ferai plus tard"
       : e.id === "premium" ? (premiumActifIci() ? "Continuer" : "Continuer sans premium")
@@ -389,7 +441,13 @@
   }
 
   function suivant() {
-    if (ETAPES[i].final) { terminer(); return; }
+    if (ETAPES[i].id === "compte") {                                 // tout est rangé avant de partir chez Google : la page va se fermer
+      if (!navigator.onLine) { toast("Pas de réseau pour l'instant. Réessaie, ou reste anonyme.", 3500); return; }
+      finir(true);
+      if (compteGoogle()) compteAller("google"); else compteOuvrir();
+      return;
+    }
+    if (ETAPES[i].final && voisine(i, 1) === i) { terminer(); return; }
     /* Rien de reconnu dans le texte : le bouton l'a dit, on laisse le programme pour plus tard. */
     if (ETAPES[i].id === "importer" && !(importe && importe.nbOk)) {
       rep.voie = "aucun";
@@ -399,10 +457,27 @@
     }
     aller(voisine(i, 1));
   }
+  const finir = versCompte => sansReponses ? fermer(false, versCompte) : terminer(versCompte);
+  /* Retour de Google au premier lancement : la porte attend, puis s'ouvre ou se rend. */
+  function porteAttend(oui) {
+    racine.querySelectorAll(".of-bas .btn").forEach(b => { b.disabled = oui; });
+    document.getElementById("of-porte-etat").textContent = oui ? "Je cherche tes séances…" : "Déjà un compte ? Tes séances reviennent toutes seules.";
+  }
+  window.parcoursPorte = function (connecte) {
+    if (!racine || racine.classList.contains("hidden") || ETAPES[i].id !== "porte") return;
+    porteAttend(false);
+    if (connecte) aller(voisine(i, 1));                              // compte neuf, rien à reprendre : on fait connaissance
+  };
+  /* L'éditeur demandé avant de partir chez Google s'ouvre au retour. */
+  window.parcoursSuite = function () {
+    const apres = compteLire("apres"); if (!apres) return;
+    compteEcrire("apres", null);
+    if (typeof programmeAutorise !== "function" || programmeAutorise()) openBuilder(null, apres);
+  };
   function touche(ev) {
     if (ev.key === "Enter" && ev.target.matches("input[type=text], input[type=number], select") && !ETAPES[i].final) {
       ev.preventDefault(); suivant();
-    } else if (ev.key === "ArrowRight" && ev.target.matches(".of-fenetre, .of-titre, body")) suivant();
+    } else if (ev.key === "ArrowRight" && !["porte", "compte"].includes(ETAPES[i].id) && ev.target.matches(".of-fenetre, .of-titre, body")) suivant();
     else if (ev.key === "Escape") fermer(false);
   }
   function saisie(ev) {
@@ -512,7 +587,8 @@
     const sujet = prenom ? esc(prenom) + ", " : "";
     const cible = document.getElementById("of-recap");
     if (rep.voie === "generer") {
-      programme = generateProgram(params());
+      const voulu = JSON.stringify(params());
+      if (!programme || construireRecap.pour !== voulu) { programme = generateProgram(params()); construireRecap.pour = voulu; }      // revenir en arrière ne change pas le programme montré
       const p = programme;
       cible.innerHTML = `
       <h2 class="of-titre display of-in" style="--d:0">${prenom ? sujet + "ton" : "Ton"} programme est prêt<span class="accent">.</span></h2>
@@ -541,7 +617,7 @@
     if (!maPierre().carats) cible.insertAdjacentHTML("beforeend", `<p class="of-attend of-in" style="--d:3"><span aria-hidden="true">${miniPierre(0)}</span>Ta pierre t'attend, encore brute. Ta première séance lui donne son premier carat.</p>`);
   }
 
-  function terminer() {
+  function terminer(versCompte) {
     let prog = null, apres = null;
     if (rep.voie === "generer") {
       if (!programme) programme = generateProgram(params());
@@ -555,13 +631,14 @@
       apres = semaineVide();
     }
     appliquerQuestionsDepart(rep, prog);   // dessine aussi l'accueil, qui apparaît dessous
-    fermer(true);
+    fermer(true, versCompte);
+    if (apres && versCompte) { compteEcrire("apres", apres); return; }
     /* L'éditeur s'ouvre quand le parcours a fini de se fondre. */
     if (apres) setTimeout(() => { if (typeof programmeAutorise !== "function" || programmeAutorise()) openBuilder(null, apres); }, 620);
   }
 
   /* ---------- Fermeture : l'accueil est déjà dessiné dessous, le parcours se fond ---------- */
-  function fermer(applique) {
+  function fermer(applique, versCompte) {
     localStorage.setItem(STORAGE_KEYS.onboarded, "1");
     if (applique && typeof activateView === "function") activateView("accueil");
     racine.classList.add("sortie");
@@ -575,6 +652,7 @@
       if (retourFocus && retourFocus.focus) retourFocus.focus({ preventScroll: true });
     };
     setTimeout(fin, 520);
+    if (versCompte) return;
     setTimeout(completerProposer, 1200);                                              // questions passées : « voici quoi remplir »
     if (typeof cycleProposer === "function") setTimeout(cycleProposer, 1200);        // « suivre cette progression ? », une fois le programme posé
   }
