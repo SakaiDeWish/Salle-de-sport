@@ -11,6 +11,6 @@ const { ouvrir } = require('./lib.js');
   await p.evaluate(() => { activateView('seance'); lancerRepos(0, live.exercises[0], 0, 90, Date.now(), 'Squat'); document.getElementById('rest-minimize').click(); }); await p.waitForTimeout(700);
   verif(await p.evaluate(() => !document.getElementById('settings-fab').offsetWidth), 'visible sur la séance');
   await p.evaluate(() => activateView('accueil')); await accueil('repos', true); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400); await p.screenshot({ path: 'reg-fait.png' });
-  await p.click('#settings-fab'); await p.waitForTimeout(600); verif(await p.evaluate(() => !!document.getElementById('set-astuces')?.offsetParent), 'réglages non ouverts');
+  await p.click('#settings-fab'); await p.waitForTimeout(600); verif(await p.evaluate(() => !!document.querySelector('[data-rg="seance"]')?.offsetParent), 'réglages non ouverts');
   console.log('PROBLÈMES', pb.length, pb.join(' | ')); console.log('ERR', JSON.stringify(err)); await b.close();
 })();

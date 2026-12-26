@@ -26,6 +26,7 @@ function openViewPanel(view, titre) {
   if (!noeud || !host) return;
   if (panelRetour) closeViewPanel(true);
 
+  document.getElementById("panel-retour").classList.add("hidden");
   panelRetour = { noeud, parent: noeud.parentNode, suivant: noeud.nextSibling };
   host.appendChild(noeud);
   noeud.classList.add("active", "as-panel");
@@ -38,7 +39,7 @@ function openViewPanel(view, titre) {
      de ce même panneau (réglages, formulaires) gardent la bande latérale. */
   el.classList.toggle("panel-wide", view === "bibliotheque" || view === "nutrition");
   focusEntre("panel", el.querySelector(".sheet-box") || el);
-  el._ouverte = true;                                               // refermée avant l'image suivante : elle ne doit pas réapparaître
+  el._ouverte = true; feuilleAuto(document.getElementById("panel-box"));                                               // refermée avant l'image suivante : elle ne doit pas réapparaître
   requestAnimationFrame(() => { if (el._ouverte) el.classList.add("sheet-in"); });
   const scroll = el.querySelector(".sheet-scroll");
   if (scroll) scroll.scrollTop = 0;
@@ -54,7 +55,7 @@ function openViewPanel(view, titre) {
 function closeViewPanel(immediat) {
   const el = panelEl();
   if (!el) return;
-  el._ouverte = false; el.classList.remove("sheet-in");
+  el._ouverte = false; el.classList.remove("sheet-in"); document.body.classList.toggle("fenetre-pleine", sheetEl()._ouverte && !!document.querySelector("#sheet-box.plein"));
   focusRend("panel");
   const rendre = () => {
     if (panelRetour) {
@@ -80,13 +81,13 @@ function openHtmlPanel(titre, html) {
   if (panelRetour) closeViewPanel(true);
   const host = document.getElementById("panel-host");
   if (!host) return;
-  host.innerHTML = html;
+  host.innerHTML = html; document.getElementById("panel-retour").classList.add("hidden");
   document.getElementById("panel-title").textContent = titre;
   const el = panelEl();
   el.classList.remove("hidden");
   el.classList.remove("panel-wide");
   focusEntre("panel", el.querySelector(".sheet-box") || el);
-  el._ouverte = true;                                               // refermée avant l'image suivante : elle ne doit pas réapparaître
+  el._ouverte = true; feuilleAuto(document.getElementById("panel-box"));                                               // refermée avant l'image suivante : elle ne doit pas réapparaître
   requestAnimationFrame(() => { if (el._ouverte) el.classList.add("sheet-in"); });
   const scroll = el.querySelector(".sheet-scroll");
   if (scroll) scroll.scrollTop = 0;
@@ -95,7 +96,7 @@ function openHtmlPanel(titre, html) {
 document.getElementById("panel-close").addEventListener("click", () => closeViewPanel());
 panelEl().addEventListener("click", e => { if (e.target === panelEl()) closeViewPanel(); });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && !panelEl().classList.contains("hidden")) closeViewPanel();
+  if (e.key === "Escape" && !panelEl().classList.contains("hidden")) { if (rgPage && document.getElementById("rg-accueil")) rgVa(""); else closeViewPanel(); }
 });
 
 /* Changer d'onglet referme le panneau : sans ça, activateView retirerait
@@ -181,7 +182,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v220";
+const APP_VERSION = "v221";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -196,35 +197,62 @@ async function rechargerApp(btn) {
   location.reload();
 }
 
+/* ---------- Réglages : une page courte, et une page par rubrique ----------
+   L'accueil des réglages ne montre que des rubriques, avec leur état. Toucher une rubrique la fait glisser dans le même
+   panneau ; la flèche y ramène. Toutes les pages sont dans le document : openSettings() branche tout en une fois. */
+const RG_PAGES = { compte: "Compte et sauvegarde", entrainement: "Entraînement", seance: "Pendant la séance", sons: "Sons et vibrations", apparence: "Apparence", apropos: "À propos" };
+function rgValeurs() {
+  const s = typeof compteSession === "function" && compteSession(), bip = restSoundOn() && volPct() > 0;
+  return {
+    compte: s ? "Connecté" : comptePossible() ? "Non relié" : "",
+    entrainement: `${goalStatus().goal} séance${goalStatus().goal > 1 ? "s" : ""}`,
+    seance: `Repos ${getDefaultRest()} s`,
+    sons: bip ? `Bip ${volPct()} %` : restVibrateOn() ? "Vibration" : "Muets",
+    apparence: THEME_NOMS[currentTheme()],
+    apropos: APP_VERSION
+  };
+}
 function settingsHtml() {
-  const t = currentTheme();
+  const t = currentTheme(), v = rgValeurs(), faits = completerFaits();
+  const ligne = (attr, ic, mot, val = "") => `<button type="button" class="rg-ligne" ${attr}><span class="pg-ic">${icon(ic)}</span><span class="rg-mot">${mot}</span><span class="rg-val">${esc(val)}</span>${icon("chevron-right")}</button>`;
+  const va = (k, ic) => ligne(`data-rg="${k}"`, ic, k === "compte" && !comptePossible() && !compteSession() ? "Sauvegarde" : RG_PAGES[k], v[k]);
   return `
-    <button type="button" class="card dc-ligne dc-carte" id="set-decouvrir"><span class="pg-ic">${icon("bulb")}</span>
-      <span class="pg-txt"><strong>Découvrir Carat</strong><small>Toutes les fonctions, expliquées en une phrase</small></span>${icon("chevron-right")}</button>
-    ${completerFaits() < COMPLETER.length ? `<button type="button" class="card dc-ligne dc-carte" id="set-completer"><span class="pg-ic">${icon("tick")}</span>
-      <span class="pg-txt"><strong>Compléter mon app</strong><small>${completerFaits()} sur ${COMPLETER.length}, voici ce qu'il reste</small></span>${icon("chevron-right")}</button>` : ""}
-    <button type="button" class="card dc-ligne dc-carte" id="set-signaler"><span class="pg-ic">${icon("alert")}</span>
-      <span class="pg-txt"><strong>Signaler un bug</strong><small>Un problème ? Raconte-le en deux phrases</small></span>${icon("chevron-right")}</button>
-    ${crCle() ? `<button type="button" class="card dc-ligne dc-carte" id="set-createur"><span class="pg-ic">${icon("settings")}</span>
-      <span class="pg-txt"><strong>Espace créateur</strong><small>Les bugs reçus et les corrections à valider</small></span>${icon("chevron-right")}</button>` : ""}
-
-    <div class="card set-card">
-      <h3 class="set-h">Premium</h3>
-      <div class="set-row">
-        <span class="set-lab">${!PREMIUM_VERROUILLE ? "Version de test" : estPremium() ? "Actif" : "Gratuit"}<span class="set-sub">${!PREMIUM_VERROUILLE ? "Toutes les options sont débloquées" : estPremium() ? "Merci ✦" : "Analyses, photos, programmes illimités, thèmes, export CSV"}</span></span>
-        <button class="btn ${estPremium() ? "btn-ghost" : "btn-primary"} btn-sm" id="set-premium" aria-label="Premium">${icon("gem")}</button>
-      </div>
-      ${window.Facturation && window.Facturation.disponible ? "" : `<label class="set-row set-check">
-        <span class="set-lab">Voir comme un utilisateur gratuit<span class="set-sub">Version de test : montre les aperçus verrouillés</span></span>
-        <input type="checkbox" id="set-gratuit" ${PREMIUM_VERROUILLE ? "checked" : ""}></label>`}
+    <div class="rg-accueil" id="rg-accueil">
+      <div class="card rg-groupe">${va("compte", "user")}${ligne('id="set-premium"', "gem", "Premium", !PREMIUM_VERROUILLE ? "Version de test" : estPremium() ? "Actif" : "Gratuit")}</div>
+      <div class="card rg-groupe">${va("entrainement", "target")}${va("seance", "timer")}${va("sons", "volume")}${va("apparence", "palette")}</div>
+      <div class="card rg-groupe">${faits < COMPLETER.length ? ligne('id="set-completer"', "tick", "Compléter mon app", `${faits} sur ${COMPLETER.length}`) : ""}${ligne('id="set-decouvrir"', "bulb", "Découvrir Carat")}${ligne('id="set-signaler"', "alert", "Signaler un bug")}${crCle() ? ligne('id="set-createur"', "settings", "Espace créateur") : ""}${va("apropos", "info")}</div>
     </div>
-
+    <section class="rg-page" data-rg-page="compte" hidden>
+    ${compteReglagesHtml()}
+    <div class="card set-card"><h3 class="set-h">Sauvegarde</h3>
+      <div class="program-actions">
+        <button class="btn btn-primary" id="set-export" title="Exporter" aria-label="Exporter une sauvegarde">${icon("download")} Exporter</button>
+        <button class="btn btn-ghost" id="set-import" title="Importer" aria-label="Importer une sauvegarde">${icon("upload")} Importer</button>
+        <button class="btn btn-ghost" id="set-csv-in" title="Importer depuis Strong ou Hevy" aria-label="Importer l'historique d'un export Strong ou Hevy (CSV)">${icon("upload")} Strong / Hevy</button>
+        <button class="btn btn-ghost" id="set-csv" title="Export CSV (premium)" aria-label="Exporter en CSV, réservé au premium">${icon("download")} CSV</button>
+      </div>${sauvReglagesHtml()}
+    </div>
+    </section>
+    <section class="rg-page" data-rg-page="entrainement" hidden>
     <div class="card set-card">
-      <h3 class="set-h">Entraînement</h3>
       <label class="set-row">
         <span class="set-lab">Objectif<span class="set-sub">séances par semaine</span></span>
         <input type="number" id="set-goal" class="set-num" min="1" max="14" value="${goalStatus().goal}" inputmode="numeric">
       </label>
+      <label class="set-row">
+        <span class="set-lab">Unité de poids<span class="set-sub">l'historique suit</span></span>
+        <select id="set-unite" class="set-num">${["kg", "lb"].map(u => `<option value="${u}"${u === uPoids() ? " selected" : ""}>${u}</option>`).join("")}</select>
+      </label>
+    </div>
+    <div class="card set-card"><h3 class="set-h">Programme</h3>
+      <label class="set-row set-check">
+        <span class="set-lab">Progression guidée<span class="set-sub">semaines, deload et conseils de charge</span></span>
+        <input type="checkbox" id="set-cycle" ${cycleMuet() ? "" : "checked"}>
+      </label>
+      <div class="set-row">
+        <span class="set-lab">Mes semaines<span class="set-sub">${(s => s ? `semaine ${s.n} sur ${s.sur} : ${CYCLE_TYPES[s.type][0].toLowerCase()}` : "pas encore suivies")(cycleSemaine())}</span></span>
+        <button class="btn btn-ghost btn-sm" id="set-cycle-voir" type="button" aria-label="Voir et modifier mes semaines">${icon("pencil")}</button>
+      </div>
       <div class="set-row">
         <span class="set-lab">Mode vacances<span class="set-sub">${typeof vacancesEnCours === "function" && vacancesEnCours()
           ? "actif depuis le " + new Date(vacancesEnCours().debut).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + ", série conservée"
@@ -239,18 +267,10 @@ function settingsHtml() {
             <button class="btn btn-ghost btn-sm" type="button" data-vac-debut="${d}">Depuis le ${new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</button>
             <button class="btn btn-primary btn-sm" type="button" data-vac-debut="maintenant">Aujourd'hui</button>
           </span></div>` : ""; })()}
-      <label class="set-row set-check">
-        <span class="set-lab">Progression guidée<span class="set-sub">semaines, deload et conseils de charge en séance</span></span>
-        <input type="checkbox" id="set-cycle" ${cycleMuet() ? "" : "checked"}>
-      </label>
-      <div class="set-row">
-        <span class="set-lab">Mes semaines<span class="set-sub">${(s => s ? `semaine ${s.n} sur ${s.sur} : ${CYCLE_TYPES[s.type][0].toLowerCase()}` : "pas encore suivies")(cycleSemaine())}</span></span>
-        <button class="btn btn-ghost btn-sm" id="set-cycle-voir" type="button" aria-label="Voir et modifier mes semaines">${icon("pencil")}</button>
-      </div>
-      <label class="set-row">
-        <span class="set-lab">Repos par défaut<span class="set-sub">secondes, séances libres</span></span>
-        <input type="number" id="set-rest" class="set-num" min="5" max="600" step="5" value="${getDefaultRest()}" inputmode="numeric">
-      </label>
+    </div>
+    </section>
+    <section class="rg-page" data-rg-page="seance" hidden>
+    <div class="card set-card">
       <label class="set-row set-check">
         <span class="set-lab">Échauffement<span class="set-sub">chronométré au début de chaque séance</span></span>
         <input type="checkbox" id="set-echauffement" ${echauffementVoulu() ? "checked" : ""}>
@@ -259,73 +279,37 @@ function settingsHtml() {
         <span class="set-lab">Repos après échauffement<span class="set-sub">secondes, 0 pour aucun</span></span>
         <input type="number" id="set-rest-w" class="set-num" min="0" max="600" step="5" value="${getReposEchauffement()}" inputmode="numeric">
       </label>
+    </div>
+    <div class="card set-card">
+      <label class="set-row">
+        <span class="set-lab">Repos par défaut<span class="set-sub">secondes, en séance libre</span></span>
+        <input type="number" id="set-rest" class="set-num" min="5" max="600" step="5" value="${getDefaultRest()}" inputmode="numeric">
+      </label>
       <label class="set-row set-check">
-        <span class="set-lab">Astuces pendant le repos<span class="set-sub">conseils, anecdotes et constats sur tes séances</span></span>
+        <span class="set-lab">Astuces pendant le repos<span class="set-sub">conseils et constats sur tes séances</span></span>
         <input type="checkbox" id="set-astuces" ${astucesActives() ? "checked" : ""}>
       </label>
-      <label class="set-row">
-        <span class="set-lab">Unité de poids<span class="set-sub">saisie et affichage, l'historique suit</span></span>
-        <select id="set-unite" class="set-num">${["kg", "lb"].map(u => `<option value="${u}"${u === uPoids() ? " selected" : ""}>${u}</option>`).join("")}</select>
+    </div>
+    <div class="card set-card">
+      <label class="set-row set-check">
+        <span class="set-lab">Rappel si un exercice traîne
+          <span class="set-sub">double vibration au-delà de la durée prévue</span></span>
+        <input type="checkbox" id="set-debord" ${debordOn() ? "checked" : ""}>
       </label>
-    </div>
-
-    <div class="card set-card">
-      <h3 class="set-h">Accueil</h3>
-      <div id="hc-mount">${estPremium() ? homeCustomizePanel() : `<p class="set-sub">Personnaliser <span class="prem-pastille">${icon("gem")} Premium</span></p>${homeCustomizeApercu()}`}</div>
-    </div>
-
-    ${compteReglagesHtml()}
-    <div class="card set-card">
-      <h3 class="set-h">Sauvegarde</h3>
-      <div class="program-actions">
-        <button class="btn btn-primary" id="set-export" title="Exporter" aria-label="Exporter une sauvegarde">${icon("download")} Exporter</button>
-        <button class="btn btn-ghost" id="set-import" title="Importer" aria-label="Importer une sauvegarde">${icon("upload")} Importer</button>
-        <button class="btn btn-ghost" id="set-csv-in" title="Importer depuis Strong ou Hevy" aria-label="Importer l'historique d'un export Strong ou Hevy (CSV)">${icon("upload")} Strong / Hevy</button>
-        <button class="btn btn-ghost" id="set-csv" title="Export CSV (premium)" aria-label="Exporter en CSV, réservé au premium">${icon("download")} CSV</button>
-      </div>${sauvReglagesHtml()}
-    </div>
-
-    <div class="card set-card">
-      <h3 class="set-h">Apparence</h3>
       <div class="set-row">
-        <span class="set-lab">Thème</span>
-        <div class="seg-mini" role="group" aria-label="Choix du thème">
-          <button class="segm ${t === "opale" ? "active" : ""}" data-theme="opale">${icon("gem")} Opale</button>
-          <button class="segm ${t === "gamifie" ? "active" : ""}" data-theme="gamifie">${icon("moon")} Sombre</button>
-          <button class="segm ${t === "epure" ? "active" : ""}" data-theme="epure">${icon("sun")} Clair</button>
-          <button class="segm ${t === "figma" ? "active" : ""}${estPremium() ? "" : " segm-premium"}" data-theme="figma">${icon("pencil")} Studio</button>
-          <button class="segm ${t === "mono" ? "active" : ""}${estPremium() ? "" : " segm-premium"}" data-theme="mono">${icon("star")} Mono</button>
-        </div>
+        <span class="set-lab">Arrêt automatique
+          <span class="set-sub">après ce temps sans série validée</span></span>
+        <select id="set-autostop" class="set-select" aria-label="Délai d'arrêt automatique">
+          ${[[30, "30 min"], [60, "1 h"], [120, "2 h"], [240, "4 h"], [0, "Jamais"]]
+            .map(([v, t]) => `<option value="${v}" ${autoStopMin() === v ? "selected" : ""}>${t}</option>`).join("")}
+        </select>
       </div>
-      <label class="set-row set-check">
-        <span class="set-lab">Animations douces
-          <span class="set-sub">Mouvements plus lents et plus fluides dans toute l'app. Décoche pour revenir à la vitesse normale.</span></span>
-        <input type="checkbox" id="set-douces" ${localStorage.getItem("gymcoach.animDouces") !== "0" ? "checked" : ""}>
-      </label>
-      <label class="set-row set-check">
-        <span class="set-lab">Sons doux
-          <span class="set-sub">Petits carillons très discrets : étoile attrapée, défi relevé, record, atelier. Ils suivent le volume du bip.</span></span>
-        <input type="checkbox" id="set-sons" ${localStorage.getItem("gymcoach.sonsDoux") !== "0" ? "checked" : ""}>
-      </label>
-      <label class="set-row set-check">
-        <span class="set-lab">Retours tactiles
-          <span class="set-sub">Petites vibrations sur les boutons, les cases et les déplacements. Sur iPhone, un léger tic quand
-            l'appareil le permet.</span></span>
-        <input type="checkbox" id="set-haptique" ${localStorage.getItem("gymcoach.haptique") !== "0" ? "checked" : ""}>
-      </label>
-      <label class="set-row set-check">
-        <span class="set-lab">Reflets selon l'inclinaison
-          <span class="set-sub" id="set-tilt-sub">Thème Opale : les liserés irisés des cartes suivent l'inclinaison du téléphone
-            (capteur de mouvement, avec ton accord).</span></span>
-        <input type="checkbox" id="set-tilt" ${localStorage.getItem("gymcoach.tilt") === "1" ? "checked" : ""}>
-      </label>
     </div>
-
-    <div class="card set-card">
-      <h3 class="set-h">Fin du temps de repos</h3>
+    </section>
+    <section class="rg-page" data-rg-page="sons" hidden>
+    <div class="card set-card"><h3 class="set-h">Fin du repos</h3>
       <label class="set-row set-check">
-        <span class="set-lab">Bip sonore
-          <span class="set-sub">Un seul bip court de 260 ms, à 1000 Hz.</span></span>
+        <span class="set-lab">Bip sonore</span>
         <input type="checkbox" id="set-sound" ${restSoundOn() ? "checked" : ""}>
       </label>
       <div class="set-vol${restSoundOn() ? "" : " off"}" id="set-vol-bloc">
@@ -336,58 +320,71 @@ function settingsHtml() {
         <input type="range" class="vol-range" id="set-vol" min="0" max="100" step="5"
           value="${volPct()}" aria-label="Volume du bip sonore"
           aria-valuetext="${volPct()} pour cent">
-        <p class="set-sub">Le curseur se relâche sur un bip d'essai. À 0 %, le bip se tait,
-          mais la vibration continue si elle est active.</p>
       </div>
       <label class="set-row set-check">
         <span class="set-lab">Vibration
-          <span class="set-sub">Trois tapes brèves sur les 3 dernières secondes du repos,
-            puis une impulsion pleine à la reprise. Si l'appareil le permet.</span></span>
+          <span class="set-sub">sur les 3 dernières secondes, puis à la reprise</span></span>
         <input type="checkbox" id="set-vibrate" ${restVibrateOn() ? "checked" : ""}>
       </label>
       <label class="set-row set-check">
         <span class="set-lab">Voix du décompte${estPremium() ? "" : ` <span class="prem-pastille">${icon("gem")} Premium</span>`}
-          <span class="set-sub">Dit « 3, 2, 1 » à voix haute avant la reprise. Suit le
-            volume du bip et se tait si le son est coupé. L'app doit rester ouverte, écran allumé ;
-            sur iPhone, l'interrupteur de sonnerie doit être sur « son ».</span></span>
+          <span class="set-sub">« 3, 2, 1 ». Écran allumé, et iPhone sur « son »</span></span>
         <input type="checkbox" id="set-voice" ${estPremium() && localStorage.getItem("gymcoach.restVoice") !== "0" ? "checked" : ""}>
       </label>
       <label class="set-row set-check">
         <span class="set-lab">Notification de reprise
-          <span class="set-sub" id="set-notif-sub">Une notification à la fin du repos quand l'app est
-            en arrière-plan. Sans serveur, le système peut la retarder ou la perdre écran
-            verrouillé.</span></span>
+          <span class="set-sub" id="set-notif-sub">quand l'app est en arrière-plan. L'iPhone peut la retarder</span></span>
         <input type="checkbox" id="set-notif" ${typeof notifOn === "function" && notifOn() ? "checked" : ""}>
-      </label>
-      <label class="set-row set-check">
-        <span class="set-lab">Rappel si un exercice traîne
-          <span class="set-sub">Double vibration quand un exercice dépasse la durée prévue
-            par le programme (ses séries, plus ses repos). En séance libre, aucune durée
-            n'est prévue : pas de rappel.</span></span>
-        <input type="checkbox" id="set-debord" ${debordOn() ? "checked" : ""}>
       </label>
       <button class="btn btn-ghost btn-sm" id="set-test-son">Tester le signal et la voix</button>
     </div>
-
+    <div class="card set-card"><h3 class="set-h">Dans l'app</h3>
+      <label class="set-row set-check">
+        <span class="set-lab">Sons doux
+          <span class="set-sub">étoile, défi, record. Au volume du bip</span></span>
+        <input type="checkbox" id="set-sons" ${localStorage.getItem("gymcoach.sonsDoux") !== "0" ? "checked" : ""}>
+      </label>
+      <label class="set-row set-check">
+        <span class="set-lab">Retours tactiles
+          <span class="set-sub">petites vibrations sous le doigt</span></span>
+        <input type="checkbox" id="set-haptique" ${localStorage.getItem("gymcoach.haptique") !== "0" ? "checked" : ""}>
+      </label>
+    </div>
+    </section>
+    <section class="rg-page" data-rg-page="apparence" hidden>
     <div class="card set-card">
-      <h3 class="set-h">Séance oubliée</h3>
       <div class="set-row">
-        <span class="set-lab">Arrêt automatique
-          <span class="set-sub">Sans série validée pendant ce temps, la séance se clôt
-            toute seule. Sa durée s'arrête à ta dernière série, pas au moment
-            où l'app s'en aperçoit.</span></span>
-        <select id="set-autostop" class="set-select" aria-label="Délai d'arrêt automatique">
-          ${[[30, "30 min"], [60, "1 h"], [120, "2 h"], [240, "4 h"], [0, "Jamais"]]
-            .map(([v, t]) => `<option value="${v}" ${autoStopMin() === v ? "selected" : ""}>${t}</option>`).join("")}
-        </select>
+        <span class="set-lab">Thème</span>
+        <div class="seg-mini" role="group" aria-label="Choix du thème">
+          <button class="segm ${t === "opale" ? "active" : ""}" data-theme="opale">${icon("gem")} Opale</button>
+          <button class="segm ${t === "gamifie" ? "active" : ""}" data-theme="gamifie">${icon("moon")} Sombre</button>
+          <button class="segm ${t === "epure" ? "active" : ""}" data-theme="epure">${icon("sun")} Clair</button>
+          <button class="segm ${t === "figma" ? "active" : ""}${estPremium() ? "" : " segm-premium"}" data-theme="figma">${icon("pencil")} Studio</button>
+          <button class="segm ${t === "mono" ? "active" : ""}${estPremium() ? "" : " segm-premium"}" data-theme="mono">${icon("star")} Mono</button>
+        </div>
       </div>
     </div>
-
+    <div class="card set-card"><h3 class="set-h">Mouvement</h3>
+      <label class="set-row set-check">
+        <span class="set-lab">Animations douces
+          <span class="set-sub">plus lentes dans toute l'app</span></span>
+        <input type="checkbox" id="set-douces" ${localStorage.getItem("gymcoach.animDouces") !== "0" ? "checked" : ""}>
+      </label>
+      <label class="set-row set-check">
+        <span class="set-lab">Reflets selon l'inclinaison
+          <span class="set-sub" id="set-tilt-sub">les liserés d'Opale suivent le téléphone</span></span>
+        <input type="checkbox" id="set-tilt" ${localStorage.getItem("gymcoach.tilt") === "1" ? "checked" : ""}>
+      </label>
+    </div>
+    <div class="card set-card"><h3 class="set-h">Accueil</h3>
+      <div id="hc-mount">${estPremium() ? homeCustomizePanel() : `<p class="set-sub">Personnaliser <span class="prem-pastille">${icon("gem")} Premium</span></p>${homeCustomizeApercu()}`}</div>
+    </div>
+    </section>
+    <section class="rg-page" data-rg-page="apropos" hidden>
     <div class="card set-card">
-      <h3 class="set-h">À propos</h3>
       <div class="set-row">
         <span class="set-lab">Version installée
-          <span class="set-sub" id="set-version-sub">Celle qui tourne en ce moment sur cet appareil.</span></span>
+          <span class="set-sub" id="set-version-sub">sur cet appareil</span></span>
         <span class="set-version" id="set-version">${esc(APP_VERSION)}</span>
       </div>
       <p class="set-sub">Échauffe-toi avant chaque séance. En cas de doute, consulte un professionnel de santé.</p>
@@ -395,11 +392,38 @@ function settingsHtml() {
       ${(() => { let n = 0; try { n = (JSON.parse(localStorage.getItem("gymcoach.diag")) || []).length; } catch { /* rien */ } return n
         ? `<div class="set-row"><span class="set-lab">Anomalies d'affichage<span class="set-sub">${n} relevé${n > 1 ? "s" : ""} (barre du bas décalée)</span></span>
            <button class="btn btn-ghost btn-sm" id="set-diag" aria-label="Copier le relevé d'anomalies">${icon("copy")}</button></div>` : ""; })()}
-    </div>`;
+      ${window.Facturation && window.Facturation.disponible ? "" : `<label class="set-row set-check">
+        <span class="set-lab">Voir comme un utilisateur gratuit<span class="set-sub">Version de test : montre les aperçus verrouillés</span></span>
+        <input type="checkbox" id="set-gratuit" ${PREMIUM_VERROUILLE ? "checked" : ""}></label>`}
+    </div>
+    </section>
+  `;
+}
+/* Aller à une rubrique, ou revenir à la liste (page vide). `net` : sans mouvement, à l'ouverture. */
+let rgPage = "";
+function rgVa(page, net) {
+  const host = document.getElementById("panel-host"), liste = document.getElementById("rg-accueil"), retour = document.getElementById("panel-retour"); if (!liste) return;
+  const avant = rgPage; rgPage = RG_PAGES[page] ? page : "";
+  liste.hidden = !!rgPage; host.querySelectorAll(".rg-page").forEach(x => { x.hidden = x.dataset.rgPage !== rgPage; });
+  document.getElementById("panel-title").textContent = rgPage ? RG_PAGES[rgPage] : "Réglages"; retour.classList.toggle("hidden", !rgPage);
+  if (!rgPage) { const v = rgValeurs(); liste.querySelectorAll("[data-rg]").forEach(b => { b.querySelector(".rg-val").textContent = v[b.dataset.rg]; }); }
+  const defile = document.querySelector("#panel .sheet-scroll"); if (net) return; if (defile) defile.scrollTop = 0;
+  const vue = rgPage ? host.querySelector(`[data-rg-page="${rgPage}"]`) : liste;
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) vue.animate([{ opacity: 0, transform: `translateX(${rgPage ? 36 : -36}px)` }, { opacity: 1, transform: "none" }], { duration: 280, easing: "cubic-bezier(.2, .8, .2, 1)" });
+  (rgPage ? retour : liste.querySelector(`[data-rg="${avant}"]`))?.focus({ preventScroll: true });
+}
+document.getElementById("panel-retour").addEventListener("click", () => rgVa(""));
+/* Ouvrir les réglages droit sur un élément (js/decouvrir.js). */
+function reglageMontrer(cible) {
+  openSettings(); const e = document.querySelector("#panel-host " + cible); if (!e) return;
+  rgVa(e.closest(".rg-page")?.dataset.rgPage || "", true); e.closest(".set-row, .set-card")?.scrollIntoView({ block: "center" });
 }
 
-function openSettings() {
+function openSettings(page) {
+  const ici = document.getElementById("rg-accueil") && panelEl()._ouverte, defile = document.querySelector("#panel .sheet-scroll"), y = ici ? defile.scrollTop : 0;
   openHtmlPanel("Réglages", settingsHtml());
+  rgVa(typeof page === "string" ? page : ici ? rgPage : "", true); if (ici && typeof page !== "string") defile.scrollTop = y;      // redessiné sur place : on reste où on était
+  document.querySelectorAll("#rg-accueil [data-rg]").forEach(b => b.addEventListener("click", () => rgVa(b.dataset.rg)));
   document.getElementById("set-decouvrir").addEventListener("click", () => { closeViewPanel(); ouvrirDecouvrir(); });
   const host = document.getElementById("panel-host");
   host.querySelectorAll("[data-theme]").forEach(b =>
@@ -569,7 +593,7 @@ function openSettings() {
   });
 }
 
-document.getElementById("settings-fab").addEventListener("click", openSettings);
+document.getElementById("settings-fab").addEventListener("click", () => openSettings(""));
 
 /* Le bouton Réglages s'efface quand la mini-barre de séance occupe le bas
    de l'écran : deux pastilles superposées au même endroit, ce serait un

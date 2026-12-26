@@ -44,11 +44,11 @@ async function serveur(route) {
   const enLigne = (mail, k) => { const u = S.gens[mail], x = u && S.donnees[u.id]['gymcoach.' + k]; return x ? x.valeur : undefined; };
 
   // sans réglage : rien à l'écran, rien d'envoyé
-  let p = await tel({ pret: false }); await p.evaluate(() => openSettings()); verif(await p.evaluate(() => !document.getElementById('set-compte') && !/Me connecter/.test(document.body.innerText)), 'visible sans réglage'); verif(!S.vus.length, 'envoi sans réglage'); await p.context().close();
+  let p = await tel({ pret: false }); await p.evaluate(() => openSettings('compte')); verif(await p.evaluate(() => !document.getElementById('set-compte') && !/Me connecter/.test(document.body.innerText)), 'visible sans réglage'); verif(!S.vus.length, 'envoi sans réglage'); await p.context().close();
 
   // téléphone A : adresse fausse, mauvais code, bon code
   const A = await tel(); await seances(A, [['s2', 1], ['s1', 3]]); await A.evaluate(() => { saveJSON(STORAGE_KEYS.weights, [{ date: 1e12, kg: 80 }]); localStorage.setItem('gymcoach.premium', '{"x":1}'); localStorage.setItem('gymcoach.liveHeaderMin', '1'); });
-  await A.waitForTimeout(800); verif(!S.vus.length, 'envoi sans connexion'); await A.evaluate(() => openSettings()); await A.waitForTimeout(400); await A.evaluate(() => document.querySelector('#set-compte').scrollIntoView({ block: 'center' })); await A.click('#set-compte [data-compte="ouvrir"]'); await A.waitForTimeout(700);
+  await A.waitForTimeout(800); verif(!S.vus.length, 'envoi sans connexion'); await A.evaluate(() => openSettings('compte')); await A.waitForTimeout(400); await A.evaluate(() => document.querySelector('#set-compte').scrollIntoView({ block: 'center' })); await A.click('#set-compte [data-compte="ouvrir"]'); await A.waitForTimeout(700);
   if (process.env.IMAGES) await A.screenshot({ path: process.env.IMAGES + '/connexion.png' });
   await A.fill('#cp-mail input', 'pas une adresse'); await A.evaluate(() => { document.querySelector('#cp-mail').noValidate = true; }); await A.click('#cp-mail [type="submit"]'); verif(/Vérifie/.test(await A.textContent('#cp-etat')), 'adresse fausse acceptée');
   await A.fill('#cp-mail input', 'a@exemple.fr'); await A.click('#cp-mail [type="submit"]'); await A.waitForSelector('#cp-code'); if (process.env.IMAGES) await A.screenshot({ path: process.env.IMAGES + '/code.png' });
@@ -56,7 +56,7 @@ async function serveur(route) {
   await A.fill('#cp-code input', '123 456'); await A.click('#cp-code [type="submit"]'); await A.waitForTimeout(900); await calme(A);
   verif(JSON.parse(enLigne('a@exemple.fr', 'history') || '[]').length === 2, 'séances pas envoyées'); verif(enLigne('a@exemple.fr', 'premium') === undefined && enLigne('a@exemple.fr', 'liveHeaderMin') === undefined, 'clé propre à l\'appareil envoyée');
   verif(await A.evaluate(() => !document.getElementById('cp-fenetre')?.offsetParent && !!compteSession()), 'fenêtre restée ouverte'); verif(await A.evaluate(() => { saveJSON('gymcoach.sauvegarde', {}); return !sauvAProposer(); }), 'rappel de fichier malgré le compte');
-  await A.evaluate(() => openSettings()); await A.waitForTimeout(500); verif(await A.evaluate(() => /a@exemple\.fr/.test(document.getElementById('set-compte').innerText) && /Tout est enregistré/.test(document.getElementById('cp-quand').textContent)), 'état des réglages'); await A.evaluate(() => document.querySelector('#set-compte').scrollIntoView({ block: 'center' }));
+  await A.evaluate(() => openSettings('compte')); await A.waitForTimeout(500); verif(await A.evaluate(() => /a@exemple\.fr/.test(document.getElementById('set-compte').innerText) && /Tout est enregistré/.test(document.getElementById('cp-quand').textContent)), 'état des réglages'); await A.evaluate(() => document.querySelector('#set-compte').scrollIntoView({ block: 'center' }));
   if (process.env.IMAGES) { await A.waitForTimeout(400); await A.screenshot({ path: process.env.IMAGES + '/reglages.png' }); } verif(await A.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'débordement'); await A.evaluate(() => closeViewPanel());
   await sync(A); const avant = S.vus.length; await sync(A); verif(S.vus.length === avant + 1, 'passage sans changement : ' + (S.vus.length - avant) + ' appels');
 
@@ -66,7 +66,7 @@ async function serveur(route) {
   verif(await ids(B) === 's2,s1', 'reprise sur un téléphone neuf : ' + await ids(B)); verif(await B.evaluate(() => document.getElementById('parcours').classList.contains('hidden')), 'parcours encore là après la reprise'); verif(await B.evaluate(() => !localStorage.getItem('gymcoach.premium')), 'premium recopié');
 
   // chacun ajoute une séance hors ligne, puis tout se réunit ; une suppression ne revient pas
-  S.coupe = 1; await seances(A, [['a3', 0.5]]); verif(await sync(A) === 'reseau', 'hors ligne pas dit'); await A.evaluate(() => openSettings()); verif(await A.evaluate(() => /Pas de réseau/.test(document.getElementById('cp-quand').textContent)), 'texte hors ligne'); await A.evaluate(() => closeViewPanel());
+  S.coupe = 1; await seances(A, [['a3', 0.5]]); verif(await sync(A) === 'reseau', 'hors ligne pas dit'); await A.evaluate(() => openSettings('compte')); verif(await A.evaluate(() => /Pas de réseau/.test(document.getElementById('cp-quand').textContent)), 'texte hors ligne'); await A.evaluate(() => closeViewPanel());
   S.coupe = 0; await seances(B, [['b3', 0.2]]); await sync(B); await rouvre(A); verif(await ids(A) === 'b3,a3,s2,s1', 'réunion sur A : ' + await ids(A)); await rouvre(B); await rouvre(B); verif(await ids(B) === 'b3,a3,s2,s1', 'réunion sur B : ' + await ids(B));
   await A.evaluate(() => setHistory(getHistory().filter(x => x.id !== 's1'))); await sync(A); await seances(B, [['b4', 0.1]]); await rouvre(B); await rouvre(A); verif(await ids(B) === 'b4,b3,a3,s2' && await ids(A) === 'b4,b3,a3,s2', 'suppression : ' + await ids(A) + ' / ' + await ids(B));
   // réglage changé des deux côtés : la version de l'appareil qui passe, et rien d'autre ne bouge
@@ -82,11 +82,11 @@ async function serveur(route) {
 
   // photos : seulement si on le demande, reprises ailleurs, supprimées partout
   await A.evaluate(async () => { for (const d of [1.7e12, 1.71e12]) await photoAjout({ date: d, blob: new Blob(['photo' + d], { type: 'image/jpeg' }) }); }); await sync(A); const P = () => Object.keys(S.photos[S.gens['a@exemple.fr'].id]); verif(!P().length, 'photos envoyées sans accord');
-  await A.evaluate(() => openSettings()); await A.waitForTimeout(400); await A.evaluate(() => document.querySelector('#set-compte').scrollIntoView({ block: 'center' })); await A.click('#cp-photos'); await A.waitForTimeout(500); await calme(A); await sync(A); verif(P().length === 2, 'photos pas envoyées ' + P().length); await A.evaluate(() => closeViewPanel());
+  await A.evaluate(() => openSettings('compte')); await A.waitForTimeout(400); await A.evaluate(() => document.querySelector('#set-compte').scrollIntoView({ block: 'center' })); await A.click('#cp-photos'); await A.waitForTimeout(500); await calme(A); await sync(A); verif(P().length === 2, 'photos pas envoyées ' + P().length); await A.evaluate(() => closeViewPanel());
   const nb = p => p.evaluate(async () => (await photosTout()).length); await rouvre(B); await sync(B); verif(await nb(B) === 2, 'photos pas reprises ' + await nb(B)); await B.evaluate(async () => { const x = (await photosTout())[0]; comptePhotoOtee(x, true); await photoSuppr(x.id); }); await sync(B); await rouvre(A); await sync(A); verif(P().length === 1 && await nb(A) === 1, 'photo supprimée revenue ' + P().length + ' ' + await nb(A));
 
   // connexion expirée : rien de perdu, on peut revenir
-  S.expire = true; await B.evaluate(() => { const s = compteLire('session'); s.fin = 0; compteEcrire('session', s); }); await sync(B); S.expire = false; verif(await B.evaluate(() => compteEtat === 'perdu' && !compteSession() && getHistory().length > 3), 'expiration'); await B.reload(); await B.waitForTimeout(700); await B.evaluate(() => openSettings()); verif(/Me reconnecter/.test(await B.textContent('#set-compte')), 'pas de « Me reconnecter »'); await B.evaluate(() => closeViewPanel());
+  S.expire = true; await B.evaluate(() => { const s = compteLire('session'); s.fin = 0; compteEcrire('session', s); }); await sync(B); S.expire = false; verif(await B.evaluate(() => compteEtat === 'perdu' && !compteSession() && getHistory().length > 3), 'expiration'); await B.reload(); await B.waitForTimeout(700); await B.evaluate(() => openSettings('compte')); verif(/Me reconnecter/.test(await B.textContent('#set-compte')), 'pas de « Me reconnecter »'); await B.evaluate(() => closeViewPanel());
   // autre compte sur le même téléphone : on demande
   await entrer(B, 'b@exemple.fr'); verif(/autre compte/.test(await dire(B, false)), 'autre compte sans question'); await B.waitForTimeout(400); verif(await B.evaluate(() => !compteSession()) && enLigne('b@exemple.fr', 'history') === undefined, 'refus ignoré');
 

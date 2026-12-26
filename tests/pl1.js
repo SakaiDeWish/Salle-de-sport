@@ -1,4 +1,4 @@
-/* Bouton « + » de l'accueil : un second appui referme le menu, ou la fenêtre ouverte (depuis le menu, les réglages, une fiche par-dessus une autre). */
+/* Bouton « + » de l'accueil : un second appui referme le menu, ou la petite fenêtre ouverte. En plein écran, la fenêtre a sa propre croix et le bouton s'efface (fe1). */
 const { ouvrir } = require('./lib.js');
 (async () => {
   const { b, p, err } = await ouvrir(), pb = [], verif = (c, m) => { if (!c) pb.push(m); };
@@ -15,7 +15,8 @@ const { ouvrir } = require('./lib.js');
     }
     for (const [d, v] of [['accueil', 'ajouter'], ['programme', 'ajouter'], ['suivi', 'defis']]) { await p.evaluate(d => activateView(d), d); await p.waitForTimeout(500); await plus(); await p.click(`[data-go-opale="${v}"]`); await p.waitForTimeout(700); verif(await nom() === 'Fermer la fenêtre', `${theme} : ${v} sans croix`); await plus(); verif(await p.evaluate(d => document.getElementById('view-' + d).classList.contains('active'), d) && !(await menu()) && await nom() === 'Plus d\'écrans', `${theme} : ${v} ne revient pas à ${d}`); }
     await p.evaluate(() => { activateView('accueil'); openSettings(); }); await p.waitForTimeout(500); await p.evaluate(() => { document.getElementById('modal-content').innerHTML = '<p>Fiche</p>'; openSheet(); }); await p.waitForTimeout(500);
-    await plus(); verif(await fiches() === 'panel', theme + ' : la fiche du dessus d\'abord : ' + await fiches()); await plus(); verif(!(await fiches()), theme + ' : réglages pas refermés'); await plus(); verif(await menu(), theme + ' : menu perdu ensuite'); await plus();
+    verif(await p.evaluate(() => getComputedStyle(document.getElementById('opale-plus')).visibility === 'hidden'), theme + ' : bouton sur le plein écran'); const croix = async s => { await p.click(s + ' .modal-close'); await p.waitForTimeout(700); }; await croix('#modal'); verif(await fiches() === 'panel', theme + ' : la fiche du dessus d\'abord : ' + await fiches()); await croix('#panel'); verif(!(await fiches()), theme + ' : réglages pas refermés');
+    await p.evaluate(() => { document.getElementById('modal-content').innerHTML = '<p>Fiche</p>'; openSheet(); }); await p.waitForTimeout(700); verif(await nom() === 'Fermer la fenêtre', theme + ' : petite fenêtre sans croix'); await plus(); verif(!(await fiches()), theme + ' : petite fenêtre pas refermée'); await plus(); verif(await menu(), theme + ' : menu perdu ensuite'); await plus();
   }
   console.log('PROBLÈMES', pb.length, pb.join(' | ')); console.log('ERR', JSON.stringify(err)); await b.close();
 })();

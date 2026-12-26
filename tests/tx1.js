@@ -19,7 +19,7 @@ const { ouvrir } = require('./lib.js');
     }
   }
   // fenêtres
-  for (const [nom, fn] of [['réglages', () => openSettings()], ['fiche', () => openExercise(allExercisesForUI()[3].id)], ['aperçu', () => apercuProgramme()], ['premium', () => ouvrirPremium()], ['éditeur', () => openBuilder(getActiveId())], ['séance détail', () => { const r = getHistory()[0]; openSessionModal(r.id); }]]) {
+  for (const [nom, fn] of [['réglages', () => openSettings()], ['réglages compte', () => openSettings('compte')], ['réglages entraînement', () => openSettings('entrainement')], ['réglages séance', () => openSettings('seance')], ['réglages sons', () => openSettings('sons')], ['réglages apparence', () => openSettings('apparence')], ['réglages à propos', () => openSettings('apropos')], ['fiche', () => openExercise(allExercisesForUI()[3].id)], ['aperçu', () => apercuProgramme()], ['premium', () => ouvrirPremium()], ['éditeur', () => openBuilder(getActiveId())], ['séance détail', () => { const r = getHistory()[0]; openSessionModal(r.id); }]]) {
     await p.evaluate(fn).catch(e => trouve.push(nom + ' : erreur ' + String(e).slice(0, 60))); await p.waitForTimeout(500);
     const txt = await p.evaluate(() => document.body.innerText);
     const m = txt.match(mauvais); if (m) trouve.push(`${nom}: …${txt.slice(Math.max(0, m.index - 30), m.index + 30).replace(/\n/g, ' ')}…`);

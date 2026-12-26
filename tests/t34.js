@@ -20,7 +20,7 @@ const { ouvrir } = require('./lib.js');
   await p.waitForTimeout(100); await p.click('.bottom-nav .tab[data-view="suivi"]'); await p.waitForTimeout(80);
   console.log('haptique coupé :', await p.evaluate(() => window.__v.length + ' vibration'));
   // réglages
-  await p.evaluate(() => { localStorage.removeItem('gymcoach.haptique'); openSettings(); }); await p.waitForTimeout(500);
+  await p.evaluate(() => { localStorage.removeItem('gymcoach.haptique'); openSettings('apparence'); }); await p.waitForTimeout(500);
   console.log('cases réglages :', await p.evaluate(() => ['set-douces', 'set-haptique'].map(i => !!document.getElementById(i)).join(',')));
   await p.click('#set-douces'); console.log('après décoche douces :', await v());
   console.log('erreurs :', err.length ? err.join(' | ') : 'aucune'); await b.close(); })();

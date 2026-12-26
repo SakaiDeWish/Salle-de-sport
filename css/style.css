@@ -2107,7 +2107,7 @@ body { max-width: 100%; }
 .sheet { position: fixed; inset: auto 0 0 0; z-index: 90; pointer-events: none; }
 .sheet-box {
   position: fixed; left: 0; right: 0; bottom: 0;
-  height: 70vh; max-height: 94vh;
+  height: 70vh; max-height: 100%;
   background: var(--card);
   border: 1px solid var(--border); border-bottom: none;
   border-radius: var(--radius) var(--radius) 0 0;
@@ -2339,7 +2339,6 @@ body.live-on .settings-fab { bottom: calc(136px + env(safe-area-inset-bottom)); 
    passer AU-DESSUS du panneau — depuis la bibliothèque ouverte en panneau,
    toucher un exercice empile sa fiche par-dessus, pas en dessous. */
 .panel-sheet { z-index: 88; }
-.panel-sheet .sheet-box { height: 88vh; }
 .panel-title {
   margin: 0; padding: 2px 52px 10px 20px;
   font-family: var(--font-display);
@@ -2349,7 +2348,7 @@ body.live-on .settings-fab { bottom: calc(136px + env(safe-area-inset-bottom)); 
 #panel-host .view.active { display: block; }
 /* Dans le panneau, la vue perd son décor de page : plus de hero
    démesuré ni de marge basse pour la barre d'onglets. */
-#panel-host .as-panel { padding: 0 16px 24px; min-height: 0; }
+#panel-host .as-panel { padding: 0 0 24px; min-height: 0; }
 #panel-host .as-panel .hero { padding: 4px 0 14px; }
 /* Le panneau porte déjà son titre : le hero de la vue ne le répète pas.
    Le sous-titre, lui, reste — c'est la seule ligne qui explique la vue. */
@@ -7119,3 +7118,23 @@ button, a, label, summary, [role="button"] { -webkit-tap-highlight-color: transp
 /* Longues listes : les cartes hors de l'écran ne sont ni calculées ni peintes. */
 #exercise-grid > .ex-card { content-visibility: auto; contain-intrinsic-size: auto 120px; }
 .glisse { position: fixed !important; margin: 0 !important; pointer-events: none; overflow: hidden; animation: none !important; transition: none !important; will-change: transform; }
+
+/* Réglages : une liste de rubriques, puis une page par rubrique (js/shell.js). */
+.rg-groupe { padding: 4px 16px; margin-bottom: 12px; }
+.rg-ligne { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 9px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rg-ligne + .rg-ligne { border-top: 1px solid var(--border); }
+.rg-mot { flex: 1 1 auto; min-width: 0; font-weight: 600; } .rg-val { flex: none; white-space: nowrap; color: var(--text-soft); font-size: .86rem; text-align: right; }
+.rg-ligne > .icon { flex: none; width: 18px; height: 18px; color: var(--text-soft); } .rg-ligne:active .rg-mot { color: var(--accent); }
+.rg-ligne:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
+.panel-retour { position: absolute; top: 20px; left: 10px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: inherit; cursor: pointer; }
+.panel-retour .icon { width: 24px; height: 24px; } .panel-retour.hidden { display: none; } .panel-retour:not(.hidden) + .panel-title { padding-left: 58px; }
+.panel-retour:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 12px; }
+#set-compte > .set-sub { margin: 0 0 14px; } .rg-page .program-actions + .set-sub { margin-top: 12px; }
+
+/* Fenêtre en plein écran sur téléphone (js/ui.js, feuilleAuto). Le bouton « + » s'efface : la fenêtre a déjà sa croix. */
+@media (max-width: 760px) {
+  .sheet-box.plein { height: calc(100% - var(--vv-bas, 0px)); max-height: none; padding-top: env(safe-area-inset-top); border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .theme-opale .sheet-box.plein { background: linear-gradient(165deg, #1a2623, #0c1211); }
+  body.fenetre-pleine #opale-plus { visibility: hidden; }
+  .sheet-box.plein .modal-close { top: calc(20px + env(safe-area-inset-top)); } .sheet-box.plein .panel-retour { top: calc(20px + env(safe-area-inset-top)); }
+}

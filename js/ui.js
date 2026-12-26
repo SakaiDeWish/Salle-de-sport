@@ -120,26 +120,41 @@ document.addEventListener("click", e => {
   if (box.dataset.disc) discSet(box.dataset.disc, open);
 });
 
-/* ==================== SOUS-FENÊTRE (bottom sheet / panneau) ==========
-   Mobile : feuille qui monte sur ~70 % de l'écran, glissable (haut =
-   agrandir, bas = réduire puis fermer). Desktop : panneau latéral.
-   Dans les deux cas elle ne bloque rien : pas de fond opaque, pas de
-   verrou de scroll, la séance et le chrono continuent derrière.
+/* ==================== FENÊTRES (fiche et panneau) ====================
+   Téléphone : une fenêtre prend tout l'écran dès qu'elle a de quoi le remplir, ou un champ à écrire (le clavier en
+   mange la moitié). Un contenu court garde une petite fenêtre, exactement à sa taille. La poignée se tire toujours :
+   vers le bas pour réduire puis fermer, vers le haut pour agrandir. Ordinateur : panneau latéral.
    ==================================================================== */
-const SHEET_SNAPS = { peek: 0.44, default: 0.7, full: 0.94 }; // fraction de la hauteur d'écran
-let sheetSnap = "default";
+const SHEET_SNAPS = { default: 0.7, full: 1 };       // fraction de l'écran
+const SHEET_COURT = 0.62;                            // au-delà, une petite fenêtre n'apporte rien
+let sheetSnap = "full";
 
 function sheetEl() { return document.getElementById("modal"); }
 function sheetIsMobile() { return window.matchMedia("(max-width: 760px)").matches; }
 
-function applySheetSnap(snap) {
-  sheetSnap = snap;
-  const box = document.getElementById("sheet-box");
+/* full, default (à mi-hauteur, seulement si on tire la poignée), ou court (à la taille du contenu). */
+function feuilleTaille(box, snap) {
   if (!box) return;
-  box.style.transition = "";                    // reprend la transition CSS
-  if (sheetIsMobile()) box.style.height = Math.round(SHEET_SNAPS[snap] * 100) + "vh";
-  else box.style.height = "";                   // desktop : hauteur pilotée par le CSS
-  box.style.transform = "";
+  box._snap = snap; if (box.id === "sheet-box") sheetSnap = snap;
+  box.style.transition = ""; box.style.transform = "";
+  const tel = sheetIsMobile(); box.classList.toggle("plein", tel && snap === "full");
+  box.style.height = !tel || snap === "full" ? "" : snap === "court" ? box._court + "px" : Math.round(SHEET_SNAPS[snap] * 100) + "vh";
+  document.body.classList.toggle("fenetre-pleine", [...document.querySelectorAll(".sheet-box.plein")].some(b => b.parentElement._ouverte));
+}
+function applySheetSnap(snap) { feuilleTaille(document.getElementById("sheet-box"), snap); }
+
+/* Mesure le contenu et choisit. */
+function feuilleAuto(box) {
+  if (!box || !sheetIsMobile()) return feuilleTaille(box, "full");
+  if (box.querySelector(".sheet-scroll :is(form, textarea, input:is([type=text], [type=email], [type=search], [type=number], :not([type]))), .sheet-scroll main")) return feuilleTaille(box, "full");
+  const avant = box.style.height, mvt = box.style.transition; box.style.transition = "none"; box.classList.remove("plein"); box.style.height = "auto";
+  box._court = Math.ceil(box.offsetHeight); box.style.height = avant; void box.offsetHeight; box.style.transition = mvt;
+  feuilleTaille(box, box._court <= window.innerHeight * SHEET_COURT ? "court" : "full");
+}
+/* Le contenu d'une petite fenêtre peut grandir après l'ouverture (liste chargée, repli ouvert) : elle suit. */
+if (typeof ResizeObserver === "function") {
+  const suit = new ResizeObserver(es => es.forEach(e => { const box = e.target.closest(".sheet-box"); if (box && box._snap === "court" && box.parentElement._ouverte && !box._tire) feuilleAuto(box); }));
+  ["modal-content", "panel-host"].forEach(i => { const e = document.getElementById(i); if (e) suit.observe(e); });
 }
 
 /* Focus des fenêtres : à l'ouverture il entre dans la fenêtre (le conteneur, pas un champ : un champ ferait
@@ -161,8 +176,7 @@ function openSheet() {
   if (!el) return;
   el.classList.remove("hidden");
   focusEntre("sheet", document.getElementById("sheet-box"));
-  applySheetSnap("default");
-  el._ouverte = true;                                               // refermée avant l'image suivante : elle ne doit pas réapparaître
+  el._ouverte = true; feuilleAuto(document.getElementById("sheet-box"));                                               // refermée avant l'image suivante : elle ne doit pas réapparaître
   requestAnimationFrame(() => { if (el._ouverte) el.classList.add("sheet-in"); });
   const scroll = el.querySelector(".sheet-scroll");
   if (scroll) scroll.scrollTop = 0;
@@ -177,69 +191,56 @@ function closeSheet() {
   el._ouverte = false; el.classList.remove("sheet-in");
   const box = document.getElementById("sheet-box");
   if (box) { box.style.transition = ""; box.style.transform = ""; }
+  document.body.classList.toggle("fenetre-pleine", [...document.querySelectorAll(".sheet-box.plein")].some(b => b.parentElement._ouverte));
   // laisse l'animation de sortie se jouer avant de masquer
   setTimeout(() => { if (!el._ouverte) el.classList.add("hidden"); },
     Math.round(240 * (typeof vit === "function" ? vit() : 1)) + 40);
 }
 
-/* Glissement : la poignée (et l'en-tête) déplacent la feuille en direct,
-   puis on aimante vers le palier le plus proche — ou on ferme. */
-(function initSheetDrag() {
-  const grip = document.getElementById("sheet-grip");
-  const box = document.getElementById("sheet-box");
-  if (!grip || !box) return;
+/* Glissement : la poignée change la hauteur en direct, puis la fenêtre rejoint la taille voulue, ou se ferme. */
+["sheet-box", "panel-box"].forEach(id => {
+  const box = document.getElementById(id), grip = box && box.querySelector(".sheet-grip");
+  if (!grip) return;
+  const fermer = () => id === "sheet-box" ? closeSheet() : closeViewPanel();
+  let startY = 0, startH = 0, moved = 0;
 
-  let startY = 0, startH = 0, dragging = false, moved = 0;
-
-  const onDown = e => {
+  grip.addEventListener("pointerdown", e => {
     if (!sheetIsMobile()) return;
-    dragging = true; moved = 0;
-    startY = (e.touches ? e.touches[0].clientY : e.clientY);
-    startH = box.getBoundingClientRect().height;
-    box.style.transition = "none";
-    grip.setPointerCapture && e.pointerId != null && grip.setPointerCapture(e.pointerId);
-  };
-  const onMove = e => {
-    if (!dragging) return;
-    const y = (e.touches ? e.touches[0].clientY : e.clientY);
-    moved = y - startY;
-    const h = Math.max(80, Math.min(window.innerHeight * SHEET_SNAPS.full, startH - moved));
-    box.style.height = h + "px";
+    box._tire = true; moved = 0; startY = e.clientY; startH = box.getBoundingClientRect().height;
+    box.style.transition = "none"; box.style.height = startH + "px";
+    if (e.pointerId != null) try { grip.setPointerCapture(e.pointerId); } catch { /* sans effet */ }
+  });
+  window.addEventListener("pointermove", e => {
+    if (!box._tire) return;
+    moved = e.clientY - startY; if (Math.abs(moved) > 6) box.classList.remove("plein");
+    box.style.height = Math.max(80, Math.min(window.innerHeight, startH - moved)) + "px";
     if (e.cancelable) e.preventDefault();
-  };
-  const onUp = () => {
-    if (!dragging) return;
-    dragging = false;
-    box.style.transition = "";
+  }, { passive: false });
+  const lache = () => {
+    if (!box._tire) return;
+    box._tire = false; box.style.transition = "";
+    if (Math.abs(moved) <= 6) { feuilleTaille(box, box._snap); return; }
     const frac = box.getBoundingClientRect().height / window.innerHeight;
-    // glissé vers le bas sous le palier bas : on ferme
-    if (frac < SHEET_SNAPS.peek * 0.8) { closeSheet(); return; }
-    // sinon on aimante au palier le plus proche
-    const nearest = Object.keys(SHEET_SNAPS)
-      .reduce((a, b) => Math.abs(SHEET_SNAPS[a] - frac) < Math.abs(SHEET_SNAPS[b] - frac) ? a : b);
-    applySheetSnap(nearest);
+    if (box._snap === "court") { moved > 70 ? fermer() : feuilleTaille(box, moved < -60 ? "full" : "court"); return; }
+    if (frac < 0.42) { fermer(); return; }
+    feuilleTaille(box, frac > 0.86 ? "full" : "default");
   };
-
-  grip.addEventListener("pointerdown", onDown);
-  window.addEventListener("pointermove", onMove, { passive: false });
-  window.addEventListener("pointerup", onUp);
-  window.addEventListener("pointercancel", onUp);
+  window.addEventListener("pointerup", lache);
+  window.addEventListener("pointercancel", lache);
   // clavier : ↑ agrandit, ↓ réduit puis ferme
   grip.addEventListener("keydown", e => {
-    const order = ["peek", "default", "full"];
-    const i = order.indexOf(sheetSnap);
-    if (e.key === "ArrowUp" && i < 2) { applySheetSnap(order[i + 1]); e.preventDefault(); }
-    if (e.key === "ArrowDown") { i > 0 ? applySheetSnap(order[i - 1]) : closeSheet(); e.preventDefault(); }
+    if (e.key === "ArrowUp") { feuilleTaille(box, "full"); e.preventDefault(); }
+    if (e.key === "ArrowDown") { box._snap === "full" ? feuilleTaille(box, "default") : fermer(); e.preventDefault(); }
   });
-  // un tap sur la poignée fait le tour des paliers
+  // un tap sur la poignée passe de tout l'écran à la mi-hauteur
   grip.addEventListener("click", () => {
     if (Math.abs(moved) > 6) return;             // c'était un glissement, pas un tap
-    applySheetSnap(sheetSnap === "full" ? "default" : "full");
+    feuilleTaille(box, box._snap === "full" ? "default" : "full");
   });
   window.addEventListener("resize", () => {
-    if (!sheetEl().classList.contains("hidden")) applySheetSnap(sheetSnap);
+    if (box._snap && box.parentElement._ouverte) box._snap === "court" ? feuilleAuto(box) : feuilleTaille(box, box._snap);
   });
-})();
+});
 
 /* ==================== FAVORIS ==================== */
 function getFavorites() { return loadJSON(STORAGE_KEYS.favorites, []); }
