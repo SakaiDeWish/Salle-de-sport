@@ -31,7 +31,7 @@ async function serveur(route) {
   const tel = async ({ pret = true, neuf = false } = {}) => {
     const cx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
     await cx.addInitScript(([neuf, coque]) => { try { if (!neuf) localStorage.setItem('gymcoach.onboarded', '1'); if (coque) localStorage.setItem('gymcoach.coque', '1'); sessionStorage.setItem('gymcoach.intro', '1'); } catch (e) {} }, [neuf, !!process.env.COQUE]);
-    if (pret) await cx.route('**/js/compte.js', async r => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()).replace('COMPTE_URL = ""', `COMPTE_URL = "${API}"`).replace('COMPTE_CLE = ""', 'COMPTE_CLE = "cle-publique"').replace('COMPTE_MAIL = false', 'COMPTE_MAIL = true') }); });
+    await cx.route('**/js/compte.js', async r => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()).replace(/COMPTE_URL = "[^"]*"/, `COMPTE_URL = "${pret ? API : ''}"`).replace(/COMPTE_CLE = "[^"]*"/, 'COMPTE_CLE = "cle-publique"').replace('COMPTE_MAIL = false', 'COMPTE_MAIL = true') }); });
     await cx.route(API + '/**', r => { const u = new URL(r.request().url()); if (u.pathname !== '/auth/v1/authorize') return serveur(r); S.defi = u.searchParams.get('code_challenge'); return r.fulfill({ status: 302, headers: { location: u.searchParams.get('redirect_to') + '?code=bon' } }); });
     const p = await cx.newPage(); p.on('pageerror', e => err.push(String(e))); await p.goto(url); await p.waitForTimeout(900); return p;
   };
@@ -92,7 +92,7 @@ async function serveur(route) {
 
   // Google : aller, retour, code retiré de l'adresse
   const G = await tel(); await seances(G, [['g1', 1]]); await G.evaluate(() => compteOuvrir()); await G.waitForTimeout(500); await G.click('[data-compte="google"]'); await G.waitForTimeout(2200); await calme(G); verif(await G.evaluate(() => compteSession()?.mail) === 'g@exemple.fr' && /g1/.test(enLigne('g@exemple.fr', 'history')), 'retour de Google'); verif(!/code=/.test(G.url()), 'code resté dans l\'adresse');
-  await G.goto(url + '?error=access_denied&error_description=User+denied'); await G.waitForTimeout(700); verif(!/error/.test(G.url()) && await G.evaluate(() => !!compteSession()), 'refus chez Google');
+  await G.goto(url + '?error=access_denied&error_description=User+denied#error=access_denied&sb='); await G.waitForTimeout(700); verif(!/error/.test(G.url()) && await G.evaluate(() => !!compteSession()), 'refus chez Google');
   // sortir, puis supprimer
   await G.evaluate(() => { compteSortir(); }); await dire(G, true); await G.waitForTimeout(300); verif(await G.evaluate(() => !compteSession() && getHistory().length === 1), 'sortie');
   await A.evaluate(() => { compteSupprimer(); }); verif(/définitif/.test(await dire(A, true)), 'suppression sans question'); await A.waitForTimeout(800); verif(!S.gens['a@exemple.fr'] && !Object.values(S.photos).some(x => Object.keys(x).length), 'compte ou photos encore en ligne'); verif(await A.evaluate(() => !compteSession() && getHistory().length > 3), 'données de l\'appareil perdues');

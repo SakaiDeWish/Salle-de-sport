@@ -16,7 +16,7 @@ Carat est une application web de musculation : bibliothèque de plus de 180 exer
 
 ## Positioning
 
-Gratuite, sans compte, avec les données dans le navigateur de l'utilisateur, utilisable hors ligne en salle (PWA). Elle enregistre le repos réellement pris, à la seconde près, plutôt qu'un repos théorique.
+Gratuite, sans compte obligatoire, avec les données dans le navigateur de l'utilisateur, utilisable hors ligne en salle (PWA). Elle enregistre le repos réellement pris, à la seconde près, plutôt qu'un repos théorique.
 
 ## Operating Context
 

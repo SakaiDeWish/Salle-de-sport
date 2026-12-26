@@ -10,8 +10,8 @@
      changée des deux côtés     → les listes se réunissent (séances, programmes, pesées…), le reste garde la version d'ici.
    Rien ne se remplace sous les yeux : ce qui vient d'ailleurs s'applique à l'ouverture, jamais pendant une séance ou une saisie.
    Hors du préfixe « gymcoach. », donc absents des fichiers de sauvegarde : compte.session, compte.base, compte.verif. */
-const COMPTE_URL = "";                       // ex. "https://abcdefgh.supabase.co"
-const COMPTE_CLE = "";                       // clé « publishable »
+const COMPTE_URL = "https://ryceufbmbitxnshjoupn.supabase.co";
+const COMPTE_CLE = "sb_publishable_5CgCfQAye9emUSQJcudz2Q_IT0wrgwq";   // clé « publishable », publique
 const COMPTE_GOOGLE = true, COMPTE_MAIL = false, COMPTE_APPLE = false;   // e-mail : demande un service d'envoi (serveur/README.md, étape 4)
 
 const COMPTE_PHOTOS = "gymcoach.comptePhotos", PHOTOS_OTEES = "gymcoach.photosOtees";
@@ -198,7 +198,7 @@ async function compteAller(fournisseur) {
 async function compteRetour() {
   const q = new URLSearchParams(location.search), code = q.get("code"), erreur = q.get("error_description") || q.get("error"), verif = compteLire("verif");
   if (!comptePret() || !code && !erreur) return false;
-  history.replaceState(null, "", location.pathname + location.hash); compteEcrire("verif", null);
+  history.replaceState(null, "", location.pathname + (/[#&]error=/.test(location.hash) ? "" : location.hash)); compteEcrire("verif", null);
   if (!code) { toast(/denied|cancel/i.test(erreur) ? "Connexion annulée." : "La connexion n'a pas abouti. Réessaie.", 4000); return false; }
   if (!verif || Date.now() - verif.t > 15 * 60000) { toast("Ouvre Carat depuis ton écran d'accueil et recommence.", 6000); return false; }
   try { const t = await compteAppel("/auth/v1/token?grant_type=pkce", { methode: "POST", corps: { auth_code: code, code_verifier: verif.v } }); await compteEntre(t); return true; }
@@ -268,7 +268,7 @@ function compteOuvrir(etape) {
         ${COMPTE_APPLE ? `<button type="button" class="btn btn-ghost cl-large" data-compte="apple">Continuer avec Apple</button>` : ""}
         ${COMPTE_MAIL ? `<form id="cp-mail"><label class="sg-champ">Ton e-mail<input type="email" name="mail" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" value="${esc(compteAdresse)}"></label>
         <p class="part-etat" id="cp-etat" role="status"></p><button type="submit" class="btn btn-primary cl-large">Recevoir un code</button></form>` : ""}
-        <p class="set-sub cp-note">Tes séances, programmes, mesures et réglages sont gardés en ligne, visibles par toi seul. Les photos restent sur ce téléphone, sauf si tu l'actives. <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`}</div>`;
+        <p class="set-sub cp-note">Tes séances, programmes, mesures et réglages sont gardés en ligne, visibles par toi seul. Les photos restent sur ce téléphone, sauf si tu l'actives. Dès 15 ans. <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`}</div>`;
   document.getElementById("modal").inert = false;                     // ouverte par-dessus le parcours de bienvenue
   openSheet();
 }
