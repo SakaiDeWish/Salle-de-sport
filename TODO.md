@@ -113,6 +113,7 @@ Fait, sans serveur ni compte développeur :
 - [x] v216 : « Renvoyer le code », ouvert une minute après l'envoi
 - [x] v216 : angles des exercices en 3D redessinés, chiffre dans une étiquette posée à côté du corps
 - [x] v217 : les boutons répondent (onde sous le doigt, bouton qui devient la séance, série validée en éclats de pierre, poids qui roule, pause et lecture fondues, Suivre qui roule et se remplit, loupe qui s'ouvre en champ, goutte entre les onglets, refus qui dit ce qui manque, suppression qui se casse et se recolle, maintien pour terminer en corail)
+- [x] v218 : plus de bouton qui remplace le programme ; « Retrouver un programme » (versions gardées, séances faites, fichier de sauvegarde)
 - [ ] Compte : Apple et connexion dans l'app native à la publication
 - [x] v202 : club, onglets en objets 3D animés (la lumière suit le doigt, la barre se réduit en descendant) ; tout ce qu'on déplie se replie en quittant la page ; défis de la semaine déplaçables sur l'accueil ; bouton de séance droit
 - [x] v201 : club, programmes en rangées qui défilent par catégorie, phrase « Je veux… » qui réorganise les propositions, carte en relief au défilement, éclats sur les favoris

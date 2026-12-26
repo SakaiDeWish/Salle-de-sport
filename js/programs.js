@@ -23,10 +23,20 @@ function getPrograms() { return loadJSON(STORAGE_KEYS.programs, []); }
 function savePrograms(l) { saveJSON(STORAGE_KEYS.programs, l); }
 function getActiveId() { return loadJSON(STORAGE_KEYS.activeProgram, null); }
 
+/* Un programme supprimé ou dont les séances changent laisse sa version d'avant : js/retrouver.js sait la reprendre.
+   Les cinq dernières, et une seule par jour pour un même programme (la première : celle d'avant toutes les retouches). */
+const PROGRAMMES_AVANT = "gymcoach.programmesAvant";
+function programmeGarder(p, supprime = false) {
+  if (!p || !(p.days || []).some(d => (d.exercices || []).length)) return;
+  const l = loadJSON(PROGRAMMES_AVANT, []), jour = 86400000;
+  if (!supprime && l.some(x => x.p.id === p.id && !x.supprime && Date.now() - x.date < jour)) return;
+  saveJSON(PROGRAMMES_AVANT, [{ date: Date.now(), ...(supprime ? { supprime: true } : {}), p }, ...l].slice(0, 5));
+}
 /* Upsert d'un programme dans la liste */
 function upsertProgram(p) {
   const list = getPrograms();
-  const i = list.findIndex(x => x.id === p.id);
+  const i = list.findIndex(x => x.id === p.id), plan = x => JSON.stringify((x.days || []).map(d => (d.exercices || []).map(l => [l.exercice?.id, l.series, l.reps])));
+  if (i >= 0 && plan(list[i]) !== plan(p)) programmeGarder(list[i]);
   if (i >= 0) list[i] = p; else list.push(p);
   savePrograms(list);
 }
@@ -151,6 +161,7 @@ function renderProgramsPanel() {
       <button class="btn btn-primary" id="new-program">${icon("plus")} Nouveau programme</button>
       <button class="btn btn-ghost" id="from-sessions">${icon("stack")} Depuis mes séances</button>
       <button class="btn btn-ghost" id="import-program">${icon("upload")} Importer</button>
+      <button class="btn btn-ghost" data-retrouver>${icon("undo")} Retrouver</button>
     </div>
 
     <div class="card">
@@ -217,7 +228,7 @@ function supprimerProgramme(id) {
   const rang = getPrograms().findIndex(x => x.id === id), p = getPrograms()[rang], actif = getActiveId() === id;
   if (!p) return;
   const carte = () => [...document.querySelectorAll(".p-del, .prog-suppr")].find(b => (b.dataset.id || b.dataset.prog) === id && b.offsetParent)?.closest(".card, .prog-folder"), k = casse(carte());
-  savePrograms(getPrograms().filter(x => x.id !== id));
+  savePrograms(getPrograms().filter(x => x.id !== id)); programmeGarder(p, true);
   if (actif) {
     const reste = getPrograms();
     if (reste.length) setActiveProgram(reste[0]);
@@ -232,7 +243,7 @@ function supprimerProgramme(id) {
   renderProgramsPanel();
   if (typeof renderHome === "function") renderHome();
   annulable(`« ${p.nom} » supprimé. Tes séances faites restent.`, () => {
-    const l = getPrograms(), seul = !l.length;
+    const l = getPrograms(), seul = !l.length; saveJSON(PROGRAMMES_AVANT, loadJSON(PROGRAMMES_AVANT, []).filter(x => !(x.supprime && x.p.id === id)));
     if (!l.some(x => x.id === id)) { l.splice(rang, 0, p); savePrograms(l); }
     if (actif) { setActiveProgram(p); renderProgram(p); if (seul) document.querySelector('.seg[data-ppanel="actuel"]')?.click(); }
     renderProgramsPanel(); renderHome(); k.recolle(carte());

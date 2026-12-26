@@ -723,7 +723,6 @@ function renderProgram(pr) {
           <button class="btn-ic" data-partager="${esc(prog.id || "")}" title="Partager" aria-label="Partager le programme">${icon("share")}</button>
           <button class="btn-ic prog-suppr" data-prog="${esc(prog.id || "")}" title="Supprimer" aria-label="Supprimer le programme">${icon("trash")}</button>
           ${actif ? `
-          <button class="btn-ic" id="btn-regen" title="Régénérer" aria-label="Régénérer">${icon("refresh")}</button>
           <button class="btn-ic" id="btn-print" title="Imprimer / PDF" aria-label="Imprimer / PDF">${icon("printer")}</button>`
           : `<button class="btn btn-ghost btn-sm prog-activer" data-prog="${esc(prog.id || "")}" aria-label="Rendre ce programme actif">${icon("tick")} Activer</button>`}
         </div>
@@ -792,24 +791,6 @@ function renderProgram(pr) {
     if (typeof syncActive === "function") syncActive();          // rattache un programme importé à la liste
     if (typeof openBuilder === "function") openBuilder(btn.dataset.prog || (typeof getActiveId === "function" ? getActiveId() : pr.id));
   }));
-  document.getElementById("btn-regen")?.addEventListener("click", () => {
-    const params = loadJSON(STORAGE_KEYS.profil, null);
-    if (!params) return;
-    if (typeof syncActive === "function") syncActive();
-    const program = generateProgram(params);
-    /* Le programme garde son identité : on remplace son contenu, on n'en crée pas un autre. */
-    program.id = pr.id || (typeof getActiveId === "function" ? getActiveId() : null) || ("prog-" + Date.now());
-    program.source = pr.source || "genere";
-    program.nom = pr.nom || ("Programme " + (program.objectifLabel || "généré"));
-    const avant = loadJSON(STORAGE_KEYS.program, null);
-    const poser = p => {
-      if (typeof setActiveProgram === "function") setActiveProgram(p); else saveJSON(STORAGE_KEYS.program, p);
-      renderProgram(p);
-      if (typeof renderHome === "function") renderHome();
-    };
-    poser(program);
-    annulable("Nouvelles séances prêtes. Les anciennes sont remplacées.", () => poser({ ...avant, id: program.id }));
-  });
   document.getElementById("btn-print")?.addEventListener("click", () => window.print());
 }
 
