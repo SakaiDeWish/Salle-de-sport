@@ -17,13 +17,13 @@ const estOpale = () => document.documentElement.classList.contains("theme-opale"
   pastille.className = "nav-pill";
   pastille.setAttribute("aria-hidden", "true");
   nav.prepend(pastille);
+  let ici = null;
   const place = () => {
     const act = nav.querySelector(".tab.active");
     if (!act || !estOpale() || nav.offsetWidth === 0) return;
-    pastille.style.setProperty("--x", act.offsetLeft + "px");
-    pastille.style.setProperty("--y", act.offsetTop + "px");
-    pastille.style.setProperty("--w", act.offsetWidth + "px");
-    pastille.style.setProperty("--h", act.offsetHeight + "px");
+    const a = { x: act.offsetLeft, y: act.offsetTop, w: act.offsetWidth, h: act.offsetHeight }, d = ici; ici = a;
+    for (const k in a) pastille.style.setProperty("--" + k, a[k] + "px");
+    if (d && d.x !== a.x && d.w && !pastille.classList.contains("sans-transition")) goutte(pastille, d, a);
   };
   new MutationObserver(place).observe(nav, { subtree: true, attributes: true, attributeFilter: ["class"] });
   new MutationObserver(() => { pastille.classList.add("sans-transition"); place(); requestAnimationFrame(() => requestAnimationFrame(() => pastille.classList.remove("sans-transition"))); })
@@ -82,30 +82,17 @@ function opaleCompte(racine) {
   window.addEventListener("load", () => setTimeout(() => opaleCompte(document.querySelector(".view.active")), 350));
 })();
 
-/* ---------- 5. Onde à la validation + balayage quand on progresse ---------- */
+/* ---------- 5. Éclats de pierre à la validation + balayage quand on progresse ---------- */
 function opaleValidation(cb) {
+  /* Après le rendu : ils suivent la carte si la page défile. Une série recollée par « Annuler » a déjà son geste. */
+  queueMicrotask(() => {
+    const carte = cb && cb.closest(".live-ex"), v = appuiVu(cb); if (!carte || !v || document.querySelector(".casse")) return;
+    const c = carte.getBoundingClientRect(); if (getComputedStyle(carte).position === "static") carte.style.position = "relative";
+    eclats(carte, v.left - c.left - carte.clientLeft + v.width / 2, v.top - c.top - carte.clientTop + v.height / 2);
+  });
   if (!opaleOn() || !cb) return;
   const ligne = cb.closest(".cb-row");
   if (ligne) {
-    const r = cb.getBoundingClientRect(), l = ligne.getBoundingClientRect();
-    ligne.style.position = "relative";
-    const cx = r.left - l.left + r.width / 2, cy = r.top - l.top + r.height / 2;
-    const onde = document.createElement("span");
-    onde.className = "onde";
-    onde.style.cssText = `left:${cx}px;top:${cy}px`;
-    ligne.appendChild(onde);
-    onde.animate([{ transform: "translate(-50%,-50%) scale(0.3)", opacity: 0.9 }, { transform: "translate(-50%,-50%) scale(5.5)", opacity: 0 }],
-      { duration: 420, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }).onfinish = () => onde.remove();
-    for (let k = 0; k < 8; k++) {                                  // étincelles
-      const a = (k / 8) * Math.PI * 2 + Math.random() * 0.5, d = 26 + Math.random() * 26;
-      const e = document.createElement("span");
-      e.className = "etincelle";
-      e.style.cssText = `left:${cx}px;top:${cy}px`;
-      ligne.appendChild(e);
-      e.animate([{ transform: "translate(-50%,-50%) scale(1)", opacity: 1 },
-                 { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) scale(0.2)`, opacity: 0 }],
-        { duration: 320 + Math.random() * 200, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" }).onfinish = () => e.remove();
-    }
     if (ligne.querySelector(".set-trend-up")) {                    // mieux que la dernière fois : reflet sur toute la carte
       const carte = cb.closest(".live-ex");
       if (carte) {

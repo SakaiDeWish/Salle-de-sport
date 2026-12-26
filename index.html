@@ -163,12 +163,10 @@
     </section>
 
     <section class="filters" aria-label="Filtres">
-      <div class="search-wrap">
-        <input type="search" id="search" placeholder="Rechercher un exercice…" aria-label="Rechercher un exercice">
-      </div>
-
       <!-- Filtres en chips : chaque rangée pilote le <select> caché correspondant -->
-      <div class="chip-row" data-for="filter-groupe" role="group" aria-label="Groupe musculaire">
+      <div class="chip-row rang-loupe" data-for="filter-groupe" role="group" aria-label="Recherche et groupe musculaire">
+        <div class="loupe"><button type="button" class="loupe-b" aria-label="Rechercher un exercice" aria-expanded="false" aria-controls="search"><svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg></button>
+          <div class="loupe-z"><svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg><input type="search" id="search" placeholder="Rechercher un exercice…" aria-label="Rechercher un exercice"><button type="button" class="loupe-x onde-non" aria-label="Fermer la recherche"><svg class="icon" aria-hidden="true"><use href="#ic-x"/></svg></button></div></div>
         <button class="chip active" data-value="">Tous</button>
         <button class="chip" data-value="pectoraux">Pectoraux</button>
         <button class="chip" data-value="dos">Dos</button>
@@ -783,6 +781,7 @@
   <!-- avant les vues qui l'utilisent : tracking.js et home.js appellent
        statInfo() dès leur premier rendu, au chargement -->
   <script src="js/annuler.js"></script>
+  <script src="js/appui.js"></script>
   <script src="js/stats-info.js"></script>
   <script src="js/pave.js"></script>
   <script src="js/regle.js"></script>

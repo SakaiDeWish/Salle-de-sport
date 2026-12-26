@@ -216,6 +216,7 @@ function supprimerProgramme(id) {
   syncActive();
   const rang = getPrograms().findIndex(x => x.id === id), p = getPrograms()[rang], actif = getActiveId() === id;
   if (!p) return;
+  const carte = () => [...document.querySelectorAll(".p-del, .prog-suppr")].find(b => (b.dataset.id || b.dataset.prog) === id && b.offsetParent)?.closest(".card, .prog-folder"), k = casse(carte());
   savePrograms(getPrograms().filter(x => x.id !== id));
   if (actif) {
     const reste = getPrograms();
@@ -234,7 +235,7 @@ function supprimerProgramme(id) {
     const l = getPrograms(), seul = !l.length;
     if (!l.some(x => x.id === id)) { l.splice(rang, 0, p); savePrograms(l); }
     if (actif) { setActiveProgram(p); renderProgram(p); if (seul) document.querySelector('.seg[data-ppanel="actuel"]')?.click(); }
-    renderProgramsPanel(); renderHome();
+    renderProgramsPanel(); renderHome(); k.recolle(carte());
   });
 }
 
@@ -523,9 +524,9 @@ function renderBuilder() {
     inp.addEventListener("input", e => { b.days[+inp.dataset.d].titre = e.target.value; }));
   box.querySelectorAll(".b-day-del").forEach(btn =>
     btn.addEventListener("click", () => {
-      const d = +btn.dataset.d, [jour] = b.days.splice(d, 1), suite = () => { b.days.forEach((day, i) => { day.numero = i + 1; }); rerender(); };
+      const d = +btn.dataset.d, carte = () => box.querySelector(`.b-day[data-d="${d}"]`), k = casse(carte()), [jour] = b.days.splice(d, 1), suite = () => { b.days.forEach((day, i) => { day.numero = i + 1; }); rerender(); };
       suite();
-      annulable(`« ${jour.titre} » retirée du programme.`, () => { if (builderState === b) { b.days.splice(d, 0, jour); suite(); } });
+      annulable(`« ${jour.titre} » retirée du programme.`, () => { if (builderState === b) { b.days.splice(d, 0, jour); suite(); k.recolle(carte()); } });
     }));
   box.querySelectorAll("input[data-f]").forEach(inp =>
     inp.addEventListener("change", () => {
@@ -537,8 +538,8 @@ function renderBuilder() {
     btn.addEventListener("click", () => openExercise(btn.dataset.exid)));
   box.querySelectorAll(".b-del").forEach(btn =>
     btn.addEventListener("click", () => {
-      const L = b.days[+btn.dataset.d].exercices, i = +btn.dataset.i, [l] = L.splice(i, 1); rerender();
-      annulable(`« ${l.exercice.nom} » retiré.`, () => { if (builderState === b) { L.splice(i, 0, l); rerender(); } });
+      const d = +btn.dataset.d, L = b.days[d].exercices, i = +btn.dataset.i, ligne = () => box.querySelector(`.b-row[data-d="${d}"][data-i="${i}"]`), k = casse(ligne()), [l] = L.splice(i, 1); rerender();
+      annulable(`« ${l.exercice.nom} » retiré.`, () => { if (builderState === b) { L.splice(i, 0, l); rerender(); k.recolle(ligne()); } });
     }));
   box.querySelectorAll(".b-up").forEach(btn =>
     btn.addEventListener("click", () => {

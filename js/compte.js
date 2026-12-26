@@ -312,13 +312,13 @@ document.addEventListener("change", async e => {
 document.getElementById("modal-content").addEventListener("submit", async e => {
   const f = e.target; if (f.id !== "cp-mail" && f.id !== "cp-code") return; e.preventDefault();
   const b = f.querySelector('[type="submit"]'), dit = t => { const z = document.getElementById("cp-etat"); if (z) z.textContent = t; }; if (b.disabled) return;
-  if (f.id === "cp-mail") { compteAdresse = f.mail.value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(compteAdresse)) { dit("Vérifie ton adresse."); f.mail.focus(); return; } }
-  const code = f.code ? f.code.value.replace(/\D/g, "") : ""; if (f.id === "cp-code" && code.length < 6) { dit("Le code a au moins 6 chiffres."); f.code.focus(); return; }
+  if (f.id === "cp-mail") { compteAdresse = f.mail.value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(compteAdresse)) { dit("Vérifie ton adresse."); refuse(b); f.mail.focus(); return; } }
+  const code = f.code ? f.code.value.replace(/\D/g, "") : ""; if (f.id === "cp-code" && code.length < 6) { dit("Le code a au moins 6 chiffres."); refuse(b); f.code.focus(); return; }
   b.disabled = true; dit("");
   try {
     if (f.id === "cp-mail") { if (!compteReste()) await compteEnvoyer(); compteOuvrir("code"); document.querySelector("#cp-code input").focus(); }
     else { dit("Un instant…"); await compteEntre(await compteAppel("/auth/v1/verify", { methode: "POST", corps: { type: "email", email: compteAdresse, token: code } })); if (!compteRecharge) window.parcoursPorte?.(!!compteSession()); }
-  } catch (x) { dit(f.id === "cp-mail" ? compteMotEnvoi(x) : compteMot(x)); } finally { if (b.isConnected) b.disabled = false; }
+  } catch (x) { dit(f.id === "cp-mail" ? compteMotEnvoi(x) : compteMot(x)); refuse(b); } finally { if (b.isConnected) b.disabled = false; }
 });
 
 /* ---------- Quand ---------- */

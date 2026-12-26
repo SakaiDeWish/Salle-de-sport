@@ -657,8 +657,9 @@ function peValider() {
     ouvrirPave(poidsChamp);
     return;
   }
-  const avant = ex.sets.length;
+  const avant = ex.sets.length, bouton = appuiVu(elPeFoot.querySelector(".pe-go"));
   validateSet(v);
+  if (bouton && ex.sets.length > avant) eclats(document.body, bouton.left + bouton.width / 2, bouton.top + bouton.height / 2, { n: 16, loin: 90, fixe: true });
   const note = pe.notes.get(ex);
   if (note && ex.sets.length > avant) {            // la note en attente part avec la série validée
     ex.sets[ex.sets.length - 1].note = note;

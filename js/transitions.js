@@ -21,7 +21,7 @@ function rebondCase(cb) {
   rebond(cb, 0.5, 1.22, 420);
   rebond(cb.querySelector(".icon"), 0.2, 1.3, 460);
   if (typeof haptique === "function") haptique("succes");                 // la case se pose : un tic en phase
-  if (typeof opaleValidation === "function") opaleValidation(cb);        // onde de lumière (thème Opale)
+  if (typeof opaleValidation === "function") opaleValidation(cb);        // éclats de pierre, et reflet si on progresse
 }
 
 /* ---------- 1. FLIP sur la liste de séance ---------- */

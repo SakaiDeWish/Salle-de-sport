@@ -175,7 +175,7 @@ async function vue3dFigure(scene, id, c, { integree = false, geste = c === "3d",
       </span></figcaption></figure>`;
   const fig = scene.firstElementChild, etat = fig.querySelector(".v3-etat");         // fig : elle quitte la fiche en plein écran
   const panne = txt => { etat.textContent = txt; etat.classList.remove("hidden"); };
-  const boutonLecture = joue => { const b = fig.querySelector('[data-v3-act="play"]'); if (b) { b.innerHTML = icon(joue ? "pause" : "play"); b.setAttribute("aria-label", joue ? "Mettre en pause" : "Lancer"); } };
+  const boutonLecture = joue => { const b = fig.querySelector('[data-v3-act="play"]'); if (b) { fonduLecture(b, joue ? "pause" : "play"); b.setAttribute("aria-label", joue ? "Mettre en pause" : "Lancer"); } };
 
   if (c === "video") {
     const v = scene.querySelector("video"); v.muted = true;          // iOS n'accepte la lecture automatique que muette

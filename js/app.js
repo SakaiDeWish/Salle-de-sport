@@ -439,10 +439,11 @@ function openExercise(id) {
       const liste = getCustomExercises(), rang = liste.findIndex(e => e.id === ex.id), range = liste[rang];
       const redessiner = () => { renderLibrary(); renderCustomList(); };
       saveJSON(STORAGE_KEYS.custom, liste.filter(e => e.id !== ex.id));
+      const carte = () => document.querySelector(`.ex-card[data-id="${CSS.escape(ex.id)}"]`), k = casse(carte());
       closeModal(); redessiner();
       annulable(`« ${ex.nom} » supprimé.`, () => {
         const l = getCustomExercises(); if (l.some(e => e.id === ex.id)) return;
-        l.splice(rang, 0, range); saveJSON(STORAGE_KEYS.custom, l); redessiner();
+        l.splice(rang, 0, range); saveJSON(STORAGE_KEYS.custom, l); redessiner(); k.recolle(carte());
       });
     });
   }

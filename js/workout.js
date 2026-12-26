@@ -810,6 +810,7 @@ function startSession(nom, exercises) {
   ssApplyRemembered();
   saveLive();
   showLive();
+  seanceNait(nom, exercises.length);
 }
 
 /* Temps écoulé de la séance, ÉCHAUFFEMENT COMPRIS. Un seul endroit :
@@ -949,7 +950,7 @@ function renderPauseState() {
   const enPause = !!(live && live.pausedAt);
   for (const btn of [document.getElementById("live-pause"), document.getElementById("hdr-pill-pause")]) {
     if (!btn) continue;
-    btn.innerHTML = icon(enPause ? "play" : "pause");
+    fonduLecture(btn, enPause ? "play" : "pause");
     btn.title = enPause ? "Reprendre la séance" : "Mettre la séance en pause";
     btn.setAttribute("aria-label", btn.title);
     btn.classList.toggle("btn-pause-on", enPause);
@@ -1503,10 +1504,11 @@ function reclame(i, champ, dit) {
   openNext = i; expandedIndex = i; fermeCorrection(); notingSet = null;
   renderLiveExercises();
   const c = document.getElementById(champ + "-" + i), b = c && c.closest(".stepper"); if (!b) return;
-  if (typeof haptique === "function") haptique("seuil");
   b.classList.add("attend");
   const mot = b.querySelector(".ch-mot span"); if (mot) mot.textContent = dit;
   c.addEventListener("input", () => b.classList.remove("attend"), { once: true });
+  const dite = document.getElementById("cb-sum-" + i); if (dite && champ !== "poids") dite.textContent = champ === "temps" ? "Il manque le temps" : "Il manque les répétitions";
+  refuse(document.querySelector(`.cb[data-check="${i}"]`)?.closest(".cb-row"));
   b.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 function cocherSerie(i) {
@@ -1897,7 +1899,8 @@ function recaleMemoire(ex) { ex.sets.forEach((s, k) => rememberSet(ex.exId, k, s
 elLiveExercises.addEventListener("input", e => { if (/^ed-(poids|reps|rir|temps)$/.test(e.target.id)) corrigeSerie(); });
 
 /* Retirer une série (erreur de saisie, série non faite) : fait tout de suite, « Annuler » la remet à sa place. */
-function unvalidateSet(i, j) {
+const ligneSerie = (quoi, i, j) => document.querySelector(`.cb-row[data-ligne="${quoi}"][data-i="${i}"][data-j="${j}"]`);
+function unvalidateSet(i, j, k) {
   const ex = live.exercises[i], serie = ex && ex.sets[j], seance = live;
   if (!serie) return;
   editingSet = null; avantCorrection = null;
@@ -1913,7 +1916,7 @@ function unvalidateSet(i, j) {
     ex.sets.splice(Math.min(j, ex.sets.length), 0, serie);
     if (rest && restEx === ex && rest.setRef.setIndex >= j) rest.setRef.setIndex++;
     if (repos && !rest) reprendRepos(repos, ex);
-    recaleMemoire(ex); saveLive(); renderLiveExercises(); tick();
+    recaleMemoire(ex); saveLive(); renderLiveExercises(); tick(); k?.recolle(ligneSerie("serie", i, j));
   });
 }
 function retireEchauffement(i, k) {
@@ -1963,6 +1966,7 @@ function removeExercise(i) {
   const ex = live.exercises[i], seance = live, gid = ex && ex.ss; if (!ex) return;
   const paire = gid ? ssMembers(gid).map(k => live.exercises[k]) : [], repos = rest && restEx === ex ? rest : null, enCours = live.currentIndex === i;
   if (repos) coupeRepos();
+  const carte = () => document.querySelector(`.live-ex[data-i="${live.exercises.indexOf(ex)}"]`), k = casse(carte());
   sansPerdreLeFil(() => { live.exercises.splice(i, 1); ssCleanup(); });
   annulable(ex.sets.length ? `« ${ex.nom} » retiré avec ses ${ex.sets.length} série${ex.sets.length > 1 ? "s" : ""}.` : `« ${ex.nom} » retiré.`, () => {
     if (live !== seance || live.exercises.includes(ex)) return;
@@ -1973,6 +1977,7 @@ function removeExercise(i) {
     if (enCours) live.currentIndex = expandedIndex = live.exercises.indexOf(ex);
     if (repos && !rest) reprendRepos(repos, ex);
     if (enCours || repos) { saveLive(); renderLiveExercises(); tick(); }
+    k.recolle(carte());
   });
 }
 
@@ -2286,9 +2291,9 @@ function stepValue(btn) {
     ? (delta > 0 ? pas : min)
     : actuel + delta;
   if (Number.isFinite(min)) v = Math.max(min, v);
-  champ.value = String(Math.round(v * 100) / 100);
+  const avant = champ.value; champ.value = String(Math.round(v * 100) / 100);
   champ.dispatchEvent(new Event("input", { bubbles: true }));
-  if (typeof rebond === "function") rebond(champ, 0.94, 1.08, 260);
+  rouleChamp(champ, avant, delta);
 }
 
 let derniereValidation = 0;

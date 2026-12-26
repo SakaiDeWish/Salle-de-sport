@@ -165,13 +165,14 @@ async function renderPhotos() {
     const p = parId(Number(b.dataset.id)), info = phInfos()[phCle(p)];
     /* Le contenu est recopié en mémoire : sur iPhone, l'image d'une fiche effacée ne se relit plus. */
     const garde = { ...p, blob: new Blob([await p.blob.arrayBuffer()], { type: p.blob.type }) };
+    const vignette = () => panel.querySelector(`.ph-suppr[data-id="${p.id}"]`)?.closest("li"), k = casse(vignette());
     phOublier(p); comptePhotoOtee(p, true);
     await photoSuppr(p.id);
     await renderPhotos();
     annulable("Photo supprimée.", async () => {
       comptePhotoOtee(garde, false); await photoAjout(garde);
       if (info) saveJSON(PHOTOS_INFOS_CLE, { ...phInfos(), [phCle(p)]: info });
-      renderPhotos();
+      await renderPhotos(); k.recolle(vignette());
     });
   }));
   panel.querySelectorAll(".ph-voir").forEach(b => b.addEventListener("click", () => phOuvrir(Number(b.dataset.id))));

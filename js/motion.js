@@ -220,12 +220,12 @@ document.addEventListener("click", e => {
 
   if (action === "play") {
     const paused = wrap.classList.toggle("mo-paused");
-    btn.innerHTML = icon(paused ? "play" : "pause");
+    fonduLecture(btn, paused ? "play" : "pause");
     btn.setAttribute("aria-label", paused ? "Lancer" : "Mettre en pause");
   } else if (action === "replay") {
     wrap.classList.remove("mo-paused");
     const play = wrap.querySelector('[data-mo="play"]');
-    if (play) { play.innerHTML = icon("pause"); play.setAttribute("aria-label", "Mettre en pause"); }
+    if (play) { fonduLecture(play, "pause"); play.setAttribute("aria-label", "Mettre en pause"); }
     // relance depuis zéro : on coupe l'animation, on force un reflow, on la remet
     wrap.querySelectorAll(".mo-anim").forEach(g => {
       const n = g.style.animationName;

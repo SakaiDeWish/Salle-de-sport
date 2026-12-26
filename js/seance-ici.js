@@ -170,8 +170,8 @@ function menuLigne(ligne, x, y, retour) {
   if (quoi === "suite") items.push(T("echauffement", "flame"));
   if (quoi === "serie" || quoi === "suite") items.push({ id: "note", ic: "pencil", mot: note ? "Modifier la note" : "Ajouter une note", fait: () => openSetNote(i, j) }, T("degressive", "descend"), T("echec", "zap"));
   const p = exerciseProgress(ex), prevues = Math.max(p.target ?? 0, ex.sets.length);
-  if (quoi === "serie") items.push({ id: "oter", ic: "trash", mot: "Supprimer", rouge: true, fait: () => unvalidateSet(i, j) });
-  if (quoi === "ech") items.push({ id: "oter", ic: "trash", mot: "Supprimer", rouge: true, fait: () => retireEchauffement(i, j) });
+  if (quoi === "serie") items.push({ id: "oter", ic: "trash", mot: "Supprimer", rouge: true, fait: () => unvalidateSet(i, j, casse(ligneSerie("serie", i, j))) });
+  if (quoi === "ech") items.push({ id: "oter", ic: "trash", mot: "Supprimer", rouge: true, fait: () => { casse(ligneSerie("ech", i, j)); retireEchauffement(i, j); } });
   if ((quoi === "suite" || quoi === "avenir") && p.target != null && prevues > Math.max(ex.sets.length, 1)) items.push({ id: "oter", ic: "trash", mot: "Retirer cette série", rouge: true, fait: () => retireSeriePrevue(i) });
   if (!items.length) return;
   iciTic("moyen");

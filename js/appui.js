@@ -1,0 +1,149 @@
+/* =========================================================
+   Carat : les boutons répondent
+   Une onde part du doigt sur tous les boutons, et neuf gestes précis : le bouton devient la séance, la série validée en
+   éclats de pierre, le poids qui roule, pause et lecture fondues, le mot qui roule, la loupe qui s'ouvre, la goutte entre
+   les onglets, le refus, la suppression qui se casse. Rien ne bloque : l'action est toujours faite avant l'animation.
+   Mouvements réduits : tout arrive sur place.
+   ========================================================= */
+const appuiCalme = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const APPUI_RESSORT = "cubic-bezier(.3, 1.5, .5, 1)", APPUI_DOUX = "cubic-bezier(.2, .8, .2, 1)";
+const appuiVu = e => { if (!e || !e.isConnected) return null; const r = e.getBoundingClientRect(); return r.width && r.height && r.bottom > 0 && r.top < innerHeight ? r : null; };
+
+/* ---------- L'onde ----------
+   Elle attend 60 ms sous un doigt : un défilement qui part d'un bouton n'allume rien. */
+const ONDE_NON = ".a-tenir, .btn-go, .tab, .cl-onglet, .cb, .pe-lecture, .op-gem-hero, .en-jauge, .bl *, .regle *, .onde-non, :disabled";
+let ondeEn = null;
+function ondeDoigt(b, x, y) {
+  if (appuiCalme() || !b.isConnected) return null;
+  const r = b.getBoundingClientRect(), s = getComputedStyle(b); if (!r.width) return null;
+  if (s.position === "static") b.classList.add("onde-place");
+  const c = document.createElement("span"), o = document.createElement("i"), dx = x - r.left, dy = y - r.top, R = Math.hypot(Math.max(dx, r.width - dx), Math.max(dy, r.height - dy));
+  c.className = "onde-doigt"; c.setAttribute("aria-hidden", "true"); if (parseFloat(s.borderTopLeftRadius) < 1) c.style.borderRadius = "12px";
+  o.style.cssText = `left:${dx - R}px;top:${dy - R}px;width:${2 * R}px;height:${2 * R}px`; c.append(o); b.append(c);
+  o.animate([{ transform: "scale(.06)" }, { transform: "none" }], { duration: Math.min(460, 280 + R * .5), easing: "cubic-bezier(.2, .7, .3, 1)", fill: "both" });
+  return () => { const fin = () => c.remove(); o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, delay: 110, fill: "forwards" }).finished.then(fin, fin); };
+}
+document.addEventListener("pointerdown", e => {
+  const b = e.button ? null : e.target.closest?.("button, a.btn, [role=button]"); if (ondeEn) ondeFin(false); if (!b || b.matches(ONDE_NON)) return;
+  const m = ondeEn = { b, x: e.clientX, y: e.clientY, id: e.pointerId, fin: null, t: 0 }, part = () => { m.t = 0; m.fin = ondeDoigt(b, m.x, m.y); };
+  if (e.pointerType === "touch") m.t = setTimeout(part, 60); else part();
+}, { passive: true });
+/* `touche` : le doigt s'est levé sur place, l'onde se joue même s'il est parti avant les 60 ms. */
+function ondeFin(touche) { const m = ondeEn; ondeEn = null; if (!m) return; if (m.t) { clearTimeout(m.t); if (touche) m.fin = ondeDoigt(m.b, m.x, m.y); } m.fin?.(); }
+document.addEventListener("pointermove", e => { if (ondeEn && ondeEn.t && e.pointerId === ondeEn.id && Math.hypot(e.clientX - ondeEn.x, e.clientY - ondeEn.y) > 8) ondeFin(false); }, { passive: true });
+document.addEventListener("pointerup", () => ondeFin(true)); document.addEventListener("pointercancel", () => ondeFin(false));
+
+/* ---------- Le bouton devient la séance ----------
+   La séance est déjà ouverte dessous : le bouton grandit par-dessus, montre son nom, puis s'efface. */
+let naitDe = null;
+document.addEventListener("click", e => { const b = e.target.closest?.("button"), r = appuiVu(b?.querySelector(".home-cta-go, .jour-go") || b); naitDe = r && { r, t: performance.now() }; }, true);
+function seanceNait(nom, n) {
+  const d = naitDe, r = d && d.r; naitDe = null; if (!d || !n || performance.now() - d.t > 600 || appuiCalme()) return;
+  document.querySelector(".nait")?.remove();
+  const v = document.createElement("div"), k = Math.min(r.height / 2, 30); v.className = "nait"; v.setAttribute("aria-hidden", "true");
+  v.innerHTML = `<div><strong></strong><span></span></div>`; v.querySelector("strong").textContent = nomSeance(nom).replace(/^Séance \d+\s*[:,-]?\s*/, "") || nomSeance(nom); v.querySelector("span").textContent = `${n} exercice${n > 1 ? "s" : ""}`; document.body.append(v);
+  v.animate([{ clipPath: `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round ${k}px)` }, { clipPath: "inset(0px 0px 0px 0px round 0px)" }], { duration: 380, easing: "cubic-bezier(.4, .1, .2, 1)", fill: "both" });
+  v.animate([{ "--nuit": 0 }, { "--nuit": 1 }], { duration: 300, delay: 60, fill: "both" });
+  v.firstChild.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], { duration: 240, delay: 150, easing: APPUI_DOUX, fill: "both" });
+  const fin = () => v.remove(); v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: 520, easing: "ease-in", fill: "forwards" }).finished.then(fin, fin); setTimeout(fin, 1200);
+}
+
+/* ---------- Les éclats de pierre ----------
+   Une demi-seconde, sans lumière qui reste. `x`, `y` : dans l'hôte, ou à l'écran si `fixe`. */
+function eclats(hote, x, y, { n = 12, loin = 46, fixe = false } = {}) {
+  if (appuiCalme()) return;
+  for (let i = 0; i < n; i++) {
+    const e = document.createElement("i"), a = i / n * Math.PI * 2 + Math.random() * .5, d = loin * (.6 + Math.random() * .6), t = 7 + Math.random() * 8, dx = Math.cos(a) * d, dy = Math.sin(a) * d;
+    e.className = `eclat e${i % 3}${fixe ? " fixe" : ""}`; e.setAttribute("aria-hidden", "true"); e.style.cssText = `left:${x - t / 2}px;top:${y - t / 2}px;width:${t}px;height:${t}px;clip-path:polygon(50% 0,100% 62%,${20 + Math.random() * 40}% 100%,0 40%)`; hote.append(e);
+    const fin = () => e.remove(); e.animate([{ transform: "scale(.4)", opacity: 1 }, { transform: `translate(${dx}px,${dy}px) rotate(${(Math.random() - .5) * 320}deg)`, opacity: 1, offset: .82 }, { transform: `translate(${dx * 1.15}px,${dy * 1.15 + 8}px) rotate(${(Math.random() - .5) * 420}deg) scale(.2)`, opacity: 0 }], { duration: 460, easing: "cubic-bezier(.2, .6, .45, 1)" }).finished.then(fin, fin);
+  }
+}
+
+/* ---------- Le poids roule ----------
+   Le champ garde la vraie valeur : les chiffres qui tournent sont posés dessus, en contenu CSS, le temps du geste. */
+function rouleChamp(champ, avant, sens) {
+  const boite = champ.parentElement, apres = champ.value; boite.querySelector(".roule")?.remove(); champ.classList.remove("roule-cache");
+  if (appuiCalme() || avant === "" || apres === "" || avant === apres || !champ.offsetWidth) return;
+  const s = getComputedStyle(champ), r = document.createElement("span"), h = champ.offsetHeight, dec = apres.length - avant.length;
+  r.className = "roule"; r.setAttribute("aria-hidden", "true"); r.style.cssText = `left:${champ.offsetLeft}px;top:${champ.offsetTop}px;width:${champ.offsetWidth}px;height:${h}px;--h:${h}px;font-family:${s.fontFamily.replace(/"/g, "'")};font-size:${s.fontSize};font-weight:${s.fontWeight};font-variant-numeric:${s.fontVariantNumeric};letter-spacing:${s.letterSpacing};color:${s.color};justify-content:${s.textAlign === "center" ? "center" : "flex-end"}`;
+  r.innerHTML = [...apres].map((c, i) => { const v = avant[i - dec] ?? ""; return `<i class="${v === c ? "" : sens > 0 ? "monte" : "descend"}" data-c="${c === "." ? "," : c}" data-v="${v === "." ? "," : v}"></i>`; }).join(""); boite.append(r); champ.classList.add("roule-cache");
+  const fin = () => { r.remove(); if (!boite.querySelector(".roule")) champ.classList.remove("roule-cache"); };
+  Promise.all([...r.children].filter(i => i.className).map((i, k, L) => i.animate(sens > 0 ? [{ "--y": "0px" }, { "--y": -h + "px" }] : [{ "--y": -h + "px" }, { "--y": "0px" }], { duration: 240, delay: (L.length - 1 - k) * 18, easing: APPUI_DOUX, fill: "both" }).finished)).then(fin, fin);
+}
+
+/* ---------- Pause et lecture ----------
+   `mot` : « play » ou « pause », l'icône à montrer. Le triangle se coupe en deux barres. */
+const FONDU = { play: ["polygon(33.3% 22.9%, 56.4% 36.5%, 56.4% 63.5%, 33.3% 77.1%)", "polygon(56.1% 36.4%, 79.2% 50%, 79.2% 50%, 56.1% 63.6%)"], pause: ["polygon(24% 16%, 41% 16%, 41% 84%, 24% 84%)", "polygon(59% 16%, 76% 16%, 76% 84%, 59% 84%)"] };
+function fonduLecture(b, mot) {
+  const avant = b.dataset.lecture || (b.querySelector('[href="#ic-play"]') ? "play" : "pause"); b.dataset.lecture = mot; if (avant === mot && b.querySelector("svg")) return;
+  for (const s of b.querySelectorAll(":scope > svg, .fondu")) s.remove(); b.insertAdjacentHTML("beforeend", icon(mot));
+  const svg = b.lastElementChild; if (appuiCalme() || !svg.getBoundingClientRect().width) return;
+  if (getComputedStyle(b).position === "static") b.classList.add("onde-place");
+  const r = svg.getBoundingClientRect(), o = b.getBoundingClientRect(), f = document.createElement("span"), fin = () => { f.remove(); svg.style.opacity = ""; };
+  f.className = "fondu"; f.setAttribute("aria-hidden", "true"); f.style.cssText = `left:${r.left - o.left - b.clientLeft}px;top:${r.top - o.top - b.clientTop}px;width:${r.width}px;height:${r.height}px`; f.innerHTML = "<i></i><i></i>"; b.append(f); svg.style.opacity = 0;
+  Promise.all([0, 1].map(i => f.children[i].animate([{ clipPath: FONDU[avant][i] }, { clipPath: FONDU[mot][i] }], { duration: 240, easing: APPUI_DOUX, fill: "both" }).finished)).then(fin, fin);
+}
+
+/* ---------- Le mot qui roule ---------- */
+function motRoule(b, mot) {
+  const avant = b.textContent, teinte = getComputedStyle(b).color; b.textContent = mot; if (appuiCalme() || avant === mot || !appuiVu(b)) return;
+  const h = Math.round(parseFloat(getComputedStyle(b).fontSize) * 1.4), n = Math.max(avant.length, mot.length), z = document.createElement("span"), fin = () => { z.remove(); b.classList.remove("mot-cache"); };
+  z.className = "roule mot"; z.setAttribute("aria-hidden", "true"); z.style.setProperty("--h", h + "px"); z.style.color = teinte; z.innerHTML = Array.from({ length: n }, (_, i) => `<i class="monte" data-c="${esc(mot[i] || "")}" data-v="${esc(avant[i] || "")}"></i>`).join(""); b.append(z); b.classList.add("mot-cache");
+  Promise.all([...z.children].map((i, k) => i.animate([{ "--y": "0px" }, { "--y": -h + "px" }], { duration: 280, delay: k * 22, easing: APPUI_DOUX, fill: "both" }).finished)).then(fin, fin);
+}
+
+/* ---------- La loupe ----------
+   Un rond, qui se déroule en champ sur toute sa rangée (.rang-loupe). Il se replie quand on l'efface ou qu'on le quitte vide. */
+const loupeHtml = (id, invite, nom, valeur = "", attrs = "") => `<div class="loupe"><button type="button" class="loupe-b" aria-label="${nom}" aria-expanded="${!!valeur}" aria-controls="${id}">${icon("search")}</button>
+    <div class="loupe-z">${icon("search")}<input type="search" id="${id}" placeholder="${invite}" aria-label="${nom}" value="${esc(valeur)}" ${attrs}><button type="button" class="loupe-x onde-non" aria-label="Fermer la recherche">${icon("x")}</button></div></div>`;
+function loupeOuvre(l, v, anime = true) {
+  const g = l.closest(".rang-loupe"), b = l.querySelector(".loupe-b"), z = l.querySelector(".loupe-z"), i = l.querySelector("input"); if (g.classList.contains("ouverte") === v) return;
+  const o = b.getBoundingClientRect(); g.classList.toggle("ouverte", v); b.setAttribute("aria-expanded", v);
+  if (v) { if (document.activeElement !== i) i.focus({ preventScroll: true }); } else if (l.contains(document.activeElement)) b.focus({ preventScroll: true });
+  const r = z.getBoundingClientRect(); if (!anime || appuiCalme() || !r.width) return;
+  const rond = `inset(0px ${r.right - o.right}px 0px ${o.left - r.left}px round 24px)`, plein = "inset(0px 0px 0px 0px round 24px)";
+  z.animate(v ? [{ clipPath: rond, opacity: 1 }, { clipPath: plein, opacity: 1 }] : [{ clipPath: plein, opacity: 1, visibility: "visible" }, { clipPath: rond, opacity: 1, visibility: "visible" }], { duration: v ? 340 : 240, easing: v ? "cubic-bezier(.3, 1.15, .4, 1)" : "ease-out" });
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest?.(".loupe-b, .loupe-x"); if (!b) return; const l = b.closest(".loupe"), i = l.querySelector("input"); e.preventDefault();
+  if (b.matches(".loupe-b")) { haptique("leger"); loupeOuvre(l, true); return; }
+  if (i.value) { i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); } loupeOuvre(l, false);
+});
+document.addEventListener("focusin", e => { const l = e.target.matches?.(".loupe input") && e.target.closest(".loupe"); if (l) loupeOuvre(l, true); });
+document.addEventListener("focusout", e => { const i = e.target, l = i.matches?.(".loupe input") && i.closest(".loupe"); if (l) setTimeout(() => { if (l.isConnected && !i.value && !l.contains(document.activeElement)) loupeOuvre(l, false); }, 0); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && e.target.matches?.(".loupe input")) { e.stopPropagation(); e.target.closest(".loupe").querySelector(".loupe-x").click(); } }, true);
+
+/* ---------- La goutte entre les onglets ----------
+   `p` : la pastille, déjà posée à sa nouvelle place (js/opale.js). `d` : d'où elle vient. */
+function goutte(p, d, a) {
+  if (appuiCalme() || !d.w || !a.w) return;
+  const x = v => `translate(${v}px, ${a.y}px)`, fin = a.h * .72, bas = Math.min(d.x, a.x), long = Math.abs(d.x - a.x) + (d.x < a.x ? a.w : d.w);
+  p.animate([{ transform: x(d.x), width: d.w + "px", height: a.h + "px" }, { transform: `translate(${bas}px, ${a.y + (a.h - fin) / 2}px)`, width: long + "px", height: fin + "px", offset: .4 }, { transform: `translate(${a.x}px, ${a.y - 1}px)`, width: a.w * .95 + "px", height: a.h + 2 + "px", offset: .74 }, { transform: x(a.x), width: a.w + "px", height: a.h + "px" }], { duration: 460, easing: "ease-out" });
+}
+
+/* ---------- Non, pas encore ----------
+   L'élément secoue la tête. `mot` : le bouton dit ce qui manque, puis reprend son texte. */
+const refusMots = new WeakMap();
+function refuse(e, mot) {
+  if (!e) return; if (typeof haptique === "function") haptique("seuil");
+  if (mot) { const g = refusMots.get(e) || { html: e.innerHTML }; clearTimeout(g.t); e.textContent = mot; e.classList.add("refuse"); g.t = setTimeout(() => { refusMots.delete(e); if (!e.classList.contains("refuse")) return; e.innerHTML = g.html; e.classList.remove("refuse"); }, 1700); refusMots.set(e, g); }
+  if (!appuiCalme()) e.animate([0, -9, 8, -6, 4, 0].map(x => ({ translate: x + "px 0" })), { duration: 360, easing: "ease-out" });
+}
+
+/* ---------- Supprimer, ça se casse ----------
+   À appeler juste avant de retirer `e`. Rend `recolle(e2)` pour « Annuler » : les morceaux reviennent former la ligne. */
+function casse(e) {
+  const r0 = appuiVu(e), rien = { recolle() {} }; if (appuiCalme() || !r0) return rien;
+  const joue = (r, envers) => {
+    const haut = Math.max(0, r.top), h = Math.min(innerHeight, r.bottom) - haut, grand = h > 260, C = r.width < 200 ? 4 : grand ? 5 : 7, L = Math.min(7, Math.max(1, Math.round(h / (grand ? 90 : 58)))), w = r.width / C, k = h / L, c = document.createElement("div");
+    c.className = "casse"; c.setAttribute("aria-hidden", "true"); c.style.cssText = `left:${r.left}px;top:${haut}px;width:${r.width}px;height:${h}px`; document.body.append(c);
+    for (let j = 0; j < L; j++) for (let i = 0; i < C * 2; i++) {
+      const m = document.createElement("i"); m.className = "m" + Math.floor(Math.random() * 5); m.style.cssText = `left:${Math.floor(i / 2) * w}px;top:${j * k}px;width:${w + 1}px;height:${k + 1}px;clip-path:${i % 2 ? "polygon(0 0,100% 0,100% 100%)" : "polygon(0 0,100% 100%,0 100%)"}`; c.append(m);
+      const K = [{ transform: "none", opacity: 1 }, ...(grand ? [{ opacity: 1, offset: .45 }] : []), { transform: `translate(${(Math.random() - .5) * 60}px,${50 + Math.random() * 50}px) rotate(${(Math.random() - .5) * 130}deg)`, opacity: 0 }];
+      m.animate(envers ? K.reverse() : K, { duration: envers ? 300 : 460, delay: Math.random() * 60, easing: envers ? APPUI_DOUX : "cubic-bezier(.45, .05, .8, .6)", fill: "both" });
+    }
+    setTimeout(() => c.remove(), envers ? 370 : 540);
+  };
+  joue(r0, false);
+  return { recolle(e2) { const r = appuiVu(e2); if (!r) return; joue(r, true); e2.animate([{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], { duration: 400 }); } };
+}
