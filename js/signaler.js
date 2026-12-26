@@ -6,7 +6,7 @@
    Chargé tout de suite après coffre.js, pour noter aussi les erreurs du démarrage.
    ========================================================= */
 /* BUGS_URL : l'adresse du serveur (bugs-worker/README.md), ex. "https://carat-bugs.TON-COMPTE.workers.dev". Vide, rien n'est envoyé à un serveur. */
-const BUGS_URL = "", SIGNAL_MAIL = "", SIGNAL_CLE = "gymcoach.erreurs";
+const BUGS_URL = "", SIGNAL_MAIL = "crescit.apps@gmail.com", SIGNAL_CLE = "gymcoach.erreurs";
 const signalLire = () => { try { const l = JSON.parse(localStorage.getItem(SIGNAL_CLE)); return Array.isArray(l) ? l.filter(e => e && typeof e.m === "string") : []; } catch { return []; } };
 function signalNote(m, ou) {
   try {
@@ -61,6 +61,7 @@ new MutationObserver(() => { if (signalVoix && !document.getElementById("modal")
 function ouvrirSignaler() {
   /* L'écran où on se trouvait, deviné ; il se corrige. */
   const v = document.querySelector(".view.active"), devine = { "view-accueil": "Accueil", "view-seance": "Séance", "view-programme": "Programme", "view-suivi": "Suivi", "view-bibliotheque": "Bibliothèque" }[v && v.id] || "Ailleurs";
+  if (signalBrouillon.parti) signalBrouillon = { texte: "", ecran: "" };                   // le précédent est parti : on repart à neuf
   if (!signalBrouillon.texte) signalBrouillon.ecran = devine;
   document.getElementById("modal-content").innerHTML = `<div class="modal-header"><div><h2 data-sgt>Signaler un bug</h2>
       <p class="day-focus">Dis ce que tu faisais, et ce qui s'est passé à la place.</p></div></div>
@@ -71,10 +72,10 @@ function ouvrirSignaler() {
     <details class="part-jour sg-joint"><summary><strong>Ce qui sera joint</strong>${icon("chevron-down")}</summary><pre>${esc(signalInfos())}</pre></details>
     <div class="cy-fin"><button type="button" class="btn btn-primary part-large" data-sg="envoyer">${icon("message")} Envoyer</button>
       <button type="button" class="btn btn-ghost" data-sg="copier">Copier le message</button></div>
-    <p class="cy-note">Rien d'autre ne part : ni ton nom, ni tes séances. Tu peux ajouter une capture d'écran au message.</p>`;
+    <p class="cy-note">${SIGNAL_MAIL && !BUGS_URL ? "Ton app de mail s'ouvre avec le message déjà écrit. Tes séances n'y sont pas, mais ton adresse e-mail sera visible, comme dans tout mail." : "Rien d'autre ne part : ni ton nom, ni tes séances."} Tu peux ajouter une capture d'écran.</p>`;
   openSheet(); applySheetSnap("full");
 }
-document.getElementById("modal-content").addEventListener("input", e => { if (e.target.id !== "sg-texte") return; signalBrouillon.texte = e.target.value; document.getElementById("sg-etat").textContent = ""; });
+document.getElementById("modal-content").addEventListener("input", e => { if (e.target.id !== "sg-texte") return; signalBrouillon.texte = e.target.value; signalBrouillon.parti = false; document.getElementById("sg-etat").textContent = ""; });
 document.getElementById("modal-content").addEventListener("change", e => { if (e.target.id === "sg-ecran") signalBrouillon.ecran = e.target.value; });
 document.getElementById("modal-content").addEventListener("click", async e => {
   if (e.target.closest("[data-sgd]")) { signalDicter(); return; }
@@ -92,8 +93,16 @@ document.getElementById("modal-content").addEventListener("click", async e => {
   }
   const t = signalMessage(), titre = `Bug Carat ${APP_VERSION}`;
   if (x.dataset.sg === "copier") { if (await partageCopier(titre + "\n" + t, "Message copié.")) signalFini(); return; }
-  if (SIGNAL_MAIL) { location.href = `mailto:${SIGNAL_MAIL}?subject=${encodeURIComponent(titre)}&body=${encodeURIComponent(t)}`; signalFini(); return; }
+  if (SIGNAL_MAIL) { signalMail(titre, t); return; }
   const r = await Natif.partagerLien({ title: titre, text: titre + "\n" + t });
   if (r === null ? await partageCopier(titre + "\n" + t, "Message copié. Colle-le où tu veux l'envoyer.") : r) signalFini();
 });
+/* Le mail s'ouvre dans une autre app, et rien ne dit s'il est vraiment parti : le texte reste là tant que la fenêtre est ouverte. */
+function signalOuvre(u) { location.href = u; }
+function signalMail(titre, t) {
+  const quitte = () => { if (!document.hidden) return; clearTimeout(rien); document.removeEventListener("visibilitychange", quitte); signalBrouillon.parti = true; signalDit("Si ton mail est parti, tu peux fermer. Merci !"); };
+  const rien = setTimeout(() => { document.removeEventListener("visibilitychange", quitte); signalDit(`Rien ne s'est ouvert ? Copie le message et envoie-le à ${SIGNAL_MAIL}.`); }, 2500);
+  document.addEventListener("visibilitychange", quitte);
+  signalOuvre(`mailto:${SIGNAL_MAIL}?subject=${encodeURIComponent(titre)}&body=${encodeURIComponent(t)}`);
+}
 function signalFini() { signalBrouillon = { texte: "", ecran: "" }; closeSheet(); }
