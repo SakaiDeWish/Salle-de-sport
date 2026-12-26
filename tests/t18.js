@@ -5,6 +5,8 @@ const { ouvrir } = require('./lib.js');
   await p.evaluate(() => { document.getElementById('reps-0').value='10'; document.getElementById('poids-0').value='20'; });
   await p.click('.step-btn[data-target="poids-0"][data-delta="1"]');
   console.log('valeur qui rebondit :', await p.evaluate(() => document.getElementById('poids-0').getAnimations().length));
+  /* Au milieu de l'écran : sinon Playwright alterne entre le bord haut (sous l'en-tête) et le bord bas (sous la barre). */
+  await p.evaluate(() => document.querySelector('.cb[data-check="0"]').scrollIntoView({ block: 'center' })); await p.waitForTimeout(500);
   await p.click('.cb[data-check="0"]'); await p.waitForTimeout(40);
   console.log('case cochée rebondit :', await p.evaluate(() => document.querySelectorAll('.cb.on').length + ' coche(s), animations :' + [...document.querySelectorAll('.cb.on')].map(c => c.getAnimations().length + '/' + (c.querySelector('.icon') ? c.querySelector('.icon').getAnimations().length : '-')).join(',')));
   await p.waitForTimeout(500); await p.evaluate(() => endRest()); await p.waitForTimeout(400);

@@ -16,7 +16,7 @@ const verifie = (nom, ok, detail) => { if (!ok) ko++; console.log((ok ? '  ok   
   const saisir = (champ, v) => p.evaluate(([c, k, x]) => { const f = document.getElementById(c + '-' + k); f.value = x; f.dispatchEvent(new Event('input', { bubbles: true })); }, [champ, i, v]);
   const valider = () => p.evaluate(k => { derniereValidation = 0; validateSet(k); }, i);
   /* Le type se choisit dans le menu « ••• » de la ligne. */
-  const choisir = t => p.evaluate(t => { document.querySelector('.live-ex-open .cb-row.next .cb-plus').click(); document.querySelector(`.mi-boite [data-act="${t}"]`).click(); }, t);
+  const choisir = t => p.evaluate(t => { document.querySelector('.live-ex-open .cb-row.next .cb-plus').click(); document.querySelector(`.mi:not(.sort) .mi-boite [data-act="${t}"]`).click(); }, t);
   await p.evaluate(k => { openNext = k; renderLiveExercises(); }, i);
 
   /* deux échauffements puis une série de travail */
