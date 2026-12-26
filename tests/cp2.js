@@ -11,7 +11,7 @@ const API = 'https://carat-test.supabase.co', CORS = { 'access-control-allow-ori
     await cx.route(API + '/**', async r => {
       const q = r.request(), u = new URL(q.url()), m = q.method(), dit = v => r.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify(v) });
       if (u.pathname === '/auth/v1/authorize') return r.fulfill({ status: 302, headers: { location: u.searchParams.get('redirect_to') + (refus ? '?error=access_denied' : '?code=bon') } }); if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
-      if (u.pathname === '/auth/v1/otp') return dit({});
+      if (u.pathname === '/auth/v1/otp') return /panne/.test(q.postData()) ? r.fulfill({ status: 500, headers: CORS, contentType: 'application/json', body: '{"code":500,"error_code":"unexpected_failure"}' }) : dit({});
       if (/^\/auth\/v1\/(token|verify)$/.test(u.pathname)) { if (lent) await new Promise(ok => setTimeout(ok, lent)); return dit({ access_token: 'a', refresh_token: 'r', expires_in: 3600, user: { id: 'u1', email: 'g@exemple.fr' } }); }
       if (m === 'GET') { const f = u.searchParams.get('cle'), l = f && JSON.parse('[' + f.slice(4, -1) + ']'); return dit(Object.entries(D).filter(([k]) => !l || l.includes(k)).map(([cle, x]) => ({ cle, ...x }))); }
       const k = u.searchParams.get('cle')?.slice(3), pose = (cle, valeur) => { D[cle] = { valeur, maj: new Date(1.79e12 + ++n).toISOString() }; return { cle, maj: D[cle].maj }; };
@@ -57,6 +57,7 @@ const API = 'https://carat-test.supabase.co', CORS = { 'access-control-allow-ori
   // par e-mail à la fin : les réponses sont gardées, le code connecte, l'éditeur attend que la fenêtre se referme
   const s6 = async () => { let p;
     p = await tel({ mail: true }); await suite(p); await jusqua(p, /déjà un programme/); await p.evaluate(() => document.querySelector('input[name="of-voie"][value="construire"]').click()); await jusqua(p, /posée/); await jusqua(p, /abri/); await photo(p, 'mail'); await p.click('[data-of="mail"]'); await p.waitForTimeout(900); await photo(p, 'mail-fenetre'); verif(await p.evaluate(() => document.getElementById('parcours').classList.contains('hidden') && localStorage.getItem('gymcoach.onboarded') === '1' && document.getElementById('builder').classList.contains('hidden')), 'e-mail : parcours ou éditeur mal placés');
+    await p.fill('#cp-mail input', 'panne@exemple.fr'); await p.click('#cp-mail [type="submit"]'); await att(p, () => /pas pu partir/.test(document.getElementById('cp-etat').textContent) && !document.querySelector('#cp-mail [type="submit"]').disabled, 'e-mail : panne d\'envoi mal dite');
     await p.fill('#cp-mail input', 'a@exemple.fr'); await p.click('#cp-mail [type="submit"]'); await p.waitForSelector('#cp-code'); await p.fill('#cp-code input', '123456'); await p.click('#cp-code [type="submit"]'); await att(p, () => !!compteSession() && document.getElementById('modal').classList.contains('hidden') && !document.getElementById('builder').classList.contains('hidden'), 'e-mail : éditeur pas ouvert après le code'); await p.context().close();
   };
   // questions passées : proposition, puis anonyme
