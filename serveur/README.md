@@ -43,8 +43,7 @@ Le plus simple au départ, sans nom de domaine : une adresse Gmail créée expr�
    - Sender email : l'adresse Gmail de Carat. Sender name : `Carat`.
    - Host : `smtp.gmail.com`. Port : `465`.
    - Username : la même adresse. Password : les 16 lettres, sans espaces. Elles ne vont nulle part ailleurs.
-4. Dans **Authentication > Emails > Templates**, ouvre **Magic link** puis **Confirm sign up**. Dans les deux, sujet `Ton code Carat`, et à la place du texte :
-   `<p>Ton code Carat : <strong>{{ .Token }}</strong></p><p>Tu n'as rien demandé ? Ignore ce message.</p>`
+4. Dans **Authentication > Emails > Templates**, ouvre **Magic link or OTP** puis **Confirm sign up**. Dans les deux, mets le sujet `Ton code Carat`, efface tout le texte de **Body** et colle le contenu de `serveur/mail-code.html`. L'onglet **Preview** montre le résultat.
 5. Passe `COMPTE_MAIL` à `true` dans `js/compte.js`.
 
 Limites : 30 e-mails par heure par défaut (**Authentication > Rate Limits**), et Gmail plafonne aussi les envois par jour. Au-delà, il faudra un vrai service d'envoi (Resend, Brevo…) et un nom de domaine.
