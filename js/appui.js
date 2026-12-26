@@ -34,18 +34,40 @@ document.addEventListener("pointermove", e => { if (ondeEn && ondeEn.t && e.poin
 document.addEventListener("pointerup", () => ondeFin(true)); document.addEventListener("pointercancel", () => ondeFin(false));
 
 /* ---------- Le bouton devient la séance ----------
-   La séance est déjà ouverte dessous : le bouton grandit par-dessus, montre son nom, puis s'efface. */
+   La séance est déjà ouverte dessous. Le bouton grandit, la pierre se pose, le nom et les exercices arrivent un par un, on a le
+   temps de lire, puis le tout se referme sur l'en-tête de la séance. Un toucher passe la suite. */
 let naitDe = null;
 document.addEventListener("click", e => { const b = e.target.closest?.("button"), r = appuiVu(b?.querySelector(".home-cta-go, .jour-go") || b); naitDe = r && { r, t: performance.now() }; }, true);
-function seanceNait(nom, n) {
-  const d = naitDe, r = d && d.r; naitDe = null; if (!d || !n || performance.now() - d.t > 600 || appuiCalme()) return;
+const NAIT_MAX = 6, NAIT_LIT = 1500;            // exercices montrés ; temps de lecture une fois tout affiché
+function seanceNait(nom, exos) {
+  const d = naitDe, r = d && d.r, n = exos.length; naitDe = null; if (!d || !n || performance.now() - d.t > 2500 || appuiCalme()) return;
   document.querySelector(".nait")?.remove();
-  const v = document.createElement("div"), k = Math.min(r.height / 2, 30); v.className = "nait"; v.setAttribute("aria-hidden", "true");
-  v.innerHTML = `<div><strong></strong><span></span></div>`; v.querySelector("strong").textContent = nomSeance(nom).replace(/^Séance \d+\s*[:,-]?\s*/, "") || nomSeance(nom); v.querySelector("span").textContent = `${n} exercice${n > 1 ? "s" : ""}`; document.body.append(v);
-  v.animate([{ clipPath: `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round ${k}px)` }, { clipPath: "inset(0px 0px 0px 0px round 0px)" }], { duration: 380, easing: "cubic-bezier(.4, .1, .2, 1)", fill: "both" });
-  v.animate([{ "--nuit": 0 }, { "--nuit": 1 }], { duration: 300, delay: 60, fill: "both" });
-  v.firstChild.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], { duration: 240, delay: 150, easing: APPUI_DOUX, fill: "both" });
-  const fin = () => v.remove(); v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: 520, easing: "ease-in", fill: "forwards" }).finished.then(fin, fin); setTimeout(fin, 1200);
+  const v = document.createElement("div"), k = Math.min(r.height / 2, 30), plus = n > NAIT_MAX + 1 ? n - NAIT_MAX : 0, vus = plus ? exos.slice(0, NAIT_MAX) : exos;
+  const min = Math.max(10, Math.round((480 + exos.reduce((s, e) => { const x = parseInt(e.target, 10) || 3; return s + x * 40 + (x - 1) * (e.restSec || 90) + 45; }, 0)) / 60));
+  const titre = nomSeance(nom).replace(/^Séance \d+\s*[:,-]?\s*/, "") || nomSeance(nom);
+  v.className = "nait"; v.setAttribute("aria-hidden", "true");
+  v.innerHTML = `<i class="nait-lueur" style="left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px"></i>
+    <div class="nait-c"><div class="op-gem op-gem-nait" style="--poli:${maPierre().poli.toFixed(4)}"></div>
+      <strong>${esc(titre)}</strong><p>~${min} min, ${n} exercice${n > 1 ? "s" : ""}</p>
+      <ol>${vus.map(e => `<li><span>${esc(e.nom)}</span>${e.target ? `<b>${esc(e.target)}</b>` : ""}</li>`).join("")}${plus ? `<li class="nait-plus"><span>et ${plus} autres</span></li>` : ""}</ol></div>`;
+  document.body.append(v);
+  const c = v.querySelector(".nait-c"), pose = (e, t, K, ms = 420) => e.animate(K, { duration: ms, delay: t, easing: APPUI_DOUX, fill: "both" }), monte = y => [{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: "none" }];
+  v.animate([{ clipPath: `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round ${k}px)` }, { clipPath: "inset(0px 0px 0px 0px round 0px)" }], { duration: 620, easing: "cubic-bezier(.5, .05, .15, 1)", fill: "both" });
+  v.animate([{ "--nuit": 0 }, { "--nuit": 1 }], { duration: 520, delay: 160, easing: "ease-in-out", fill: "both" });
+  v.querySelector(".nait-lueur").animate([{ transform: "scale(.2)", opacity: .55 }, { transform: "none", opacity: 0 }], { duration: 1100, delay: 180, easing: "ease-out", fill: "both" });
+  pose(c.children[0], 300, [{ opacity: 0, transform: "scale(.5) rotate(-24deg)" }, { opacity: 1, transform: "none" }], 640); pose(c.children[1], 420, monte(26), 500); pose(c.children[2], 500, monte(18));
+  const L = [...c.querySelectorAll("li")]; L.forEach((l, i) => pose(l, 640 + i * 75, monte(14)));
+  /* La sortie : le nom rejoint le titre de la séance et le voile se referme sur son en-tête. */
+  let parti = false; const oter = () => v.remove();
+  const sort = () => {
+    if (parti) return; parti = true; clearTimeout(t); v.style.pointerEvents = "none";
+    const h = appuiVu(document.getElementById("live-header")), q = appuiVu(document.getElementById("live-title")), s = c.children[1], o = s.getBoundingClientRect(), F = { duration: 520, easing: "cubic-bezier(.5, 0, .15, 1)", fill: "forwards" };
+    for (const e of [c.children[0], c.children[2], c.children[3]]) e.animate([{ opacity: getComputedStyle(e).opacity }, { opacity: 0 }], { duration: 200, fill: "forwards" });
+    if (q && o.width) s.animate([{ transform: "none" }, { transform: `translate(${q.left - o.left}px, ${q.top + q.height / 2 - o.top - o.height / 2}px) scale(.5)` }], F);
+    v.animate([{ clipPath: "inset(0px 0px 0px 0px round 0px)", opacity: 1 }, { opacity: 1, offset: .9 }, { clipPath: h ? `inset(${Math.max(0, h.top)}px ${innerWidth - h.right}px ${Math.max(0, innerHeight - h.bottom)}px ${h.left}px round 28px)` : "inset(0px 0px 0px 0px round 0px)", opacity: 0 }], F).finished.then(oter, oter); setTimeout(oter, 900);
+  };
+  const t = setTimeout(sort, 640 + L.length * 75 + 420 + NAIT_LIT);
+  v.addEventListener("click", sort);
 }
 
 /* ---------- Les éclats de pierre ----------
@@ -161,4 +183,36 @@ function casse(e) {
   };
   joue(r0, false);
   return { recolle(e2) { const r = appuiVu(e2); if (!r) return; joue(r, true); e2.animate([{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], { duration: 400 }); } };
+}
+
+/* ---------- Retirer un exercice : sa carte part sur le côté ----------
+   `glisse(carte, autres)` à appeler juste avant de redessiner la liste : une copie s'en va, les suivantes remontent.
+   `glisseRetour(autres)` avant de la redessiner pour « Annuler » : rend une fonction à qui donner la carte revenue.
+   `autres` rend les éléments de la liste, dans l'ordre, carte comprise. Seule la position bouge, rien n'est recalculé en route. */
+const glissePlace = x => { const r = x.getBoundingClientRect(); return [r.left, r.top]; };
+function glisseSuit(T, autres, saut, attente) {                    // T : les places d'avant ; saut : rang de la carte partie (ou revenue si négatif)
+  autres().forEach((x, j) => {
+    const rang = saut >= 0 ? (j >= saut ? j + 1 : j) : (j === ~saut ? -1 : j > ~saut ? j - 1 : j), r = x.getBoundingClientRect(), a = T[rang]; if (!a) return;
+    const d = a[1] - r.top, l = a[0] - r.left; if (Math.abs(d) + Math.abs(l) < 1 || Math.min(r.top, r.top + d) > innerHeight || Math.max(r.bottom, r.bottom + d) < 0) return;
+    x.animate([{ transform: `translate(${l}px, ${d}px)` }, { transform: "none" }], { duration: 420, delay: attente, easing: "cubic-bezier(.25, 1, .35, 1)", fill: "backwards" });
+  });
+}
+function glisse(e, autres) {
+  const r = appuiVu(e); if (!r || appuiCalme()) return;
+  const L = autres(), i = L.indexOf(e), T = L.map(glissePlace), f = e.cloneNode(true), dessus = e.closest(".modal, .panel-host, .builder, [role=dialog]");
+  for (const x of [f, ...f.querySelectorAll("*")]) for (const a of [...x.attributes]) if (/^(id|name|for|data-.*)$/.test(a.name)) x.removeAttribute(a.name);
+  f.classList.add("glisse"); f.inert = true; f.setAttribute("aria-hidden", "true");
+  f.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:${dessus ? 3000 : 20}`;
+  document.body.append(f); const oter = () => f.remove();
+  f.animate([{ opacity: 1, transform: "none" }, { opacity: 1, offset: .55 }, { opacity: 0, transform: `translateX(${-Math.round(r.right + 12)}px)` }], { duration: 340, easing: "cubic-bezier(.5, 0, .75, .3)", fill: "forwards" }).finished.then(oter, oter); setTimeout(oter, 700);
+  if (i >= 0) queueMicrotask(() => glisseSuit(T, autres, i, 130));
+}
+function glisseRetour(autres) {
+  if (appuiCalme()) return () => {};
+  const T = autres().map(glissePlace);
+  return e => {
+    const r = appuiVu(e), i = autres().indexOf(e); if (i < 0) return;
+    glisseSuit(T, autres, ~i, 0);
+    if (r) e.animate([{ opacity: 0, transform: `translateX(${-Math.round(r.right + 12)}px)` }, { opacity: 1, offset: .4 }, { opacity: 1, transform: "none" }], { duration: 400, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" });
+  };
 }

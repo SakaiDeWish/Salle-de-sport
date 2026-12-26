@@ -331,9 +331,16 @@ window.__meteores = [];
       poussieres.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.3, vie: 1, r: 0.6 + Math.random() * 1.4, c: COULEURS[(Math.random() * COULEURS.length) | 0] });
     }
   };
+  let vuT = 0, vuY = -1, defil = window.scrollY;                 // la position arrive par l'événement : la lire ici forcerait une mise en page à chaque image
+  window.addEventListener("scroll", () => { defil = window.scrollY; }, { passive: true });
   function frame(t) {
+    raf = requestAnimationFrame(frame);
+    /* Rien ne bouge vite : une image sur deux suffit au scintillement, et laisse le téléphone aux autres animations. */
+    const calme = !ptr.bas && !poussieres.length && !window.__meteores.length && defil === vuY;
+    if (calme && t - vuT < 30) return;
+    vuT = t; vuY = defil;
     ctx.clearRect(0, 0, W, H);
-    const sy = window.scrollY || 0;
+    const sy = defil;
     const tx = parseFloat(document.documentElement.style.getPropertyValue("--tx")) || 0;
     const ty = parseFloat(document.documentElement.style.getPropertyValue("--ty")) || 0;
     const haut = H * 1.25;
@@ -376,7 +383,6 @@ window.__meteores = [];
       ctx.globalAlpha = p.vie; ctx.fillStyle = p.c;
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.vie + 0.3, 0, 6.283); ctx.fill();
     }
-    raf = requestAnimationFrame(frame);
   }
   const sync = () => {
     const actif = vivantOk() && !vivantReduit() && !document.hidden;

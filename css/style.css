@@ -253,7 +253,7 @@ body {
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.16s ease;
+  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease, transform 0.16s ease;
 }
 .chip:hover { color: var(--text); border-color: var(--text-soft); }
 .chip.active {
@@ -441,7 +441,7 @@ body {
   cursor: pointer;
   font-family: inherit;
   font-weight: 700;
-  transition: all 0.16s ease;
+  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease, transform 0.16s ease;
 }
 .btn-danger { margin-top: 18px; border-color: var(--red); }
 .btn-danger:hover, .btn-danger-ghost:hover { background: rgba(239, 85, 97, 0.12); border-color: var(--red); }
@@ -992,7 +992,7 @@ textarea { min-height: 90px; resize: vertical; }
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.16s ease;
+  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease, transform 0.16s ease;
 }
 .seg.active { background: var(--accent-grad); color: var(--accent-contrast); }
 .segmented-sm { margin-bottom: 0; }
@@ -1093,7 +1093,7 @@ textarea { min-height: 90px; resize: vertical; }
   color: var(--text-soft);
   font-family: inherit; font-weight: 800; font-size: 0.95rem;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 .rpe-chip:hover { border-color: var(--accent); color: var(--text); }
 .rpe-chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); transform: scale(1.08); }
@@ -4453,11 +4453,18 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
     inset 0 -16px 22px -14px rgba(168, 240, 220, 0.65),
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
     0 10px 30px -10px rgba(168, 240, 220, 0.45);
-  animation: opale-reflet 7s linear infinite;
+}
+/* Le liseré scintille par fondu entre deux dégradés : seule l'opacité bouge, le bouton n'est jamais repeint. */
+:where(.theme-opale .btn-primary, .theme-opale .pave-ok) { position: relative; }
+.theme-opale .btn-primary::before {
+  content: ""; position: absolute; inset: -1.5px; padding: 1.5px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(100deg, #b9a8ff, #8fe6cf 40%, #a8f0dc 65%, #b9a8ff);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: opale-reflet 3.5s ease-in-out infinite alternate;
 }
 .theme-opale .btn-primary:active { box-shadow: inset 0 -10px 18px -12px rgba(168, 240, 220, 0.8), 0 4px 16px -8px rgba(168, 240, 220, 0.6); }
-@keyframes opale-reflet { to { background-position: 0 0, 300% 0; } }
-.theme-opale .rest-overlay .btn-primary, .theme-opale .pave-ok { animation: opale-reflet 7s linear infinite; }
+@keyframes opale-reflet { from { opacity: 0; } to { opacity: 1; } }
 
 /* Chips et boutons secondaires : verre, filet clair en haut. */
 .theme-opale .btn-ghost, .theme-opale .chip {
@@ -4511,8 +4518,7 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 @keyframes opale-teinte { from { filter: hue-rotate(-28deg); } to { filter: hue-rotate(34deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .theme-opale .btn-primary, .theme-opale .rest-overlay .btn-primary, .theme-opale .pave-ok,
-  .theme-opale #view-accueil::before { animation: none; }
+  .theme-opale .btn-primary::before, .theme-opale #view-accueil::before { animation: none; opacity: 0; }
 }
 
 
@@ -4534,7 +4540,7 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
   background-size: 250% 100%;
 }
 
-/* 1. Cascade d'apparition : les blocs d'une vue arrivent l'un après l'autre, du flou au net. */
+/* 1. Cascade d'apparition : les blocs d'une vue arrivent l'un après l'autre. Pas de flou : sur iPhone, flouter des blocs entiers fait sauter des images. */
 .theme-opale .view.active > :not(.hidden):not(section):not(#home-content), .theme-opale .view.active #home-content > *,
 .theme-opale #seance-setup:not(.hidden) > *, .theme-opale #seance-live:not(.hidden) > *, .theme-opale #seance-summary:not(.hidden) > * {
   animation: opale-cascade 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
@@ -4549,8 +4555,8 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 .theme-opale .view.active > :nth-child(7), .theme-opale #seance-live > :nth-child(7), .theme-opale #seance-setup > :nth-child(7) { --i: 6; }
 .theme-opale .view.active > :nth-child(n+8), .theme-opale #seance-live > :nth-child(n+8), .theme-opale #seance-setup > :nth-child(n+8) { --i: 7; }
 @keyframes opale-cascade {
-  from { opacity: 0; translate: 0 22px; filter: blur(8px); }
-  to   { opacity: 1; translate: 0 0;    filter: blur(0); }
+  from { opacity: 0; translate: 0 22px; }
+  to   { opacity: 1; translate: 0 0; }
 }
 /* `both` retenait un translate:0 0 qui fait de l'élément le repère de ses enfants fixes. */
 .theme-opale #seance-setup:not(.hidden), .theme-opale #seance-live:not(.hidden), .theme-opale #seance-summary:not(.hidden) { animation-fill-mode: backwards; }
@@ -4559,7 +4565,7 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 .nav-pill { display: none; }
 @media (max-width: 760px) {
   .theme-opale .nav-pill {
-    display: block; position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none;
+    display: block; position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; contain: layout style;
     width: var(--w, 0); height: var(--h, 0);
     transform: translate(var(--x, 0), var(--y, 0));
     border-radius: 999px;
@@ -4571,10 +4577,6 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
   .theme-opale .bottom-nav .tab { position: relative; z-index: 1; }
   .theme-opale .bottom-nav .tab.active { background: transparent; }
 }
-
-/* 3. Parallaxe : l'opale et les étoiles avancent plus lentement que la page. */
-.theme-opale #view-accueil::before { transform: translateY(calc(var(--py, 0) * 0.38px)) scale(calc(1 - var(--py, 0) * 0.00035)); }
-.theme-opale body::after { transform: translateY(calc(var(--py, 0) * -0.06px)); }
 
 /* 5. Onde et étincelles à la validation, balayage irisé quand on progresse. */
 .onde {
@@ -4594,7 +4596,7 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
   transform: skewX(-18deg);
   animation: opale-balaie .6s cubic-bezier(0.3, 0.6, 0.2, 1) forwards;
 }
-@keyframes opale-balaie { to { left: 125%; } }
+@keyframes opale-balaie { to { translate: 400% 0; } }
 
 /* 6. Repos qui respire : l'anneau gonfle à peine, sa lueur monte sur les 3 dernières secondes. */
 .theme-opale .ring-wrap { animation: opale-respire 5s ease-in-out infinite; }
@@ -4672,7 +4674,7 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 .theme-opale .op-hero { text-align: center; margin: 2px 0 30px; }
 .theme-opale .op-gem-hero {
   width: 188px; height: 188px; margin: 8px auto 42px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
-  transform: translateY(calc(var(--py, 0) * -0.12px)) perspective(700px) rotateX(var(--rx, 0deg)) rotateY(calc(var(--ry, 0deg) + var(--tx, 0) * 8deg));
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(calc(var(--ry, 0deg) + var(--tx, 0) * 8deg));
   transition: transform 0.9s var(--ressort-doux, ease);
 }
 .theme-opale .op-gem-hero.touche { transition: transform 0.12s linear; cursor: grabbing; }   /* remonte un peu plus vite que la page : jamais sur les chiffres dessous */
@@ -4826,8 +4828,19 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 #intro { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: hidden; cursor: pointer; }
 /* Seuls transform et opacity bougent : le téléphone anime ces couches sans attendre l'app, encore en train de se charger. */
 .in-fond { position: absolute; inset: 0; background: radial-gradient(60vmax 44vmax at 50% 50%, color-mix(in srgb, #58d3b7 13%, transparent), transparent 70%), var(--bg); }
-/* Posée au centre exact, à la taille de l'écran de démarrage de l'app (24 % du grand côté, réduit au cadre du dessin). */
-.in-pierre { position: relative; width: 22.9vmax; aspect-ratio: 780 / 616; animation: in-coup 0.75s cubic-bezier(0.2, 0.9, 0.3, 1) 0.55s both; }
+/* La pierre naît au centre exact, à la taille de l'écran de démarrage (24 % du grand côté) ; après le coup, l'ensemble monte de la
+   moitié de ce que le nom ajoute dessous : pierre, nom et phrase se retrouvent centrés ensemble. */
+.in-scene { position: absolute; inset: 0; display: grid; place-items: center; animation: in-monte 1s cubic-bezier(0.3, 0, 0.1, 1) 0.72s both; }
+@keyframes in-monte { from { transform: none; } to { transform: translateY(calc(-1.7vmax - 46px)); } }
+.in-pierre { position: relative; width: 22.9vmax; aspect-ratio: 780 / 616; animation: in-pose 0.4s ease-out both, in-coup 0.95s cubic-bezier(0.2, 0.9, 0.3, 1) 0.55s forwards; }
+#intro.suite .in-pierre { animation: in-coup 0.95s cubic-bezier(0.2, 0.9, 0.3, 1) 0.55s both; }
+@keyframes in-pose { from { opacity: 0; transform: scale(0.72); } to { opacity: 1; transform: scale(0.8); } }
+/* Le coup : un anneau de lumière part du centre ; puis un reflet passe sur les facettes taillées. */
+.in-onde { position: absolute; top: 50%; left: 50%; width: 26vmax; height: 26vmax; margin: -13vmax 0 0 -13vmax; border-radius: 50%; border: 2px solid #8ff0d8; opacity: 0; animation: in-onde 1s cubic-bezier(0.1, 0.7, 0.3, 1) 0.62s both; }
+@keyframes in-onde { 0% { opacity: 0; transform: scale(0.35); } 12% { opacity: 0.7; } 100% { opacity: 0; transform: scale(1.75); } }
+.in-reflet { position: absolute; inset: 0; overflow: hidden; clip-path: polygon(52.8% 2.9%, 79.5% 2.9%, 98.8% 29.2%, 50% 98.4%, 54.9% 72.1%, 42.6% 57.5%, 56.7% 37.5%, 41.4% 21.1%); }
+.in-reflet i { position: absolute; top: -20%; left: 0; width: 26%; height: 140%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent); animation: in-reflet 0.9s cubic-bezier(0.4, 0, 0.3, 1) 1.5s both; }
+@keyframes in-reflet { from { transform: translateX(60%) skewX(-18deg); } to { transform: translateX(420%) skewX(-18deg); } }
 .in-pierre svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: block; }
 .in-pierre path { stroke-width: 1.5; stroke-linejoin: round; }
 @keyframes in-coup { 0% { transform: scale(0.8); } 14% { transform: scale(0.75) translateY(1.5%); } 100% { transform: none; } }
@@ -4835,25 +4848,27 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 .in-blanc { animation: in-eclair 0.75s ease-out 0.62s both; }
 @keyframes in-voir { from { opacity: 0; } to { opacity: 1; } }
 @keyframes in-eclair { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }
-.in-eclat { animation: in-saut 0.95s cubic-bezier(0.12, 0.7, 0.35, 1) both; animation-delay: calc(0.62s + var(--d)); will-change: transform, opacity; }
-@keyframes in-saut { 0% { transform: none; opacity: 1; } 45% { opacity: 1; } 100% { transform: translate(var(--x), calc(var(--y) + 34%)) rotate(var(--r)) scale(0.55); opacity: 0; } }
+.in-eclat { animation: in-saut 1s linear both; animation-delay: calc(0.62s + var(--d)); will-change: transform, opacity; }
+@keyframes in-saut { 0% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.1, 0.7, 0.5, 1); } 42% { transform: translate(calc(var(--x) * 0.72), var(--y)) rotate(calc(var(--r) * 0.6)) scale(0.85); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); } 100% { transform: translate(var(--x), calc(var(--y) + 95%)) rotate(var(--r)) scale(0.6); opacity: 0; } }
 /* La cassure descend : le cadre glisse, son dessin glisse en sens inverse et reste en place. */
 .in-fente { position: absolute; inset: -4%; overflow: hidden; animation: in-fente 0.4s cubic-bezier(0.6, 0, 0.8, 0.5) 0.22s both; }
 .in-fente svg { inset: 3.7%; width: 92.6%; height: 92.6%; animation: in-fente-dessin 0.4s cubic-bezier(0.6, 0, 0.8, 0.5) 0.22s both; }
 @keyframes in-fente { from { transform: translateY(-100%); } to { transform: none; } }
 @keyframes in-fente-dessin { from { transform: translateY(108%); } to { transform: none; } }
 .in-mots { position: absolute; top: calc(50% + 12.5vmax); left: 0; right: 0; text-align: center; }
-.in-nom { display: flex; justify-content: center; font-family: var(--font-display); font-weight: 800; font-size: clamp(2.3rem, 12vw, 3.2rem); line-height: 1; letter-spacing: 0.14em; text-indent: 0.14em; color: var(--text); white-space: nowrap; }
+.in-nom { display: flex; justify-content: center; font-family: var(--font-display); font-weight: 800; font-size: clamp(2.3rem, 12vw, 3.2rem); line-height: 1; letter-spacing: 0.14em; padding-left: 0.14em; color: var(--text); white-space: nowrap; }
 .in-nom b { display: flex; font-weight: inherit; color: #3fc0a4; }
-.in-nom span { display: inline-block; text-indent: 0; animation: in-lettre 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(0.85s + var(--i) * 50ms); }
-.in-devise { margin: 16px 20px 0; font-size: 1rem; color: var(--text-soft); animation: in-lettre 0.7s cubic-bezier(0.16, 1, 0.3, 1) 1.3s both; }
+.in-nom span { display: inline-block; animation: in-lettre 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(0.85s + var(--i) * 50ms); }
+.in-devise { margin: 16px 20px 0; font-size: 1rem; color: var(--text-soft); animation: in-lettre 0.7s cubic-bezier(0.16, 1, 0.3, 1) 1.2s both; }
 @keyframes in-lettre { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @media (max-height: 460px) { .in-devise { display: none; } }
 /* Sortie : le logo rejoint ta pierre et s'y fond, l'app apparaît derrière. */
 #intro.part { pointer-events: none; }
 #intro.part .in-fond { animation: in-efface 0.5s ease-out both; }
 #intro.part .in-mots { animation: in-efface 0.25s ease-out both; }
-#intro.part .in-pierre { animation: in-vol 0.65s cubic-bezier(0.5, 0, 0.2, 1) both; }
+#intro.part .in-scene { animation-play-state: paused; }
+#intro.part .in-onde { display: none; }
+#intro.part .in-pierre, #intro.part.suite .in-pierre { animation: in-vol 0.78s cubic-bezier(0.45, 0, 0.15, 1) both; }
 @keyframes in-efface { to { opacity: 0; } }
 @keyframes in-vol { 55% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--vx, 0px), var(--vy, 0px)) scale(var(--ve, 1.12)); } }
 /* Les vues attendent la sortie de l'intro pour jouer leur propre entrée. */
@@ -5092,10 +5107,10 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
 .cj-zone { fill: transparent; }
 .cj-pt { fill: rgba(255, 255, 255, 0.16); transform-box: fill-box; transform-origin: center; transition: fill 0.4s ease; }
 .cj.on .cj-pt { fill: var(--accent); }
-.cj.on .cj-pt { animation: cj-scintille calc(3.4s * var(--vit, 1.45)) ease-in-out infinite; }
+.cj.on .cj-pt { animation: cj-scintille calc(3.4s * var(--vit, 1.45)) steps(6) infinite; }   /* dans un dessin, chaque image se repeint : douze suffisent */
 .cj:nth-child(odd).on .cj-pt { animation-delay: -1.3s; }
 @keyframes cj-scintille { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
-.cj-auj { fill: none; stroke: rgba(168, 240, 220, 0.5); stroke-width: 1.2; stroke-dasharray: 2 3; transform-box: fill-box; transform-origin: center; animation: gem-orbite calc(14s * var(--vit, 1.45)) linear infinite; }
+.cj-auj { fill: none; stroke: rgba(168, 240, 220, 0.5); stroke-width: 1.2; stroke-dasharray: 2 3; transform-box: fill-box; transform-origin: center; }   /* immobile : un trait qui tourne dans un dessin le repeint sans arrêt */
 .cj text { fill: var(--text-soft); font-size: 9px; font-weight: 600; letter-spacing: 0.06em; }
 .cj.auj text { fill: var(--accent); }
 .cj:focus-visible .cj-pt { stroke: #fff; stroke-width: 1.5; }
@@ -5335,7 +5350,7 @@ body.atelier-ouvert .sheet { z-index: 400; }
 }
 :root:not(.theme-opale) .op-gem-hero {
   width: 188px; height: 188px; margin: 8px auto 42px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
-  transform: translateY(calc(var(--py, 0) * -0.12px)) perspective(700px) rotateX(var(--rx, 0deg)) rotateY(calc(var(--ry, 0deg) + var(--tx, 0) * 8deg));
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(calc(var(--ry, 0deg) + var(--tx, 0) * 8deg));
   transition: transform 0.9s var(--ressort-doux, ease);
   box-shadow: inset -22px -26px 46px rgba(0, 0, 0, 0.45), inset 10px 12px 26px rgba(255, 255, 255, 0.22),
     inset 0 0 0 200px rgba(0, 0, 0, calc((1 - var(--charge, 0.5)) * 0.4)), 0 24px 50px -28px color-mix(in srgb, var(--gem-1) 45%, transparent);
@@ -7066,9 +7081,17 @@ html.bl-ouvert, html.bl-ouvert body { overflow: hidden; }
 .onde-doigt i { position: absolute; border-radius: 50%; background: currentColor; opacity: .2; will-change: transform; }
 .btn:active, .step-btn:active, .step-pas:active, .pave-k:active, .pave-disque:active, .pave-chip:active, .chip:active, .settings-fab:active { transform: scale(.97); }   /* l'onde répond déjà : le bouton ne fait que céder */
 @media (prefers-reduced-motion: reduce) { .btn:active, .step-btn:active, .step-pas:active, .pave-k:active, .pave-disque:active, .pave-chip:active, .chip:active, .settings-fab:active { transform: none; } }
-.nait { position: fixed; inset: 0; z-index: 4000; display: grid; place-items: center; pointer-events: none; overflow: hidden; background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: var(--text); }
+.nait { position: fixed; inset: 0; z-index: 4000; display: grid; place-items: center; overflow: hidden; background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: var(--text); touch-action: none; }
+.theme-opale .nait { background: var(--accent-grad); }
 .nait::before { content: ""; position: absolute; inset: 0; background: var(--bg); opacity: var(--nuit); }
-.nait > div { position: relative; padding: 0 28px; text-align: center; } .nait strong { display: block; font: 700 2rem/1.1 var(--font-display, var(--font-body)); letter-spacing: -.02em; } .nait span { display: block; margin-top: 8px; color: var(--text-soft); }
+.nait-lueur { position: absolute; width: 180vmax; height: 180vmax; margin: -90vmax 0 0 -90vmax; border-radius: 50%; background: radial-gradient(circle, transparent 46%, var(--accent) 60%, transparent 70%); }
+.nait-c { position: relative; width: min(100%, 420px); padding: calc(20px + env(safe-area-inset-top)) 28px calc(20px + env(safe-area-inset-bottom)); }
+.nait .op-gem.op-gem-nait { position: relative; width: 116px; height: 116px; margin: 0 0 20px -8px; }
+.nait .op-gem-nait::after { display: none; }
+.nait strong { display: block; width: fit-content; max-width: 100%; transform-origin: 0 50%; font: 700 clamp(2rem, 10vw, 2.6rem)/1.08 var(--font-display, var(--font-body)); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.nait p { margin: 8px 0 22px; color: var(--text-soft); font-size: 1rem; }
+.nait ol { margin: 0; padding: 0; list-style: none; } .nait li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid var(--border); line-height: 1.3; } .nait li b { flex: none; font-weight: 400; color: var(--text-soft); } .nait-plus { color: var(--text-soft); }
+@media (max-height: 700px) { .nait .op-gem.op-gem-nait { width: 76px; height: 76px; margin-bottom: 12px; } .nait li { padding: 7px 0; } .nait p { margin-bottom: 14px; } }
 .eclat { position: absolute; z-index: 5; pointer-events: none; background: var(--accent); } .eclat.e1 { background: var(--accent-2); } .theme-opale .eclat.e1 { background: #b9a8ff; } .eclat.e2 { background: var(--text); } .eclat.fixe { position: fixed; z-index: 4000; }
 .roule { position: absolute; display: flex; pointer-events: none; white-space: pre; overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 18% 82%, transparent); mask: linear-gradient(transparent, #000 18% 82%, transparent); }
 .roule i { font-style: normal; height: var(--h); line-height: var(--h); overflow: hidden; } .roule i::before, .roule i::after { display: block; height: var(--h); transform: translateY(var(--y)); content: attr(data-c); } .roule i::after { content: none; }
@@ -7092,3 +7115,7 @@ html.bl-ouvert, html.bl-ouvert body { overflow: hidden; }
 .cl-suivre:not(.btn)[aria-pressed="true"] { color: var(--accent-contrast); } .cl-suivre:not(.btn)[aria-pressed="true"]::before { background: var(--accent-2); } .cl-suivre .onde-doigt { inset: 5px 0; border-radius: 17px !important; }
 .a-goutte { position: relative; isolation: isolate; } .goutte { position: absolute; z-index: -1; left: 0; top: 0; pointer-events: none; } .seg.goutte-cache { background: transparent !important; box-shadow: none !important; }
 button, a, label, summary, [role="button"] { -webkit-tap-highlight-color: transparent; }   /* le voile gris d'iOS recouvrirait l'onde */
+.wb-head { align-items: center; cursor: pointer; } .wb-head .wb-lab { flex: 1; font-family: var(--font-body); font-size: 1rem; } .warmup-band.wb-sans { padding: 6px 16px; border-color: var(--border); background: var(--card); } .wb-sans .wb-lab { color: var(--text-soft); }
+/* Longues listes : les cartes hors de l'écran ne sont ni calculées ni peintes. */
+#exercise-grid > .ex-card { content-visibility: auto; contain-intrinsic-size: auto 120px; }
+.glisse { position: fixed !important; margin: 0 !important; pointer-events: none; overflow: hidden; animation: none !important; transition: none !important; will-change: transform; }

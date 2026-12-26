@@ -278,7 +278,12 @@ void main() {
     el.prepend(cv); el.classList.add("pierre-3d");
     const p = { el, cv, ctx: cv.getContext("2d"), pal: palette(el), lx: -0.4, ly: 0.5, phase: Math.random() * 6.28 };
     el.__pierre = p; pierres.add(p);
+    p.w = 0; p.vu = true; p.fait = 0;
+    tailles.observe(el); visibles.observe(el);
   }
+  /* Taille et présence à l'écran viennent du navigateur : les demander à chaque image forçait un calcul de mise en page. */
+  const tailles = new ResizeObserver(l => l.forEach(x => { const p = x.target.__pierre; if (p) p.w = x.target.clientWidth; }));
+  const visibles = new IntersectionObserver(l => l.forEach(x => { const p = x.target.__pierre; if (p) p.vu = x.isIntersecting; }), { rootMargin: "40px" });
 
   const rotation = (ax, ay) => {            // inclinaison vers le spectateur (ax) puis tour sur l'axe (ay)
     const cx = Math.cos(ax), sx = Math.sin(ax), cy = Math.cos(ay), sy = Math.sin(ay);
@@ -287,10 +292,11 @@ void main() {
 
   function dessine(p, t) {
     const r = moteur(); if (!r) return;
-    const { el, cv } = p, w = el.clientWidth;
-    if (!w) return;
-    const rect = el.getBoundingClientRect();
-    if (rect.bottom < 0 || rect.top > innerHeight) return;
+    const { el, cv, w } = p;
+    if (!w || !p.vu) return;
+    /* Au repos elle tourne lentement : 30 images par seconde. Sous le doigt ou pendant le polissage : toutes. */
+    if (t - p.fait < 0.03 && !el.classList.contains("touche") && (p.poli === undefined || p.poli === nombre(el, "--poli", 1))) return;
+    p.fait = t;
     const s = Math.min(TAILLE, Math.round(w * Math.min(window.devicePixelRatio || 1, 2)));
     if (cv.width !== s || cv.height !== s) cv.width = cv.height = s;   // un canvas neuf fait 300x150 : la largeur seule ne suffit pas
     const { gl, U } = r;
@@ -321,7 +327,7 @@ void main() {
   function boucle(ms) {
     if (!document.hidden) {
       pierres.forEach(p => {
-        if (!p.el.isConnected) { pierres.delete(p); return; }
+        if (!p.el.isConnected) { pierres.delete(p); tailles.unobserve(p.el); visibles.unobserve(p.el); delete p.el.__pierre; return; }
         dessine(p, ms / 1000);
       });
     }

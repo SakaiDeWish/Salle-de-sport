@@ -694,25 +694,47 @@ function endWarmup() {
   tick();
 }
 
+/* Avec ou sans phase d'échauffement : le même interrupteur, sur le bandeau de la séance et dans les réglages. Le choix
+   vaut aussi pour les séances suivantes. */
+STORAGE_KEYS.echauffement = "gymcoach.echauffement";
+const echauffementVoulu = () => loadJSON(STORAGE_KEYS.echauffement, true) !== false;
+const aucuneSerie = () => !!live && !live.exercises.some(e => (e.sets || []).length);
+function echauffementChoisir(oui) {
+  saveJSON(STORAGE_KEYS.echauffement, oui);
+  if (!live) return;
+  if (!oui && live.echauffementDebut) {                    // le temps déjà compté est mis de côté : un toucher par erreur ne le perd pas
+    live.echauffementGarde = { debut: live.echauffementDebut, ms: live.echauffementMs || 0 };
+    live.echauffementDebut = null; live.echauffementMs = 0;
+  } else if (oui && !live.echauffementDebut && aucuneSerie() && !(live.echauffementMs > 0)) {
+    const g = live.echauffementGarde; live.echauffementDebut = g ? g.debut : nowRef(); live.echauffementMs = g ? g.ms : 0; delete live.echauffementGarde;
+  }
+  saveLive(); renderWarmupBand(); tick();
+}
+
 /* Bandeau d'échauffement, dans l'écran de séance. Il ne s'affiche que
    pendant la phase : une fois close, le temps vit dans l'en-tête sous
-   « dont échauff. » et le bandeau disparaît au lieu d'encombrer. */
+   « dont échauff. » et le bandeau disparaît au lieu d'encombrer.
+   Échauffement désactivé : une seule ligne, jusqu'à la première série. */
 function renderWarmupBand() {
   const el = document.getElementById("warmup-band");
   if (!el) return;
-  const on = warmupOn();
-  el.classList.toggle("hidden", !on);
-  if (!on) return;
+  const on = warmupOn(), sans = !on && !echauffementVoulu() && aucuneSerie();
+  el.classList.toggle("hidden", !on && !sans); el.classList.toggle("wb-sans", sans);
+  if (!on && !sans) { el.innerHTML = ""; return; }
+  const garde = document.activeElement?.id === "wb-choix";
   el.innerHTML = `
-    <div class="wb-head">
-      <span class="wb-lab"><span class="wb-dot" aria-hidden="true">●</span> Échauffement en cours</span>
-      <span class="wb-val" id="wb-val">${fmtClock(warmupMs())}</span>
-    </div>
+    <label class="wb-head set-check">
+      <span class="wb-lab">${on ? '<span class="wb-dot" aria-hidden="true">●</span> ' : ""}Échauffement</span>
+      ${on ? `<span class="wb-val" id="wb-val">${fmtClock(warmupMs())}</span>` : ""}
+      <input type="checkbox" id="wb-choix" aria-label="Échauffement au début de la séance" ${on ? "checked" : ""}>
+    </label>${on ? `
     <div class="wb-actions">
       <button class="btn btn-primary btn-sm" id="wb-done">Échauffement terminé</button>
     </div>
-    <p class="wb-sub">Il s'arrête tout seul dès que tu valides ta première série.</p>`;
-  document.getElementById("wb-done").addEventListener("click", endWarmup);
+    <p class="wb-sub">Il s'arrête tout seul dès que tu valides ta première série.</p>` : ""}`;
+  document.getElementById("wb-choix").addEventListener("change", e => { const oui = e.target.checked; setTimeout(() => echauffementChoisir(oui), appuiCalme() ? 0 : 240); });   // l'interrupteur finit sa course
+  if (garde) document.getElementById("wb-choix").focus({ preventScroll: true });
+  document.getElementById("wb-done")?.addEventListener("click", endWarmup);
 }
 
 /* ==================== ARRÊT AUTOMATIQUE ====================
@@ -806,11 +828,11 @@ function startSession(nom, exercises) {
   /* La séance s'ouvre EN ÉCHAUFFEMENT. C'est le cas de très loin le
      plus fréquent, et en sortir coûte un tap ; l'inverse — devoir
      penser à le lancer — coûte l'oubli. */
-  live.echauffementDebut = Date.now();
+  live.echauffementDebut = echauffementVoulu() ? Date.now() : null;     // désactivé : on commence directement
   ssApplyRemembered();
   saveLive();
   showLive();
-  seanceNait(nom, exercises.length);
+  seanceNait(nom, exercises);
 }
 
 /* Temps écoulé de la séance, ÉCHAUFFEMENT COMPRIS. Un seul endroit :
@@ -1631,6 +1653,7 @@ function pleinBoutonHtml(ex, i) {
 
 function renderLiveExercises() {
   document.getElementById("live-cycle").innerHTML = cycleBandeauHtml();
+  if (!warmupOn()) renderWarmupBand();                      // la ligne « sans échauffement » s'en va à la première série
   if (live.exercises.length === 0) {
     elLiveExercises.innerHTML = `<div class="card empty-live">
       <p>Ta séance est vide pour l'instant : ajoute ton premier exercice pour commencer.</p>
@@ -1966,10 +1989,12 @@ function removeExercise(i) {
   const ex = live.exercises[i], seance = live, gid = ex && ex.ss; if (!ex) return;
   const paire = gid ? ssMembers(gid).map(k => live.exercises[k]) : [], repos = rest && restEx === ex ? rest : null, enCours = live.currentIndex === i;
   if (repos) coupeRepos();
-  const carte = () => document.querySelector(`.live-ex[data-i="${live.exercises.indexOf(ex)}"]`), k = casse(carte());
+  const carte = () => document.querySelector(`.live-ex[data-i="${live.exercises.indexOf(ex)}"]`), cartes = () => [...elLiveExercises.querySelectorAll(".live-ex")];
+  glisse(carte(), cartes);
   sansPerdreLeFil(() => { live.exercises.splice(i, 1); ssCleanup(); });
   annulable(ex.sets.length ? `« ${ex.nom} » retiré avec ses ${ex.sets.length} série${ex.sets.length > 1 ? "s" : ""}.` : `« ${ex.nom} » retiré.`, () => {
     if (live !== seance || live.exercises.includes(ex)) return;
+    const revient = glisseRetour(cartes);
     sansPerdreLeFil(() => {
       live.exercises.splice(Math.min(i, live.exercises.length), 0, ex);
       paire.forEach(e => { if (live.exercises.includes(e)) e.ss = gid; }); ssCleanup();
@@ -1977,7 +2002,7 @@ function removeExercise(i) {
     if (enCours) live.currentIndex = expandedIndex = live.exercises.indexOf(ex);
     if (repos && !rest) reprendRepos(repos, ex);
     if (enCours || repos) { saveLive(); renderLiveExercises(); tick(); }
-    k.recolle(carte());
+    revient(carte());
   });
 }
 

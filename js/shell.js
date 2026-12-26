@@ -181,7 +181,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v219";
+const APP_VERSION = "v220";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -250,6 +250,10 @@ function settingsHtml() {
       <label class="set-row">
         <span class="set-lab">Repos par défaut<span class="set-sub">secondes, séances libres</span></span>
         <input type="number" id="set-rest" class="set-num" min="5" max="600" step="5" value="${getDefaultRest()}" inputmode="numeric">
+      </label>
+      <label class="set-row set-check">
+        <span class="set-lab">Échauffement<span class="set-sub">chronométré au début de chaque séance</span></span>
+        <input type="checkbox" id="set-echauffement" ${echauffementVoulu() ? "checked" : ""}>
       </label>
       <label class="set-row">
         <span class="set-lab">Repos après échauffement<span class="set-sub">secondes, 0 pour aucun</span></span>
@@ -535,6 +539,7 @@ function openSettings() {
   document.getElementById("set-completer")?.addEventListener("click", () => { closeViewPanel(); ouvrirCompleter(); });
   document.getElementById("set-createur")?.addEventListener("click", () => { closeViewPanel(); ouvrirCreateur(); });
   document.getElementById("set-signaler").addEventListener("click", () => { closeViewPanel(); ouvrirSignaler(); });
+  document.getElementById("set-echauffement").addEventListener("change", e => echauffementChoisir(e.target.checked));
   document.getElementById("set-astuces").addEventListener("change", e => { saveJSON(ASTUCES_CLE, { ...astucesEtat(), non: e.target.checked ? 0 : 1 }); });
   const dbd = document.getElementById("set-debord");
   if (dbd) dbd.addEventListener("change", () =>

@@ -33,19 +33,6 @@ const estOpale = () => document.documentElement.classList.contains("theme-opale"
   setTimeout(place, 150);
 })();
 
-/* ---------- 2. Parallaxe : l'opale et les étoiles ralentissent ---------- */
-(function () {
-  let attente = false;
-  const maj = () => {
-    attente = false;
-    document.documentElement.style.setProperty("--py", String(Math.min(window.scrollY, 1200)));
-  };
-  window.addEventListener("scroll", () => {
-    if (attente || !opaleOn()) return;
-    attente = true; requestAnimationFrame(maj);
-  }, { passive: true });
-})();
-
 /* ---------- 3. Chiffres qui comptent ---------- */
 function opaleCompte(racine) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !racine) return;
@@ -152,7 +139,9 @@ async function opaleTiltActive(on) {
     etat.tx += (etat.cx - etat.tx) * 0.1; etat.ty += (etat.cy - etat.ty) * 0.1;      // lissage : pas de saccade
     if (opaleOn()) {
       const s = document.documentElement.style;
-      s.setProperty("--tx", etat.tx.toFixed(3)); s.setProperty("--ty", etat.ty.toFixed(3));
+      const x = etat.tx.toFixed(2), y = etat.ty.toFixed(2);            // téléphone immobile : on n'écrit rien, rien n'est recalculé
+      if (x !== etat.x) s.setProperty("--tx", etat.x = x);
+      if (y !== etat.y) s.setProperty("--ty", etat.y = y);
     }
     etat.raf = requestAnimationFrame(boucle);
   };
