@@ -75,12 +75,12 @@ Lancement sur iPhone seul (décidé en v180). Pour ajouter l'iPad plus tard : `T
 Aucun contenu sensible. Probablement 4+. Réponds « Non » à tout, sauf mention médicale/santé : « Conseils médicaux ou de santé » → « Non » (l'app ne donne pas de conseil médical, seulement des repères d'entraînement et un avertissement).
 
 ## Confidentialité de l'app (étiquettes « nutrition »)
-- **Collecte de données** : *Aucune donnée collectée.*
+- **Collecte de données**, seulement si la personne crée un compte : adresse e-mail, santé et forme, contenu utilisateur (notes, photos si l'option est activée), identifiant. Toutes « liées à toi », usage « fonctionnement de l'app ».
 - **Suivi (tracking)** : Non.
 - Si tu ajoutes Apple Santé : déclarer l'accès à HealthKit et l'usage (affichage dans l'app, pas de partage).
 
 ## Notes pour l'équipe de validation
-- Application sans compte : aucun identifiant nécessaire.
+- Compte facultatif : tout se teste sans identifiant. Suppression du compte dans Réglages, Compte. Avant l'envoi : activer « Se connecter avec Apple », exigé dès que Google est proposé.
 - Le premium est un abonnement auto-renouvelable (voir ci-dessous) ; « Restaurer mon achat » est dans la fenêtre Premium.
 - Fonctions natives utilisées : retour haptique à la validation d'une série, notifications locales de fin de repos, copie de secours des données dans les fichiers de l'app, appareil photo (photos de progression, import d'un programme papier).
 - Tout fonctionne hors ligne, vue 3D comprise : les modèles sont embarqués.

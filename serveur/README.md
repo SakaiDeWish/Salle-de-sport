@@ -1,7 +1,7 @@
 # Comptes et sauvegarde en ligne
 
-L'app est prête. Il manque un serveur à toi : un projet Supabase gratuit. Compte environ 30 minutes, depuis un ordinateur.
-Tant que les étapes 1 à 3 ne sont pas faites, l'app n'affiche rien et n'envoie rien.
+Le serveur est un projet Supabase gratuit. Les étapes 1 à 3 sont faites depuis la v208 ; elles servent si on doit un jour recréer le projet (environ 30 minutes).
+Si `COMPTE_URL` est vide, l'app n'affiche rien et n'envoie rien.
 
 ## 1. Le projet (5 min)
 
@@ -28,7 +28,7 @@ Tant que les étapes 1 à 3 ne sont pas faites, l'app n'affiche rien et n'envoie
 Ces deux valeurs sont publiques par nature : elles sont visibles dans l'app de tout le monde, et ce sont les règles de `schema.sql` qui protègent les données.
 **Ne donne jamais** la clé `secret` ou `service_role`, le mot de passe de la base, ni le secret de Google : ni à Claude, ni dans le code.
 
-Ensuite, remplace le texte de `confidentialite.html` par celui de `serveur/confidentialite-compte.md`, le jour même.
+Fait le 26 décembre 2026, avec la page `confidentialite.html` mise à jour le même jour (v208).
 
 ## 4. L'e-mail (quand tu veux)
 
