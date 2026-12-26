@@ -60,7 +60,7 @@ const { ouvrir } = require('./lib.js');
   ok(await p.evaluate(() => { const t = [...document.querySelectorAll('.badges-zone .badge-tile:not(.badge-ok)')]; return t.length && t.every(x => /Badge secret/.test(x.textContent)); }), 'les secrets restent secrets');
   await p.screenshot({ path: 'bd1-secrets.png' });
   await p.evaluate(() => document.querySelector('[data-bfam="seances"]').click()); await p.evaluate(() => document.querySelector('.badge-tile.badge-ok').click()); await p.waitForTimeout(900);
-  ok(/étoile/.test(await p.evaluate(() => document.getElementById('oj-gain')?.textContent || '')) && /^Bronze · obtenu/.test(await p.evaluate(() => document.getElementById('oj-pill').textContent)), 'le jalon dit le métal et la récompense');
+  ok(/étoile/.test(await p.evaluate(() => document.getElementById('oj-gain')?.textContent || '')) && /^Bronze, obtenu/.test(await p.evaluate(() => document.getElementById('oj-pill').textContent)), 'le jalon dit le métal et la récompense');
   await p.screenshot({ path: 'bd1-jalon.png' }); await p.evaluate(() => document.querySelector('#opale-jalon .oj-close').click());
 
   /* Fin de séance : le badge gagné est annoncé dans le résumé, avec sa date. */

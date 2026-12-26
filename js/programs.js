@@ -115,9 +115,9 @@ if (!loadJSON(STORAGE_KEYS.program, null)) document.querySelector('#pp-menu [dat
 
 /* ---------- Modèles prêts à l'emploi ---------- */
 const PROGRAM_TEMPLATES = [
-  { key: "fbdeb", nom: "Full body débutant · 3 j", params: { prenom: "", objectif: "forme", niveau: "debutant", jours: 3, materiel: "salle", priorite: null, split: "fullbody" } },
-  { key: "hautbas", nom: "Haut / Bas · 4 j", params: { prenom: "", objectif: "masse", niveau: "intermediaire", jours: 4, materiel: "salle", priorite: null, split: "split" } },
-  { key: "ppl", nom: "Push Pull Legs · 3 j", params: { prenom: "", objectif: "masse", niveau: "intermediaire", jours: 3, materiel: "salle", priorite: null, split: "split" } }
+  { key: "fbdeb", nom: "Full body débutant, 3 j", params: { prenom: "", objectif: "forme", niveau: "debutant", jours: 3, materiel: "salle", priorite: null, split: "fullbody" } },
+  { key: "hautbas", nom: "Haut / Bas, 4 j", params: { prenom: "", objectif: "masse", niveau: "intermediaire", jours: 4, materiel: "salle", priorite: null, split: "split" } },
+  { key: "ppl", nom: "Push Pull Legs, 3 j", params: { prenom: "", objectif: "masse", niveau: "intermediaire", jours: 3, materiel: "salle", priorite: null, split: "split" } }
 ];
 
 function instantiateTemplate(t) {
@@ -133,7 +133,7 @@ function instantiateTemplate(t) {
 /* ---------- Liste des programmes ---------- */
 function programStats(p) {
   const exos = p.days.reduce((n, d) => n + d.exercices.length, 0);
-  return `${p.days.length} séance${p.days.length > 1 ? "s" : ""}/sem. · ${exos} exercices`;
+  return `${p.days.length} séance${p.days.length > 1 ? "s" : ""}/sem., ${exos} exercices`;
 }
 
 function renderProgramsPanel() {
@@ -167,8 +167,8 @@ function renderProgramsPanel() {
         <div class="card prog-card ${p.id === activeId ? "prog-active" : ""}">
           <div class="history-head">
             <div>
-              <h3 class="prog-name">${esc(p.nom)} ${p.id === activeId ? '<span class="tag tag-custom">ACTIF</span>' : ""}</h3>
-              <p class="day-focus">${sourceLabels[p.source] || ""} · ${programStats(p)}${p.objectifLabel ? " · " + esc(p.objectifLabel) : ""}</p>
+              <h3 class="prog-name">${esc(p.nom)} ${p.id === activeId ? '<span class="tag tag-custom">Actif</span>' : ""}</h3>
+              <p class="day-focus">${[sourceLabels[p.source], programStats(p), p.objectifLabel && esc(p.objectifLabel.toLowerCase())].filter(Boolean).join(", ")}</p>
             </div>
             <div class="history-actions prog-actions">
               ${p.id !== activeId ? `<button class="btn btn-primary btn-sm p-act" data-id="${p.id}">Activer</button>` : ""}
@@ -468,7 +468,7 @@ function renderBuilder() {
           ${b.days.length > 1 ? `<button class="btn btn-danger-ghost btn-sm b-day-del" data-d="${d}" title="Supprimer la séance">${icon("trash")}</button>` : ""}
         </div>
 
-        ${day.exercices.length === 0 ? `<p class="video-hint">Séance vide — ajoute des exercices.</p>` : ""}
+        ${day.exercices.length === 0 ? `<p class="video-hint">Séance vide : ajoute des exercices.</p>` : ""}
         ${day.exercices.map((l, i) => `
           <div class="b-row ${l.superset ? "b-superset" : ""}" data-d="${d}" data-i="${i}">
             <span class="b-grip" title="Glisser pour réordonner">⠿</span>
@@ -636,7 +636,7 @@ function renderBuilder() {
     b.jours = b.days.length;
     b.days.forEach((day, i) => {
       day.numero = i + 1;
-      day.focus = day.focus || [...new Set(day.exercices.map(l => LABELS.groupes[l.exercice.groupe]))].slice(0, 4).join(" · ");
+      day.focus = day.focus || listeMuscles([...new Set(day.exercices.map(l => LABELS.groupes[l.exercice.groupe]))].slice(0, 4).join(" · "));
     });
     if (b.days.every(d => d.exercices.length === 0)) { toast("Ajoute au moins un exercice avant d'enregistrer.", 3000); return; }
     upsertProgram(b);
@@ -652,9 +652,9 @@ function renderBuilder() {
 /* ---------- « Refaire ça » : programme depuis une séance passée ---------- */
 function createProgramFromRecord(record) {
   const p = newEmptyProgram();
-  p.nom = record.nom.replace(/ \(bis\)$/, "") + " — programme";
+  p.days[0].titre = titreSeul(record.nom.replace(/ \(bis\)$/, ""));
+  p.nom = "Programme " + p.days[0].titre;
   p.source = "seance";
-  p.days[0].titre = record.nom;
   p.days[0].exercices = record.exercises.map(ex => {
     const ref = allExercisesForUI().find(e => e.id === ex.exId) ||
       { id: ex.exId, nom: ex.nom, groupe: ex.groupe, materiel: "halteres", niveau: "intermediaire", type: "iso" };

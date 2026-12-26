@@ -171,7 +171,7 @@ let poOuvert = -1;                                       // ligne du tableau dé
 document.addEventListener("remballe", () => { poOuvert = -1; });
 let poPlan = "annuel";
 const cellule = v => v === true ? `<span class="po-oui" aria-label="inclus">${icon("tick")}</span>`
-  : v === false ? `<span class="po-non" aria-label="non inclus">—</span>` : `<span class="po-val">${esc(v)}</span>`;
+  : v === false ? `<span class="po-non" role="img" aria-label="non inclus"></span>` : `<span class="po-val">${esc(v)}</span>`;
 
 /* Phrase de prix d'une formule : « 23,99 € la 1re année, puis 39,99 €/an » ou « 39,99 €/an ». */
 function phrasePrix(plan, bienvenue) {
@@ -199,16 +199,16 @@ function premiumOffreHtml(ctx = "fenetre", phares = true) {
   let action;
   if (enEssai) action = `
       <p class="po-etat">${icon("gem")} Essai gratuit actif jusqu'au ${new Date(e.jusqua).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.</p>
-      <button class="btn btn-primary btn-lg" type="button" data-po="achat"${id("prem-achat")}>S'abonner · ${phrasePrix(poPlan, bv)}</button>
+      <button class="btn btn-primary btn-lg" type="button" data-po="achat"${id("prem-achat")}>S'abonner, ${phrasePrix(poPlan, bv)}</button>
       <button class="btn btn-ghost btn-sm" type="button" data-po="stop"${id("prem-stop")}>Arrêter l'essai</button>`;
   else if (actif) action = `
-      <p class="po-etat">${icon("gem")} Premium actif${e.jusqua ? " jusqu'au " + new Date(e.jusqua).toLocaleDateString("fr-FR") : ""}${e.plan && P[e.plan] ? " · formule " + P[e.plan].nom.toLowerCase() : ""}. Merci ✦</p>
+      <p class="po-etat">${icon("gem")} Premium actif${e.jusqua ? " jusqu'au " + new Date(e.jusqua).toLocaleDateString("fr-FR") : ""}${e.plan && P[e.plan] ? ", formule " + P[e.plan].nom.toLowerCase() : ""}. Merci ✦</p>
       ${e.source === "simulation" || e.source === "dev" ? `<button class="btn btn-ghost btn-sm" type="button" data-po="stop"${id("prem-stop")}>Arrêter (test)</button>` : ""}`;
   else if (!essaiPris) action = `
       <button class="btn btn-primary btn-lg" type="button" data-po="essai"${id("prem-go")}>${icon("play")} Essayer ${PREMIUM_ESSAI_JOURS} jours gratuits</button>
       <p class="po-apres">Puis ${phrasePrix(poPlan, bv)}. Rien à payer pendant l'essai, annulable à tout moment.</p>`;
   else action = `
-      <button class="btn btn-primary btn-lg" type="button" data-po="achat"${id("prem-achat")}>S'abonner · ${phrasePrix(poPlan, bv)}</button>
+      <button class="btn btn-primary btn-lg" type="button" data-po="achat"${id("prem-achat")}>S'abonner, ${phrasePrix(poPlan, bv)}</button>
       <p class="po-apres">Ton essai gratuit a déjà été utilisé.</p>`;
   return `
     <div class="po" data-po-ctx="${ctx}">
@@ -224,8 +224,8 @@ function premiumOffreHtml(ctx = "fenetre", phares = true) {
       <div class="po-action">${action}</div>
       ${!PREMIUM_VERROUILLE ? `<p class="po-legal">Version de test : tout est déjà débloqué, l'essai et l'abonnement sont simulés (aucun paiement).</p>` : ""}
       <p class="po-legal">Abonnement renouvelé automatiquement à la fin de chaque période, sauf résiliation au moins 24 h avant, depuis les réglages de ton compte.
-        <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a> ·
-        <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Conditions</a> ·
+        <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a>
+        <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Conditions</a>
         <button class="po-lien" type="button" data-po="restaurer"${id("prem-restaure")}>Restaurer mon achat</button></p>
     </div>`;
 }

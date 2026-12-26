@@ -181,7 +181,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v204";
+const APP_VERSION = "v206";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -227,8 +227,8 @@ function settingsHtml() {
       </label>
       <div class="set-row">
         <span class="set-lab">Mode vacances<span class="set-sub">${typeof vacancesEnCours === "function" && vacancesEnCours()
-          ? "actif depuis le " + new Date(vacancesEnCours().debut).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + " · série conservée"
-          : "met la série en pause, sans rien perdre" + (estPremium() ? "" : " · Premium")}</span></span>
+          ? "actif depuis le " + new Date(vacancesEnCours().debut).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + ", série conservée"
+          : "met la série en pause, sans rien perdre" + (estPremium() ? "" : " (Premium)")}</span></span>
         <button class="btn ${typeof vacancesEnCours === "function" && vacancesEnCours() ? "btn-primary" : "btn-ghost"} btn-sm" id="set-vacances" type="button"
           aria-pressed="${typeof vacancesEnCours === "function" && !!vacancesEnCours()}" aria-label="Mode vacances">${icon("sun")}</button>
       </div>
@@ -331,8 +331,8 @@ function settingsHtml() {
         <input type="range" class="vol-range" id="set-vol" min="0" max="100" step="5"
           value="${volPct()}" aria-label="Volume du bip sonore"
           aria-valuetext="${volPct()} pour cent">
-        <p class="set-sub">Le curseur se relâche sur un bip d'essai. À 0 %, le bip se tait
-          — la vibration, elle, continue si elle est active.</p>
+        <p class="set-sub">Le curseur se relâche sur un bip d'essai. À 0 %, le bip se tait,
+          mais la vibration continue si elle est active.</p>
       </div>
       <label class="set-row set-check">
         <span class="set-lab">Vibration
@@ -357,7 +357,7 @@ function settingsHtml() {
       <label class="set-row set-check">
         <span class="set-lab">Rappel si un exercice traîne
           <span class="set-sub">Double vibration quand un exercice dépasse la durée prévue
-            par le programme — ses séries, plus ses repos. En séance libre, aucune durée
+            par le programme (ses séries, plus ses repos). En séance libre, aucune durée
             n'est prévue : pas de rappel.</span></span>
         <input type="checkbox" id="set-debord" ${debordOn() ? "checked" : ""}>
       </label>
@@ -557,7 +557,7 @@ function openSettings() {
   versionDuServiceWorker().then(v => {
     const sub = document.getElementById("set-version-sub");
     if (!sub || !v) return;
-    if (v === APP_VERSION) { sub.textContent = "À jour — c'est la dernière version publiée."; return; }
+    if (v === APP_VERSION) { sub.textContent = "À jour, c'est la dernière version publiée."; return; }
     sub.innerHTML = `Une version plus récente (<strong>${esc(v)}</strong>) est déjà
       téléchargée : recharge pour l'utiliser.`;
   });

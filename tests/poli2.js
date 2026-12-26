@@ -13,7 +13,7 @@ const { ouvrir } = require('./lib.js');
   }, [but, poids]);
   const etat = await joue('etat', 70); if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + '/poli-fete.png' });
   const palier = await joue('palier', 60), rien = await joue('rien', 60); console.log(JSON.stringify([etat, palier, rien]));
-  if (etat.fete !== 1 || etat.etoiles !== 15 || !/maintenant dégrossie · \+15 ★/.test(etat.texte)) pb.push('changement d\'état'); if (palier.fete || palier.etoiles !== 3 || !/Palier \d sur \d+ atteint · \+3 ★/.test(palier.texte)) pb.push('palier'); if (rien.fete || rien.etoiles || /★/.test(rien.texte)) pb.push('récompense de trop');
+  if (etat.fete !== 1 || etat.etoiles !== 15 || !/maintenant dégrossie, \+15 ★/.test(etat.texte)) pb.push('changement d\'état'); if (palier.fete || palier.etoiles !== 3 || !/Palier \d sur \d+ atteint, \+3 ★/.test(palier.texte)) pb.push('palier'); if (rien.fete || rien.etoiles || /★/.test(rien.texte)) pb.push('récompense de trop');
   if (etat.encore || palier.encore || rien.encore) pb.push('palier payé deux fois');
   console.log('PROBLÈMES', pb.length, pb.join(' | ')); console.log('ERR', JSON.stringify(err)); await b.close();
 })();

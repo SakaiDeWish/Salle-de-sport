@@ -50,7 +50,7 @@ async function pushProgrammerBrut(delaiSec, exName) {
     const sub = await pushAbonnement(false);
     if (!sub) return false;
     return await pushAppel("/programmer", { subscription: sub.toJSON(), delaiSec,
-      titre: "Repos terminé — on reprend", texte: exName || "" });
+      titre: "Repos terminé, on reprend", texte: exName || "" });
   } catch { return false; }
 }
 

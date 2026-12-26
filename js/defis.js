@@ -173,7 +173,7 @@ function majDefis() {
   const bloc = document.querySelector(".op-defis"); if (!bloc) return;
   const pris = defisReclames(), g = grandDefi(), attend = defisDuMois().filter(d => d.pris < 3 && d.val >= d.p[d.pris]).length;
   bloc.querySelector(".op-defis-liste").innerHTML = defisDeLaSemaine().map(d => defiLigneHtml(d, pris.includes(d.id))).join("");
-  bloc.querySelector(".df-tout").textContent = attend ? `Tout voir · ${attend} à prendre` : "Tout voir";
+  bloc.querySelector(".df-tout").textContent = attend ? `Tout voir, ${attend} à prendre` : "Tout voir";
   const l = bloc.querySelector(".df-ligne"), mot = { offre: "Un grand défi t'attend", cours: g.d && `${dfDit(g.d.type, g.val)} sur ${dfDit(g.d.type, g.d.cible)}, ${dfPl(g.reste, "jour")}`, gagne: "Relevé ! Récupère tes étoiles", passe: "Temps écoulé" }[g.etat];
   l.hidden = !mot; if (mot) l.innerHTML = `${grandePierre(g.part)}<span><strong>${esc(g.d.nom)}</strong><small>${mot}</small></span>${icon("chevron-right")}`;
 }

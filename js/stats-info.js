@@ -25,7 +25,7 @@ const STAT_INFO = {
     quoi: "Le nombre de séances que tu as terminées depuis le début.",
     calcul: "= nombre d'entrées dans l'historique",
     sert: "C'est le compteur qui prédit le mieux les résultats à long terme. Bien avant les charges soulevées, ce qui fait progresser c'est le nombre de fois où tu es venu.",
-    exemple: "Trois séances par semaine pendant un an font 156 séances — et cette régularité bat n'importe quel programme parfait suivi deux mois."
+    exemple: "Trois séances par semaine pendant un an font 156 séances, et cette régularité bat n'importe quel programme parfait suivi deux mois."
   },
   temps: {
     nom: "Temps total",
@@ -38,7 +38,7 @@ const STAT_INFO = {
     nom: "Volume total",
     quoi: "La somme de tous les poids multipliés par leurs répétitions.",
     calcul: "= Σ (charge × reps) sur toutes les séries",
-    sert: "C'est la mesure la plus directe du travail mécanique fourni. Sa progression semaine après semaine est le meilleur signal que l'entraînement avance — plus fiable qu'un record isolé.",
+    sert: "C'est la mesure la plus directe du travail mécanique fourni. Sa progression semaine après semaine est le meilleur signal que l'entraînement avance, plus fiable qu'un record isolé.",
     exemple: "5 séries de 10 reps à 100 kg = 5 × 10 × 100 = 5 000 kg de volume pour cet exercice."
   },
   regularite: {
@@ -46,7 +46,7 @@ const STAT_INFO = {
     quoi: "Ta moyenne réelle de séances hebdomadaires depuis la première.",
     calcul: "= nombre de séances ÷ nombre de semaines écoulées",
     sert: "À distinguer de ton objectif : c'est ce que tu fais, pas ce que tu vises. L'écart entre les deux dit si l'objectif est réaliste.",
-    exemple: "40 séances sur 16 semaines donnent 2,5 — si ton objectif est à 4, il est probablement trop haut."
+    exemple: "40 séances sur 16 semaines donnent 2,5. Si ton objectif est à 4, il est probablement trop haut."
   },
   reps: {
     nom: "Répétitions totales",
@@ -73,7 +73,7 @@ const STAT_INFO = {
     nom: "Streak",
     quoi: "Le nombre de semaines d'affilée où tu as atteint ton objectif.",
     calcul: "= semaines consécutives validées, en remontant depuis aujourd'hui",
-    sert: "La semaine en cours ne compte que si elle est déjà validée — le streak ne se casse donc pas un lundi matin. C'est l'indicateur d'assiduité le plus parlant.",
+    sert: "La semaine en cours ne compte que si elle est déjà validée : le streak ne se casse donc pas un lundi matin. C'est l'indicateur d'assiduité le plus parlant.",
     exemple: "Un streak de 6 veut dire six semaines de suite à l'objectif. Une semaine ratée le remet à zéro, pas les précédentes."
   },
   carats: {
@@ -100,7 +100,7 @@ const STAT_INFO = {
   rm1: {
     nom: "1RM estimé",
     quoi: "La charge que tu pourrais soulever une seule fois, déduite d'une série plus légère.",
-    calcul: "= charge × (1 + reps ÷ 30)   — formule d'Epley",
+    calcul: "= charge × (1 + reps ÷ 30), formule d'Epley",
     sert: "Évite d'avoir à tester un maximum réel, qui est risqué et fatigant. Sert surtout à calculer des pourcentages de travail.",
     exemple: "100 kg × 8 reps donnent 100 × (1 + 8/30) ≈ 127 kg. L'estimation devient peu fiable au-delà de 12 répétitions."
   },
@@ -115,14 +115,14 @@ const STAT_INFO = {
     nom: "Ressenti (RPE)",
     quoi: "La difficulté perçue de la séance, de 1 à 10.",
     calcul: "= note que tu donnes toi-même à la fin de la séance",
-    sert: "Le seul indicateur qui capte la fatigue, le sommeil et le stress — que les kilos ignorent complètement. Plusieurs séances faciles d'affilée à charges égales signalent qu'il est temps d'augmenter.",
+    sert: "Le seul indicateur qui capte la fatigue, le sommeil et le stress, que les kilos ignorent complètement. Plusieurs séances faciles d'affilée à charges égales signalent qu'il est temps d'augmenter.",
     exemple: "Un RPE de 9 sur une séance habituellement à 7 est souvent le signe d'une récupération insuffisante."
   },
   volumeMois: {
     nom: "Volume du mois",
     quoi: "La somme charge × reps des séances du mois en cours.",
     calcul: "= Σ (charge × reps) des séances du mois",
-    sert: "Se compare au mois précédent. C'est à ce pas de temps que la progression du volume devient lisible — la semaine est trop bruitée.",
+    sert: "Se compare au mois précédent. C'est à ce pas de temps que la progression du volume devient lisible : la semaine est trop bruitée.",
     exemple: "42 000 kg en janvier puis 47 000 en février : +12 %, une progression saine."
   },
   seancesMois: {
@@ -149,7 +149,7 @@ const STAT_INFO = {
   kcalCible: {
     nom: "Objectif calorique",
     quoi: "Le nombre de calories visé chaque jour selon ton objectif.",
-    calcul: "= TDEE + 300 (masse) · TDEE − 400 (sèche) · TDEE (maintien)",
+    calcul: "= TDEE + 300 (masse), TDEE − 400 (sèche), TDEE (maintien)",
     sert: "Des écarts volontairement modestes : au-delà, la prise se fait en gras et la perte attaque le muscle.",
     exemple: "Un déficit de 400 kcal par jour fait environ 0,4 kg de perte par semaine."
   }

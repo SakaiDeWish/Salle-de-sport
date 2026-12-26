@@ -40,7 +40,7 @@ const Natif = (function () {
     try {
       if (!(await notifPermission())) return false;
       await N.cancel({ notifications: [{ id: ID_REPOS }] });
-      await N.schedule({ notifications: [{ id: ID_REPOS, title: "Repos terminé — on reprend", body: texte || "",
+      await N.schedule({ notifications: [{ id: ID_REPOS, title: "Repos terminé, on reprend", body: texte || "",
         schedule: { at: new Date(Date.now() + delaiSec * 1000), allowWhileIdle: true } }] });
       return true;
     } catch { return false; }

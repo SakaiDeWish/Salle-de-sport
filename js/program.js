@@ -24,7 +24,7 @@ const GOAL_SCHEMES = {
     conseils: [
       "Mange en léger surplus calorique (+250 à +400 kcal/jour) avec 1,8 à 2,2 g de protéines par kilo de poids de corps.",
       "Cherche la surcharge progressive : ajoute du poids ou des répétitions à chaque semaine si possible.",
-      "Dors 7 à 9 h par nuit — c'est là que le muscle se construit.",
+      "Dors 7 à 9 h par nuit : c'est là que le muscle se construit.",
       "Termine tes séries à 1-3 répétitions de l'échec. Aller jusqu'à l'échec à chaque série coûte plus de fatigue sans gain supplémentaire.",
       "Prends des repos complets (2 à 3 min sur les gros mouvements) : c'est le volume que tu peux soulever qui construit le muscle, pas la course contre la montre."
     ]
@@ -99,7 +99,7 @@ const DAY_TEMPLATES = {
   },
   push: {
     titre: "Push (poussée)",
-    focus: "Pectoraux · Épaules · Triceps",
+    focus: "Pectoraux, épaules, triceps",
     slots: [
       { groupe: "pectoraux", type: "poly" },
       { groupe: "pectoraux", type: "poly" },
@@ -112,7 +112,7 @@ const DAY_TEMPLATES = {
   },
   pull: {
     titre: "Pull (tirage)",
-    focus: "Dos · Biceps · Arrière d'épaules",
+    focus: "Dos, biceps, arrière d'épaules",
     slots: [
       { groupe: "dos", type: "poly" },
       { groupe: "dos", type: "poly" },
@@ -125,7 +125,7 @@ const DAY_TEMPLATES = {
   },
   legs: {
     titre: "Legs (jambes)",
-    focus: "Quadriceps · Ischios · Fessiers · Mollets",
+    focus: "Quadriceps, ischios, fessiers, mollets",
     slots: [
       { groupe: "quadriceps", type: "poly" },
       { groupe: "quadriceps", type: "poly" },
@@ -138,7 +138,7 @@ const DAY_TEMPLATES = {
   },
   upper: {
     titre: "Haut du corps",
-    focus: "Pectoraux · Dos · Épaules · Bras",
+    focus: "Pectoraux, dos, épaules, bras",
     slots: [
       { groupe: "pectoraux", type: "poly" },
       { groupe: "dos", type: "poly" },
@@ -151,7 +151,7 @@ const DAY_TEMPLATES = {
   },
   lower: {
     titre: "Bas du corps",
-    focus: "Jambes · Fessiers · Abdos",
+    focus: "Jambes, fessiers, abdos",
     slots: [
       { groupe: "quadriceps", type: "poly" },
       { groupe: "ischios-fessiers", type: "poly" },

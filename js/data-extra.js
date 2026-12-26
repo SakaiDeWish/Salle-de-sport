@@ -342,16 +342,16 @@ const EXERCISES_EXTRA = [
     nom: "Développé militaire assis à la machine guidée",
     groupe: "epaules", materiel: "machine", niveau: "debutant", type: "poly",
     muscles: "Deltoïdes antérieur et moyen, triceps",
-    description: "Le développé au-dessus de la tête avec une barre montée sur rails verticaux : assis, dos plaqué, rien à équilibrer. En échange, la barre ne peut pas reculer au-dessus de la tête comme le fait une barre libre — elle reste devant le visage d'un bout à l'autre.",
+    description: "Le développé au-dessus de la tête avec une barre montée sur rails verticaux : assis, dos plaqué, rien à équilibrer. En échange, la barre ne peut pas reculer au-dessus de la tête comme le fait une barre libre : elle reste devant le visage d'un bout à l'autre.",
     execution: [
       "Règle le dossier presque vertical et place le banc pour que la barre descende devant le visage, à quelques centimètres du nez.",
       "Prise pronation un peu plus large que les épaules, coudes sous la barre, puis déverrouille-la du rail.",
       "Descends jusqu'au menton et pousse à la verticale : ne cherche pas à ramener la barre au-dessus de la tête, le rail ne le permet pas.",
-      "Incliner le dossier d'environ 20° rapproche la barre de l'aplomb de l'épaule — son bras de levier passe de 22 à 13 cm, mais le haut des pectoraux prend alors une part du travail."
+      "Incliner le dossier d'environ 20° rapproche la barre de l'aplomb de l'épaule : son bras de levier passe de 22 à 13 cm, mais le haut des pectoraux prend alors une part du travail."
     ],
     erreurs: [
       "Banc mal placé : trop en arrière la barre racle le visage, trop en avant l'épaule part en flexion extrême.",
-      "Cambrer le bas du dos pour aider — le dossier est là pour l'en empêcher.",
+      "Cambrer le bas du dos pour aider : le dossier est là pour l'en empêcher.",
       "Croire que bras tendus est un repos : la barre reste devant l'épaule, le deltoïde ne relâche jamais."
     ],
     videoQuery: "développé militaire assis machine guidée smith technique épaules"
@@ -1596,7 +1596,7 @@ const EXERCISES_TROUS = [
     execution: [
       "Banc réglé entre 30 et 45° : au-delà, ce sont les épaules qui prennent le travail.",
       "Prise un peu plus large que les épaules, omoplates serrées et basses, pieds ancrés au sol.",
-      "Descends la barre vers le HAUT des pectoraux, sous les clavicules — pas au milieu du sternum.",
+      "Descends la barre vers le HAUT des pectoraux, sous les clavicules, pas au milieu du sternum.",
       "Pousse en gardant les coudes à environ 45° du buste, sans verrouiller sèchement en haut."
     ],
     erreurs: [
@@ -1712,14 +1712,14 @@ const EXERCISES_LSIT = [
     muscles: "Grand droit, fléchisseurs de hanche, quadriceps, triceps, grand dorsal (dépression scapulaire)",
     description: "La forme de référence : assis entre deux barres parallèles, bras verrouillés qui poussent le corps vers le haut, bassin décollé, jambes tendues à l'horizontale. Un gainage en compression totale, tenu au temps.",
     execution: [
-      "Mains sur les barres, bras verrouillés, épaules BASSES et éloignées des oreilles — c'est la moitié de l'exercice.",
+      "Mains sur les barres, bras verrouillés, épaules BASSES et éloignées des oreilles : c'est la moitié de l'exercice.",
       "Pousse fort vers le sol pour décoller le bassin : les fesses ne traînent jamais.",
       "Tends les jambes devant, genoux verrouillés, jusqu'à l'horizontale, pointes tendues.",
       "Tiens en respirant : le temps sous tension EST l'exercice. Descends dès que les genoux fléchissent."
     ],
     erreurs: [
       "Épaules qui remontent vers les oreilles : l'appui devient passif.",
-      "Genoux fléchis pour gagner de la hauteur — c'est alors un L-sit groupé, pas un L-sit tendu.",
+      "Genoux fléchis pour gagner de la hauteur : c'est alors un L-sit groupé, pas un L-sit tendu.",
       "Bassin qui recule au lieu de rester sous les épaules.",
       "Tenir en apnée : la position lâche d'un coup au lieu de se contrôler."
     ],
@@ -1739,7 +1739,7 @@ const EXERCISES_LSIT = [
     ],
     erreurs: [
       "Bassin resté au sol : sans décollement, ce n'est plus l'exercice.",
-      "Cuisses sous l'horizontale, genoux qui pendent — le couple disparaît avec elles.",
+      "Cuisses sous l'horizontale, genoux qui pendent : le couple disparaît avec elles.",
       "Épaules qui remontent vers les oreilles.",
       "S'aider d'un balancement du buste pour lancer la position."
     ],
@@ -1798,11 +1798,11 @@ const EXERCISES_STATIQUES = [
     nom: "Planche à long levier",
     groupe: "abdos", materiel: "poids-du-corps", niveau: "avance", type: "iso",
     muscles: "Transverse, grand droit, grand dorsal, grand fessier",
-    description: "La planche avec les coudes avancés loin devant les épaules. Le corps s'allonge et s'aplatit, et le moment anti-extension à la hanche passe à une fois et demie celui de la planche standard. Les avant-bras portent pourtant MOINS de poids — c'est le tronc qui prend tout.",
+    description: "La planche avec les coudes avancés loin devant les épaules. Le corps s'allonge et s'aplatit, et le moment anti-extension à la hanche passe à une fois et demie celui de la planche standard. Les avant-bras portent pourtant MOINS de poids : c'est le tronc qui prend tout.",
     execution: [
       "Pars en planche classique, coudes sous les épaules.",
       "Avance les coudes centimètre par centimètre vers l'avant : les épaules reculent derrière eux et le corps s'aplatit.",
-      "Arrête-toi à la limite où le bassin reste rentré et les lombaires plates — pas un centimètre de plus.",
+      "Arrête-toi à la limite où le bassin reste rentré et les lombaires plates, pas un centimètre de plus.",
       "Dix à vingt secondes suffisent : c'est une position de surcharge, pas d'endurance."
     ],
     erreurs: [
@@ -1866,7 +1866,7 @@ const EXERCISES_STATIQUES = [
       "Change de jambe et fais le même temps des deux côtés, même si le second est plus dur."
     ],
     erreurs: [
-      "Genou d'appui qui part vers l'intérieur — l'erreur la plus fréquente et la plus coûteuse.",
+      "Genou d'appui qui part vers l'intérieur : l'erreur la plus fréquente et la plus coûteuse.",
       "Bassin qui glisse vers le haut du mur pour soulager la cuisse.",
       "Prendre appui sur les mains posées sur la cuisse.",
       "Jambe libre qui redescend au sol sans qu'on s'en aperçoive."
@@ -1913,7 +1913,7 @@ const EXERCISES_LOMBAIRES = [
       "Remonte jusqu'à l'alignement du corps et arrête-toi là : au-delà, c'est de l'hyper-extension, pas de l'amplitude."
     ],
     erreurs: [
-      "Dépasser l'alignement en haut — l'erreur la plus fréquente, et la seule qui blesse.",
+      "Dépasser l'alignement en haut : l'erreur la plus fréquente, et la seule qui blesse.",
       "Arrondir le dos en bas pour gagner quelques centimètres.",
       "Charger avant de tenir 15 répétitions propres au poids du corps.",
       "Tenir le disque loin de la poitrine : le bras de levier change, la charge utile aussi."
@@ -1962,7 +1962,7 @@ const EXERCISES_POMPES = [
     nom: "Pompes sur les genoux",
     groupe: "pectoraux", materiel: "poids-du-corps", niveau: "debutant", type: "poly",
     muscles: "Pectoraux, triceps, deltoïdes antérieurs, gainage",
-    description: "Les pompes avec l'appui avancé aux genoux : 52,8 % du poids du corps sur les mains au lieu de 66,3 %, soit un cinquième de moins. Le geste ne change pas d'un degré — seul le levier raccourcit.",
+    description: "Les pompes avec l'appui avancé aux genoux : 52,8 % du poids du corps sur les mains au lieu de 66,3 %, soit un cinquième de moins. Le geste ne change pas d'un degré, seul le levier raccourcit.",
     execution: [
       "Genoux au sol, chevilles croisées ou pieds relevés, mains un peu plus écartées que les épaules.",
       "Aligne épaules, hanches et genoux : la ligne est plus courte que celle des pompes, elle doit rester aussi droite.",
@@ -1982,7 +1982,7 @@ const EXERCISES_POMPES = [
     nom: "Pompes inclinées (mains surélevées)",
     groupe: "pectoraux", materiel: "poids-du-corps", niveau: "debutant", type: "poly",
     muscles: "Pectoraux, triceps, deltoïdes antérieurs, gainage",
-    description: "Les pompes mains posées sur une chaise basse, un banc ou un rebord. Contrairement aux genoux, ce n'est pas la répartition du poids qui change : c'est l'angle du bras. Plus l'appui est haut, moins les bras portent — d'où une progression continue, en descendant l'appui.",
+    description: "Les pompes mains posées sur une chaise basse, un banc ou un rebord. Sur les genoux, c'est la répartition du poids qui change ; ici, l'angle du bras. Plus l'appui est haut, moins les bras portent, d'où une progression continue en descendant l'appui.",
     execution: [
       "Mains sur une chaise basse ou un banc stable, un peu plus écartées que les épaules.",
       "Recule les pieds jusqu'à ce que le corps forme une ligne droite de la tête aux talons.",
@@ -1990,7 +1990,7 @@ const EXERCISES_POMPES = [
       "Pour progresser, baisse l'appui : chaise, puis marche d'escalier, puis sol. Le geste ne change jamais."
     ],
     erreurs: [
-      "Appui instable ou à roulettes — la première chose à vérifier avant la technique.",
+      "Appui instable ou à roulettes : la première chose à vérifier avant la technique.",
       "Bassin qui s'affaisse : la ligne du corps compte autant qu'aux pompes au sol.",
       "Mains trop en avant des épaules, ce qui charge l'épaule au lieu du pectoral.",
       "Rester sur la même hauteur des mois : l'appui est fait pour descendre."
@@ -2019,7 +2019,7 @@ const EXERCISES_CLASSIQUES = [
     nom: "Pistol squat (squat une jambe)",
     groupe: "quadriceps", materiel: "poids-du-corps", niveau: "avance", type: "poly",
     muscles: "Quadriceps, grand fessier, ischio-jambiers, adducteurs, gainage",
-    description: "Le squat complet sur une seule jambe, l'autre tendue devant. Tout le poids du corps sur un quadriceps, sur une amplitude plus profonde qu'un squat à deux jambes — et une exigence de mobilité de cheville que la force seule ne compense pas.",
+    description: "Le squat complet sur une seule jambe, l'autre tendue devant. Tout le poids du corps sur un quadriceps, sur une amplitude plus profonde qu'un squat à deux jambes, avec une exigence de mobilité de cheville que la force seule ne compense pas.",
     execution: [
       "Debout sur une jambe, l'autre tendue devant à l'horizontale, bras tendus devant en contrepoids.",
       "Descends lentement en gardant le talon d'appui AU SOL : c'est la cheville qui décide de la profondeur, pas la cuisse.",
@@ -2028,7 +2028,7 @@ const EXERCISES_CLASSIQUES = [
     ],
     erreurs: [
       "Talon qui décolle : la cheville manque de mobilité, et la descente devient une chute.",
-      "Genou qui part vers l'intérieur — l'erreur qui blesse.",
+      "Genou qui part vers l'intérieur : l'erreur qui blesse.",
       "Jambe libre qui touche le sol : ce n'est plus un pistol.",
       "Vouloir la version complète avant de tenir la descente contrôlée sur une boîte."
     ],
@@ -2039,7 +2039,7 @@ const EXERCISES_CLASSIQUES = [
     nom: "Jumping jacks",
     groupe: "epaules", materiel: "poids-du-corps", niveau: "debutant", type: "poly",
     muscles: "Deltoïdes moyens, mollets, adducteurs et abducteurs de hanche",
-    description: "Le mouvement d'échauffement le plus universel : sauts pieds joints / pieds écartés, bras qui montent et descendent sur les côtés. Ce n'est pas un exercice de renforcement — c'est une montée en température qui mobilise les épaules et les hanches dans toute leur amplitude.",
+    description: "Le mouvement d'échauffement le plus universel : sauts pieds joints / pieds écartés, bras qui montent et descendent sur les côtés. Il ne renforce pas les muscles, il les échauffe : une montée en température qui mobilise les épaules et les hanches dans toute leur amplitude.",
     execution: [
       "Debout, pieds joints, bras le long du corps.",
       "Saute en écartant les pieds et en montant les bras jusqu'au-dessus de la tête, mains presque jointes.",
@@ -2048,7 +2048,7 @@ const EXERCISES_CLASSIQUES = [
     ],
     erreurs: [
       "Bras qui s'arrêtent à hauteur d'épaules : l'amplitude d'épaule est justement l'intérêt du mouvement.",
-      "Réception raide, genoux verrouillés — les chevilles et les genoux prennent tout.",
+      "Réception raide, genoux verrouillés : les chevilles et les genoux prennent tout.",
       "Dos cambré quand les bras montent, faute de mobilité d'épaule.",
       "En faire un exercice de force : ce n'en est pas un."
     ],
@@ -2069,7 +2069,7 @@ const EXERCISES_CLASSIQUES = [
     erreurs: [
       "Tirer seulement jusqu'au menton : il manque alors 15 cm pour que le passage soit possible.",
       "Chercher à passer avec les bras avant que la poitrine soit assez haute.",
-      "Balancer les jambes pour compenser un manque de traction — le kipping cache le problème, il ne le règle pas.",
+      "Balancer les jambes pour compenser un manque de traction : le kipping cache le problème, il ne le règle pas.",
       "Se laisser retomber en fin de série : c'est là que l'épaule paie."
     ],
     videoQuery: "muscle up barre fixe technique passage transition"
@@ -2096,7 +2096,7 @@ const EXERCISES_COMBLE = [
     nom: "Extension mollets à l'âne (donkey)",
     groupe: "mollets", materiel: "machine", niveau: "intermediaire", type: "iso",
     muscles: "Gastrocnémiens, soléaire",
-    description: "Buste penché à l'horizontale, charge sur les hanches, avant-pieds sur une cale. La hanche fléchie met le gastrocnémien en position allongée d'un bout à l'autre de la série — ce que la version debout ne fait pas, puisque le muscle y traverse deux articulations tendues.",
+    description: "Buste penché à l'horizontale, charge sur les hanches, avant-pieds sur une cale. La hanche fléchie met le gastrocnémien en position allongée d'un bout à l'autre de la série, ce que la version debout ne fait pas, puisque le muscle y traverse deux articulations tendues.",
     execution: [
       "Avant-pieds sur la cale, talons dans le vide, jambes tendues.",
       "Penche le buste jusqu'à l'horizontale, mains en appui devant, charge posée sur le bas du dos.",
@@ -2106,7 +2106,7 @@ const EXERCISES_COMBLE = [
     erreurs: [
       "Genoux fléchis : le gastrocnémien se relâche et le soléaire prend tout.",
       "Rebondir en bas au lieu de tenir l'étirement.",
-      "Amplitude écourtée en haut — c'est là que le mollet travaille le plus.",
+      "Amplitude écourtée en haut : c'est là que le mollet travaille le plus.",
       "Dos rond : le bassin bascule et la charge glisse."
     ],
     videoQuery: "donkey calf raise mollets âne technique buste penché"
@@ -2155,7 +2155,7 @@ const EXERCISES_COMBLE = [
     nom: "Farmer walk (port de charge)",
     groupe: "dos", materiel: "halteres", niveau: "debutant", type: "poly",
     muscles: "Trapèzes, avant-bras et grip, gainage, moyen fessier, quadriceps",
-    description: "Marcher en portant lourd des deux mains. C'est un patron de mouvement que la bibliothèque n'avait pas du tout : tout le reste pousse, tire ou fléchit, celui-ci ne fait que RÉSISTER — à l'affaissement, à l'inclinaison, au lâcher de mains. Il se mesure en temps ou en distance, jamais en répétitions.",
+    description: "Marcher en portant lourd des deux mains. C'est un patron de mouvement que la bibliothèque n'avait pas du tout. Tout le reste pousse, tire ou fléchit, celui-ci ne fait que RÉSISTER : à l'affaissement, à l'inclinaison, au lâcher de mains. Il se mesure en temps ou en distance, jamais en répétitions.",
     execution: [
       "Prends une charge dans chaque main, debout, bras le long du corps.",
       "Redresse-toi : poitrine haute, épaules basses et en arrière, côtes fermées.",
@@ -2166,7 +2166,7 @@ const EXERCISES_COMBLE = [
       "Épaules enroulées vers l'avant, dos rond : la charge est trop lourde.",
       "Se pencher du côté le plus chargé quand les deux charges diffèrent.",
       "Petits pas précipités qui font balancer les charges.",
-      "Continuer une fois la posture cassée — c'est là que le dos prend."
+      "Continuer une fois la posture cassée : c'est là que le dos prend."
     ],
     videoQuery: "farmer walk port de charge technique gainage trapèzes"
   },
@@ -2195,7 +2195,7 @@ const EXERCISES_COMBLE = [
     nom: "Crunch inversé",
     groupe: "abdos", materiel: "poids-du-corps", niveau: "debutant", type: "iso",
     muscles: "Grand droit (partie basse), transverse",
-    description: "L'inverse du crunch : le buste reste au sol et c'est le BASSIN qui s'enroule vers les côtes. Le mouvement se fait par le bas du grand droit, et non par les fléchisseurs de hanche — à condition de ne pas se servir des jambes comme d'un balancier.",
+    description: "L'inverse du crunch : le buste reste au sol et c'est le BASSIN qui s'enroule vers les côtes. Le mouvement se fait par le bas du grand droit, et non par les fléchisseurs de hanche, à condition de ne pas se servir des jambes comme d'un balancier.",
     execution: [
       "Allongé sur le dos, mains à plat de chaque côté, genoux repliés au-dessus des hanches.",
       "Enroule le bassin vers les côtes : ce sont les fesses qui décollent, pas seulement les pieds.",
@@ -2215,7 +2215,7 @@ const EXERCISES_COMBLE = [
     nom: "Fentes latérales",
     groupe: "quadriceps", materiel: "poids-du-corps", niveau: "intermediaire", type: "poly",
     muscles: "Quadriceps, grand fessier, moyen fessier, adducteurs",
-    description: "Le seul mouvement de jambes de la bibliothèque qui travaille DE CÔTÉ. Tout le reste — squats, fentes, presses — se passe dans le plan avant-arrière ; les adducteurs et le moyen fessier n'y sont sollicités qu'en stabilisateurs. Ici ils travaillent en amplitude.",
+    description: "Le seul mouvement de jambes de la bibliothèque qui travaille DE CÔTÉ. Tout le reste (squats, fentes, presses) se passe dans le plan avant-arrière ; les adducteurs et le moyen fessier n'y sont sollicités qu'en stabilisateurs. Ici ils travaillent en amplitude.",
     execution: [
       "Debout, pieds écartés de la largeur des hanches, pointes vers l'avant.",
       "Fais un grand pas sur le côté et plie CETTE jambe, l'autre restant tendue.",

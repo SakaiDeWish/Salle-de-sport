@@ -53,6 +53,11 @@ const ClubDemo = (function () {
     { id: "f3", auteur: G[0], il: "hier", type: "palier", titre: "Taillée", etape: 2, bravos: [1, 3, 5, 6, 8] },
     { id: "f4", auteur: G[1], il: "hier", type: "seance", titre: "Haut du corps", img: "mains", chiffres: [["Temps", "44 min"], ["Volume", "5,1 t"], ["Séries", "15"]], carats: 3, mot: "", bravos: [3, 9, 0] },
     { id: "f5", auteur: G[7], il: "il y a 2 jours", type: "seance", titre: "Soulevé de terre", img: "sol", chiffres: [["Temps", "39 min"], ["Volume", "3,8 t"], ["Séries", "14"]], carats: 1, mot: "Avec Camille et Salomé, ça passe plus vite.", bravos: [8, 5] }];
+  /* Toutes les personnes de l'aperçu : but, rythme, et si elles te suivent. L'auteur d'un programme a le but et le rythme de son programme. */
+  const NOMS = ["Lina", "Théo", "nora.lift", "Bastien", "Maëlle", "Tom_B", "sami.k", "Jade", "Hugo L.", "Anaïs", "Rayan", "Eva", "Paul-É.", "Mina", "Axel", "Zoé B.", "Nils", "Louna", "Idris", "Clara", "Gab", "Manon", "Élio", "Sarah", "Victor", "Nour", "Malo", "Alix", "Ismaël"];
+  const M = [...G, ...NOMS.filter(n => !G.some(g => g.nom === n)).map((nom, k) => ({ nom, carats: 40 + k * 73 % 560, visage: (k + 3) % CLUB_VISAGES }))];
+  M.forEach((m, k) => { const p = progs.find(x => x.auteur === m); Object.assign(m, { but: p ? p.params.objectif : ["masse", "forme", "force"][k % 3], jours: p ? p.params.jours : 2 + k % 4, teSuit: k % 4 === 0, abonnes: 12 + k * 37 % 210, suit: 8 + k * 23 % 90 }); });
+  const plat = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   /* Notes : [moyenne, nombre] et les commentaires (qui, note, quand, texte). */
   const notes = {
     d1: [4.7, 96, [[9, 5, "il y a 3 jours", "Mon squat a repris après des mois au même poids."], [1, 4, "il y a 2 semaines", "Très bien, mais compte une bonne heure par séance."], [6, 5, "il y a 1 mois", ""]]],
@@ -63,7 +68,7 @@ const ClubDemo = (function () {
     d6: [5, 2, [[2, 5, "hier", "Idéal après une pause."]]],
     d7: [4.6, 49, [[2, 5, "il y a 2 jours", "Fait en vacances, dans une chambre d'hôtel."]]], d8: [4.4, 27, [[3, 4, "il y a 3 semaines", "Exigeant."]]], d9: [4.7, 63, [[8, 5, "il y a 4 jours", "Je tiens enfin le rythme."], [0, 4, "il y a 2 semaines", ""]]],
     d10: [4.3, 22, []], d11: [4.5, 19, [[6, 5, "il y a 1 semaine", "Mes genoux disent merci."]]], d12: [4.6, 31, [[9, 5, "il y a 1 mois", "Tout ce qu'il faut, rien de trop."]]], d13: [4.5, 34, [[2, 4, "il y a 5 jours", "Les épaules brûlent, dans le bon sens."]]], d14: [4.8, 11, []] };
-  const garde = l => { const e = clubEtat(); return l.filter(x => !e.masques.includes(x.id) && !e.bloques.includes(x.auteur.nom)); };
+  const garde = l => { const e = clubEtat(); return l.filter(x => !e.masques.includes(x.id) && !e.masques.includes("@" + x.auteur.nom) && !e.bloques.includes(x.auteur.nom)); };
   const libres = l => { const x = clubEtat().bloques; return l.map(k => G[k]).filter(g => !x.includes(g.nom)); };       // sans les personnes bloquées
   const publies = [];                                                      // publications pendant l'aperçu : en mémoire, jamais enregistrées
   return {
@@ -86,9 +91,29 @@ const ClubDemo = (function () {
     },
     noter(id, n, t) { clubEcrire({ avis: [...clubEtat().avis.filter(a => a.id !== id), ...(n ? [{ id, n, t, d: Date.now() }] : [])] }); },
     ouvrir(id) { const m = clubEtat().miens.find(x => x.id === id), p = progs.find(x => x.id === id); return partageProgramme(m ? m.c : partageCompact({ ...generateProgram(p.params), nom: p.nom })); },
+    /* Les personnes : ni celles qu'on a bloquées, ni celles qu'on a signalées. */
+    membres() { const e = clubEtat(); return M.filter(m => !e.bloques.includes(m.nom) && !e.masques.includes("@" + m.nom)); },
+    membre(nom) {
+      const m = this.membres().find(x => x.nom === nom); if (!m) return null; const k = M.indexOf(m), n = clubEtat().suivis.includes(nom) ? 1 : 0;
+      const vues = this.fil().filter(f => f.auteur.nom === nom && f.type === "seance").map(f => ({ titre: f.titre, il: f.il, chiffres: f.chiffres }));
+      const autres = ["Haut du corps", "Bas du corps", "Corps entier", "Dos et biceps", "Pectoraux et triceps"], quand = ["il y a 3 jours", "il y a 5 jours", "il y a 1 semaine"];
+      for (let i = 0; vues.length < 3; i++) vues.push({ titre: autres[(k + i) % 5], il: quand[i], chiffres: [["Temps", `${34 + (k * 7 + i * 11) % 32} min`], ["Séries", String(12 + (k + i * 3) % 9)]] });
+      return { ...m, abonnes: m.abonnes + n, seances: vues, programmes: this.programmes("aimes").filter(p => !p.moi && p.auteur.nom === nom) };
+    },
+    /* Par pseudo, sans tenir compte des accents ni des majuscules : les pseudos qui commencent ainsi d'abord. */
+    chercher(t) { const q = plat(t); return q ? this.membres().filter(m => plat(m.nom).includes(q)).sort((a, b) => plat(b.nom).startsWith(q) - plat(a.nom).startsWith(q) || plat(a.nom).localeCompare(plat(b.nom))) : []; },
+    /* Qui suivre : la raison est toujours dite, et jamais inventée quand l'app ne sait rien de toi. */
+    decouvrir() {
+      const e = clubEtat(), p = loadJSON(STORAGE_KEYS.profil, null) || {}, mien = maPierre().etape;
+      return this.membres().filter(m => !e.suivis.includes(m.nom)).map(m => {
+        const but = !!p.objectif && m.but === p.objectif, jours = !!p.jours && m.jours === Number(p.jours), pierre = etatPierre(m.carats).etape === mien;
+        return { ...m, n: (m.teSuit ? 4 : 0) + (but ? 3 : 0) + (jours ? 2 : 0) + (pierre ? 1 : 0), raison: m.teSuit ? "Te suit déjà" : but && jours ? "Même objectif et même rythme que toi" : but ? "Même objectif que toi" : jours ? "Même rythme que toi" : pierre ? "Une pierre proche de la tienne" : "" };
+      }).sort((a, b) => b.n - a.n).slice(0, 8);
+    },
+    pris(nom) { const q = plat(nom); return M.some(m => plat(m.nom) === q); },
     classement() {
-      const moi = clubMaSemaine(), noms = ["Lina", "Théo", "nora.lift", "Bastien", "Maëlle", "Tom_B", "sami.k", "Jade", "Hugo L.", "Anaïs", "Rayan", "Eva", "Paul-É.", "Mina", "Axel", "Zoé B.", "Nils", "Louna", "Idris", "Clara", "Gab", "Manon", "Élio", "Sarah", "Victor", "Nour", "Malo", "Alix", "Ismaël"], j = (new Date().getDay() + 6) % 7 + 1;
-      const e = clubEtat(), l = noms.map((nom, k) => ({ nom, visage: k % CLUB_VISAGES, n: Math.round((18 - k * .6) * Math.min(1, j / 5)) })).filter(x => !e.bloques.includes(x.nom));
+      const moi = clubMaSemaine(), j = (new Date().getDay() + 6) % 7 + 1;
+      const e = clubEtat(), l = NOMS.map((nom, k) => ({ nom, visage: M.find(m => m.nom === nom).visage, n: Math.round((18 - k * .6) * Math.min(1, j / 5)) })).filter(x => !e.bloques.includes(x.nom) && !e.masques.includes("@" + x.nom));
       if (e.rang) l.push({ ...clubMoi(), nom: e.pseudo || "Toi", n: moi, moi: true });
       l.sort((a, b) => b.n - a.n || (b.moi ? 1 : 0) - (a.moi ? 1 : 0)); return l.map((x, k) => ({ ...x, r: k + 1 }));
     },
@@ -105,7 +130,7 @@ const clubOuvert = () => !Club.demo || !Natif.estNatif();
 document.documentElement.toggleAttribute("data-sans-club", !clubOuvert());          // attribut : changer de thème réécrit les classes
 
 /* ---------- L'écran ---------- */
-const clubVue = { onglet: "programmes", tri: "moment", qui: "tous", cat: null, envie: null, rangs: {}, haut: 0 };
+const clubVue = { onglet: "programmes", tri: "moment", qui: "tous", cherche: "", cat: null, envie: null, rangs: {}, haut: 0 };
 const clubVisage = (a, cl = "") => `<span class="cl-visage ${cl}">${Number.isInteger(a.visage) || a.visage === "photo" && a.photo ? `<img src="${a.visage === "photo" ? a.photo : clubImg("v" + a.visage)}" alt="" loading="lazy" decoding="async">` : miniPierre(etatPierre(a.carats || 0).etape)}</span>`;
 const clubPile = l => `<span class="cl-pile" aria-hidden="true">${l.slice(0, 3).map(a => clubVisage(a)).join("")}</span>`;
 const clubQui = a => `<span class="cl-qui">${clubVisage(a)}<span>${esc(a.nom)}</span></span>`;
@@ -200,7 +225,7 @@ function clubAimer(b) {
 }
 function clubClassement() {
   const l = Club.classement(), moi = l.find(x => x.moi), fin = 7 - (new Date().getDay() + 6) % 7, haut = 5, e = etatPierre(maPierre().carats);
-  const ligne = x => `<li class="cl-rang${x.moi ? " moi" : ""}"><b>${x.r <= 15 ? x.r : ""}</b>${clubVisage(x)}<span>${esc(x.nom)}</span><em>${x.n} ct</em></li>`;
+  const ligne = x => `<li class="cl-rang${x.moi ? " moi" : ""}"><b>${x.r <= 15 ? x.r : ""}</b><button type="button" class="cl-lien" ${x.moi ? `data-cl="profil"` : `data-cl="personne" data-nom="${esc(x.nom)}"`}>${clubVisage(x)}<span>${esc(x.nom)}</span></button><em>${x.n} ct</em></li>`;
   /* Les cinq premiers, puis soi et la personne juste devant. Passé la 15e place, le rang ne s'écrit plus : il décourage sans aider. */
   const pres = moi && moi.r > haut ? l.filter(x => x.r > haut && x.r >= moi.r - 1 && x.r <= moi.r) : [], devant = moi && moi.r > 1 ? l[moi.r - 2] : null;
   return `<div class="cl-banniere"><img class="cl-fond" src="${clubImg("salle")}" alt="" decoding="async"><div><h2>Groupe ${e.nom}</h2><p>30 personnes de ton niveau. ${fin === 1 ? "Dernier jour" : `Encore ${fin} jours`}, puis les 5 premières montent d'un groupe.</p></div></div>
@@ -217,9 +242,9 @@ function clubDefi() {
 /* Qui a mis « Bravo » : des visages et un nom, comme sur Strava. */
 function clubBravos(f, moi) { const l = moi ? [clubMoi(), ...f.bravos] : f.bravos; if (!l.length) return ""; const n = moi ? "Toi" : esc(l[0].nom), r = l.length - 1; return `<span class="cl-fans">${clubPile(l)}<span>${n}${r ? ` et ${r} autre${r > 1 ? "s" : ""}` : ""}</span></span>`; }
 function clubPost(f, e) {
-  const b = e.bravos.includes(f.id), suit = e.suivis.includes(f.auteur.nom), img = f.src || f.img && clubImg(f.img);
-  return `<article class="cl-post"><header>${clubVisage(f.auteur, "grand")}<div><strong>${esc(f.auteur.nom)}</strong><time>${f.il}</time></div>
-      ${f.moi ? "" : `<button type="button" class="cl-suivre" data-cl="suivre" data-nom="${esc(f.auteur.nom)}" aria-pressed="${suit}">${suit ? "Suivi" : "Suivre"}</button>`}${clubPlus(f.id, f.auteur.nom, f.moi)}</header>
+  const b = e.bravos.includes(f.id), img = f.src || f.img && clubImg(f.img);
+  return `<article class="cl-post"><header><button type="button" class="cl-lien" ${f.moi ? `data-cl="profil"` : `data-cl="personne" data-nom="${esc(f.auteur.nom)}"`}>${clubVisage(f.auteur, "grand")}<span><strong>${esc(f.auteur.nom)}</strong><time>${f.il}</time></span></button>
+      ${f.moi ? "" : clubSuivreBtn(f.auteur.nom)}${clubPlus(f.id, f.auteur.nom, f.moi)}</header>
     ${f.titre && f.type === "seance" ? `<h3>${esc(f.titre)}</h3>` : ""}${f.mot ? `<p>${esc(f.mot)}</p>` : ""}
     ${f.chiffres ? `<dl class="cl-chiffres">${f.chiffres.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}${f.carats ? `<div><dt>Carats</dt><dd class="ct">+${f.carats}</dd></div>` : ""}</dl>` : ""}
     ${img ? `<img class="cl-image" src="${img}" alt="${f.src ? "Photo publiée" : ""}" loading="lazy" decoding="async">` : ""}
@@ -227,12 +252,48 @@ function clubPost(f, e) {
     ${f.type === "palier" ? `<div class="cl-palier">${miniPierre(f.etape)}<p>Sa pierre est maintenant <strong>${f.titre}</strong></p></div>` : ""}
     <footer>${clubBravos(f, b) || "<span></span>"}${f.moi ? "" : `<button type="button" class="btn btn-ghost btn-sm cl-bravo" data-cl="bravo" data-id="${f.id}" aria-pressed="${b}">${icon("thumbs-up")} Bravo</button>`}</footer></article>`;
 }
+/* ---------- Les personnes : suivre, chercher, découvrir ----------
+   Amis : vous vous suivez tous les deux. */
+const clubAmi = m => m.teSuit && clubEtat().suivis.includes(m.nom);
+const clubLien = nom => { const m = Club.membres().find(x => x.nom === nom), on = clubEtat().suivis.includes(nom); return { on, mot: !on ? "Suivre" : m && m.teSuit ? "Ami" : "Suivi" }; };
+const clubSuivreBtn = (nom, cl = "") => { const s = clubLien(nom); return `<button type="button" class="cl-suivre${cl}" data-cl="suivre" data-nom="${esc(nom)}" aria-pressed="${s.on}">${s.mot}</button>`; };
+const clubBut = m => { const t = CLUB_BUTS[m.but]; return `${t[0].toUpperCase()}${t.slice(1)}, ${m.jours} séances par semaine`; };
+const clubPersonne = (m, sous) => `<li><button type="button" class="cl-lien" data-cl="personne" data-nom="${esc(m.nom)}">${clubVisage(m, "grand")}<span><strong>${esc(m.nom)}</strong><small>${sous || clubBut(m)}</small></span></button>${clubSuivreBtn(m.nom)}</li>`;
+const clubGens = (l, f = () => "") => `<ul class="cl-gens">${l.map(m => clubPersonne(m, f(m))).join("")}</ul>`;
+function clubListe() {
+  const e = clubEtat(), q = clubVue.cherche.trim(), qui = clubVue.qui;
+  if (q) { const l = Club.chercher(q); return l.length ? clubGens(l) : `<p class="cl-vide">Personne sous ce pseudo.</p>`; }
+  if (qui === "decouvrir") { const l = Club.decouvrir(); return l.length ? clubGens(l, m => m.raison) : `<p class="cl-vide">Tu suis déjà tout le monde.</p>`; }
+  const gens = qui === "tous" ? [] : Club.membres().filter(m => qui === "amis" ? clubAmi(m) : e.suivis.includes(m.nom)), noms = gens.map(m => m.nom);
+  if (qui !== "tous" && !gens.length) return `<p class="cl-vide">${qui === "amis" ? "Un ami est une personne que tu suis et qui te suit aussi." : "Tu ne suis encore personne."}</p><button type="button" class="btn btn-ghost cl-large" data-cl="qui" data-k="decouvrir">Trouver des personnes</button>`;
+  const l = Club.fil().filter(f => qui === "tous" || noms.includes(f.auteur.nom));
+  return `${qui === "tous" ? clubDefi() : `<ul class="cl-tetes" aria-label="${qui === "amis" ? "Tes amis" : "Les personnes que tu suis"}">${gens.map(m => `<li><button type="button" data-cl="personne" data-nom="${esc(m.nom)}">${clubVisage(m)}<span>${esc(m.nom)}</span></button></li>`).join("")}</ul>`}
+    ${l.map(f => clubPost(f, e)).join("") || `<p class="cl-vide">Rien de publié pour l'instant.</p>`}`;
+}
 function clubFil() {
-  const e = clubEtat(), l = Club.fil().filter(f => clubVue.qui === "tous" || f.moi || e.suivis.includes(f.auteur.nom));
-  return `${clubDefi()}
-    <div class="cl-barre"><div class="cl-tris" role="group" aria-label="Afficher">${[["tous", "Tout le monde"], ["suivis", "Que je suis"]].map(([k, n]) => `<button type="button" class="chip${clubVue.qui === k ? " active" : ""}" data-cl="qui" data-k="${k}" aria-pressed="${clubVue.qui === k}">${n}</button>`).join("")}</div>
+  return `<div class="cl-barre"><label class="cl-cherche">${icon("search")}<input type="search" id="cl-cherche" placeholder="Chercher un pseudo" aria-label="Chercher un pseudo" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(clubVue.cherche)}"><button type="button" class="cl-vider" id="cl-vider" data-cl="vider" aria-label="Effacer"${clubVue.cherche ? "" : " hidden"}>${icon("x")}</button></label>
       <button type="button" class="btn btn-primary btn-sm" data-cl="publier">${icon("plus")} Publier</button></div>
-    ${l.map(f => clubPost(f, e)).join("") || `<p class="cl-vide">Touche « Suivre » sur une publication pour retrouver la personne ici.</p>`}`;
+    <div class="cl-tris" id="cl-qui" role="group" aria-label="Afficher"${clubVue.cherche.trim() ? " hidden" : ""}>${[["tous", "Tout"], ["amis", "Amis"], ["suivis", "Suivis"], ["decouvrir", "À découvrir"]].map(([k, n]) => `<button type="button" class="chip${clubVue.qui === k ? " active" : ""}" data-cl="qui" data-k="${k}" aria-pressed="${clubVue.qui === k}">${n}</button>`).join("")}</div>
+    <div id="cl-liste" aria-live="polite">${clubListe()}</div>`;
+}
+/* Seule la liste se redessine pendant la frappe : le champ garde le clavier ouvert. */
+document.addEventListener("input", e => { if (e.target.id !== "cl-cherche") return; clubVue.cherche = e.target.value; document.getElementById("cl-vider").hidden = !clubVue.cherche; document.getElementById("cl-qui").hidden = !!clubVue.cherche.trim(); document.getElementById("cl-liste").innerHTML = clubListe(); });
+document.addEventListener("keydown", e => { if (e.target.id === "cl-cherche" && e.key === "Enter") e.target.blur(); });
+/* Le profil de quelqu'un. */
+let clubVu = null;
+function clubMembre(nom) {
+  const m = Club.membre(nom); if (!m) { toast("Ce profil n'est plus visible.", 2500); return; } clubVu = nom; const e = etatPierre(m.carats);
+  clubFeuille(esc(m.nom), clubBut(m), `<div class="cl-membre"><div class="cl-membre-tete">${clubVisage(m, "tres-grand")}<div>${clubSuivreBtn(m.nom, " btn btn-ghost")}${m.teSuit ? `<small>Te suit</small>` : ""}</div>${clubPlus("@" + m.nom, m.nom)}</div>
+      <dl class="cl-chiffres"><div><dt>Abonnés</dt><dd id="cl-abonnes">${m.abonnes}</dd></div><div><dt>Suivis</dt><dd>${m.suit}</dd></div><div><dt>Carats</dt><dd class="ct">${m.carats.toLocaleString("fr-FR")}</dd></div></dl>
+      <div class="cl-palier">${miniPierre(e.etape)}<p>Pierre <strong>${e.nom.toLowerCase()}</strong><br><small>${palierPierre(e)}</small></p></div>
+      ${m.programmes.length ? `<h3>Ses programmes</h3><ul class="cl-file">${m.programmes.map(p => clubMini(p)).join("")}</ul>` : ""}
+      <h3>Ses dernières séances</h3><ul class="cl-seances">${m.seances.map(s => `<li><span><strong>${esc(s.titre)}</strong><small>${s.il}</small></span><span>${s.chiffres.map(([k, v]) => k === "Séries" ? `${v} séries` : v).join(", ")}</span></li>`).join("")}</ul></div>`);
+}
+/* Suivre se change sur place, partout où la personne apparaît : rien ne saute sous le doigt, et un oubli se rattrape. */
+function clubSuivre(nom) {
+  clubBascule("suivis", nom); haptique("selection"); const s = clubLien(nom);
+  document.querySelectorAll('[data-cl="suivre"]').forEach(b => { if (b.dataset.nom === nom) { b.textContent = s.mot; b.setAttribute("aria-pressed", String(s.on)); } });
+  const n = document.getElementById("cl-abonnes"), m = clubVu === nom && Club.membre(nom); if (n && m) n.textContent = m.abonnes;
 }
 /* ---------- Les onglets : trois objets en 3D ----------
    Chaque image est une bande de 26 poses (outils/club/objets.py) qui part de la pose de repos et y revient.
@@ -281,7 +342,7 @@ const clubLache = e => { const t = clubTire; if (!t || e.pointerId !== t.id) ret
   if (k !== clubVue.onglet) { haptique("leger"); clubOnglet(k); } else { t.r.parentElement.style.setProperty("--i", CLUB_ONGLETS.findIndex(x => x[0] === k)); t.r.querySelectorAll(".cl-onglet").forEach(b => b.classList.toggle("active", b.dataset.k === k)); } };
 document.addEventListener("pointerup", clubLache); document.addEventListener("pointercancel", clubLache);
 /* On quitte le club : « Tout voir » se referme et les rangées reviennent au début. */
-document.getElementById("view-club").addEventListener("remballe", () => { clubVue.cat = null; clubVue.rangs = {}; clubVue.tri = "moment"; });
+document.getElementById("view-club").addEventListener("remballe", () => { clubVue.cat = null; clubVue.rangs = {}; clubVue.tri = "moment"; clubVue.qui = "tous"; clubVue.cherche = ""; });
 
 /* ---------- Fenêtres : profil, proposer, photo, signaler ---------- */
 document.addEventListener("change", e => {
@@ -310,6 +371,7 @@ function clubProfil() {
       ${neuf ? `<label class="set-row set-check"><span class="set-lab">J'ai 15 ans ou plus, et je respecte les règles<span class="set-sub">Pas de nudité, pas d'insultes, pas de produits dopants, et seulement tes propres photos</span></span><input type="checkbox" class="coche" name="regles"></label>` : ""}
       <p class="part-etat" id="cl-etat" role="status"></p>
       <button type="submit" class="btn btn-primary cl-large">${neuf ? "Rejoindre" : "Enregistrer"}</button></form>
+      ${e.bloques.length ? `<h3 class="cl-bloques-titre">Personnes bloquées</h3><ul class="cl-gens">${e.bloques.map(n => `<li><strong>${esc(n)}</strong><button type="button" class="cl-suivre" data-cl="debloquer" data-nom="${esc(n)}">Débloquer</button></li>`).join("")}</ul>` : ""}
       ${neuf ? "" : `<button type="button" class="btn btn-ghost btn-sm cl-quitter" data-cl="quitter">Supprimer mon profil</button>`}`);
 }
 function clubProposer() {
@@ -322,7 +384,7 @@ function clubProposer() {
 /* Une publication de séance : un nom et quatre chiffres. Ni charges, ni lieu, ni notes. */
 function clubSeance(r) {
   const v = Math.round(r.volume || 0), g = caratsParSeance().get(r.id);
-  return { titre: r.nom || "Séance", chiffres: [["Temps", `${Math.max(1, Math.round((r.dureeMs || 0) / 6e4))} min`], ...(v ? [["Volume", v >= 1000 ? `${(v / 1000).toFixed(1).replace(".", ",")} t` : `${v} kg`]] : []), ["Séries", String(r.nbSeries || 0)]], carats: g ? g.carats : 0 };
+  return { titre: nomSeance(r.nom), chiffres: [["Temps", `${Math.max(1, Math.round((r.dureeMs || 0) / 6e4))} min`], ...(v ? [["Volume", v >= 1000 ? `${(v / 1000).toFixed(1).replace(".", ",")} t` : `${v} kg`]] : []), ["Séries", String(r.nbSeries || 0)]], carats: g ? g.carats : 0 };
 }
 function clubPublier() {
   const r = getHistory().filter(x => x && x.date && x.nbSeries).sort((a, b) => a.date - b.date).at(-1), c = r && clubSeance(r);
@@ -334,7 +396,7 @@ function clubPublier() {
 }
 function clubActions(id, nom, moi) {
   clubFeuille(moi ? "Ta publication" : "Un problème ?", "", moi ? `<button type="button" class="btn btn-danger-ghost cl-large" data-cl="retirer" data-id="${esc(id)}">Retirer</button>`
-    : `<div class="cl-motifs">${["Photo choquante ou nudité", "Insulte ou harcèlement", "Conseil dangereux ou dopage", "Ce contenu n'est pas à cette personne", "Autre chose"].map(m => `<button type="button" data-cl="signaler" data-id="${esc(id)}">${m}${icon("chevron-right")}</button>`).join("")}</div>
+    : `<div class="cl-motifs">${[id[0] === "@" && "Faux profil", "Photo choquante ou nudité", "Insulte ou harcèlement", "Conseil dangereux ou dopage", "Ce contenu n'est pas à cette personne", "Autre chose"].filter(Boolean).map(m => `<button type="button" data-cl="signaler" data-id="${esc(id)}">${m}${icon("chevron-right")}</button>`).join("")}</div>
       <button type="button" class="btn btn-danger-ghost cl-large" data-cl="bloquer" data-nom="${esc(nom)}">Bloquer ${esc(nom)}</button>`);
 }
 /* L'aperçu d'un programme du club, suivi de ses avis. */
@@ -343,6 +405,7 @@ function clubVoir(id, bas) {
   const r = Club.ouvrir(id); if (!r) return; clubProg = id; partageMontrer(r, "", "Programme du club");
   const v = Club.avis(id), moi = clubEtat().miens.some(m => m.id === id), z = document.getElementById("modal-content"), f = Club.programmes("aimes").find(p => p.id === id);
   if (f) z.insertAdjacentHTML("afterbegin", `<div class="cl-tete-photo" aria-hidden="true"><img src="${clubImg(f.img)}" alt="" decoding="async"></div>`);
+  if (f && !f.moi) z.querySelector(".modal-header .day-focus").insertAdjacentHTML("afterend", `<button type="button" class="cl-lien cl-par" data-cl="personne" data-nom="${esc(f.auteur.nom)}">${clubVisage(f.auteur)}<span>Par ${esc(f.auteur.nom)}</span></button>`);
   const un = (a, c) => `<li><div class="cl-avis-tete">${clubVisage(a.auteur)}<div><strong>${esc(a.auteur.nom)}</strong><span>${clubEtoiles(a.n)}<small>${a.il}</small></span></div>${c}</div>${a.t ? `<p>${esc(a.t)}</p>` : ""}</li>`;
   z.insertAdjacentHTML("beforeend", `<section class="cl-avis" id="cl-avis"><div class="cl-avis-titre"><h3>Avis</h3>${v.n ? `<span>${clubEtoiles(v.moy)} <b>${clubMoy(v.moy)}</b> sur ${v.n} avis</span>` : ""}</div>
     ${moi ? "" : v.mien ? "" : `<button type="button" class="btn btn-ghost cl-large" data-cl="avis" data-id="${esc(id)}">${icon("star")} Donner mon avis</button>`}
@@ -378,11 +441,14 @@ document.addEventListener("click", async e => {
   else if (act === "proposer") clubAvecProfil(clubProposer);
   else if (act === "publier") clubAvecProfil(clubPublier);
   else if (act === "qui") { clubVue.qui = x.dataset.k; renderClub(); document.querySelector(`[data-cl="qui"][data-k="${x.dataset.k}"]`).focus({ preventScroll: true }); }
-  else if (act === "suivre") { const nom = x.dataset.nom, k = [...document.querySelectorAll(".cl-suivre")].indexOf(x); clubBascule("suivis", nom); haptique("selection"); renderClub(); document.querySelectorAll(".cl-suivre")[k]?.focus({ preventScroll: true }); }
+  else if (act === "suivre") clubSuivre(x.dataset.nom);
+  else if (act === "vider") { e.preventDefault(); const c = document.getElementById("cl-cherche"); c.value = ""; c.dispatchEvent(new Event("input", { bubbles: true })); c.focus(); }
+  else if (act === "personne") clubMembre(x.dataset.nom);
+  else if (act === "debloquer") { clubBascule("bloques", x.dataset.nom); x.closest("li").remove(); renderClub(); toast(`${x.dataset.nom} est débloqué.`, 2500); }
   else if (act === "rang") { clubEcrire({ rang: !clubEtat().rang }); renderClub(); }
   else if (act === "plus") clubActions(id, x.dataset.nom, x.hasAttribute("data-moi"));
   else if (act === "signaler") { clubBascule("masques", id); clubFini("Merci. Ce contenu est masqué pour toi."); }
-  else if (act === "bloquer") { clubBascule("bloques", x.dataset.nom); clubFini(`Tu ne verras plus ${x.dataset.nom}.`); }
+  else if (act === "bloquer") { clubBascule("bloques", x.dataset.nom); clubEcrire({ suivis: clubEtat().suivis.filter(n => n !== x.dataset.nom) }); clubFini(`Tu ne verras plus ${x.dataset.nom}.`); }
   else if (act === "retirer") { Club.retirer(id); clubFini("Retiré."); }
   else if (act === "quitter") { if (await demande("Supprimer ton profil du club ? Tes programmes proposés, avis, favoris et photos publiées partent avec lui. Tes séances ne bougent pas.", { oui: "Supprimer" })) { Club.fil().filter(f => f.moi).forEach(f => Club.retirer(f.id)); localStorage.removeItem(CLUB_CLE); clubFini("Ton profil est supprimé."); } }
 });
@@ -402,6 +468,7 @@ document.getElementById("modal-content").addEventListener("submit", e => {
   if (f.id === "cl-profil") {
     e.preventDefault(); const p = f.pseudo.value.trim().replace(/\s+/g, " "), neuf = !!f.regles;
     if (!/^[\p{L}\p{N} ._-]{2,20}$/u.test(p)) { dit("2 à 20 lettres, chiffres, points ou tirets."); f.pseudo.focus(); return; }
+    if (p !== clubEtat().pseudo && Club.pris(p)) { dit("Ce pseudo est déjà pris."); f.pseudo.focus(); return; }
     if (neuf && !f.regles.checked) { dit("Il faut avoir 15 ans et accepter les règles."); return; }
     clubEcrire({ pseudo: p, photo: clubPortrait ?? clubEtat().photo, visage: f.visage.value === "" ? null : f.visage.value === "photo" ? "photo" : Number(f.visage.value), rang: f.rang.checked, prive: f.prive.checked });
     const suite = clubEnsuite; clubEnsuite = null; renderClub(); if (neuf && suite) suite(); else clubFini(neuf ? `Bienvenue, ${p}.` : "Profil enregistré.");
@@ -415,7 +482,7 @@ document.getElementById("modal-content").addEventListener("submit", e => {
     e.preventDefault(); const src = f.querySelector("img").src, photo = /^data:image\/jpeg/.test(src), avec = f.seance && f.seance.checked, mot = partTexte(f.mot.value, 140);
     if (!photo && !avec) { dit("Ajoute une photo" + (f.seance ? " ou ta séance." : ".")); return; }
     const r = avec && getHistory().filter(x => x && x.date && x.nbSeries).sort((a, b) => a.date - b.date).at(-1);
-    Club.publier({ ...(r ? clubSeance(r) : {}), type: r ? "seance" : "photo", src: photo ? src : undefined, mot }); clubVue.onglet = "fil"; clubVue.qui = "tous"; clubFini("Publié.");
+    Club.publier({ ...(r ? clubSeance(r) : {}), type: r ? "seance" : "photo", src: photo ? src : undefined, mot }); clubVue.onglet = "fil"; clubVue.qui = "tous"; clubVue.cherche = ""; clubFini("Publié.");
   }
 });
 let clubLa = false;

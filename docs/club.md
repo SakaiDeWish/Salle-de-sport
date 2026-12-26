@@ -27,6 +27,10 @@ Les études ont été lues par leurs résumés dans les résultats de recherche,
 
 La phrase « Je veux prendre du muscle, en 3 séances par semaine, en salle » remplace les filtres. Elle part du profil déjà rempli. Chaque mot souligné ouvre la roulette de l'iPhone, et les cartes glissent à leur nouvelle place.
 
+## Les personnes
+
+Un pseudo unique par personne, sans distinguer majuscules ni accents. « Amis » : les deux se suivent. « À découvrir » dit toujours pourquoi (te suit déjà, même objectif, même rythme, pierre proche) et ne dit rien quand l'app ne sait rien. Côté serveur, `Club` doit fournir `membres`, `membre`, `chercher`, `decouvrir` et `pris`, et les demandes à accepter pour les profils privés.
+
 ## Les avis
 
 Note de 1 à 5 et commentaire, un seul avis par personne et par programme, modifiable. Le tri « Les mieux notés » corrige les petites moyennes : deux avis à 5 ne passent pas devant cent avis à 4,8. Côté serveur : refuser qu'un auteur note son propre programme, filtrer les textes, et faire lire les signalements.

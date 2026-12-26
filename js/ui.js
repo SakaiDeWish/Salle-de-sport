@@ -386,8 +386,7 @@ function scoreForceItem(ex, s) {
   const source = `Référence : van den Hoek et al. 2024, <cite>Journal of Science and Medicine in Sport</cite>
     (licence CC BY), 809 986 participations de powerlifters sans équipement et contrôlés antidopage.
     Ce sont des compétiteurs : le 50e percentile y est déjà un très bon niveau de salle.`;
-  if (sf.manque) return `<div class="exs-item exs-force"><span class="exs-val">—</span>
-      <span class="exs-lab">Score de force</span>
+  if (sf.manque) return `<div class="exs-item exs-force"><span class="exs-lab">Score de force</span>
       <span class="exs-help">Il me manque ${sf.manque} pour te situer${sf.manque.startsWith("ton") ? " (à remplir dans Nutrition)" : ""}. ${source}</span></div>`;
   return `<div class="exs-item exs-force"><span class="exs-val">${sf.ratio.toLocaleString("fr-FR")} × ton poids</span>
       <span class="exs-lab">Score de force</span>
@@ -409,7 +408,7 @@ function repsPerWeightChart(parPoids, { max = 8 } = {}) {
       <div class="rpw-row">
         <span class="rpw-lab">${fmtPoids(r.poids)}</span>
         <span class="rpw-track"><span class="rpw-bar" style="width:${Math.max(4, Math.round(r.reps / maxReps * 100))}%"></span></span>
-        <span class="rpw-val"><strong>${r.reps}</strong> reps<span class="rpw-sets"> · ${r.sets} série${r.sets > 1 ? "s" : ""}</span></span>
+        <span class="rpw-val"><strong>${r.reps}</strong> reps<span class="rpw-sets">, ${r.sets} série${r.sets > 1 ? "s" : ""}</span></span>
       </div>`).join("")}
     ${parPoids.length > max ? `<p class="video-hint">+ ${parPoids.length - max} autre(s) palier(s) plus léger(s).</p>` : ""}
   </figure>`;
@@ -443,7 +442,7 @@ function evolutionChart(points, { w = 320, h = 132, unit = "kg" } = {}) {
       <text class="evo-tick" x="${w - padR}" y="${h - 6}" text-anchor="end">${fmtD(last.date)}</text>
       <polyline class="evo-line" points="${points.map(p => `${px(p.date).toFixed(1)},${py(p.poids).toFixed(1)}`).join(" ")}"/>
       ${points.map(p => `<circle class="evo-dot" cx="${px(p.date).toFixed(1)}" cy="${py(p.poids).toFixed(1)}" r="6">
-        <title>${fmtD(p.date)} — ${p.poids} ${unit}</title></circle>`).join("")}
+        <title>${fmtD(p.date)} : ${p.poids} ${unit}</title></circle>`).join("")}
       <circle class="evo-last-ring" cx="${px(last.date).toFixed(1)}" cy="${py(last.poids).toFixed(1)}" r="6"/>
       <circle class="evo-last" cx="${px(last.date).toFixed(1)}" cy="${py(last.poids).toFixed(1)}" r="4"/>
       <text class="evo-val" x="${(px(last.date) + 9).toFixed(1)}" y="${(py(last.poids) + 4).toFixed(1)}">${last.poids} ${unit}</text>
@@ -461,19 +460,19 @@ function exerciseStatsBlock(ex) {
     </div>`;
   }
   const summary = `<span class="disc-title">Mes stats</span>
-    <span class="disc-meta">${s.best ? `record ${fmtPoids(s.best.poids)} × ${s.best.reps}` : s.series + " séries"}
-    · ${s.seances} séance${s.seances > 1 ? "s" : ""}</span>`;
+    <span class="disc-meta">${s.best ? `record ${fmtPoids(s.best.poids)} × ${s.best.reps}` : s.series + " séries"},
+    ${s.seances} séance${s.seances > 1 ? "s" : ""}</span>`;
   const detail = `
     ${s.points.length >= 2 ? `<p class="exs-cap">Poids maximum par séance</p>${evolutionChart(s.points)}` : ""}
     ${s.parPoids.length ? `<p class="exs-cap">Répétitions par charge</p>${repsPerWeightChart(s.parPoids)}` : ""}
     <div class="exs-grid">
-      <div class="exs-item"><span class="exs-val">${s.best ? fmtPoids(s.best.poids) + " × " + s.best.reps : "—"}</span>
+      ${s.best ? `<div class="exs-item"><span class="exs-val">${fmtPoids(s.best.poids)} × ${s.best.reps}</span>
         <span class="exs-lab">Meilleur set</span>
-        <span class="exs-help">Ta série la plus lourde${s.best ? ", le " + new Date(s.best.date).toLocaleDateString("fr-FR") : ""} — le repère à battre.</span></div>
-      <div class="exs-item"><span class="exs-val">${s.rm ? fmtPoids(s.rm) : "—"}</span>
+        <span class="exs-help">Ta série la plus lourde, le ${new Date(s.best.date).toLocaleDateString("fr-FR")}. C'est le repère à battre.</span></div>` : ""}
+      ${s.rm ? `<div class="exs-item"><span class="exs-val">${fmtPoids(s.rm)}</span>
         <span class="exs-lab">1RM estimé</span>
-        <span class="exs-help">La charge que tu lèverais une seule fois (formule d'Epley, à partir de ton meilleur set). C'est une <em>estimation</em> : ne la teste pas à froid.</span></div>
-      <div class="exs-item"><span class="exs-val">${s.reps ?? "—"}</span>
+        <span class="exs-help">La charge que tu lèverais une seule fois (formule d'Epley, à partir de ton meilleur set). C'est une <em>estimation</em> : ne la teste pas à froid.</span></div>` : ""}
+      <div class="exs-item"><span class="exs-val">${s.reps ?? 0}</span>
         <span class="exs-lab">Répétitions</span>
         <span class="exs-help">Total de reps accumulées sur cet exercice, en ${s.series} série${s.series > 1 ? "s" : ""} et ${s.seances} séance${s.seances > 1 ? "s" : ""}.</span></div>
       <div class="exs-item"><span class="exs-val">${fmtPoids(s.volume, true)}</span>
@@ -534,7 +533,7 @@ function sessionType(r) {
 /* Pastille de type : couleur de fond + initiale en encre contrastée */
 function typeChip(type, extraCls = "") {
   const t = SESSION_TYPES[type] || SESSION_TYPES.libre;
-  return `<span class="type-chip t-${type} ${extraCls}" title="${esc(t.nom)} — ${esc(t.desc)}">${t.court}</span>`;
+  return `<span class="type-chip t-${type} ${extraCls}" title="${esc(t.nom)} : ${esc(t.desc)}">${t.court}</span>`;
 }
 
 function typeLegend() {

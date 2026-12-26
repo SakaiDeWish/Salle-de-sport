@@ -138,7 +138,7 @@ function majItems(r, d) {
   const faitTxt = id => {
     const f = fait(id); if (!f) return "";
     const poids = f.sets.map(x => x.poids).filter(v => v > 0);
-    return `${f.sets.length} × ${majRepsDe(f.sets) || "?"}${poids.length ? " · " + fmtPoids(Math.max(...poids)) : ""}`;
+    return `${f.sets.length} × ${majRepsDe(f.sets) || "?"}${poids.length ? " à " + fmtPoids(Math.max(...poids)) : ""}`;
   };
   const items = [];
   for (const { de, a } of d.remplacements) items.push({
@@ -189,7 +189,7 @@ function majProgrammeCarte(r) {
       <strong>${esc(c.nom)}</strong>${c.det ? `<small>${esc(c.det)}</small>` : ""}</div>`;
   const items = majItems(r, d);
   return `<div class="card maj-card" id="maj-card">
-    <p class="chrono-label">Programme · séance ${d.day.numero}</p>
+    <p class="chrono-label">Programme, séance ${d.day.numero}</p>
     <p class="maj-q">Qu'est-ce qu'on garde dans le programme ?</p>
     ${items.map((it, n) => `
       <div class="mj-item mj-${it.type}" data-k="${esc(it.k)}">

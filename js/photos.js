@@ -144,7 +144,7 @@ async function renderPhotos() {
     ${compare}
     ${photos.length ? `<ul class="ph-grille">${photos.slice().reverse().map(p => `
       <li><button type="button" class="ph-voir" data-id="${p.id}" aria-label="Photo du ${phDate(phQuand(p))} : voir et noter des infos"><img src="${url.get(p.id)}" alt="" loading="lazy">
-        <span class="ph-date">${phDate(phQuand(p))}</span><span class="ph-date ph-plus">${[phKg(p) != null && fmtPoids(phKg(p)), phInfo(p).angle && phNom("angle", phInfo(p).angle)].filter(Boolean).join(" · ") || "Ajouter des infos"}</span></button>
+        <span class="ph-date">${phDate(phQuand(p))}</span><span class="ph-date ph-plus">${[phKg(p) != null && fmtPoids(phKg(p)), phInfo(p).angle && phNom("angle", phInfo(p).angle)].filter(Boolean).join(", ") || "Ajouter des infos"}</span></button>
         <button class="ph-suppr" data-id="${p.id}" aria-label="Supprimer la photo du ${phDate(phQuand(p))}">${icon("trash")}</button></li>`).join("")}</ul>` : ""}`;
 
   if (photos.length) rallume("photos", panel.querySelectorAll(".ph-compare")); else fantomePhotos(document.getElementById("ph-vide"));

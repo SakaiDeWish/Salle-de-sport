@@ -260,8 +260,8 @@ function dessineSeances() {
   });
   const ligne = r => { const d = new Date(r.date);
     return `<li class="se-ligne session-open" data-id="${esc(r.id)}" tabindex="0" role="button"><span class="se-jour"><b>${d.getDate()}</b>${parMois ? d.toLocaleDateString("fr-FR", { weekday: "short" }) : d.toLocaleDateString("fr-FR", { month: "short" })}</span>
-      <span class="se-txt"><strong>${esc(r.nom)} ${marqueProgres(gains.get(r.id ?? r.date))}</strong><small>${fmtClock(r.dureeMs)} · ${r.sport ? sportGroupes(r.groupes || []) : `${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""} · ${fmtPoids(r.volume, true)}`}</small></span>${typeChip(sessionType(r))}</li>`; };
-  zone.innerHTML = !list.length ? `<p class="video-hint">Aucune séance ne correspond.</p>` : groupes.slice(0, sessionsState.n).map(g => `<section class="se-mois"><h3>${esc(g.nom.charAt(0).toUpperCase() + g.nom.slice(1))}<span>${g.l.length} séance${g.l.length > 1 ? "s" : ""} · ${fmtPoids(g.l.reduce((s, r) => s + (r.volume || 0), 0), true)}</span></h3><ul>${g.l.map(ligne).join("")}</ul></section>`).join("")
+      <span class="se-txt"><strong>${esc(nomSeance(r.nom))} ${marqueProgres(gains.get(r.id ?? r.date))}</strong><small>${fmtClock(r.dureeMs)}, ${r.sport ? sportGroupes(r.groupes || []) : `${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""}, ${fmtPoids(r.volume, true)}`}</small></span>${typeChip(sessionType(r))}</li>`; };
+  zone.innerHTML = !list.length ? `<p class="video-hint">Aucune séance ne correspond.</p>` : groupes.slice(0, sessionsState.n).map(g => `<section class="se-mois"><h3>${esc(g.nom.charAt(0).toUpperCase() + g.nom.slice(1))}<span>${g.l.length} séance${g.l.length > 1 ? "s" : ""}, ${fmtPoids(g.l.reduce((s, r) => s + (r.volume || 0), 0), true)}</span></h3><ul>${g.l.map(ligne).join("")}</ul></section>`).join("")
     + (groupes.length > sessionsState.n ? `<button type="button" class="btn btn-ghost btn-sm se-suite">Voir plus</button>` : "");
   const suite = zone.querySelector(".se-suite"); if (!suite) return;
   const plus = () => { sessionsState.n += 2; dessineSeances(); };
@@ -293,12 +293,11 @@ function openSessionModal(id, edit = false) {
     });
   } else if (!edit) {
     sessionModalContent.innerHTML = `
-      <h2 class="display-sm">${esc(r.nom)}</h2>
+      <h2 class="display-sm">${esc(nomSeance(r.nom))}</h2>
       <p class="program-meta">${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-        à ${new Date(r.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
-        · ${fmtClock(r.dureeMs)}${r.echauffementMs ? ` (dont ${fmtClock(r.echauffementMs)} d'échauffement)` : ""}
-        · repos ${fmtClock(r.reposMs)} · ${fmtPoids(r.volume, true)}
-        ${r.objectifLabel ? " · Programme : " + esc(r.objectifLabel) : ""}</p>
+        à ${new Date(r.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })},
+        ${fmtClock(r.dureeMs)}${r.echauffementMs ? ` (dont ${fmtClock(r.echauffementMs)} d'échauffement)` : ""},
+        repos ${fmtClock(r.reposMs)}, ${fmtPoids(r.volume, true)}${r.objectifLabel ? ". Programme : " + esc(r.objectifLabel.toLowerCase()) : ""}</p>
       ${(g => g ? `<p class="program-meta">+${enCarats(g.carats)} (${detailGain(g)}) ${marqueProgres(g)}</p>` : "")(caratsParSeance().get(r.id ?? r.date))}
       ${r.rpe ? `<p class="program-meta">Ressenti : <strong>RPE ${r.rpe}/10</strong></p>` : ""}
       ${r.notes ? `<p class="session-notes">« ${esc(r.notes)} »</p>` : ""}
@@ -337,7 +336,7 @@ function openSessionModal(id, edit = false) {
       <h2 class="display-sm">Modifier la séance</h2>
       <div class="edit-grid">
         <label class="edit-label">Nom
-          <input type="text" id="sm-nom" value="${esc(r.nom)}">
+          <input type="text" id="sm-nom" value="${esc(nomSeance(r.nom))}">
         </label>
         <label class="edit-label">Ressenti (RPE 1-10)
           <div class="rpe-row" id="sm-rpe">
@@ -405,7 +404,7 @@ function openSessionModal(id, edit = false) {
 async function duplicateSession(id) {
   const r = getHistory().find(s => s.id === id);
   if (!r) return;
-  if (live && !await demande(`« ${live.nom} » est en cours. La remplacer sans l'enregistrer ?`, { oui: "Remplacer" })) return;
+  if (live && !await demande(`« ${nomSeance(live.nom)} » est en cours. La remplacer sans l'enregistrer ?`, { oui: "Remplacer" })) return;
   const exercises = r.exercises.map(ex => {
     const ref = allExercisesForUI().find(e => e.id === ex.exId) || { id: ex.exId, nom: ex.nom, groupe: ex.groupe };
     if (ex.sets.every(s => s.secondes != null)) {
@@ -416,7 +415,7 @@ async function duplicateSession(id) {
     return newLiveExercise(ref, `${ex.sets.length} × ${Math.min(...reps)}-${Math.max(...reps)}`, null); // repos auto
   });
   closeSessionModal();
-  startSession(r.nom.replace(/ \(bis\)$/, "") + " (bis)", exercises);
+  startSession(nomSeance(r.nom).replace(/ \(bis\)$/, "") + " (bis)", exercises);
   activateView("seance");
 }
 
@@ -496,13 +495,13 @@ function renderCalendar() {
       ${typeLegend()}
       ${disclosure("cal.legend", {
         summary: `<span class="disc-title">Ce mois</span>
-          <span class="disc-meta">objectif atteint ${monthOK}/${weeks.length} semaines · streak ${gs.streak}</span>`,
+          <span class="disc-meta">objectif atteint ${monthOK}/${weeks.length} semaines, streak ${gs.streak}</span>`,
         what: `Chaque jour travaillé porte la <strong>couleur et l'initiale de son type de séance</strong> :
           la couleur donne la vue d'ensemble, l'initiale reste lisible même si tu distingues mal
           les couleurs. La colonne « Obj. » à droite indique si l'objectif de la semaine est atteint.`,
         detail: `<ul class="conseils">
           ${Object.entries(SESSION_TYPES).map(([k, v]) =>
-            `<li>${typeChip(k)} <strong>${v.nom}</strong> — ${esc(v.desc)}</li>`).join("")}
+            `<li>${typeChip(k)} <strong>${v.nom}</strong> : ${esc(v.desc)}</li>`).join("")}
         </ul>
         <p class="video-hint">Le type est déduit de l'intitulé de la séance, ou à défaut des muscles réellement
           travaillés. Les jours vides sont tes jours de récupération : ils comptent aussi.</p>`
@@ -535,8 +534,8 @@ function renderCalDayDetail(sessions) {
       ${sessions.map(r => `
         <div class="history-head cal-session">
           <div>
-            <strong>${typeChip(sessionType(r))} ${esc(r.nom)}</strong>
-            <p class="day-focus">${fmtClock(r.dureeMs)} · ${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""} · ${fmtPoids(r.volume, true)}${r.rpe ? " · RPE " + r.rpe : ""}</p>
+            <strong>${typeChip(sessionType(r))} ${esc(nomSeance(r.nom))}</strong>
+            <p class="day-focus">${fmtClock(r.dureeMs)}, ${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""}, ${fmtPoids(r.volume, true)}${r.rpe ? ", RPE " + r.rpe : ""}</p>
           </div>
           <button class="btn btn-ghost btn-sm session-open" data-id="${esc(r.id)}">Voir</button>
         </div>`).join("")}
@@ -574,7 +573,7 @@ let majAnnoncee = false;
 function annonceMaj() {
   if (majAnnoncee) return;
   majAnnoncee = true;
-  toast("Nouvelle version disponible — touche ici pour recharger", 60000);
+  toast("Nouvelle version disponible. Touche ici pour recharger", 60000);
   const t = document.getElementById("toast");
   if (!t) return;
   t.classList.add("toast-action");

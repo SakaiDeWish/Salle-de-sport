@@ -81,7 +81,7 @@ function monteLune() {
   b.addEventListener("click", () => {
     haptique("selection");
     b.animate([{ transform: "scale(1)" }, { transform: "scale(1.4) rotate(12deg)" }, { transform: "scale(1)" }], { duration: 600 * vitV(), easing: "cubic-bezier(0.34, 1.5, 0.64, 1)" });
-    opaleToast(s >= 8 ? `${LUNES[8]} · ${s} semaines d'affilée` : `${LUNES[s]} · encore ${8 - s} semaine${8 - s > 1 ? "s" : ""} avant la pleine lune`);
+    opaleToast(s >= 8 ? `${LUNES[8]}, ${s} semaines d'affilée` : `${LUNES[s]}, encore ${8 - s} semaine${8 - s > 1 ? "s" : ""} avant la pleine lune`);
   });
   stat.appendChild(b);
 }
@@ -210,7 +210,7 @@ function rendAtelier() {
     btn.textContent = verrouFin ? `Obtenir la finition ${fSel.nom} avec Premium` : fSel.id === finCour.id ? "Finition en cours" : `Choisir la finition ${fSel.nom}`;
   } else {
     btn.disabled = possede && t.id === cour.id;
-    btn.textContent = verrouPrem ? `Obtenir ${t.nom} avec Premium` : possede ? (t.id === cour.id ? "Teinte en cours" : `Choisir ${t.nom}`) : `Débloquer ${t.nom} · ★ ${t.cout}`;
+    btn.textContent = verrouPrem ? `Obtenir ${t.nom} avec Premium` : possede ? (t.id === cour.id ? "Teinte en cours" : `Choisir ${t.nom}`) : `Débloquer ${t.nom} pour ${t.cout} ★`;
   }
   majCompteursEtoiles();
 }
@@ -253,14 +253,14 @@ function opaleRecordCheck(ex, set) {
   if (carat) { live.carat = true; saveLive(); majCaratSeance(true); }
   const avant = set.reps && set.poids != null ? meilleurHistorique(ex.exId) : null;
   if (avant == null || set.poids <= avant || (ex.__recordPoids != null && set.poids <= ex.__recordPoids)) {   // une première fois n'est pas un record
-    if (carat) setTimeout(() => { sonDoux("choix"); haptique("leger"); opaleToast("Mieux que jamais · +1 carat"); }, 700);
+    if (carat) setTimeout(() => { sonDoux("choix"); haptique("leger"); opaleToast("Mieux que jamais, +1 carat"); }, 700);
     return;
   }
   ex.__recordPoids = set.poids;
   setTimeout(() => {
     aurore(); sonDoux("record"); haptique("succes");
     gagneEtoiles(1);
-    opaleToast(`Record ! ${fmtPoids(set.poids)} · ${ex.nom} (+1 ★${carat ? ", +1 carat" : ""})`);
+    opaleToast(`Record ! ${ex.nom}, ${fmtPoids(set.poids)} (+1 ★${carat ? ", +1 carat" : ""})`);
   }, 700);                                                         // après l'onde de validation
 }
 
