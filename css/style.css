@@ -6652,7 +6652,16 @@ html[data-sans-club] .tab[data-view="club"] { display: none; }
 .sv-fig path.chaud { --sv-ton: #ff6a3d; }
 .sv-corps.choisi .sv-fig path:not(.ici) { fill: color-mix(in srgb, var(--sv-ton, #17b890) calc(var(--f, 0) * 34%), #fff); }
 .sv-fig path:focus-visible { stroke: #0b0b0b; stroke-width: 1.6; }
-.sv-muscle { min-height: 88px; margin-top: 12px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; text-align: center; color: var(--text-soft); font-size: .92rem; line-height: 1.5; }
+/* Légende du corps : une bande de couleurs, le mot sous chacune. Teinte des muscles une fois posée sur le mannequin gris. */
+.sv-legende { list-style: none; margin: 16px auto 0; padding: 0; max-width: 420px; display: flex; gap: 3px; font-size: .78rem; line-height: 1.3; text-align: center; color: var(--text-soft); }
+.sv-legende:empty { display: none; }
+.sv-legende li { flex: 1; min-width: 0; } .sv-legende li.chaud { --sv-ton: #ff6a3d; } .sv-legende li.ici { color: var(--text); font-weight: 650; }
+.sv-legende i { display: block; position: static; height: 8px; margin-bottom: 6px; border-radius: 2px; } .sv-legende li:first-child i { border-radius: 4px 2px 2px 4px; } .sv-legende li:last-child i { border-radius: 2px 4px 4px 2px; }
+.sv-legende i:not(.vc-fill) { background: color-mix(in srgb, color-mix(in srgb, var(--sv-ton, #17b890) calc(var(--f) * 100%), #fff) 80%, #000); } .sv-legende i[data-z="0"] { background: var(--bg-soft); }
+.sv-legende li.ici i { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
+.sv-legende.repart { position: relative; justify-content: space-between; padding-top: 14px; } .sv-legende.repart li { flex: none; } .sv-legende.repart i { display: none; }
+.sv-legende.repart::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #ccc, #12936f); }
+.sv-muscle { min-height: 76px; margin-top: 8px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; text-align: center; color: var(--text-soft); font-size: .92rem; line-height: 1.5; }
 .sv-muscle > p { flex: 1; } .sv-muscle b, .sv-muscle strong { color: var(--text); }
 .sv-m-tete { flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; font-size: 1.05rem; }
 .sv-m-faits { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: left; margin: 0; }

@@ -240,6 +240,17 @@ function svCorpsResume(M) {
   const ideal = l.filter(g => M[g].z === 3).length, trop = l.filter(g => M[g].z === 4), rien = l.filter(g => M[g].z === 0);
   return `${ideal ? `<b>${ideal} ${svPl(ideal, "muscle")}</b> en zone idéale cette semaine.` : "Aucun muscle en zone idéale pour l'instant."}${trop.length ? ` Trop : ${noms(trop)}.` : rien.length && rien.length <= 4 ? ` Oublié${rien.length > 1 ? "s" : ""} : ${noms(rien)}.` : ""}`;
 }
+/* La légende des couleurs, sous le corps : [force, orange ?, mot]. Mêmes teintes que les muscles, celle du muscle touché ressort. */
+const SV_LEGENDE = {
+  volume: [[0, 0, "Rien"], [.3, 0, "Trop peu"], [.6, 0, "Suffisant"], [1, 0, "Idéal"], [1, 1, "Trop"]],
+  recup: [[.16, 0, "Prêt"], [.55, 1, "Bientôt prêt"], [1, 1, "Fatigué"]],
+  repart: [[0, 0, "Peu travaillé"], [1, 0, "Très travaillé"]]
+};
+function svLegende(k, m) {
+  if (svEtat.liste && k !== "volume") return "";                               // en liste, ces deux lectures écrivent déjà leur valeur
+  const ici = !m || k === "repart" ? -1 : k === "volume" ? m.z : m.pret ? 0 : m.x.pc >= .5 ? 1 : 2;
+  return SV_LEGENDE[k].map(([f, c, mot], i) => `<li class="${c ? "chaud" : ""}${i === ici ? " ici" : ""}" style="--f:${f}"><i${svEtat.liste ? ` class="vc-fill" data-z="${i}"` : ""}></i>${mot}</li>`).join("");
+}
 function svCorpsHtml() {
   const M = svMuscles(), k = svEtat.corps;
   const fig = f => `<div class="sv-fig"><img src="images/corps/${f}.webp" alt="" width="600" height="1290"><svg viewBox="0 0 200 430">${Object.entries(CORPS_TRACES[f]).map(([g, d]) =>
@@ -248,6 +259,7 @@ function svCorpsHtml() {
     <div class="sv-titre"><h2>Corps</h2><button type="button" class="sv-lien" data-sv-liste aria-pressed="${svEtat.liste}">${svEtat.liste ? "Le corps" : "En liste"}</button></div>
     <div class="sv-onglets" role="group" aria-label="Ce que montre le corps">${SV_CORPS.map(([c, nom]) => `<button type="button" data-sv-corps="${c}" class="${c === k ? "on" : ""}" aria-pressed="${c === k}">${nom}</button>`).join("")}</div>
     ${svEtat.liste ? svCorpsListe(M) : `<div class="sv-figs">${fig("face")}${fig("dos")}</div>`}
+    <ul class="sv-legende" id="sv-legende" aria-label="Couleurs"></ul>
     <div class="sv-muscle" id="sv-muscle" aria-live="polite"></div>
   </section>`;
 }
@@ -263,7 +275,8 @@ function svPeintCorps() {
   z.querySelectorAll("path[data-sv-muscle]").forEach(p => { const g = p.dataset.svMuscle, m = M[g][k]; p.style.setProperty("--f", m.force.toFixed(2)); p.classList.toggle("chaud", m.chaud); p.classList.toggle("ici", g === sel); p.setAttribute("aria-label", `${LABELS.groupes[g]} : ${m.mot} ${m.dit}`); });
   z.classList.toggle("choisi", !!sel);
   z.querySelectorAll("[data-sv-corps]").forEach(b => { const on = b.dataset.svCorps === k; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
-  const m = sel && M[sel];
+  const m = sel && M[sel], leg = document.getElementById("sv-legende");
+  leg.className = "sv-legende " + k; leg.innerHTML = svLegende(k, m);
   document.getElementById("sv-muscle").innerHTML = !m ? `<p>${svCorpsResume(M)}</p>${statInfo(k === "repart" ? "muscles" : k === "volume" ? "series" : "") || ""}`
     : `<div class="sv-m-tete"><strong>${esc(LABELS.groupes[sel])}</strong><button type="button" class="sv-lien" data-sv-muscle="">Fermer</button></div>
       <dl class="sv-m-faits">${SV_CORPS.map(([c]) => `<div class="${c === k ? "on" : ""}"><dt>${esc(M[sel][c].mot || M[sel][c].dit)}</dt><dd>${M[sel][c].mot ? esc(M[sel][c].dit) : ""}</dd></div>`).join("")}</dl>`;
