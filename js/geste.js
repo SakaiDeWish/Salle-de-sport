@@ -253,13 +253,15 @@ const GESTE_MESURES = {
   i(o, c, garde) { const S = gV.mi(o("brasG"), o("brasD")), P = gV.mi(o("piedG"), o("piedD")), d = gV.moins(P, S); garde.sol ||= gV.unit([d[0], 0, d[2]]); return [gV.plus(S, garde.sol, .5), S, P]; },   // contre le sol, dans la direction du départ
   s: (o, c) => [o("bras" + c), o("bras" + c), o("bras" + c), o("bras" + c)[1] * 100]                       // une hauteur, en cm
 };
+/* Le corps en gros (deux os, un rayon en mètres) : de quoi poser l'étiquette de l'angle à côté du mannequin, pas dessus. */
+const GESTE_CORPS = [["bassin", "thorax", .17], ["thorax", "cou", .17], ["cou", "cou", .2], ...["G", "D"].flatMap(c => [["bras" + c, "avb" + c, .07], ["avb" + c, "main" + c, .06], ["main" + c, "main" + c, .1], ["cuisse" + c, "tibia" + c, .1], ["tibia" + c, "pied" + c, .07], ["pied" + c, "pied" + c, .1]])];
 /* Tout ce que la molette et les consignes ont besoin de savoir d'un exercice, lu en parcourant le geste une fois. */
 function gesteLire(id, m, N = 96) {
   const [quoi, et, ...mots] = GESTES[id].split("|"), [mesure, impose] = quoi, f = GESTE_MESURES[mesure], unSeul = "bultkdi".includes(mesure), garde = {}, cotes = unSeul ? ["G"] : ["G", "D"], C = { G: [], D: [] }, nor = { G: { l: -1 }, D: { l: -1 } }, val = c => { const r = f(m.os, c, garde), n = gV.vect(gV.unit(gV.moins(r[0], r[1])), gV.unit(gV.moins(r[2], r[1]))), l = Math.hypot(...n); if (l > nor[c].l) nor[c] = { l, n: l > 1e-4 ? gV.unit(n) : [1, 0, 0] }; return r[3] ?? gV.angle(gV.moins(r[0], r[1]), gV.moins(r[2], r[1])); };
-  m.parcourir(N, () => { for (const c of cotes) C[c].push(val(c)); });
+  const poses = [], sommets = { G: [], D: [] }; m.parcourir(N, i => { for (const c of cotes) C[c].push(val(c)); if (i % 16) return; for (const c of ["G", "D"]) sommets[c].push(f(m.os, c, garde)[1]); poses.push(GESTE_CORPS.map(([a, b, r]) => [m.os(a), m.os(b), r])); });
   const ampl = l => Math.max(...l) - Math.min(...l), diff = unSeul ? 1 : ampl(C.G) - ampl(C.D), sur = impose || (unSeul || Math.abs(diff) > (mesure === "s" ? 2 : 6) ? (diff >= 0 ? "G" : "D") : null);   // un côté travaille plus que l'autre : c'est lui qu'on mesure
   const L = C[sur || "G"]; for (const c of cotes) nor[c] = nor[c].n; const dep = L[0], mn = Math.min(...L), mx = Math.max(...L), bout = Math.abs(dep - mn) > Math.abs(dep - mx) ? mn : mx, loin = L.map(a => Math.abs(a - dep) / (Math.abs(bout - dep) || 1));
-  const g = { id, mesure, mot: GESTE_MOTS[mesure], sur, dep, loin, nor, angles: L, points: c => f(m.os, c, garde), fixe: et === "=", etapes: [] };
+  const g = { id, mesure, mot: GESTE_MOTS[mesure], sur, dep, loin, nor, angles: L, poses, sommets, points: c => f(m.os, c, garde), fixe: et === "=", etapes: [] };
   if (g.fixe) { g.etapes = [{ de: 0, mot: "Maintien", dit: mots[0] }]; return g; }
   if (et === "*") { g.etapes = mots.map(x => { const [de, mot, dit] = x.split(":"); return { de: +de / 100, mot, dit }; }); g.compose = true; }
   else {
@@ -277,7 +279,28 @@ function gesteMonter(fig, m, id, { joue = false, auDoigt } = {}) {
   if (!GESTES[id]) return null;
   const N = 96, PAS = 9, G = gesteLire(id, m, N), calque = fig.querySelector(".v3-calque"), dit = fig.querySelector(".v3-repere"), hote = fig.querySelector(".v3-regle"), calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const SVG = "http://www.w3.org/2000/svg", el = (n, c, dans = calque) => { const e = document.createElementNS(SVG, n); e.setAttribute("class", c); dans.append(e); return e; };
-  calque.innerHTML = ""; const secteur = el("path", "g-secteur"), os = el("path", "g-os"), arc = el("path", "g-arc"), pt = el("circle", "g-pt"), txt = el("text", "g-val"), nb = el("tspan", "g-nb", txt), mot = el("tspan", "g-mot", txt); pt.setAttribute("r", 4.5); mot.textContent = G.mot;
+  calque.innerHTML = ""; const ombre = el("path", "g-ombre"), secteur = el("path", "g-secteur"), osB = el("path", "g-bord g-os"), arcB = el("path", "g-bord g-arc"), os = el("path", "g-os"), arc = el("path", "g-arc"), filB = el("path", "g-bord g-fil"), fil = el("path", "g-fil"), pt = el("circle", "g-pt"), eti = el("g", "g-eti"), fond = el("rect", "g-fond", eti), txt = el("text", "g-val", eti), nb = el("tspan", "g-nb", txt), mot = el("tspan", "g-mot", txt); pt.setAttribute("r", 5); mot.textContent = G.mot;
+  const trace = (d, ...l) => l.forEach(e => e.setAttribute("d", d)), DL = Math.max(58, G.mot.length * 7.4 + 22), DH = 50; for (const [k, v] of [["x", -DL / 2], ["y", -DH / 2], ["width", DL], ["height", DH], ["rx", 15]]) fond.setAttribute(k, v); nb.setAttribute("x", 0); nb.setAttribute("y", 1); mot.setAttribute("x", 0); mot.setAttribute("y", 17);
+  let place = null, voulu = null, vue = "", anime = 0, avant = 0, cherche = 0;
+  /* Où poser l'étiquette : l'endroit du cadre que le corps traverse le moins pendant tout le geste, au plus près de l'articulation.
+     Elle n'en change que si l'on tourne autour du mannequin : un chiffre qui bouge ne se lit pas. */
+  const chercher = (l, h) => {
+    const plein = fig.closest(".v3-plein"), haut = plein ? 84 : 8, ronds = [], pivots = []; for (const os of G.poses) for (const [a, b, r] of os) { const p = m.point(a), q = m.point(b), n = Math.max(1, Math.ceil(Math.hypot(p[0] - q[0], p[1] - q[1]) / 26)); for (let i = 0; i <= n; i++) ronds.push([p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n, r * p[2] / (n + 1), r * p[2]]); }
+    for (const s of G.sommets[cote]) { const p = m.point(s); pivots.push([p[0], p[1]]); } const cx = pivots.reduce((s, p) => s + p[0], 0) / pivots.length, cy = pivots.reduce((s, p) => s + p[1], 0) / pivots.length;
+    const cout = (x, y) => { if (x > l - 62 - DL / 2 && y < 62 + DH / 2) return 1e9; let c = Math.max(0, Math.hypot(x - cx, y - cy) - 60) * .55; for (const [px, py] of pivots) c += Math.max(0, 62 - Math.hypot(Math.max(0, Math.abs(px - x) - DL / 2), Math.max(0, Math.abs(py - y) - DH / 2))) * 14 / pivots.length; for (const [px, py, poids, r] of ronds) { const d = Math.hypot(Math.max(0, Math.abs(px - x) - DL / 2), Math.max(0, Math.abs(py - y) - DH / 2)); if (d < r + 5) c += poids * (r + 5 - d) / r * 2.2; } return c; };
+    /* le fil vers l'articulation compte aussi : on évite qu'il traverse le corps (seulement pour les meilleures places, le calcul est long) */
+    const fil = (x, y) => { let c = 0; for (let i = 1; i <= 6; i++) { const u = x + (cx - x) * i / 8, v = y + (cy - y) * i / 8; for (const [px, py, poids, r] of ronds) if (Math.hypot(px - u, py - v) < r) c += poids / r * 5; } return c; };
+    const L = []; for (let x = DL / 2 + 8; x <= l - DL / 2 - 8; x += 14) for (let y = DH / 2 + haut; y <= h - DH / 2 - 8; y += 14) L.push([x, y, cout(x, y)]);
+    const mieux = L.sort((a, b) => a[2] - b[2]).slice(0, 60).map(p => [p[0], p[1], p[2] + fil(p[0], p[1])]).sort((a, b) => a[2] - b[2])[0];
+    if (voulu && voulu[0] <= l - DL / 2 - 8 && voulu[1] <= h - DH / 2 - 8 && voulu[1] >= DH / 2 + haut && cout(voulu[0], voulu[1]) + fil(voulu[0], voulu[1]) < mieux[2] + 30) return; voulu = mieux;
+  };
+  const poserEtiquette = (l, h, ax, ay, bout) => {
+    const v = [...m.point([0, 0, 0]), ...m.point([.7, 1.1, .4]), l, h, cote].map(x => typeof x === "number" ? Math.round(x) : x).join(); const ici = performance.now(); if (v !== vue && (!voulu || ici - cherche > 140)) { vue = v; cherche = ici; chercher(l, h); }
+    const dt = Math.min(.05, (ici - avant) / 1000); avant = ici; if (!place || calme) place = [voulu[0], voulu[1]]; else for (const i of [0, 1]) place[i] += (voulu[i] - place[i]) * (1 - Math.exp(-dt * 11));
+    if (v !== vue || Math.hypot(voulu[0] - place[0], voulu[1] - place[1]) > .4) { if (!anime) anime = requestAnimationFrame(() => { anime = 0; if (!fini) dessine(); }); } else place = [voulu[0], voulu[1]];
+    eti.setAttribute("transform", `translate(${place[0].toFixed(1)} ${place[1].toFixed(1)})`);
+    const dx = ax - place[0], dy = ay - place[1], k = Math.min(1, Math.min((DL / 2 + 1) / (Math.abs(dx) || 1e-6), (DH / 2 + 1) / (Math.abs(dy) || 1e-6))), x0 = place[0] + dx * k, y0 = place[1] + dy * k, reste = Math.hypot(ax - x0, ay - y0); trace(reste > bout + 6 ? `M${x0.toFixed(1)} ${y0.toFixed(1)}L${(ax - (ax - x0) / reste * bout).toFixed(1)} ${(ay - (ay - y0) / reste * bout).toFixed(1)}` : "", fil, filB);
+  };
   let R = null, cote = G.sur, normale = G.sur && G.nor[G.sur], dite = -1, etape = -1, fini = false, derniere = "";
   const force = i => { const p = i / N * (m.eclat.length - 1), k = Math.floor(p); return m.eclat[k] + ((m.eclat[k + 1] ?? m.eclat[k]) - m.eclat[k]) * (p - k); };
   /* La consigne : au doigt, celle du moment exact ; en lecture, une pour l'aller et une pour le retour, sinon elle passe trop vite. */
@@ -290,20 +313,18 @@ function gesteMonter(fig, m, id, { joue = false, auDoigt } = {}) {
   /* L'angle, dessiné dans la scène puis projeté : l'arc reste juste quand on tourne autour du mannequin. */
   const dessine = () => {
     if (!G.sur) { const loin = c => m.point(G.points(c)[1])[3]; if (!cote) { cote = loin("G") <= loin("D") ? "G" : "D"; normale = G.nor[cote]; } const autre = cote === "G" ? "D" : "G"; if (loin(autre) < loin(cote) - .12) { cote = autre; normale = G.nor[cote]; } }
-    const [A, B, C, dejaVu] = G.points(cote), b = m.point(B), [l, h] = m.taille(), x = p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`; let vers;
+    const [A, B, C, dejaVu] = G.points(cote), b = m.point(B), [l, h] = m.taille(), x = p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`; let vise = b, bout = 8;
     if (G.mesure === "s") {                                          // la hausse des épaules : une petite règle entre la hauteur de départ et la hauteur du moment
       const cm = dejaVu - G.dep, bas = m.point([B[0], B[1] - cm / 100, B[2]]), dx = (cote === "G" ? 1 : -1) * (m.point(gV.plus(B, [.2, 0, 0]))[0] >= b[0] ? 1 : -1) * 30; valeur = Math.max(0, Math.round(cm)); nb.textContent = `+${valeur} cm`;
-      os.setAttribute("d", `M${b[0].toFixed(1)} ${bas[1].toFixed(1)}h${dx * 1.5}M${b[0].toFixed(1)} ${b[1].toFixed(1)}h${dx * 1.5}`); arc.setAttribute("d", `M${(b[0] + dx).toFixed(1)} ${bas[1].toFixed(1)}V${b[1].toFixed(1)}`); secteur.setAttribute("d", ""); vers = [Math.sign(dx), -.35];
+      trace(`M${b[0].toFixed(1)} ${bas[1].toFixed(1)}h${dx * 1.5}M${b[0].toFixed(1)} ${b[1].toFixed(1)}h${dx * 1.5}`, os, osB); trace(`M${(b[0] + dx).toFixed(1)} ${bas[1].toFixed(1)}V${b[1].toFixed(1)}`, arc, arcB); trace("", secteur, ombre); vise = [b[0] + dx * 1.5, (b[1] + bas[1]) / 2]; bout = 4;
     } else {
       const u = gV.unit(gV.moins(A, B)), w0 = gV.moins(C, B), grand = dejaVu > 180, ang = (grand ? dejaVu : gV.angle(u, w0)) * Math.PI / 180, n = gV.vect(u, gV.unit(w0)), l0 = Math.hypot(...n); if (l0 > .14) normale = gV.unit(n).map(x => grand ? -x : x);
       const w = gV.unit(gV.vect(normale, u)), r = Math.min(46 / b[2], .56 * Math.min(Math.hypot(...gV.moins(A, B)), Math.hypot(...w0))), P = (g, k = r) => m.point(gV.plus(gV.plus(B, u, Math.cos(g) * k), w, Math.sin(g) * k)), pas = Math.max(2, Math.ceil(ang / .16)), bord = Array.from({ length: pas + 1 }, (_, i) => x(P(ang * i / pas)));
-      valeur = Math.round(Math.abs(dejaVu ?? ang * 180 / Math.PI)); nb.textContent = valeur + "°"; arc.setAttribute("d", "M" + bord.join("L")); secteur.setAttribute("d", `M${x(b)}L${bord.join("L")}Z`); os.setAttribute("d", `M${x(m.point(A))}L${x(b)}L${x(m.point(C))}`);
-      const q = P(ang / 2); vers = [q[0] - b[0], q[1] - b[1]]; const lv = Math.hypot(...vers); vers = lv < 7 ? [b[0] < l / 2 ? 1 : -1, 0] : vers.map(v => v / lv); vers.r = lv;
+      valeur = Math.round(Math.abs(dejaVu ?? ang * 180 / Math.PI)); nb.textContent = valeur + "°"; trace("M" + bord.join("L"), arc, arcB); trace(`M${x(b)}L${bord.join("L")}Z`, secteur, ombre); const bras = p => { const v = gV.moins(p, B), n = Math.hypot(...v), k = Math.min(1, r * 1.5 / n); return x(m.point(gV.plus(B, v, k))); }; trace(`M${bras(A)}L${x(b)}L${bras(C)}`, os, osB);
+      const q = P(ang / 2), loin = p => voulu ? Math.hypot(p[0] - voulu[0], p[1] - voulu[1]) : 0; vise = loin(q) < loin(b) ? q : b; bout = vise === b ? 10 : 7;
     }
     pt.setAttribute("cx", b[0].toFixed(1)); pt.setAttribute("cy", b[1].toFixed(1));
-    /* le chiffre se pose dehors, dans l'ouverture de l'angle, sans sortir du cadre ni passer sous le bouton d'agrandissement */
-    const d = (vers.r ?? 38) + 12; let tx = Math.min(l - 34, Math.max(34, b[0] + vers[0] * (d + 26))), ty = Math.min(h - 26, Math.max(26, b[1] + vers[1] * (d + 14) + 4)); if (tx > l - 92 && ty < 74) ty = 78;
-    for (const s of [nb, mot]) s.setAttribute("x", tx.toFixed(1)); nb.setAttribute("y", ty.toFixed(1)); mot.setAttribute("y", (ty + 15).toFixed(1));
+    poserEtiquette(l, h, vise[0], vise[1], bout);
   };
   m.apres(t => { if (fini) return; const p = t / m.duree % 1; dessine(); if (R && joue) R.place(p * N, false, true); consigne(p); });
 
@@ -320,6 +341,6 @@ function gesteMonter(fig, m, id, { joue = false, auDoigt } = {}) {
     } }); R.place(m.etat().t / m.duree * N);
   }
   requestAnimationFrame(() => { if (!fini) fig.classList.add("geste-pret"); });
-  return { joue(v) { joue = v; tenue = false; dite = -1; etape = -1; if (!v && R) R.place(m.etat().t / m.duree * N); }, etat: () => ({ valeur, cote, mot: G.mot, dit: dit.textContent, etape: G.etapes[G.fixe ? 0 : G.ou(m.etat().t / m.duree)].mot, molette: R?.valeur() }), replacer() { R?.place(m.etat().t / m.duree * N, false, true); }, retirer() { fini = true; m.apres(null); } };
+  return { joue(v) { joue = v; tenue = false; dite = -1; etape = -1; if (!v && R) R.place(m.etat().t / m.duree * N); }, etat: () => ({ valeur, cote, mot: G.mot, dit: dit.textContent, etape: G.etapes[G.fixe ? 0 : G.ou(m.etat().t / m.duree)].mot, molette: R?.valeur() }), replacer() { R?.place(m.etat().t / m.duree * N, false, true); }, retirer() { fini = true; cancelAnimationFrame(anime); m.apres(null); } };
 }
 window.gesteMonter = gesteMonter; window.gesteLire = gesteLire;
