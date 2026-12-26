@@ -22,6 +22,7 @@ function sauvEtat() {
 }
 function sauvAProposer() {
   if (typeof live !== "undefined" && live && !live.endedAt) return null;     // séance en cours
+  if (compteSession() && Date.now() - ((compteLire("base") || {}).date || 0) < 7 * SAUV_JOUR) return null;   // déjà gardées en ligne
   const e = sauvEtat();
   if (!e.jours || !e.neuves || Date.now() < e.report) return null;
   return (e.date ? e.depuis >= e.jours : e.neuves >= SAUV_PREMIERE) ? e : null;
@@ -116,6 +117,7 @@ async function sauvPhotosRemettre(liste) {
     la.add(k); neuves.push({ date: p.date, blob: new Blob([o], { type: /^image\/(jpeg|png|webp|gif|heic|heif)$/.test(p.type) ? p.type : "image/jpeg" }) });
   }
   if (neuves.length) await photosTx("readwrite", st => { let q; for (const p of neuves) q = st.add(p); return q; });
+  neuves.forEach(p => comptePhotoOtee(p, false));
 }
 
 let sauvEnCours = false;
