@@ -68,7 +68,7 @@ Fait, sans serveur ni compte développeur :
 - [x] Polices embarquées (plus aucune requête externe), icônes PNG, page de politique de confidentialité, fiche App Store (`docs/app-store.md`), feuille de route (`docs/feuille-de-route.md`).
 
 À faire par toi :
-- [ ] Renseigner l'adresse de contact dans `confidentialite.html` (placeholder volontaire : ton adresse personnelle ne doit pas être publiée par erreur).
+- [x] v213 : adresse de contact du studio dans `confidentialite.html`
 - [ ] Compte Apple Developer, Mac + Xcode, signature, création de l'app dans App Store Connect, achats intégrés (`docs/app-store.md`).
 - [ ] Brancher le vrai paiement (`docs/feuille-de-route.md`, point 1) puis retirer l'essai gratuit local.
 - [ ] Décider de ce qui reste gratuit : les limites actuelles (2 programmes, 3 thèmes) sont des propositions.
