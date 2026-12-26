@@ -233,8 +233,8 @@ async function compteSortir() {
   compteDire(); toast("Tu es déconnecté.", 2500);
 }
 async function compteSupprimer() {
-  if (!await demande("Supprimer ton compte et tout ce qu'il garde en ligne ? C'est définitif. Tes séances restent sur ce téléphone.", { oui: "Supprimer", perte: true })) return;
-  try { const s = compteSession(); if (compteCours) await compteCours; await comptePhotosOter(s.id, await comptePhotosListe(s.id)); await compteDonnees("/rest/v1/rpc/supprimer_mon_compte", { methode: "POST", corps: {} }); }
+  if (!await demande(`Supprimer ton compte et tout ce qu'il garde en ligne ? C'est définitif.${paiementIci() && premiumEtat()?.source === "stripe" ? " Ton abonnement s'arrête aussi, tout de suite." : ""} Tes séances restent sur ce téléphone.`, { oui: "Supprimer", perte: true })) return;
+  try { const s = compteSession(); if (compteCours) await compteCours; if (paiementIci()) await paiementAppel("arreter"); await comptePhotosOter(s.id, await comptePhotosListe(s.id)); await compteDonnees("/rest/v1/rpc/supprimer_mon_compte", { methode: "POST", corps: {} }); }
   catch (e) { toast(e.code === "reseau" ? "Pas de réseau : rien n'a été supprimé." : "La suppression n'a pas abouti. Réessaie.", 4500); return; }
   compteEcrire("session", null); compteEcrire("base", null); localStorage.removeItem(COMPTE_PHOTOS); compteDire(); toast("Ton compte est supprimé.", 3000);
 }
