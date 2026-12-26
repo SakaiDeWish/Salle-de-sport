@@ -20,7 +20,7 @@ const ASTUCES = {
     "Foot, natation, vélo : « Autre sport » peut remplacer une séance et compte dans ta semaine.",
     "Le « i » à côté de tes carats explique tout ce qui polit ta pierre.",
     "Tu as changé des exercices ? En fin de séance, l'app te propose de mettre ton programme à jour.",
-    "Fais une sauvegarde de temps en temps : tes données ne vivent que sur ton téléphone.",
+    "Fais une sauvegarde de temps en temps : elle te rend tout si tu perds ton téléphone.",
     "Tu viens de Strong ou de Hevy ? Ton historique s'importe depuis les réglages.",
     "Trois défis t'attendent chaque semaine sur l'accueil. Ils rapportent des étoiles.",
     "Tes étoiles se dépensent dans l'Atelier, pour changer la taille de ta pierre.",

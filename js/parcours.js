@@ -69,6 +69,7 @@
           <ol class="of-coups" aria-hidden="true">${PIERRE_ETAPES.slice(1).map(() => "<li></li>").join("")}</ol>
           <p class="of-etat" aria-live="polite"><strong>Touche-la</strong><span>pour voir ce qu'elle devient</span></p>
           <p class="of-legende">Gratuit et sans compte. Tes données restent sur ton appareil, et tout marche sans réseau.</p>
+          ${comptePret() && !compteSession() ? `<button type="button" class="btn btn-ghost btn-sm of-compte" data-compte="ouvrir">J'ai déjà un compte</button>` : ""}
         </div>` },
     { id: "pierre", intro: true, titre: "Ta pierre, c'est toi",      // la fiche complète s'ouvre depuis l'accueil (js/polissage.js)
       html: () => `

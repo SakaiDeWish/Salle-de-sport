@@ -2,7 +2,7 @@
    Stockées dans IndexedDB : localStorage plafonne vers 5 Mo, une seule
    photo de téléphone y tiendrait à peine. Chaque photo est réduite à
    1600 px de grand côté (JPEG 0,85, environ 300 Ko) avant d'être rangée.
-   Elles ne quittent l'appareil que dans le fichier de sauvegarde (js/sauvegarde.js).
+   Elles ne quittent l'appareil que dans le fichier de sauvegarde (js/sauvegarde.js), ou en ligne si on l'a choisi (js/compte.js).
    Enregistrement : { id, date (ms), blob }. Ce qu'on note avec : js/photos-infos.js. */
 
 const PHOTOS_DB = "gymcoach-photos";
@@ -165,11 +165,11 @@ async function renderPhotos() {
     const p = parId(Number(b.dataset.id)), info = phInfos()[phCle(p)];
     /* Le contenu est recopié en mémoire : sur iPhone, l'image d'une fiche effacée ne se relit plus. */
     const garde = { ...p, blob: new Blob([await p.blob.arrayBuffer()], { type: p.blob.type }) };
-    phOublier(p);
+    phOublier(p); comptePhotoOtee(p, true);
     await photoSuppr(p.id);
     await renderPhotos();
     annulable("Photo supprimée.", async () => {
-      await photoAjout(garde);
+      comptePhotoOtee(garde, false); await photoAjout(garde);
       if (info) saveJSON(PHOTOS_INFOS_CLE, { ...phInfos(), [phCle(p)]: info });
       renderPhotos();
     });
