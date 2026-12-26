@@ -18,10 +18,10 @@ function ondeDoigt(b, x, y) {
   const r = b.getBoundingClientRect(), s = getComputedStyle(b); if (!r.width) return null;
   if (s.position === "static") b.classList.add("onde-place");
   const c = document.createElement("span"), o = document.createElement("i"), dx = x - r.left, dy = y - r.top, R = Math.hypot(Math.max(dx, r.width - dx), Math.max(dy, r.height - dy));
-  c.className = "onde-doigt"; c.setAttribute("aria-hidden", "true"); if (parseFloat(s.borderTopLeftRadius) < 1) c.style.borderRadius = "12px";
+  c.className = "onde-doigt"; c.setAttribute("aria-hidden", "true"); c.style.color = s.color;      // la couleur du moment : un onglet choisi passe au texte foncé, pas son onde if (parseFloat(s.borderTopLeftRadius) < 1) c.style.borderRadius = "12px";
   o.style.cssText = `left:${dx - R}px;top:${dy - R}px;width:${2 * R}px;height:${2 * R}px`; c.append(o); b.append(c);
   o.animate([{ transform: "scale(.06)" }, { transform: "none" }], { duration: Math.min(460, 280 + R * .5), easing: "cubic-bezier(.2, .7, .3, 1)", fill: "both" });
-  return () => { const fin = () => c.remove(); o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, delay: 110, fill: "forwards" }).finished.then(fin, fin); };
+  return () => { const fin = () => c.remove(); o.animate([{ opacity: .2 }, { opacity: 0 }], { duration: 360, delay: 110, fill: "forwards" }).finished.then(fin, fin); };
 }
 document.addEventListener("pointerdown", e => {
   const b = e.button ? null : e.target.closest?.("button, a.btn, [role=button]"); if (ondeEn) ondeFin(false); if (!b || b.matches(ONDE_NON)) return;
@@ -118,8 +118,23 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && e.target.m
 function goutte(p, d, a) {
   if (appuiCalme() || !d.w || !a.w) return;
   const x = v => `translate(${v}px, ${a.y}px)`, fin = a.h * .72, bas = Math.min(d.x, a.x), long = Math.abs(d.x - a.x) + (d.x < a.x ? a.w : d.w);
-  p.animate([{ transform: x(d.x), width: d.w + "px", height: a.h + "px" }, { transform: `translate(${bas}px, ${a.y + (a.h - fin) / 2}px)`, width: long + "px", height: fin + "px", offset: .4 }, { transform: `translate(${a.x}px, ${a.y - 1}px)`, width: a.w * .95 + "px", height: a.h + 2 + "px", offset: .74 }, { transform: x(a.x), width: a.w + "px", height: a.h + "px" }], { duration: 460, easing: "ease-out" });
+  return p.animate([{ transform: x(d.x), width: d.w + "px", height: a.h + "px" }, { transform: `translate(${bas}px, ${a.y + (a.h - fin) / 2}px)`, width: long + "px", height: fin + "px", offset: .4 }, { transform: `translate(${a.x}px, ${a.y - 1}px)`, width: a.w * .95 + "px", height: a.h + 2 + "px", offset: .74 }, { transform: x(a.x), width: a.w + "px", height: a.h + "px" }], { duration: 460, easing: "ease-out" });
 }
+
+/* Les onglets en haut d'une page (Suivi, Programme) : la pastille coule de l'ancien au nouveau. Le vrai fond revient à l'arrivée. */
+document.addEventListener("click", e => {
+  const b = e.target.closest?.(".segmented > .seg"), g = b?.parentElement, a = g?.querySelector(":scope > .seg.active"); if (!a || a === b || appuiCalme()) return;
+  const place = e => { const G = g.getBoundingClientRect(), r = e.getBoundingClientRect(); return { x: r.left - G.left - g.clientLeft, y: r.top - G.top - g.clientTop, w: r.width, h: r.height }; }, de = place(a);
+  requestAnimationFrame(() => {
+    if (!b.isConnected || !b.classList.contains("active") || !b.offsetWidth || Math.abs(place(b).y - de.y) > 2) return;
+    g.querySelector(".goutte")?.remove(); g.querySelectorAll(".goutte-cache").forEach(x => x.classList.remove("goutte-cache"));
+    const s = getComputedStyle(b), p = document.createElement("span");
+    p.className = "goutte"; p.setAttribute("aria-hidden", "true"); p.style.backgroundImage = s.backgroundImage; p.style.backgroundColor = s.backgroundColor; p.style.borderRadius = s.borderRadius;
+    g.classList.add("a-goutte"); g.prepend(p); b.classList.add("goutte-cache");
+    const v = goutte(p, de, place(b)), fin = () => { p.remove(); b.classList.remove("goutte-cache"); };
+    v ? v.finished.then(fin, fin) : fin();
+  });
+}, true);
 
 /* ---------- Non, pas encore ----------
    L'élément secoue la tête. `mot` : le bouton dit ce qui manque, puis reprend son texte. */
