@@ -12,7 +12,7 @@
    Hors du préfixe « gymcoach. », donc absents des fichiers de sauvegarde : compte.session, compte.base, compte.verif. */
 const COMPTE_URL = "https://ryceufbmbitxnshjoupn.supabase.co";
 const COMPTE_CLE = "sb_publishable_5CgCfQAye9emUSQJcudz2Q_IT0wrgwq";   // clé « publishable », publique
-const COMPTE_GOOGLE = true, COMPTE_MAIL = false, COMPTE_APPLE = false;   // e-mail : demande un service d'envoi (serveur/README.md, étape 4)
+const COMPTE_GOOGLE = true, COMPTE_MAIL = true, COMPTE_APPLE = false;   // e-mail : demande un service d'envoi (serveur/README.md, étape 4)
 
 const COMPTE_PHOTOS = "gymcoach.comptePhotos", PHOTOS_OTEES = "gymcoach.photosOtees";
 const comptePret = () => /^https:\/\//.test(COMPTE_URL) && !!COMPTE_CLE;
@@ -267,7 +267,7 @@ function compteDire() {
 let compteAdresse = "";
 const COMPTE_G = `<svg viewBox="0 0 24 24" class="icon cp-g" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3A11.5 11.5 0 0 0 12 23.5z"/><path fill="#FBBC05" d="M5.600 14.200a6.900 6.900 0 0 1 0-4.400v-3H1.800a11.500 11.500 0 0 0 0 10.400z"/><path fill="#EA4335" d="M12 5.100c1.700 0 3.200.6 4.400 1.700l3.300-3.300A11.500 11.500 0 0 0 1.800 6.800l3.800 3C6.500 7.100 9 5.100 12 5.100z"/></svg>`;
 function compteOuvrir(etape) {
-  document.getElementById("modal-content").innerHTML = `<div class="modal-header"><div><h2>${etape ? "Regarde tes e-mails" : "Me connecter"}</h2><p class="day-focus">${etape ? `Un code est parti vers ${esc(compteAdresse)}.` : "Facultatif. L'app marche aussi sans compte et sans réseau."}</p></div></div>
+  document.getElementById("modal-content").innerHTML = `<div class="modal-header"><div><h2>${etape ? "Regarde tes e-mails" : "Me connecter"}</h2><p class="day-focus">${etape ? `Un code est parti vers ${esc(compteAdresse)}. Rien reçu ? Regarde aussi dans les indésirables.` : "Facultatif. L'app marche aussi sans compte et sans réseau."}</p></div></div>
     <div id="cp-fenetre">${etape ? `<form id="cp-code"><label class="sg-champ">Ton code<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Les chiffres reçus"></label>
         <p class="part-etat" id="cp-etat" role="status"></p><button type="submit" class="btn btn-primary cl-large">Valider</button><button type="button" class="btn btn-ghost cl-large" data-compte="ouvrir">Changer d'adresse</button></form>`
       : `${compteGoogle() ? `<button type="button" class="btn btn-ghost cl-large" data-compte="google">${COMPTE_G} Continuer avec Google</button>` : ""}
@@ -302,7 +302,7 @@ document.getElementById("modal-content").addEventListener("submit", async e => {
   try {
     if (f.id === "cp-mail") { await compteAppel("/auth/v1/otp", { methode: "POST", corps: { email: compteAdresse, create_user: true } }); compteOuvrir("code"); document.querySelector("#cp-code input").focus(); }
     else { dit("Un instant…"); await compteEntre(await compteAppel("/auth/v1/verify", { methode: "POST", corps: { type: "email", email: compteAdresse, token: code } })); if (!compteRecharge) window.parcoursPorte?.(!!compteSession()); }
-  } catch (x) { dit(compteMot(x)); } finally { if (b.isConnected) b.disabled = false; }
+  } catch (x) { dit(f.id === "cp-mail" && x.statut >= 500 ? "Le mail n'a pas pu partir. Réessaie dans un moment." : compteMot(x)); } finally { if (b.isConnected) b.disabled = false; }
 });
 
 /* ---------- Quand ---------- */

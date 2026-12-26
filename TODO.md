@@ -109,7 +109,8 @@ Fait, sans serveur ni compte développeur :
 - [x] v212 : connexion par e-mail prête jusque dans le premier lancement ; paiement Apple Pay sur le site prêt (Stripe), les deux éteints en attendant leurs réglages
 - [ ] Paiement sur le site : réglages Stripe et Supabase, puis `PAIEMENT_PRET` (serveur/README.md, étape 6)
 - [x] v214 : « Signaler un bug » ouvre un mail déjà écrit vers l'adresse du studio
-- [ ] Compte : envoi d'e-mails (domaine et service d'envoi, puis `COMPTE_MAIL`), Apple et connexion dans l'app native à la publication
+- [x] v215 : connexion par e-mail allumée (code envoyé par l'adresse du studio)
+- [ ] Compte : Apple et connexion dans l'app native à la publication
 - [x] v202 : club, onglets en objets 3D animés (la lumière suit le doigt, la barre se réduit en descendant) ; tout ce qu'on déplie se replie en quittant la page ; défis de la semaine déplaçables sur l'accueil ; bouton de séance droit
 - [x] v201 : club, programmes en rangées qui défilent par catégorie, phrase « Je veux… » qui réorganise les propositions, carte en relief au défilement, éclats sur les favoris
 - [x] v200 : club en vraies photos (façon Nike Training Club), notes et commentaires sur chaque programme et fil façon Strava ; espace créateur pour les bugs (#createur), serveur prêt dans bugs-worker, à mettre en place
