@@ -548,7 +548,7 @@ EXERCISE_MOTIONS["developpe-couche-halteres"] = {
   dur: 4.0,
   // excentrique plus lent qu'à la barre : la charge libre se contrôle
   phases: { ecc: [0, 48], con: [56, 84] },
-  alt: "Allongé sur un banc plat, deux haltères descendent au niveau des pectoraux — plus bas que ne le permet une barre — puis remontent à la verticale.",
+  alt: "Allongé sur un banc plat, deux haltères descendent au niveau des pectoraux, plus bas que ne le permet une barre, puis remontent à la verticale.",
   fixe: `
     <line class="mo-ground" x1="18" y1="146" x2="222" y2="146"/>
     <rect class="mo-gear" x="40" y="104" width="132" height="9" rx="3"/>
@@ -774,9 +774,9 @@ EXERCISE_MOTIONS["tractions"] = {
      2,3° de la verticale. La pose se referme sur elle-même. */
   vue2: {
     titre: "Vu de profil",
-    alt: "Vue de profil à l'instant où la tête atteint la hauteur de la barre : le buste est penché de 20° en arrière et l'épaule est reculée derrière la barre, ce qui écarte le crâne de 12 unités — en rouge pointillé, la tête d'un corps resté à l'aplomb, qui percute la barre.",
+    alt: "Vue de profil à l'instant où la tête atteint la hauteur de la barre : le buste est penché de 20° en arrière et l'épaule est reculée derrière la barre, ce qui écarte le crâne de 12 unités. En rouge pointillé, la tête d'un corps resté à l'aplomb, qui percute la barre.",
     vb: "78 8 68 88",
-    legende: "De face, la traction est symétrique et le recul ne s'y voit pas. De profil : quand le crâne arrive à hauteur de barre, il doit en être à 20 cm, sinon il la percute — c'est le cercle rouge. Les 20° de buste n'en donnent que 8 ; les 12 restants viennent de l'épaule, qui recule derrière la barre. Le bras, vu bout à bout, n'occupe plus que 31 % de sa longueur : c'est le prix de cette vue, et pourquoi elle est figée. Jambes à 2° de la verticale — centre de masse sous la barre.",
+    legende: "De face, la traction est symétrique et le recul ne s'y voit pas. De profil, quand le crâne arrive à hauteur de barre, il doit en être à 20 cm, sinon il la percute : c'est le cercle rouge. Les 20° de buste n'en donnent que 8 ; les 12 restants viennent de l'épaule, qui recule derrière la barre. Le bras, vu bout à bout, n'occupe plus que 31 % de sa longueur : c'est le prix de cette vue, et pourquoi elle est figée. Jambes à 2° de la verticale, centre de masse sous la barre.",
     svg: `
       <!-- APLOMB DE LA BARRE -->
       <line class="mo-rom" x1="120" y1="10" x2="120" y2="96"/>
@@ -1237,7 +1237,7 @@ EXERCISE_MOTIONS["rowing-t-bar"] = {
     <circle class="mo-head" cx="94" cy="70" r="9"/>
     <line class="mo-rom" x1="140" y1="98" x2="106" y2="98"/>`,
   muscles: [
-    { nom: "Trapèze moyen · Rhomboïdes",
+    { nom: "Trapèze moyen, rhomboïdes",
       svg: `<ellipse cx="122" cy="88" rx="11" ry="4.2" transform="rotate(29 122 88)"/>` },
     { nom: "Deltoïde postérieur",
       svg: `<circle cx="106" cy="80" r="4.4"/>` }
@@ -1637,7 +1637,7 @@ EXERCISE_MOTIONS["face-pull"] = {
   muscles: [
     { nom: "Deltoïde postérieur",
       svg: `<circle cx="102" cy="72" r="5"/><circle cx="138" cy="72" r="5"/>` },
-    { nom: "Trapèze moyen · Rhomboïdes",
+    { nom: "Trapèze moyen, rhomboïdes",
       svg: `<ellipse cx="120" cy="82" rx="11" ry="6"/>` }
   ],
   parts: [
@@ -2552,9 +2552,9 @@ EXERCISE_MOTIONS["squat-barre"] = {
      TIBIA : le fémur, de face, n'a plus rien à montrer. */
   vue2: {
     titre: "Vu de face",
-    alt: "Vue de face en position basse : genoux à l'aplomb des pieds, cuisses vues en raccourci — en rouge pointillé, le genou gauche tombé à l'aplomb de la hanche, 13 cm en dedans.",
+    alt: "Vue de face en position basse : genoux à l'aplomb des pieds, cuisses vues en raccourci. En rouge pointillé, le genou gauche tombé à l'aplomb de la hanche, 13 cm en dedans.",
     vb: "68 60 104 96",
-    legende: "De profil on vérifie la barre ; le genou, lui, part sur le côté et le profil n'en dit rien. De face la cuisse pointe vers vous : 9 unités visibles sur 26 — et ce qui reste visible est justement ce qui compte, le genou suit-il le pied. En rouge, le genou tombé à l'aplomb de la hanche : 13 cm en dedans, c'est le valgus. Ces 20° d'abduction coûtent au profil 1,6 unité d'avance de genou.",
+    legende: "De profil on vérifie la barre ; le genou, lui, part sur le côté et le profil n'en dit rien. De face la cuisse pointe vers vous : 9 unités visibles sur 26, et ce qui reste visible est justement ce qui compte, le genou suit-il le pied. En rouge, le genou tombé à l'aplomb de la hanche : 13 cm en dedans, c'est le valgus. Ces 20° d'abduction coûtent au profil 1,6 unité d'avance de genou.",
     svg: `
       <line class="mo-ground" x1="72" y1="150" x2="168" y2="150"/>
       <!-- BARRE tracée AVANT le corps : la nuque passe devant elle -->
@@ -3918,7 +3918,7 @@ EXERCISE_MOTIONS["planche"] = {
     <!-- pointe de pied au sol -->
     <line class="mo-limb" x1="142" y1="123.9" x2="152" y2="130"/>`,
   muscles: [
-    { nom: "Transverse · grand droit",
+    { nom: "Transverse, grand droit",
       svg: `<ellipse cx="75.6" cy="113.4" rx="12" ry="3.4" transform="rotate(12.3 75.6 113.4)"/>` },
     { nom: "Grand fessier",
       svg: `<circle cx="93" cy="108" r="4.5"/>` }
@@ -4610,7 +4610,7 @@ EXERCISE_MOTIONS["rowing-inverse"] = {
       o: "170px 146px",
       k: [[0, "rotate(0deg)"], [34, "rotate(14.66deg)"], [42, "rotate(14.66deg)"],
           [88, "rotate(0deg)"], [100, "rotate(0deg)"]],
-      muscleNom: ["Grand dorsal", "Trapèze moyen · Rhomboïdes"],
+      muscleNom: ["Grand dorsal", "Trapèze moyen, rhomboïdes"],
       muscle: `
         <ellipse cx="104" cy="139" rx="12" ry="3.6" transform="rotate(7.5 104 139)"/>
         <circle cx="90" cy="131" r="4.5"/>`,
@@ -5024,7 +5024,7 @@ EXERCISE_MOTIONS["mountain-climbers"] = {
     <circle class="mo-joint" cx="98" cy="114" r="2.8"/>
     <circle class="mo-head" cx="54" cy="105" r="7"/>`,
   muscles: [
-    { nom: "Gainage (grand droit · obliques)",
+    { nom: "Gainage (grand droit, obliques)",
       svg: `<ellipse cx="82" cy="115" rx="12" ry="3.4" transform="rotate(10.6 82 115)"/>` }
   ],
   parts: [
@@ -6090,7 +6090,7 @@ EXERCISE_MOTIONS["ecarte-poulie-basse"] = {
   vue2: {
     titre: "Vu de face",
     alt: "Vue de face entre les deux poulies basses : en pointillé les bras écartés en bas, en trait plein les mains refermées et croisées à hauteur du visage.",
-    legende: "De profil, les deux mains se superposent : l'écartement et la fermeture y valent zéro. De face, elles passent de 66 unités d'écart à 4 de croisement — 122 cm de fermeture. En échange le bras y perd la moitié de sa longueur apparente, parce que les mains avancent de 93 cm droit vers l'œil.",
+    legende: "De profil, les deux mains se superposent : l'écartement et la fermeture y valent zéro. De face, elles passent de 66 unités d'écart à 4 de croisement, soit 122 cm de fermeture. En échange le bras y perd la moitié de sa longueur apparente, parce que les mains avancent de 93 cm droit vers l'œil.",
     vb: "40 30 120 132",
     svg: `
       <line class="mo-ground" x1="44" y1="150" x2="156" y2="150"/>
@@ -14011,7 +14011,7 @@ EXERCISE_MOTIONS["donkey-kicks"] = {
       <circle class="mo-faute-pt" cx="112.94" cy="112.58" r="3"/>
       <!-- arc des 15°, rayon 15 depuis la hanche -->
       <path class="mo-rom" fill="none" d="M103.4 106 A15 15 0 0 0 102.89 109.88"/>
-      <text class="mo-cote mo-cote-faute" font-size="3.46" x="94" y="119">15° · 11,5 cm</text>
+      <text class="mo-cote mo-cote-faute" font-size="3.46" x="94" y="119">15° et 11,5 cm</text>
       <!-- CORRECT, dessiné EN DERNIER pour rester au-dessus. Le talon est
            un POINT : le tibia pointe au plafond et ne se projette que
            sur 5,38 de dessus, on ne le trace donc pas en segment. -->
@@ -14171,7 +14171,7 @@ EXERCISE_MOTIONS["fire-hydrant"] = {
   vue2: {
     titre: "Vu de dessus",
     alt: "Vue de dessus à l'ouverture maximale : le tibia et le tronc apparaissent en vraie grandeur, et l'axe du corps montre si le buste a basculé.",
-    legende: "Vu de derrière, le tibia pointe vers le fond : il vaut zéro. De dessus il vaut 26, le tronc aussi, et la jambe dessine son angle droit. L'axe rouge montre le buste qui bascule de 15° — 14,5 cm d'épaule, invisibles dans l'autre vue.",
+    legende: "Vu de derrière, le tibia pointe vers le fond : il vaut zéro. De dessus il vaut 26, le tronc aussi, et la jambe dessine son angle droit. L'axe rouge montre le buste qui bascule de 15°, soit 14,5 cm d'épaule, invisibles dans l'autre vue.",
     vb: "38 74 90 58",
     svg: `
       <!-- AXE DU CORPS correct : parfaitement droit, épaules et bassin
@@ -14183,7 +14183,7 @@ EXERCISE_MOTIONS["fire-hydrant"] = {
            un doublon de dessin, pas comme une faute. -->
       <path class="mo-faute" d="M93 100 L64 91.72"/>
       <circle class="mo-faute-pt" cx="64" cy="91.72" r="3"/>
-      <text class="mo-cote mo-cote-faute" font-size="4.78" x="40" y="87">15° · 14,5 cm</text>
+      <text class="mo-cote mo-cote-faute" font-size="4.78" x="40" y="87">15° et 14,5 cm</text>
       <!-- TÊTE, puis TRONC en VRAIE GRANDEUR (29) — dans la vue animée,
            il s'enfonçait dans l'image et se réduisait à deux barres. -->
       <circle class="mo-head" cx="52" cy="100" r="6"/>
@@ -14616,7 +14616,7 @@ EXERCISE_MOTIONS["fente-croisee"] = {
   vue2: {
     titre: "Vu de profil",
     alt: "Vue de profil en position basse : la profondeur du pas arrière, invisible de face, et les segments à 81 % de leur longueur au lieu de 64,5 %.",
-    legende: "De face, un pas reculé de 46 cm, de 23 cm ou de 10 cm donne exactement la même image : le recul est le long de l'axe de vue. De profil il se mesure. Les deux hanches, elles, se superposent ici — d'où la vue de face pour le croisement.",
+    legende: "De face, un pas reculé de 46 cm, de 23 cm ou de 10 cm donne exactement la même image : le recul est le long de l'axe de vue. De profil il se mesure. Les deux hanches, elles, se superposent ici, d'où la vue de face pour le croisement.",
     vb: "70 64 90 114",
     svg: `
       <line class="mo-ground" x1="74" y1="150" x2="128" y2="150"/>
@@ -17590,8 +17590,8 @@ EXERCISE_MOTIONS["extension-lombaire-prisonnier"] = {
   alt: "Sur un banc à lombaires à 45°, mains croisées derrière la nuque et coudes ouverts : le buste descend par flexion de hanche dos droit, puis remonte jusqu'à l'alignement sans le dépasser.",
   vue2: {
     titre: "Vu de derrière",
-    alt: "Vue de derrière au point haut : coudes larges en trait plein, coudes refermés en rouge — la position qui annule le gain de levier.",
-    legende: "Mains derrière la tête, le bras de levier gagne 12,9 % — l'équivalent de 4,2 kg à l'épaule pour un corps de 75 kg. Refermer les coudes ramène cette masse vers l'axe et annule le gain. De profil, coudes larges et coudes fermés se dessinent au même endroit : cette vue est la seule qui les sépare.",
+    alt: "Vue de derrière au point haut : coudes larges en trait plein, coudes refermés en rouge, la position qui annule le gain de levier.",
+    legende: "Mains derrière la tête, le bras de levier gagne 12,9 %, l'équivalent de 4,2 kg à l'épaule pour un corps de 75 kg. Refermer les coudes ramène cette masse vers l'axe et annule le gain. De profil, coudes larges et coudes fermés se dessinent au même endroit : cette vue est la seule qui les sépare.",
     vb: "60 76 80 44",
     svg: `
       <!-- AXE du corps, vu de derrière -->
@@ -17960,7 +17960,7 @@ EXERCISE_MOTIONS["extension-corde-poulie-haute"] = {
     titre: "Vu de face, en bas",
     vb: "88 24 104 128",
     alt: "Vue de face de la position basse : les deux brins de la corde divergent, les mains sont écartées de part et d'autre des cuisses, paumes tournées vers l'arrière.",
-    legende: "Position basse : les mains s'écartent et les paumes tournent vers l'arrière. C'est ce que la corde permet et que la barre droite interdit — un déplacement latéral, donc invisible de profil.",
+    legende: "Position basse : les mains s'écartent et les paumes tournent vers l'arrière. C'est ce que la corde permet et que la barre droite interdit : un déplacement latéral, donc invisible de profil.",
     svg: `
       <line class="mo-ground" x1="94" y1="146" x2="186" y2="146"/>
       <!-- pas de poulie dessinée ici : de face, elle se superposerait à la
@@ -18534,7 +18534,7 @@ EXERCISE_MOTIONS["planche-genoux"] = {
     <circle class="mo-joint" cx="138.73" cy="130" r="2.6"/>
     <line class="mo-limb" x1="138.73" y1="130" x2="148.32" y2="123.28"/>`,
   muscles: [
-    { nom: "Transverse · grand droit",
+    { nom: "Transverse, grand droit",
       svg: `<ellipse cx="74.6" cy="112.6" rx="11" ry="3.4" transform="rotate(24.5 74.6 112.6)"/>` },
     { nom: "Grand fessier",
       svg: `<circle cx="92" cy="115" r="4.5"/>` }
@@ -18574,7 +18574,7 @@ EXERCISE_MOTIONS["planche-long-levier"] = {
     <!-- pointe de pied au sol, à 130,00 exactement -->
     <line class="mo-limb" x1="152.55" y1="124.15" x2="162.7" y2="130"/>`,
   muscles: [
-    { nom: "Transverse · grand droit",
+    { nom: "Transverse, grand droit",
       svg: `<ellipse cx="85.9" cy="111.3" rx="13" ry="3.4" transform="rotate(10.9 85.9 111.3)"/>` },
     { nom: "Grand dorsal (épaule poussée)",
       svg: `<ellipse cx="76" cy="111" rx="5" ry="3"/>` },
@@ -19453,7 +19453,7 @@ EXERCISE_MOTIONS["muscle-up"] = {
     titre: "Vu de profil",
     alt: "Vue de profil au passage : l'épaule est passée 8 unités devant la barre, le buste bascule de 38° vers l'avant, la hanche est loin derrière la barre et les jambes se portent vers l'avant.",
     vb: "96 30 60 82",
-    legende: "De face, la bascule du buste rentrerait dans la feuille — elle a donc été retirée de l'animation. La voici. Pour que le coude passe au-dessus de la barre, l'épaule doit d'abord passer 14 cm DEVANT elle : c'est l'épaisseur de la poitrine, rien d'autre. Le buste bascule alors de 38° et la hanche part 31 cm derrière la barre. Calcul du centre de masse : même jambes lancées à l'horizontale, il reste en arrière de la barre. Le passage se traverse avec de l'élan, il ne se tient pas.",
+    legende: "De face, la bascule du buste rentrerait dans la feuille : elle a donc été retirée de l'animation. La voici. Pour que le coude passe au-dessus de la barre, l'épaule doit d'abord passer 14 cm DEVANT elle : c'est l'épaisseur de la poitrine, rien d'autre. Le buste bascule alors de 38° et la hanche part 31 cm derrière la barre. Calcul du centre de masse : même jambes lancées à l'horizontale, il reste en arrière de la barre. Le passage se traverse avec de l'élan, il ne se tient pas.",
     svg: `
       <!-- APLOMB DE LA BARRE -->
       <line class="mo-rom" x1="120" y1="34" x2="120" y2="108"/>
@@ -20014,8 +20014,8 @@ EXERCISE_MOTIONS["fentes-laterales"] = {
   ],
   vue2: {
     titre: "Vu de profil",
-    alt: "Vue de profil au point bas : la hanche est reculée de 20 cm derrière la cheville et le tibia est vertical, le tronc penché de 12° amenant l'épaule à l'aplomb du pied — en rouge pointillé, la faute qui consiste à plier par le genou en laissant la hanche à l'aplomb.",
-    legende: "Cuisse courte : normal. Vue de côté, une jambe écartée ne se projette plus qu'à 51 % — c'est le prix de cette vue, et c'est pour ça qu'elle est figée. Ce qu'elle seule montre : la hanche part 20 cm en arrière de la cheville, ce qui laisse le tibia vertical et l'épaule à l'aplomb du pied. En rouge, plier par le genou sans reculer la hanche : le genou passe 17 cm devant la cheville et le tibia se couche à 22°.",
+    alt: "Vue de profil au point bas : la hanche est reculée de 20 cm derrière la cheville et le tibia est vertical, le tronc penché de 12° amenant l'épaule à l'aplomb du pied. En rouge pointillé, la faute qui consiste à plier par le genou en laissant la hanche à l'aplomb.",
+    legende: "Cuisse courte : normal. Vue de côté, une jambe écartée ne se projette plus qu'à 51 % : c'est le prix de cette vue, et c'est pour ça qu'elle est figée. Ce qu'elle seule montre : la hanche part 20 cm en arrière de la cheville, ce qui laisse le tibia vertical et l'épaule à l'aplomb du pied. En rouge, plier par le genou sans reculer la hanche : le genou passe 17 cm devant la cheville et le tibia se couche à 22°.",
     vb: "90 42 84 120",
     svg: `
       <line class="mo-ground" x1="100" y1="150" x2="168" y2="150"/>
@@ -20255,7 +20255,7 @@ EXERCISE_MOTIONS["developpe-epaules-convergent"] = {
   vue2: {
     titre: "Vu de face, fin de course",
     alt: "Vue de face en fin de course, les deux machines côte à côte sur le même corps : à gauche le bras de la machine convergente, dont la poignée a suivi un rail incliné et termine à 22° de l'aplomb de l'épaule ; à droite le bras de la machine à rails verticaux, qui termine à 31°.",
-    legende: "Même corps, même coude tendu à 165°, deux machines : à GAUCHE la convergente, rail incliné, à DROITE celle à rails verticaux (schéma 72). Le trajet rentrant finit 9° plus près de l'aplomb de l'épaule — 22° contre 31° — c'est-à-dire plus près du vrai au-dessus de la tête. Un angle dans le plan frontal, lui, ne dépend pas de la longueur à laquelle on dessine les bras : c'est pour ça que ce sont des angles qui sont cotés ici, et pas des centimètres.",
+    legende: "Même corps, même coude tendu à 165°, deux machines : à GAUCHE la convergente, rail incliné, à DROITE celle à rails verticaux (schéma 72). Le trajet rentrant finit 9° plus près de l'aplomb de l'épaule (22° contre 31°), c'est-à-dire plus près du vrai au-dessus de la tête. Un angle dans le plan frontal, lui, ne dépend pas de la longueur à laquelle on dessine les bras : c'est pour ça que ce sont des angles qui sont cotés ici, et pas des centimètres.",
     /* Deux marges ont été ACHETÉES dans le viewBox, chacune pour une
        raison mesurée :
        • en haut, 23 unités de vide (le dessin commence à y=12,85 pour un

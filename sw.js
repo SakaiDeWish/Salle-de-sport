@@ -7,7 +7,7 @@
    ensemble n'est pas qu'une discipline d'écriture : leur ÉCART est ce
    qui permet à l'app de détecter qu'une page tourne encore sur l'ancien
    code pendant qu'un service worker plus récent a déjà pris la main. */
-const CACHE = "gymcoach-v204";
+const CACHE = "gymcoach-v205";
 const ASSETS = [
   "./",
   "index.html",
@@ -161,7 +161,7 @@ self.addEventListener("fetch", e => {
 self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { /* charge illisible : message par défaut */ }
-  e.waitUntil(self.registration.showNotification(d.titre || "Repos terminé — on reprend", {
+  e.waitUntil(self.registration.showNotification(d.titre || "Repos terminé, on reprend", {
     body: d.texte || "", tag: "gymcoach-reprise", renotify: true,
     icon: "icon-192.png", vibrate: [200, 100, 200] }));
 });

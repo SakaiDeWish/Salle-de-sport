@@ -72,7 +72,7 @@ function peLecture(i, champ, cleSerie, libelle, unite) {
   return `
     <div class="pe-champ" data-champ="${champ}"${ref != null ? ` data-ref="${esc(ref)}"` : ""}${rec != null ? ` data-rec="${esc(rec)}"` : ""}>
       <button type="button" class="pe-lecture" data-saisie="${champ}" data-unite="${esc(unite)}">
-        <span class="pe-v${v === "" ? " vide" : ""}">${v === "" ? "–" : esc(peFr(v))}</span>
+        <span class="pe-v${v === "" ? " vide" : ""}">${v === "" ? "?" : esc(peFr(v))}</span>
         <span class="pe-regle" aria-hidden="true"></span>
         <span class="pe-label">${libelle}${unite ? " " + unite : ""}<span class="pe-ecart" data-sens="${ec.sens}" title="Écart avec la séance précédente">${ec.texte}</span></span>
       </button>
@@ -706,7 +706,7 @@ document.addEventListener("input", e => {
   const v = e.target.value;
   const out = elPe.querySelector(`.pe-champ[data-champ="${m[1]}"] .pe-v`);
   if (out) {
-    out.textContent = v === "" ? "–" : peFr(v);
+    out.textContent = v === "" ? "?" : peFr(v);
     out.classList.toggle("vide", v === "");
     const ch = out.closest(".pe-champ");
     const chip = ch && ch.querySelector(".pe-ecart");
@@ -952,7 +952,7 @@ function peBulleMaj(sens) {
   if (!peScrub || !peBulle) return;
   const src = document.getElementById(peScrub.champ + "-" + pe.index);
   const v = src ? src.value : "";
-  peChiffres(peBulle.querySelector(".pe-bulle-v"), v === "" ? "–" : peFr(v), sens);
+  peChiffres(peBulle.querySelector(".pe-bulle-v"), v === "" ? "?" : peFr(v), sens);
   peBulle.querySelector(".pe-bulle-u").textContent = peScrub.unite;
   if (peScrub.barre) peBarreMaj(v);
 }

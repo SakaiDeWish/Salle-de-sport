@@ -299,7 +299,7 @@ if (localStorage.getItem(OPALE_TILT_CLE) === "1" && !(typeof DeviceOrientationEv
     jalon.querySelector("#oj-ico").innerHTML = icon(v.ico);
     jalon.querySelector("#oj-titre").textContent = v.nom;
     const pill = jalon.querySelector("#oj-pill");
-    pill.textContent = metal[1] + " · " + (b.ok ? "obtenu" + (b.date ? " le " + new Date(b.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "") : "à débloquer");
+    pill.textContent = metal[1] + ", " + (b.ok ? "obtenu" + (b.date ? " le " + new Date(b.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "") : "à débloquer");
     pill.dataset.metal = metal[0];
     pill.classList.toggle("ok", b.ok);
     jalon.querySelector("#oj-desc").textContent = v.desc;

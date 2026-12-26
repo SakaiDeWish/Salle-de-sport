@@ -119,7 +119,7 @@ const N_OPTS = [["debutant", "Débutant"], ["intermediaire", "Intermédiaire"], 
 const sel = (id, opts, val, lab) => `
   <label class="fx-champ${val ? "" : " fx-adevine"}">${lab}${val ? "" : ` <span class="fx-flag">à choisir</span>`}
     <select id="${id}" required>
-      ${val ? "" : `<option value="" selected>— à choisir —</option>`}
+      ${val ? "" : `<option value="" selected>À choisir</option>`}
       ${opts.map(([v, t]) =>
         `<option value="${v}" ${v === val ? "selected" : ""}>${t}</option>`).join("")}
     </select>
@@ -129,7 +129,7 @@ function ficheFormHtml(pre) {
   return `
   <form id="fx-form" class="card fx-form">
     <p class="video-hint" style="margin-bottom:14px">
-      Les champs sont pré-remplis d'après le nom — corrige ce qui ne va pas.
+      Les champs sont pré-remplis d'après le nom : corrige ce qui ne va pas.
       Plus la fiche est complète, plus elle ressemble aux autres de la bibliothèque.
     </p>
 
@@ -154,17 +154,17 @@ function ficheFormHtml(pre) {
         placeholder="À quoi sert cet exercice, ce qui le distingue de ses voisins.">${esc(pre.description)}</textarea>
     </label>
 
-    <label class="fx-champ">Exécution — une étape par ligne
+    <label class="fx-champ">Exécution, une étape par ligne
       <textarea id="fx-execution" rows="4"
         placeholder="Position de départ.&#10;Trajet du mouvement.&#10;Moment où souffler.&#10;Retour contrôlé.">${esc((pre.execution || []).join("\n"))}</textarea>
     </label>
 
-    <label class="fx-champ">Erreurs fréquentes — une par ligne
+    <label class="fx-champ">Erreurs fréquentes, une par ligne
       <textarea id="fx-erreurs" rows="3"
         placeholder="Dos qui s'arrondit.&#10;Amplitude écourtée.&#10;Élan des hanches.">${esc((pre.erreurs || []).join("\n"))}</textarea>
     </label>
 
-    <label class="fx-champ">Autres noms — séparés par des virgules
+    <label class="fx-champ">Autres noms, séparés par des virgules
       <input type="text" id="fx-alias" value="${esc((pre.alias || []).join(", "))}"
         placeholder="Ex : incline bench press, développé incliné">
     </label>
@@ -173,7 +173,7 @@ function ficheFormHtml(pre) {
       Cet exercice n'aura pas de schéma animé : les 141 schémas de la bibliothèque
       sont calculés un par un (angles articulaires, cinématique), aucun code ne peut
       en produire à partir d'un nom. Tout le reste de la fiche fonctionnera
-      normalement — recherche, séances, statistiques, records.
+      normalement : recherche, séances, statistiques, records.
     </p>
 
     <button type="submit" class="btn btn-primary btn-lg">Créer l'exercice</button>

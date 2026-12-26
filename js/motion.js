@@ -197,7 +197,7 @@ function renderDedicatedMotion(ex, spec) {
       ${arrows}
       ${hold}
     </svg>
-    <span class="motion-tag">${iso ? "Schéma vérifié · maintien" : "Schéma vérifié"}</span>
+    <span class="motion-tag">${iso ? "Schéma vérifié, maintien" : "Schéma vérifié"}</span>
     ${spec.vue ? `<span class="motion-vue">${esc(spec.vue)}</span>` : ""}
     <figcaption class="motion-cap">
       <span class="mo-legend">${musclesNoms.map(n => `<span class="mo-leg-item">${esc(n)}</span>`).join("")}</span>
@@ -465,7 +465,7 @@ function motionSVG(ex) {
   const pattern = guessPattern(ex);
   const scene = MOTION_SCENES[pattern] || MOTION_SCENES["push-v"];
   return `<figure class="motion-wrap motion-generique" role="img"
-      aria-label="Pictogramme générique du pattern « ${esc(PATTERN_LABELS[pattern] || pattern)} » — pas encore un schéma fidèle de ${esc(ex.nom)}">
+      aria-label="Pictogramme générique du mouvement « ${esc(PATTERN_LABELS[pattern] || pattern)} », pas encore un schéma fidèle de ${esc(ex.nom)}">
     <svg viewBox="0 0 220 120">${scene}</svg>
     <span class="motion-tag motion-tag-warn">Schéma générique</span>
     <figcaption class="motion-cap motion-cap-warn">

@@ -71,8 +71,8 @@ function homeAccessTiles() {
       <span class="access-txt">
         <span class="access-nom">Programme</span>
         <span class="access-val">${program
-          ? esc(program.nom || program.objectifLabel || "Actif") + " · " + program.days.length + " séances/sem."
-          : "À créer — 2 min de questions"}</span>
+          ? esc(program.nom || program.objectifLabel || "Actif") + ", " + program.days.length + " séances/sem."
+          : "À créer, 2 min de questions"}</span>
       </span>
     </button>
     <button class="card access-tile" data-go="nutrition">
@@ -80,7 +80,7 @@ function homeAccessTiles() {
       <span class="access-txt">
         <span class="access-nom">Nutrition</span>
         <span class="access-val">${kcal
-          ? kcal.toLocaleString("fr-FR") + " kcal/jour · macros calculées"
+          ? kcal.toLocaleString("fr-FR") + " kcal/jour, macros calculées"
           : "Calcule tes besoins"}</span>
       </span>
       <span class="access-hint" aria-hidden="true">Panneau</span>
@@ -90,7 +90,7 @@ function homeAccessTiles() {
       <span class="access-txt">
         <span class="access-nom">Bibliothèque d'exercices</span>
         <span class="access-val">${(typeof allExercisesForUI === "function"
-          ? allExercisesForUI().length : 0)} exercices · schémas animés</span>
+          ? allExercisesForUI().length : 0)} exercices, schémas animés</span>
       </span>
       <span class="access-hint" aria-hidden="true">Panneau</span>
     </button>
@@ -123,7 +123,7 @@ function serieCardHtml(gs) {
     if (courante) cls.push("now");
     const dateLab = new Date(wk).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
     const etat = avant ? "hors période de suivi" : atteinte ? "objectif atteint" : pause ? "en pause (vacances)" : courante ? "en cours" : "objectif manqué";
-    return `<span class="${cls.join(" ")}" title="Semaine du ${dateLab} — ${etat}"></span>`;
+    return `<span class="${cls.join(" ")}" title="Semaine du ${dateLab} : ${etat}"></span>`;
   }).join("");
 
   return `
@@ -149,7 +149,7 @@ function serieCardHtml(gs) {
           <div class="serie-explique">
             <p><strong>${icon("check")}</strong> Valide ton objectif hebdo (${gs.goal} séance${gs.goal > 1 ? "s" : ""}) au moins une fois pour commencer la série.</p>
             <p><strong>${icon("flame")}</strong> Chaque semaine où l'objectif est de nouveau atteint prolonge la série d'un cran.</p>
-            <p><strong>${icon("rotate")}</strong> Une semaine ratée la ramène à zéro — mais elle n'efface ni ta plus longue série, ni le total déjà validé.</p>
+            <p><strong>${icon("rotate")}</strong> Une semaine ratée la ramène à zéro, mais elle n'efface ni ta plus longue série, ni le total déjà validé.</p>
             <p><strong>${icon("sun")}</strong> En mode vacances, les semaines de pause ne comptent pas : la série ne bouge pas jusqu'à ton retour.</p>
           </div>`
       })}
@@ -205,12 +205,12 @@ function apercuProgramme() {
   if (!box) return;
   box.innerHTML = `
     <div class="modal-header"><div><h2>${esc(program.nom || "Mon programme")}</h2>
-    <p class="day-focus">${program.days.length} séances · touche « Commencer » sur celle de ton choix</p></div></div>
+    <p class="day-focus">${program.days.length} séances. Touche « Commencer » sur celle de ton choix.</p></div></div>
     ${program.days.map((d, i) => `
       <section class="apercu-day ${i === nx.index ? "apercu-next" : ""}">
         <div class="apercu-head">
-          <div><h3>Séance ${d.numero} — ${esc(d.titre)}</h3>
-          <p class="day-focus">${esc(d.focus || "")} · ~${estimateDayMinutes(d)} min</p></div>
+          <div><h3>${esc(titreSeance(d.numero, d.titre))}</h3>
+          <p class="day-focus">${d.focus ? `${esc(listeMuscles(d.focus))} (~${estimateDayMinutes(d)} min)` : `~${estimateDayMinutes(d)} min`}</p></div>
           ${i === nx.index ? '<span class="apercu-tag">Suggérée</span>' : ""}
         </div>
         <ol class="apercu-list">${d.exercices.map(l =>
@@ -221,7 +221,7 @@ function apercuProgramme() {
     const day = program.days[parseInt(b.dataset.day, 10)];
     const exercises = exercicesDuJour(day);
     if (typeof closeSheet === "function") closeSheet();
-    startSession(`Séance ${day.numero} — ${day.titre}`, exercises);
+    startSession(titreSeance(day.numero, day.titre), exercises);
     activateView("seance");
   }));
   openSheet();
@@ -275,8 +275,8 @@ function dessineAccueil(next, exemple, [pierre, gsVrai]) {
     next: () => next ? `
       <button class="card home-cta" id="home-start">
         <div>
-          <h2 class="display-sm">Séance ${next.day.numero} — ${esc(next.day.titre)}</h2>
-          <p class="day-focus">~${estimateDayMinutes(next.day)} min · ${next.day.exercices.length} exercices</p>
+          <h2 class="display-sm">${esc(titreSeance(next.day.numero, next.day.titre))}</h2>
+          <p class="day-focus">~${estimateDayMinutes(next.day)} min, ${next.day.exercices.length} exercices</p>
         </div>
         <span class="home-cta-go">${icon("play")}</span>
       </button>
@@ -312,7 +312,7 @@ function dessineAccueil(next, exemple, [pierre, gsVrai]) {
         <p class="chrono-label">${icon("trophy")} Dernier record</p>
         ${lastPR
           ? `<p class="home-pr">${esc(lastPR.nom)}</p>
-             <p class="goal-left"><strong>${fmtPoids(lastPR.best.poids)} × ${lastPR.best.reps}</strong> · ${new Date(lastPR.best.date).toLocaleDateString("fr-FR")}</p>`
+             <p class="goal-left"><strong>${fmtPoids(lastPR.best.poids)} × ${lastPR.best.reps}</strong>, le ${new Date(lastPR.best.date).toLocaleDateString("fr-FR")}</p>`
           : `<p class="goal-left">Valide des séries chargées pour débloquer tes records.</p>`}
       </div>`,
 
@@ -341,15 +341,15 @@ function dessineAccueil(next, exemple, [pierre, gsVrai]) {
                   Monter est un progrès en prise de masse et un recul
                   en sèche : la couleur suit donc l'objectif du profil,
                   pas le signe du nombre. Sans objectif connu, le badge
-                  reste cendre — il montre la direction sans trancher.
+                  reste cendre : il montre la direction sans trancher.
                   Seuil à 1 % : sur 80 kg, c'est 800 g, déjà lisible. */""}
              ${weights.length >= 2 ? deltaBadge(
                  weights[weights.length - 1].kg, weights[0].kg,
                  { bon: { masse: "haut", force: "haut", seche: "bas" }[profil?.objectif] || "neutre",
                    seuil: 1, contexte: "depuis le premier relevé" }) : ""}
              <p class="goal-left">Relevé du ${new Date(weights[weights.length - 1].date).toLocaleDateString("fr-FR")}${
-               weights.length >= 2 ? ` · ${(weights[weights.length - 1].kg - weights[0].kg >= 0 ? "+" : "")}${versAff(weights[weights.length - 1].kg - weights[0].kg).toFixed(1)} ${uPoids()} depuis le début` : ""}</p>`
-          : `<p class="goal-left">Aucun relevé — ajoute-le depuis l'onglet Suivi.</p>`}
+               weights.length >= 2 ? `, ${(weights[weights.length - 1].kg - weights[0].kg >= 0 ? "+" : "")}${versAff(weights[weights.length - 1].kg - weights[0].kg).toFixed(1)} ${uPoids()} depuis le début` : ""}</p>`
+          : `<p class="goal-left">Aucun relevé : ajoute-le depuis l'onglet Suivi.</p>`}
       </div>`,
 
     liens: () => `
@@ -414,8 +414,7 @@ function dessineAccueil(next, exemple, [pierre, gsVrai]) {
     </section>
     ${completer + rendered.join("")}
     <div class="home-maj">
-      <span class="home-maj-ver"><strong>${esc(typeof APP_VERSION !== "undefined" ? APP_VERSION : "")}</strong>
-        <span id="home-maj-etat"></span></span>
+      <span class="home-maj-ver"><strong>${esc(typeof APP_VERSION !== "undefined" ? APP_VERSION : "")}</strong><span id="home-maj-etat"></span></span>
       <button class="btn-ic" id="home-maj" type="button" title="Mettre à jour" aria-label="Mettre à jour">${icon("refresh")}</button>
     </div>
   `;
@@ -432,15 +431,15 @@ function dessineAccueil(next, exemple, [pierre, gsVrai]) {
     const etat = document.getElementById("home-maj-etat");
     if (!etat) return;
     if (!v) { etat.textContent = ""; return; }
-    if (v === APP_VERSION) etat.textContent = "· à jour";
-    else { etat.textContent = "· " + v + " disponible"; majBtn && majBtn.classList.add("home-maj-new"); }
+    if (v === APP_VERSION) etat.textContent = ", à jour";
+    else { etat.textContent = ", " + v + " disponible"; majBtn && majBtn.classList.add("home-maj-new"); }
   }).catch(() => { const e = document.getElementById("home-maj-etat"); if (e) e.textContent = ""; });
 
   const start = document.getElementById("home-start");
   if (start) start.addEventListener("click", () => {
     // même logique que le lancement depuis l'écran Séance
     const exercises = exercicesDuJour(next.day);
-    startSession(`Séance ${next.day.numero} — ${next.day.titre}`, exercises);
+    startSession(titreSeance(next.day.numero, next.day.titre), exercises);
     activateView("seance");
   });
   const apercu = document.getElementById("home-apercu");
@@ -583,10 +582,10 @@ function renderNutrition() {
     <div id="nutri-result"></div>
     ${calcule ? `<div class="card">${disclosure("nutri.form", {
       summary: `<span class="disc-title">Mes infos</span>
-        <span class="disc-meta">${d.sexe === "h" ? "Homme" : "Femme"} · ${d.age} ans · ${d.taille} cm · ${fmtPoids(d.poids)}</span>`,
+        <span class="disc-meta">${d.sexe === "h" ? "Homme" : "Femme"}, ${d.age} ans, ${d.taille} cm, ${fmtPoids(d.poids)}</span>`,
       label: "Modifier mes infos",
       what: `Tes besoins sont recalculés à partir de ces cinq données. Mets-les à jour quand ton
-        poids bouge de 2-3 kg ou quand ton objectif change — les calories suivent.`,
+        poids bouge de 2-3 kg ou quand ton objectif change : les calories suivent.`,
       detail: formHTML
     })}</div>` : formHTML}
   `;
@@ -638,13 +637,13 @@ function renderNutriResult(d) {
       <div class="macro-bars">
         <div class="macro-row"><span class="macro-label">Protéines</span>
           <div class="muscle-bar-track"><div class="muscle-bar" style="width:${Math.round(protG * 4 / cible * 100)}%"></div></div>
-          <span class="macro-val"><strong>${protG} g</strong> · ${d.objectif === "seche" ? "2,2" : "1,8"} g/kg</span></div>
+          <span class="macro-val"><strong>${protG} g</strong> (${d.objectif === "seche" ? "2,2" : "1,8"} g/kg)</span></div>
         <div class="macro-row"><span class="macro-label">Lipides</span>
           <div class="muscle-bar-track"><div class="muscle-bar" style="width:${Math.round(lipG * 9 / cible * 100)}%"></div></div>
-          <span class="macro-val"><strong>${lipG} g</strong> · ~1 g/kg</span></div>
+          <span class="macro-val"><strong>${lipG} g</strong> (~1 g/kg)</span></div>
         <div class="macro-row"><span class="macro-label">Glucides</span>
           <div class="muscle-bar-track"><div class="muscle-bar" style="width:${Math.round(glucG * 4 / cible * 100)}%"></div></div>
-          <span class="macro-val"><strong>${glucG} g</strong> · le reste des calories</span></div>
+          <span class="macro-val"><strong>${glucG} g</strong> (le reste des calories)</span></div>
       </div>
     </div>
 
@@ -660,7 +659,7 @@ function renderNutriResult(d) {
           <li><strong>Collations utiles :</strong> fromage blanc + fruits, œufs durs, amandes, yaourt grec, banane + beurre de cacahuète.</li>
           <li><strong>Hydratation :</strong> ton repère quotidien, plus 500 ml autour de la séance.</li>
           <li><strong>Compléments :</strong> seules la <em>créatine monohydrate</em> (3-5 g/jour) et la <em>whey</em> ont une efficacité solidement démontrée. La caféine aide avant une grosse séance. Le reste est optionnel.</li>
-          <li><strong>Journée type :</strong> flocons + œufs · riz-poulet-légumes · collation protéinée · poisson-patates douces-légumes.</li>
+          <li><strong>Journée type :</strong> flocons et œufs, riz-poulet-légumes, collation protéinée, poisson-patates douces-légumes.</li>
         </ul>
         <p class="disclaimer">${icon("alert")} Estimations générales, pas une prescription. Pas de restriction sévère : en cas de doute, d'antécédents médicaux ou de troubles alimentaires, parles-en à un médecin ou un(e) diététicien(ne).</p>`
       })}
@@ -712,14 +711,14 @@ function renderTools() {
             <input type="number" id="rm-poids" placeholder="Poids (${uPoids()})" min="1" step="0.5">
             <input type="number" id="rm-reps" placeholder="Reps" min="1" max="15" step="1">
           </div>
-          <p class="tool-result" id="rm-result">—</p>
+          <p class="tool-result" id="rm-result"></p>
         </div>
         <div class="tool">
           <p class="chrono-label">Disques par côté (barre olympique ${materiel().barre} ${uPoids()})</p>
           <div class="weight-row">
             <input type="number" id="plate-target" placeholder="Total (${uPoids()})" min="${materiel().barre}" step="0.5">
           </div>
-          <p class="tool-result" id="plate-result">—</p>
+          <p class="tool-result" id="plate-result"></p>
         </div>
       </div>
     </div>`;
@@ -728,8 +727,8 @@ function renderTools() {
     const p = parseFloat(document.getElementById("rm-poids").value);
     const r = parseInt(document.getElementById("rm-reps").value, 10);
     document.getElementById("rm-result").innerHTML = (p && r)
-      ? `1RM estimé : <strong>${Math.round(p * (1 + r / 30))} ${uPoids()}</strong> · 90 % = ${Math.round(p * (1 + r / 30) * 0.9)} ${uPoids()} · 80 % = ${Math.round(p * (1 + r / 30) * 0.8)} ${uPoids()}`
-      : "—";
+      ? `1RM estimé : <strong>${Math.round(p * (1 + r / 30))} ${uPoids()}</strong>. À 90 % : ${Math.round(p * (1 + r / 30) * 0.9)} ${uPoids()}, à 80 % : ${Math.round(p * (1 + r / 30) * 0.8)} ${uPoids()}.`
+      : "";
   };
   ["rm-poids", "rm-reps"].forEach(id =>
     document.getElementById(id).addEventListener("input", rmCalc));
@@ -738,7 +737,7 @@ function renderTools() {
     const target = parseFloat(e.target.value);
     const out = document.getElementById("plate-result");
     const u = uPoids(), barre = materiel().barre;
-    if (!target || target < barre) { out.textContent = "—"; return; }
+    if (!target || target < barre) { out.textContent = ""; return; }
     const { pris: used, reste: side } = disquesParCote(target);
     out.innerHTML = used.length
       ? `Par côté : <strong>${used.join(" + ")} ${u}</strong>${side > 0.01 ? ` (reste ${side.toFixed(2)} ${u} non chargeable)` : ""}`

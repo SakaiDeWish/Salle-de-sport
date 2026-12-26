@@ -172,7 +172,7 @@ function nettoieNom(brut) {
     .replace(/[:\-–—|,;.]+\s*$/, "")
     .replace(/\s{2,}/g, " ")
     .trim();
-  return { nom: t.replace(/[\s,;]+$/, ""), note: notes.filter(Boolean).join(" · ") };
+  return { nom: t.replace(/[\s,;]+$/, ""), note: notes.filter(Boolean).join(", ") };
 }
 
 /* ---------- 0. Texte brut ----------
@@ -800,7 +800,7 @@ function programmeDepuisImport(resolu, nom) {
     days,
     conseils: [
       "Ce programme vient d'un texte importé : vérifie les séries et les répétitions avant la première séance.",
-      "Les exercices non reconnus n'ont pas été ajoutés — crée-les depuis l'onglet Ajouter si tu en as besoin."
+      "Les exercices non reconnus n'ont pas été ajoutés : crée-les depuis l'onglet Ajouter si tu en as besoin."
     ]
   };
 }
@@ -824,7 +824,7 @@ function renderImportApercu(res) {
 
   el.innerHTML = `
     <div class="card">
-      <h3 class="set-h">Aperçu · ${res.jours.length} jour${res.jours.length > 1 ? "s" : ""}</h3>
+      <h3 class="set-h">Aperçu (${res.jours.length} jour${res.jours.length > 1 ? "s" : ""})</h3>
       ${res.tronque ? `<p class="goal-left">Texte très long : seul le début a été lu.</p>` : ""}
       <p class="goal-left" style="margin-bottom:12px">
         <strong>${nbOk}</strong> exercice${nbOk > 1 ? "s" : ""} reconnu${nbOk > 1 ? "s" : ""} sur ${nbLignes}${
@@ -882,7 +882,7 @@ function renderImportApercu(res) {
         <div class="imp-inconnus">
           <p class="chrono-label">${res.inconnus.length} exercice${res.inconnus.length > 1 ? "s" : ""} non reconnu${res.inconnus.length > 1 ? "s" : ""}</p>
           <p class="goal-left">Tant qu'ils ne sont pas résolus, ils ne seront pas ajoutés au
-            programme — un exercice inventé vaudrait moins qu'un exercice absent.
+            programme : un exercice inventé vaudrait moins qu'un exercice absent.
             Utilise les boutons de chaque ligne pour choisir un équivalent ou créer
             l'exercice avec sa fiche.</p>
           <div class="imp-liste">${res.inconnus.map(n => `<span class="tag">${esc(n)}</span>`).join("")}</div>
@@ -989,7 +989,7 @@ function openPickerPour(nom, onChoisi) {
     return l.slice(0, 60).map(e => `
       <button type="button" class="picker-item pk-item" data-exid="${esc(e.id)}">
         <span>${esc(e.nom)}</span>
-        <span class="tag">${LABELS.groupes[e.groupe]} · ${LABELS.materiel[e.materiel]}</span>
+        <span class="tag">${LABELS.groupes[e.groupe]}, ${String(LABELS.materiel[e.materiel] || "").toLowerCase()}</span>
       </button>`).join("") || `<p class="goal-left">Aucun exercice ne correspond.</p>`;
   };
 
@@ -1109,7 +1109,7 @@ function impLitFichier(file) {
     if (/^\s*\{/.test(fr.result)) { partageRecevoir(fr.result); return; }       // fichier de programme Carat
     const zone = document.getElementById("imp-txt");
     zone.value = String(fr.result || "");
-    toast(`« ${file.name} » chargé — touche Analyser.`);
+    toast(`« ${file.name} » chargé. Touche Analyser.`);
     zone.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
   fr.onerror = () => toast("Ce fichier n'a pas pu être lu.");
@@ -1168,7 +1168,7 @@ document.getElementById("imp-coller")?.addEventListener("click", async () => {
     if (!t || !t.trim()) { toast("Le presse-papiers est vide."); return; }
     if (partageEstLien(t)) { partageRecevoir(t); return; }
     document.getElementById("imp-txt").value = t;
-    toast("Texte collé — touche Analyser.");
+    toast("Texte collé. Touche Analyser.");
   } catch {
     toast("Ton navigateur n'autorise pas la lecture du presse-papiers : colle à la main dans le champ.");
     document.getElementById("imp-txt").focus();

@@ -109,7 +109,7 @@ function jaillit(conteneur, cx, cy, n = 10, dist = 40, fixe = false) {
     jaillit(hero, r.left - h.left + r.width / 2, r.top - h.top + r.height / 2, 8, r.width * 0.62);
     const now = performance.now();
     taps = taps.filter(t => now - t < 2600); taps.push(now);
-    if (taps.length === 1) { const e = maPierre(), gs = goalStatus(); bulle(gem, e.carats ? [`${e.nom}, ${palierPierre(e).toLowerCase()}`, `${suitePierre(e)} · +${e.etoiles} ★`, gs.vacances || gs.semainePause ? "Série en pause, elle t'attend" : seriePierre(gs).texte] : ["Tu es une pierre brute", "Ta première séance donne le premier éclat"]); }
+    if (taps.length === 1) { const e = maPierre(), gs = goalStatus(); bulle(gem, e.carats ? [`${e.nom}, ${palierPierre(e).toLowerCase()}`, `${suitePierre(e)}, +${e.etoiles} ★`, gs.vacances || gs.semainePause ? "Série en pause, elle t'attend" : seriePierre(gs).texte] : ["Tu es une pierre brute", "Ta première séance donne le premier éclat"]); }
     if (taps.length >= 5) { taps = []; fusion(gem, hero, r, h); }
   };
   const fusion = (gem, hero, r, h) => {                          // cinq tap : l'opale s'emballe
@@ -221,7 +221,7 @@ function constellationSemaine() {
     haptique("selection");
     const c = g.querySelector(".cj-pt");
     c.animate([{ transform: "scale(1)" }, { transform: "scale(1.9)" }, { transform: "scale(1)" }], { duration: 560 * vitV(), easing: "cubic-bezier(0.34, 1.5, 0.64, 1)" });
-    opaleToast(liste.length ? `${nom} · ${liste.map(r => r.nom).join(", ")}` : `${nom} · repos`);
+    opaleToast(liste.length ? `${nom} : ${liste.map(r => titreSeul(r.nom)).join(", ")}` : `${nom} : repos`);
   });
 }
 

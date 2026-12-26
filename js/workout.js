@@ -456,8 +456,8 @@ async function notifierReprise(exName) {
     const reg = await navigator.serviceWorker.getRegistration();
     const opts = { body: exName || "", tag: "gymcoach-reprise", renotify: true,
       icon: "icon.svg", vibrate: [200, 100, 200] };
-    if (reg) reg.showNotification("Repos terminé — on reprend", opts);
-    else new Notification("Repos terminé — on reprend", opts);
+    if (reg) reg.showNotification("Repos terminé, on reprend", opts);
+    else new Notification("Repos terminé, on reprend", opts);
   } catch { /* notification indisponible : jamais bloquant */ }
 }
 
@@ -863,8 +863,8 @@ function renderProgramDayButtons() {
       <span class="jour-point" aria-hidden="true"></span>
       <span class="jour-corps">
         ${badge ? `<span class="jour-etat">${badge}</span>` : ""}
-        <span class="jour-titre">Séance ${d.numero} — ${esc(d.titre)}</span>
-        ${etat === "autre" ? "" : `<span class="jour-focus">${esc(d.focus || "")} · ${d.exercices.length} exercices</span>`}
+        <span class="jour-titre">${esc(titreSeance(d.numero, d.titre))}</span>
+        ${etat === "autre" ? "" : `<span class="jour-focus">${d.focus ? `${esc(listeMuscles(d.focus))} (${d.exercices.length} exercices)` : `${d.exercices.length} exercices`}</span>`}
       </span>
       ${etat === "prochaine" ? `<span class="jour-go">${icon("play")} Lancer</span>` : ""}
     </button>`;
@@ -882,7 +882,7 @@ function renderProgramDayButtons() {
   container.querySelectorAll(".start-day").forEach(btn => {
     btn.addEventListener("click", () => {
       const day = program.days[parseInt(btn.dataset.day, 10)];
-      startSession(`Séance ${day.numero} — ${day.titre}`, exercicesDuJour(day));       // repos auto (smartRest)
+      startSession(titreSeance(day.numero, day.titre), exercicesDuJour(day));       // repos auto (smartRest)
     });
   });
 }
@@ -897,7 +897,7 @@ function showLive() {
   applyHeaderMin(false);
   resetHdrScroll();
   renderPauseState();
-  document.getElementById("live-title").textContent = live.nom;
+  document.getElementById("live-title").textContent = nomSeance(live.nom);
   renderWarmupBand();
   renderLiveExercises();
   if (liveTimer) clearInterval(liveTimer);
@@ -1004,7 +1004,7 @@ function exerciseProgress(ex) {
   const restant = Math.max(0, target - done);
   return {
     target, done, restant, fini: restant === 0,
-    texte: restant === 0 ? "Terminé" : `${done}/${target} séries · ${restant} restante${restant > 1 ? "s" : ""}`
+    texte: restant === 0 ? "Terminé" : `${done}/${target} séries, ${restant} restante${restant > 1 ? "s" : ""}`
   };
 }
 
@@ -1031,7 +1031,7 @@ function currentProgressText(court = false) {
   const etat = p.target == null ? p.texte
              : p.fini ? "terminé"
              : `série ${p.done + 1}/${p.target}`;
-  return court ? `${etat} · ${cur.nom}` : `${cur.nom} · ${etat}`;
+  return court ? `${etat}, ${cur.nom}` : `${cur.nom}, ${etat}`;
 }
 
 /* La mini-pierre à côté du titre : elle s'allume quand la séance a déjà gagné son carat de progrès. */
@@ -1284,8 +1284,8 @@ function ssAssemble(cartes) {
     out.push(`<div class="ss-group" data-ss="${gid}">
       <div class="ss-head">
         <span class="ss-badge">${icon("zap")} Super set</span>
-        <span class="ss-flow">${noms.map((n, k) => n + " (" + series[k] + ")").join(" → ")}
-          · repos ${ssRest(gid)} s après la paire</span>
+        <span class="ss-flow">${noms.map((n, k) => n + " (" + series[k] + ")").join(" → ")},
+          repos ${ssRest(gid)} s après la paire</span>
         <span class="ss-actions">
           ${reordering
             ? moveButtons(membres[0], "blk",
@@ -1377,10 +1377,10 @@ function echauffementsTexte(ex, statique) {
   return (ex.echauffements || []).map(w => resumeSerie(statique, w.poids, w.reps, w.secondes, null)).join(", ");
 }
 function resumeSerie(statique, poids, reps, secondes, rir) {
-  const kg = poids != null ? fmtPoids(poids) : (statique ? "" : "au poids du corps");
-  if (statique) return [kg, secondes != null ? fmtSec(secondes) : "—"].filter(Boolean).join(", ");
-  return [poids != null ? `${fmtPoids(poids)} × ${reps ?? "—"}` : `${reps ?? "—"} reps`, rir != null ? `${rir} en réserve` : ""]
-    .filter(Boolean).join(", ");
+  const kg = poids != null ? fmtPoids(poids) : "";
+  if (statique) return [kg, secondes != null ? fmtSec(secondes) : ""].filter(Boolean).join(", ") || "à noter";
+  return [reps == null ? kg : kg ? `${kg} × ${reps}` : `${reps} reps`, rir != null ? `${rir} en réserve` : ""]
+    .filter(Boolean).join(", ") || "à noter";
 }
 /* Une ligne par série : la case valide, le reste de la ligne règle, « ••• » (ou le doigt qui reste dessus) ouvre
    le menu, posé par js/seance-ici.js. `data-cle` dit qui est la ligne d'un rendu à l'autre : js/transitions.js la
@@ -1660,18 +1660,15 @@ function renderLiveExercises() {
     const tempsTotal = ex.sets.reduce((t, x) => t + (x.secondes || 0), 0);
     const recap = !ex.sets.length ? "aucune série"
       : `${ex.sets.length} série${ex.sets.length > 1 ? "s" : ""}` + (statique
-          ? (tempsTotal ? ` · ${fmtSec(tempsTotal)} tenu` : "")
-          : (poidsUtilises.length ? " · " + poidsUtilises.slice(0, 4).map(versAff).join(" / ") + " " + uPoids() : ""));
+          ? (tempsTotal ? `, ${fmtSec(tempsTotal)} tenu` : "")
+          : (poidsUtilises.length ? " à " + poidsUtilises.slice(0, 4).map(versAff).join(" / ") + " " + uPoids() : ""));
     return `
     <div class="card live-ex ${choisi ? "reorder-sel" : ""} ${isCurrent ? "live-ex-current" : ""} ${open ? "live-ex-open" : "live-ex-collapsed"} ${p.fini ? "live-ex-done" : ""}" data-i="${i}">
       <button type="button" class="live-ex-head" data-toggle="${i}" aria-expanded="${open}">
         <div class="live-ex-id">
           <h3>${esc(ex.nom)}</h3>
           <p class="day-focus live-ex-sub">
-            ${LABELS.groupes[ex.groupe] || ""}
-            ${ex.target ? " · " + esc(ex.target) : ""}
-            ${ex.rir ? " · RIR " + esc(ex.rir) : ""}
-            · ${ex.restSec} s
+            ${[LABELS.groupes[ex.groupe], ex.target && esc(ex.target), ex.rir && "RIR " + esc(ex.rir), ex.restSec + " s"].filter(Boolean).join(", ")}
           </p>
           ${ex.tempo ? `<p class="day-focus live-ex-tempo">Tempo : ${esc(ex.tempo)}</p>` : ""}
           <p class="day-focus live-ex-recap">${esc(recap)}</p>
@@ -2152,7 +2149,7 @@ function analyseNotes(exercises) {
     ? "Plusieurs séries ont demandé de l'aide en fin de série."
     : "Une série a demandé de l'aide en fin de série.");
   if (n("dur") && !n("aide")) phrases.push("Des séries sont passées près de l'échec.");
-  if (n("facile")) phrases.push("Certaines charges sont devenues faciles — de quoi envisager d'augmenter.");
+  if (n("facile")) phrases.push("Certaines charges sont devenues faciles, de quoi envisager d'augmenter.");
   if (n("gene")) phrases.push(n("gene") > 1 ? "Séance interrompue à plusieurs reprises."
                                             : "Une interruption en cours de séance.");
   if (n("tech")) phrases.push("Attention à la technique sur la fin.");
@@ -2352,7 +2349,7 @@ function validateSet(i) {
     openNext = -1;
     vibre([30, 40]);
     const reposW = getReposEchauffement();
-    if (reposW > 0) lancerRepos(i, ex, -1, reposW, now, ex.nom + " — échauffement " + ex.echauffements.length + " terminé");
+    if (reposW > 0) lancerRepos(i, ex, -1, reposW, now, ex.nom + ", échauffement " + ex.echauffements.length + " terminé");
     else { saveLive(); renderLiveExercises(); }
     tick();
     return;
@@ -2390,8 +2387,8 @@ function validateSet(i) {
   if (live.exercises.every(e => exerciseProgress(e).fini)) { saveLive(); renderLiveExercises(); tick(); return; }
   const cible = ex.ss ? ssRest(ex.ss) : ex.restSec;
   lancerRepos(i, ex, ex.sets.length - 1, cible, now, ex.ss
-    ? "Super set bouclé — repos " + cible + " s"
-    : ex.nom + " — série " + ex.sets.length + " terminée");
+    ? "Super set bouclé, repos " + cible + " s"
+    : ex.nom + ", série " + ex.sets.length + " terminée");
   tick();
 }
 
@@ -2547,7 +2544,7 @@ function renderSuggestions() {
   const sugg = buildSuggestions();
   const inSession = new Set((live?.exercises || []).map(e => e.exId));
   zone.innerHTML = `
-    <p class="video-hint">Enchaînement proposé (échauffe-toi 5-10 min avant) — chaque exercice s'ajoute d'un tap :</p>
+    <p class="video-hint">Enchaînement proposé : chaque exercice s'ajoute d'un tap. Échauffe-toi 5 à 10 min avant.</p>
     ${sugg.map((e, i) => `
       <button class="picker-item suggest-item ${inSession.has(e.id) ? "suggest-added" : ""}" data-exid="${esc(e.id)}">
         <span>${i + 1}. ${esc(e.nom)}</span>
@@ -3104,7 +3101,7 @@ function finishSession(auto = false) {
   const program = loadJSON(STORAGE_KEYS.program, null);
   const record = {
     id: "seance-" + now,
-    nom: live.nom,
+    nom: nomSeance(live.nom),
     date: now,
     /* DURÉE TOTALE = échauffement + temps de séance. C'est le sens
        ordinaire de « combien de temps j'ai passé à m'entraîner », et
@@ -3177,7 +3174,7 @@ function recapHtml(r, editable) {
   const puces = (a.points || []).map(p => `
     <li class="recap-pt recap-${p.sig === "+" ? "ok" : p.sig === "!" ? "warn" : "mid"}">
       <span class="recap-sig" aria-hidden="true">${p.sig === "+" ? icon("tick") : p.sig === "!" ? icon("alert") : "~"}</span>
-      <span>${esc(p.txt)}${p.ex ? ` <span class="recap-ex">· ${esc(p.ex)}</span>` : ""}</span>
+      <span>${esc(p.txt)}${p.ex ? ` <span class="recap-ex">(${esc(p.ex)})</span>` : ""}</span>
     </li>`).join("");
   return `
     <div class="card recap-card">
@@ -3194,7 +3191,7 @@ function recapHtml(r, editable) {
              summary: `<span class="disc-meta">${a.nbNotes} note${a.nbNotes > 1 ? "s" : ""} sur ${a.nbSeries} série${a.nbSeries > 1 ? "s" : ""}</span>`,
              label: "Notes",
              detail: `<ul class="recap-notes">${(a.notes || []).map(n =>
-               `<li><strong>${esc(n.ex)}</strong> · série ${n.serie} — ${esc(n.txt)}</li>`).join("")}</ul>`
+               `<li><strong>${esc(n.ex)}</strong>, série ${n.serie} : ${esc(n.txt)}</li>`).join("")}</ul>`
            })}`}
     </div>`;
 }
@@ -3256,7 +3253,7 @@ function showSummary(r) {
       ${pierreGainHtml(pierre)}
       <p class="kicker">Séance terminée</p>
       <h2>Bien joué ${icon("party")}</h2>
-      <p class="program-meta">${esc(r.nom)} · ${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</p>
+      <p class="program-meta">${esc(nomSeance(r.nom))}, ${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</p>
       <div class="live-chronos summary-stats">
         <div class="chrono-block"><span class="chrono-label">Durée totale</span><span class="chrono-value" id="sum-duree">${fmtClock(r.dureeMs)}</span></div>
         <div class="chrono-block"><span class="chrono-label">Repos cumulé</span><span class="chrono-value">${fmtClock(r.reposMs)}</span></div>
@@ -3313,8 +3310,8 @@ function showSummary(r) {
     if (!pr) return;
     const day = {
       numero: pr.days.length + 1,
-      titre: r.nom,
-      focus: [...new Set(r.exercises.map(e => LABELS.groupes[e.groupe]))].slice(0, 4).join(" · "),
+      titre: titreSeul(r.nom),
+      focus: listeMuscles([...new Set(r.exercises.map(e => LABELS.groupes[e.groupe]))].slice(0, 4).join(" · ")),
       exercices: r.exercises.map(ex => {
         const ref = allExercisesForUI().find(e => e.id === ex.exId) ||
           { id: ex.exId, nom: ex.nom, groupe: ex.groupe, materiel: "halteres", niveau: "intermediaire", type: "iso" };
@@ -3418,9 +3415,9 @@ function renderSessionDetail(r) {
           : `<th>Poids</th><th>Reps</th><th>Réserve</th>`}<th>Repos</th></tr></thead>
         <tbody>${ex.sets.map((s, j) => `
           <tr class="${s.note ? "set-noted" : ""}"><td>${j + 1}${s.type ? ` <span class="cb-type">${typeNom(s.type)}</span>` : ""}</td>${stat
-            ? `<td>${s.secondes != null ? fmtSec(s.secondes) : "—"}</td><td>${s.poids != null ? fmtPoids(s.poids) : "—"}</td>`
-            : `<td>${s.poids != null ? fmtPoids(s.poids) : "—"}</td><td>${s.reps ?? "—"}</td><td>${s.rir != null ? s.rir : "—"}</td>`}
-          <td>${s.restAfter != null ? fmtSec(s.restAfter) : "—"}</td></tr>
+            ? `<td>${s.secondes != null ? fmtSec(s.secondes) : ""}</td><td>${s.poids != null ? fmtPoids(s.poids) : ""}</td>`
+            : `<td>${s.poids != null ? fmtPoids(s.poids) : ""}</td><td>${s.reps ?? ""}</td><td>${s.rir != null ? s.rir : ""}</td>`}
+          <td>${s.restAfter != null ? fmtSec(s.restAfter) : ""}</td></tr>
           ${s.note ? `<tr class="set-note-line"><td colspan="${stat ? 4 : 5}">${icon("message")} ${esc(s.note)}</td></tr>` : ""}`).join("")}
         </tbody>
       </table>
@@ -3439,9 +3436,9 @@ function renderHistory() {
       <div class="card history-item" data-id="${esc(r.id)}">
         <div class="history-head">
           <div>
-            <h3>${esc(r.nom)}</h3>
-            <p class="day-focus">${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-              · ${fmtClock(r.dureeMs)} · ${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""} · ${fmtPoids(r.volume, true)} de volume · repos ${fmtClock(r.reposMs)}</p>
+            <h3>${esc(nomSeance(r.nom))}</h3>
+            <p class="day-focus">${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })},
+              ${fmtClock(r.dureeMs)}, ${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""}, ${fmtPoids(r.volume, true)} de volume, repos ${fmtClock(r.reposMs)}</p>
           </div>
           <div class="history-actions">
             <button class="btn btn-ghost btn-sm toggle-detail">Détails</button>
@@ -3516,7 +3513,7 @@ document.querySelectorAll('.tab[data-view="seance"]').forEach(tab =>
       rest = r; restMinimized = !!min;
       const ex = restEx = live.exercises[r.setRef.exIndex] || null;
       restSigSauve = [rest.startAt, rest.targetSec, rest.beeped, restMinimized].join();
-      document.getElementById("rest-exercise-name").textContent = ex ? ex.nom + (r.setRef.setIndex < 0 ? " — échauffement terminé" : " — série " + (r.setRef.setIndex + 1) + " terminée") : "";
+      document.getElementById("rest-exercise-name").textContent = ex ? ex.nom + (r.setRef.setIndex < 0 ? ", échauffement terminé" : ", série " + (r.setRef.setIndex + 1) + " terminée") : "";
       if (!restMinimized && elRestOverlay) elRestOverlay.classList.remove("hidden");
       armeRepos();
     }

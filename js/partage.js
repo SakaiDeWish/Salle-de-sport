@@ -123,7 +123,7 @@ function partageMontrer(r, texte, sur = "Programme reçu") {
   partageRecu = r; partageTexte = texte;
   const p = r.programme, actif = !!loadJSON(STORAGE_KEYS.program, null), safari = /iphone|ipad|ipod/i.test(navigator.userAgent) && !Natif.estNatif() && !(navigator.standalone || matchMedia("(display-mode: standalone)").matches) && partageEstLien(texte);
   document.getElementById("modal-content").innerHTML = `<div class="modal-header"><div><p class="part-sur">${esc(sur)}</p><h2>${esc(p.nom)}</h2>
-      <p class="day-focus">${partageResume(p)} · ${esc(p.objectifLabel)}</p></div></div>
+      <p class="day-focus">${partageResume(p)}, ${esc(String(p.objectifLabel || "").toLowerCase())}</p></div></div>
     <div class="part-jours">${p.days.map(d => `<details class="part-jour"><summary><strong>${esc(d.titre)}</strong><span>${d.exercices.length} ex.</span>${icon("chevron-down")}</summary>
       <ul>${d.exercices.map(l => `<li><span>${esc(l.exercice.nom)}</span><span>${l.series} × ${esc(l.reps)}</span></li>`).join("")}</ul></details>`).join("")}</div>
     ${r.inconnus ? `<p class="cy-note">${r.inconnus > 1 ? r.inconnus + " exercices ne sont pas reconnus et seront laissés" : "Un exercice n'est pas reconnu et sera laissé"} de côté.</p>` : ""}

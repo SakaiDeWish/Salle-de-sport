@@ -77,6 +77,17 @@ function esc(s) {
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+/* Le nom d'une séance du programme : « Séance 1 : Push », ou « Séance 1 » si elle n'a pas de titre à elle. */
+function titreSeance(n, titre) {
+  const t = titreSeul(titre);
+  return !t || /^Séance \d+$/.test(t) ? `Séance ${n}` : `Séance ${n}\u00a0: ${t}`;
+}
+/* Avant la v205, ces textes s'enregistraient avec un tiret long ou des points médians. On les montre à la façon
+   d'aujourd'hui, sans toucher aux données : nomSeance pour une séance faite, titreSeul sans son numéro, listeMuscles pour les muscles d'un jour. */
+const nomSeance = nom => String(nom || "Séance").replace(/^(Séance \d+) [—–] /, "$1\u00a0: ");
+const titreSeul = nom => String(nom || "").trim().replace(/^Séance \d+\s*[—–:]\s*/, "") || String(nom || "").trim();
+const listeMuscles = focus => String(focus || "").split(" · ").map((m, i) => i ? m.toLowerCase() : m).join(", ");
+
 function allExercisesForUI() {
   return EXERCISES.concat(getCustomExercises());
 }
@@ -243,7 +254,7 @@ function renderLibrary() {
     const parts = [];
     if (m) parts.push(LABELS.materiel[m]);
     if (n) parts.push(LABELS.niveaux[n]);
-    state.textContent = parts.length ? parts.join(" · ") : "tout";
+    state.textContent = parts.length ? parts.join(", ") : "tout";
   }
 }
 
@@ -311,8 +322,8 @@ function openExercise(id) {
                  allowfullscreen loading="lazy"></iframe>
        </div>
        <p class="video-hint">Vidéo intégrée.
-         <button class="linklike" id="video-change">Changer la vidéo</button> ·
-         <a class="linklike" href="${youtubeSearchUrl(ex)}" target="_blank" rel="noopener">Voir d'autres vidéos</a></p>`
+         <button class="linklike" id="video-change">Changer la vidéo</button> ou
+         <a class="linklike" href="${youtubeSearchUrl(ex)}" target="_blank" rel="noopener">voir d'autres vidéos</a></p>`
     : `<div class="video-placeholder">
          <p><span class="ico">${icon("clapper")} </span><strong>Vidéo de démonstration</strong></p>
          <a class="btn btn-primary" href="${youtubeSearchUrl(ex)}" target="_blank" rel="noopener">
@@ -364,7 +375,7 @@ function openExercise(id) {
     ${(ex.erreurs && ex.erreurs.length) ? block("err", {
       summary: `<span class="disc-title">Erreurs à éviter</span><span class="disc-meta">${ex.erreurs.length} pièges</span>`,
       what: `Les fautes les plus fréquentes sur ce mouvement. Les connaître à l'avance évite
-        de s'installer dans une mauvaise habitude — et c'est ce qui protège tes articulations.`,
+        de s'installer dans une mauvaise habitude, et c'est ce qui protège tes articulations.`,
       detail: `<ul class="mistakes">${ex.erreurs.map(s => `<li>${esc(s)}</li>`).join("")}</ul>`
     }) : ""}
 
@@ -385,7 +396,7 @@ function openExercise(id) {
       detail: `<div class="alt-list">${alts.map(a2 => `
         <button class="picker-item alt-open" data-exid="${esc(a2.id)}">
           <span>${typeof isFavorite === "function" && isFavorite(a2.id) ? icon("star", "on") + " " : ""}${esc(a2.nom)}</span>
-          <span class="tag">${LABELS.materiel[a2.materiel]} · ${a2.type === "poly" ? "Poly" : "Iso"}</span>
+          <span class="tag">${LABELS.materiel[a2.materiel]}, ${a2.type === "poly" ? "poly" : "iso"}</span>
         </button>`).join("")}</div>`
     }) : ""}
 
@@ -402,7 +413,7 @@ function openExercise(id) {
       const vid = parseYouTubeId(url);
       const feedback = modalContent.querySelector("#video-feedback");
       if (!vid) {
-        feedback.textContent = "Lien YouTube non reconnu — utilise un lien du type youtube.com/watch?v=… ou youtu.be/…";
+        feedback.textContent = "Lien YouTube non reconnu. Utilise un lien du type youtube.com/watch?v=… ou youtu.be/…";
         return;
       }
       const overrides = getVideoOverrides();
@@ -486,9 +497,9 @@ addForm.addEventListener("submit", e => {
   const dup = findDuplicate(nom);
   if (dup && duplicateOverrideFor !== nom) {
     addFeedback.innerHTML = `« ${esc(nom)} » semble déjà exister sous
-      <strong>« ${esc(dup.nom)} »</strong> —
-      <button type="button" class="linklike" id="dup-open">voir la fiche</button> ·
-      <button type="button" class="linklike" id="dup-force">ajouter quand même</button>`;
+      <strong>« ${esc(dup.nom)} »</strong>.
+      <button type="button" class="linklike" id="dup-open">Voir la fiche</button> ou
+      <button type="button" class="linklike" id="dup-force">l'ajouter quand même</button>`;
     document.getElementById("dup-open").addEventListener("click", () => openExercise(dup.id));
     document.getElementById("dup-force").addEventListener("click", () => {
       duplicateOverrideFor = nom;
@@ -596,7 +607,7 @@ function updateRepartUI() {
     .map(([k, n]) => `${n} × ${REPART_LABELS[k]}`).join(" + ");
   out.className = "repart-status" + (total === jours ? " repart-ok" : " repart-todo");
   out.innerHTML = `
-    <strong>${total} / ${jours}</strong> séance${jours > 1 ? "s" : ""} réparties${detail ? " — " + esc(detail) : ""}
+    <strong>${total} / ${jours}</strong> séance${jours > 1 ? "s" : ""} réparties${detail ? " : " + esc(detail) : ""}
     ${total !== jours ? `<br><span class="repart-hint">${total < jours
       ? "Il reste " + (jours - total) + " séance(s) à placer (sinon je complèterai en full body)."
       : "Tu as placé plus de séances que prévu : je passerai le total à " + total + " séances/semaine."}</span>` : ""}
@@ -681,7 +692,7 @@ function renderProgram(pr) {
         <summary class="day-head">
           <span class="day-num">${String(day.numero).padStart(2, "0")}</span>
           <span class="day-titre"><strong>${esc(day.titre)}</strong>
-            <span class="day-focus">~${estimateDayMinutes(day)} min · ${day.exercices.length} exercices</span></span>
+            <span class="day-focus">~${estimateDayMinutes(day)} min, ${day.exercices.length} exercices</span></span>
           <button class="btn btn-primary btn-ic-lg day-start" data-prog="${esc(prog.id || "")}" data-day="${i}" title="Commencer cette séance" aria-label="Commencer la séance ${day.numero}">${icon("play")}</button>
           <span class="day-chev" aria-hidden="true">${icon("chevron-down")}</span>
         </summary>
@@ -689,7 +700,7 @@ function renderProgram(pr) {
           ${day.exercices.map((l, k) => `
             <li class="${l.prioritaire ? "row-priority" : ""}${l.superset ? " ss-debut" : ""}${k > 0 && day.exercices[k - 1].superset ? " ss-suite" : ""}">
               <span class="dl-nom"><button class="linklike ex-link" data-id="${esc(l.exercice.id)}">${esc(l.exercice.nom)}</button>${(l.alternatives || []).length ? `<span class="cell-sub dl-alt">${icon("swap")} ${l.alternatives.map(a => esc(a.nom)).join(", ")}</span>` : ""}</span>
-              <span class="dl-sr">${l.series} × ${esc(l.reps)}<span class="cell-sub">${l.rir ? esc(l.rir) + " en réserve · " : ""}${esc(l.repos)}</span></span>
+              <span class="dl-sr">${l.series} × ${esc(l.reps)}<span class="cell-sub">${l.rir ? esc(l.rir) + " en réserve, " : ""}${esc(l.repos)}</span></span>
             </li>`).join("")}
         </ul>
       </details>`;
@@ -701,7 +712,7 @@ function renderProgram(pr) {
       <summary class="prog-sum">
         <span class="prog-ico" aria-hidden="true">${icon("stack")}</span>
         <span class="prog-titre"><strong>${esc(prog.nom || ("Programme de " + (prog.prenom || "")))}</strong>
-          <span class="program-meta">${prog.days.length} séance${prog.days.length > 1 ? "s" : ""}${prog.niveau ? " · " + LABELS.niveaux[prog.niveau] : ""}</span></span>
+          <span class="program-meta">${prog.days.length} séance${prog.days.length > 1 ? "s" : ""}${prog.niveau ? ", " + String(LABELS.niveaux[prog.niveau]).toLowerCase() : ""}</span></span>
         ${actif ? '<span class="prog-tag">Actif</span>' : ""}
         <span class="day-chev" aria-hidden="true">${icon("chevron-down")}</span>
       </summary>
@@ -736,7 +747,7 @@ function renderProgram(pr) {
         }) : renderVolumeTable(vol)}
         ${sous.length ? `<p class="volume-warn">Sous la cible : ${sous.join(", ")}</p>` : ""}
         ${auto.length ? `<div class="volume-auto"><p class="volume-auto-title">D'après tes dernières séances</p><ul>${
-          auto.map(h => `<li class="auto-${h.sens}">${icon(h.sens === "plus" ? "arrow-up" : "arrow-down")} <strong>${LABELS.groupes[h.groupe]}</strong> — ${esc(h.raison)}</li>`).join("")
+          auto.map(h => `<li class="auto-${h.sens}">${icon(h.sens === "plus" ? "arrow-up" : "arrow-down")} <strong>${LABELS.groupes[h.groupe]}</strong> : ${esc(h.raison)}</li>`).join("")
         }</ul></div>` : ""}
       </div>`;
     })() : ""}
@@ -760,7 +771,7 @@ function renderProgram(pr) {
       setActiveProgram(prog);
       if (typeof toast === "function") toast("« " + (prog.nom || "Programme") + " » est maintenant le programme actif.", 3500);
     }
-    startSession(`Séance ${day.numero} — ${day.titre}`,
+    startSession(titreSeance(day.numero, day.titre),
       exercicesDuJour(day));
     activateView("seance");
   }));

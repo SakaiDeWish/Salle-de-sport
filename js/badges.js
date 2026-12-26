@@ -206,7 +206,7 @@ function badgesAuResume(dus) {
   if (!carte || !carte.offsetParent || carte.querySelector(".badges-gagnes")) return false;
   const tous = computeBadges(), vus = dus.slice().sort((a, b) => b.etoiles - a.etoiles).slice(0, 4), bloc = document.createElement("div");
   bloc.className = "badges-gagnes";
-  bloc.innerHTML = `<p class="chrono-label">${dus.length > 1 ? `${dus.length} badges débloqués` : "Badge débloqué"} · +${dus.reduce((s, b) => s + b.etoiles, 0)} ★</p>
+  bloc.innerHTML = `<p class="chrono-label">${dus.length > 1 ? `${dus.length} badges débloqués` : "Badge débloqué"}, +${dus.reduce((s, b) => s + b.etoiles, 0)} ★</p>
     <div class="badge-grid">${vus.map(b => badgeTuile(b, tous.findIndex(x => x.id === b.id))).join("")}</div>`;
   const repere = carte.querySelector(".pierre-gain") || carte.querySelector(".op-gem-recompense");
   if (repere) repere.after(bloc); else carte.prepend(bloc);

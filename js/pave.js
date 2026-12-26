@@ -241,7 +241,7 @@ function ouvrirPave(champ) {
     min: kind === "reps" || kind === "temps" ? 1 : 0,
     texte: champ.value === "" ? "" : String(champ.value).replace(".", ","), frais: true };
   document.getElementById("pave-lab").textContent =
-    (champ.getAttribute("aria-label") || champ.placeholder || "") + (ex ? " · " + ex.nom : "");
+    (champ.getAttribute("aria-label") || champ.placeholder || "") + (ex ? ", " + ex.nom : "");
   paveEl.classList.remove("hidden");
   majPave();
   paveEl.querySelector(".pave-ok").focus({ preventScroll: true });

@@ -92,7 +92,7 @@ async function carteSeanceBlob(r) {
   g.fillStyle = soft; g.font = `600 40px ${corps}`;
   g.fillText(new Date(r.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }), 72, 130);
   g.fillStyle = txt; g.font = `110px ${disp}`;
-  g.fillText(rogne((r.nom || "Séance").toUpperCase(), W - 144), 72, 270);
+  g.fillText(rogne(nomSeance(r.nom).toUpperCase(), W - 144), 72, 270);
   const stats = [[fmtClock(r.dureeMs), "durée"], [fmtPoids(r.volume || 0, true), "volume"], [String(r.nbSeries || 0), "séries"]];
   stats.forEach(([v, l], i) => {
     const x = [72, 360, 790][i];
@@ -118,7 +118,7 @@ async function carteSeanceBlob(r) {
     g.globalAlpha = i <= p.etape ? o : 0.14; g.fillStyle = i <= p.etape ? acc : soft; g.fill(f);
   });
   g.globalAlpha = 1; g.fillStyle = soft;
-  g.fillText(`Carat · pierre ${p.nom.toLowerCase()}, ${enCarats(p.carats)}`, 72, H - 72);
+  g.fillText(`Carat, pierre ${p.nom.toLowerCase()}, ${enCarats(p.carats)}`, 72, H - 72);
   return new Promise(ok => c.toBlob(ok, "image/png"));
 }
 
@@ -142,4 +142,4 @@ async function partageBouton(bouton, image, nom, titre) {
   try { j.va(.3); const blob = await image(); j.va(1); parti = await partagerImage(blob, nom, titre); }
   finally { if (parti) j.fini(); else j.rate(); }
 }
-const partagerSeance = (r, bouton) => partageBouton(bouton, () => carteSeanceBlob(r), "seance-carat.png", r.nom || "Séance");
+const partagerSeance = (r, bouton) => partageBouton(bouton, () => carteSeanceBlob(r), "seance-carat.png", nomSeance(r.nom));

@@ -74,7 +74,7 @@ function ouvrirSport() {
           <input type="range" class="vol-range" id="sport-duree" min="0" max="${SPORT_CRANS.length - 1}" step="1" aria-label="Durée du sport">
           <div class="sd-reperes" aria-hidden="true"><span>5 min</span><span>2 h</span><span>8 h</span></div>
         </div>
-        ${prog ? `<label class="chrono-label">À la place de<select id="sport-seance">${prog.program.days.map((d, i) => `<option value="${i}" ${i === e.seance ? "selected" : ""}>Séance ${d.numero} — ${esc(d.titre)}${i === prog.index ? " (prochaine)" : ""}</option>`).join("")}</select></label>
+        ${prog ? `<label class="chrono-label">À la place de<select id="sport-seance">${prog.program.days.map((d, i) => `<option value="${i}" ${i === e.seance ? "selected" : ""}>${esc(titreSeance(d.numero, d.titre))}${i === prog.index ? " (prochaine)" : ""}</option>`).join("")}</select></label>
           ${e.groupes.length && oublies.length ? `<p class="set-sub">Pas travaillé par ce sport : ${sportGroupes(oublies)}.</p>` : ""}` : ""}
         <button type="button" class="btn btn-primary btn-lg" id="sport-ok" ${e.groupes.length ? "" : "disabled"}>${j ? `Remplacer la séance ${j.numero}` : "Ajouter"}</button>` : ""}
       </div>`;
@@ -127,9 +127,9 @@ function sportRafraichir() {
 function sportDetailHtml(r) {
   const g = caratsParSeance().get(r.id);
   return `<h2 class="display-sm">${esc(r.nom)}</h2>
-    <p class="program-meta">${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · ${fmtClock(r.dureeMs)}</p>
+    <p class="program-meta">${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, ${fmtClock(r.dureeMs)}</p>
     <p class="program-meta">Muscles travaillés : ${sportGroupes(r.groupes || [])}</p>
-    ${r.remplace ? `<p class="program-meta">À la place de : séance ${r.remplace} — ${esc(r.remplaceTitre || "")}</p>` : ""}
+    ${r.remplace ? `<p class="program-meta">À la place de la séance ${r.remplace}${r.remplaceTitre ? `, ${esc(r.remplaceTitre)}` : ""}</p>` : ""}
     ${g ? `<p class="program-meta">+${enCarats(g.carats)} (${detailGain(g)})</p>` : ""}
     <div class="program-actions"><button class="btn btn-danger-ghost" id="sm-del">Supprimer</button></div>`;
 }

@@ -322,7 +322,7 @@ function clubProposer() {
 /* Une publication de séance : un nom et quatre chiffres. Ni charges, ni lieu, ni notes. */
 function clubSeance(r) {
   const v = Math.round(r.volume || 0), g = caratsParSeance().get(r.id);
-  return { titre: r.nom || "Séance", chiffres: [["Temps", `${Math.max(1, Math.round((r.dureeMs || 0) / 6e4))} min`], ...(v ? [["Volume", v >= 1000 ? `${(v / 1000).toFixed(1).replace(".", ",")} t` : `${v} kg`]] : []), ["Séries", String(r.nbSeries || 0)]], carats: g ? g.carats : 0 };
+  return { titre: nomSeance(r.nom), chiffres: [["Temps", `${Math.max(1, Math.round((r.dureeMs || 0) / 6e4))} min`], ...(v ? [["Volume", v >= 1000 ? `${(v / 1000).toFixed(1).replace(".", ",")} t` : `${v} kg`]] : []), ["Séries", String(r.nbSeries || 0)]], carats: g ? g.carats : 0 };
 }
 function clubPublier() {
   const r = getHistory().filter(x => x && x.date && x.nbSeries).sort((a, b) => a.date - b.date).at(-1), c = r && clubSeance(r);

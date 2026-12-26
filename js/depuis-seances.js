@@ -25,8 +25,8 @@ function seanceDeProgrammeDepuis(r, numero) {
   const groupes = [...new Set((r.exercises || []).map(e => (LABELS.groupes || {})[e.groupe]).filter(Boolean))].slice(0, 4);
   const jour = {
     numero,
-    titre: String(r.nom || "Séance " + numero).replace(/ \(bis\)$/, ""),
-    focus: groupes.join(" · "),
+    titre: titreSeul(String(r.nom || "Séance " + numero).replace(/ \(bis\)$/, "")),
+    focus: listeMuscles(groupes.join(" · ")),
     exercices: (r.exercises || []).map(ex => {
       const ref = allExercisesForUI().find(e => e.id === ex.exId) ||
         { id: ex.exId, nom: ex.nom, groupe: ex.groupe, materiel: "halteres", niveau: "intermediaire", type: "iso" };
@@ -77,9 +77,9 @@ function ouvrirSeancesVersProgramme(preselection = []) {
       ${histo.map(r => `
         <label class="sp-ligne">
           <input type="checkbox" class="sp-case" value="${esc(r.id)}" ${spOrdre.includes(r.id) ? "checked" : ""}>
-          <span class="sp-txt"><strong>${esc(r.nom)}</strong>
-            <span class="sp-sous">${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}
-              · ${(r.exercises || []).length} exercice${(r.exercises || []).length > 1 ? "s" : ""} · ${nbS(r)} série${nbS(r) > 1 ? "s" : ""}</span></span>
+          <span class="sp-txt"><strong>${esc(nomSeance(r.nom))}</strong>
+            <span class="sp-sous">${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })},
+              ${(r.exercises || []).length} exercice${(r.exercises || []).length > 1 ? "s" : ""}, ${nbS(r)} série${nbS(r) > 1 ? "s" : ""}</span></span>
         </label>`).join("")}
     </div>
     <div class="sp-dest">
@@ -87,7 +87,7 @@ function ouvrirSeancesVersProgramme(preselection = []) {
       <label class="sp-radio"><input type="radio" name="sp-mode" value="existant" ${aDesProgrammes ? "checked" : "disabled"}>
         <span>Ajouter à un programme existant</span></label>
       <select id="sp-prog" class="sp-select" ${aDesProgrammes ? "" : "disabled"} aria-label="Programme existant">
-        ${programmes.map(p => `<option value="${esc(p.id)}" ${p.id === actifId ? "selected" : ""}>${esc(p.nom || "Programme")} · ${(p.days || []).length} séance${(p.days || []).length > 1 ? "s" : ""}${p.id === actifId ? " (actif)" : ""}</option>`).join("")}
+        ${programmes.map(p => `<option value="${esc(p.id)}" ${p.id === actifId ? "selected" : ""}>${esc(p.nom || "Programme")}, ${(p.days || []).length} séance${(p.days || []).length > 1 ? "s" : ""}${p.id === actifId ? " (actif)" : ""}</option>`).join("")}
       </select>
       <label class="sp-radio"><input type="radio" name="sp-mode" value="nouveau" ${aDesProgrammes ? "" : "checked"}>
         <span>Créer un nouveau programme</span></label>

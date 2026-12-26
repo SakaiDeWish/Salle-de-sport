@@ -90,14 +90,14 @@ const serieForce = gs => Math.min(5, gs.streak) / 5;                 // 0 à 1 :
 /* Ce que rapporte la semaine en cours : l'encouragement à ne pas lâcher la série. */
 function seriePierre(gs) {
   const bonus = `+${enCarats(bonusSerie(gs.streak + 1))}`, reste = gs.objectif(weekKey(Date.now())) - gs.doneThisWeek;
-  return { bonus, reste, texte: reste <= 0 ? `${nbSemaines(gs.streak)} d'affilée · la prochaine : ${bonus}`
+  return { bonus, reste, texte: reste <= 0 ? `${nbSemaines(gs.streak)} d'affilée. La prochaine : ${bonus}`
     : `Encore ${reste} séance${reste > 1 ? "s" : ""} pour tenir la semaine : ${bonus}` };
 }
 
 /* Accueil : une ligne et une barre fine sous la pierre ; une seconde ligne seulement quand une séance suffit à tenir la semaine. */
 function pierreLigneHtml(e, gs) {
   const s = gs && !gs.vacances && !gs.semainePause ? seriePierre(gs) : null;
-  return `<p class="op-carats"><strong>${enCarats(e.carats)}</strong> · ${e.nom} ${e.palier}${e.sur ? "/" + e.sur : ""}
+  return `<p class="op-carats"><strong>${enCarats(e.carats)}</strong>, ${e.nom.toLowerCase()} ${e.palier}${e.sur ? "/" + e.sur : ""}
     <button type="button" class="pierre-aide" data-pierre-aide aria-label="Comment marche ta pierre">i</button>
     <i class="palier-barre" style="--a:${e.part.toFixed(3)}" role="img" aria-label="${suitePierre(e)}"></i>${s && s.reste === 1 ? `<span class="op-serie">Encore 1 séance : ${s.bonus} de série</span>` : ""}</p>`;
 }
@@ -130,13 +130,13 @@ function pierreSeance(r) {
   const apres = maPierre(tous), avant = etatPierre(apres.carats - gain.carats);
   return { ...gain, avant, apres, monte: apres.etape > avant.etape, palier: apres.rang > avant.rang, etoiles: apres.rang > avant.rang ? encaissePaliers(apres) : 0 };
 }
-const detailGain = g => ["Séance +1", g.progres && "Progrès +1", g.bonus && `${g.serie === 1 ? "Semaine tenue" : `${g.serie} semaines d'affilée`} +${g.bonus}`].filter(Boolean).join(" · ");
+const detailGain = g => ["Séance +1", g.progres && "progrès +1", g.bonus && `${g.serie === 1 ? "semaine tenue" : `${g.serie} semaines d'affilée`} +${g.bonus}`].filter(Boolean).join(", ");
 function pierreGainHtml(p) {
   if (!p) return "";
   const titre = p.monte ? `Ta pierre est maintenant ${p.apres.nom.toLowerCase()}` : p.palier ? `${palierPierre(p.apres)} atteint` : suitePierre(p.apres);
   return `<div class="pierre-gain"><strong>+${enCarats(p.carats)}</strong><span>${detailGain(p)}</span>
     <i class="palier-barre anime" style="--de:${(p.palier ? 0 : p.avant.part).toFixed(3)};--a:${p.apres.part.toFixed(3)}"></i>
-    <span class="${p.palier ? "palier-ok" : ""}">${titre}${p.etoiles ? ` · +${p.etoiles} ★` : ""}</span></div>`;
+    <span class="${p.palier ? "palier-ok" : ""}">${titre}${p.etoiles ? `, +${p.etoiles} ★` : ""}</span></div>`;
 }
 
 /* La mini-pierre : le même signe partout dans l'app. Six facettes, une de plus allumée à chaque état. */
@@ -148,7 +148,7 @@ const miniPierre = etape => `<svg class="mini-pierre" viewBox="0 0 24 24" aria-h
 const pierreFriseHtml = (e, gs) => `<ol class="pierre-frise">${PIERRE_ETAPES.map((x, i) =>
   `<li class="${i === e.etape ? "ici" : i < e.etape ? "fait" : ""}"${i === e.etape ? ' aria-current="step"' : ""}>${miniPierre(i)}<span>${x.nom}</span><small>${x.de.toLocaleString("fr-FR")}</small></li>`).join("")}</ol>
   <div class="pierre-suite">
-    <p><strong>${palierPierre(e)}</strong><span>${suitePierre(e)} · +${e.etoiles} ★</span></p>
+    <p><strong>${palierPierre(e)}</strong><span>${suitePierre(e)}, +${e.etoiles} ★</span></p>
     <i class="palier-barre" style="--a:${e.part.toFixed(3)}"></i>
     <p>${icon("flame")}<span>${gs.vacances || gs.semainePause ? "Série en pause, elle t'attend" : seriePierre(gs).texte}</span></p>
     ${e.suite ? `<p>${icon("gem")}<span>« ${e.suite.nom} » apporte ${e.suite.effet} et ${ETOILES_ETAT} ★</span></p>` : ""}
@@ -171,7 +171,7 @@ function ouvrirPierre() {
     <div class="modal-header"><div><h2>Ta pierre, c'est toi</h2>
       <p class="day-focus">Elle se polit avec des carats, sur des mois et des années.</p></div></div>
     <div class="pierre-guide">
-      <section><h3>Où tu en es</h3><p class="pg-total"><strong>${enCarats(e.carats)}</strong> · ${e.nom}</p>${pierreFriseHtml(e, gs)}</section>
+      <section><h3>Où tu en es</h3><p class="pg-total"><strong>${enCarats(e.carats)}</strong>, pierre ${e.nom.toLowerCase()}</p>${pierreFriseHtml(e, gs)}</section>
       <section><h3>Gagner des carats</h3>${pierreGainsHtml()}</section>
       <section><h3>Ta série de semaines</h3><p class="set-sub">Une semaine est tenue quand tu atteins ton objectif : ${gs.goal} séance${gs.goal > 1 ? "s" : ""}. Voici ce qu'elle rapporte.</p>
         <ol class="pierre-bonus">${BONUS_PALIERS.map(([de, t], i) => `<li class="${i === iBonus ? "ici" : ""}"${i === iBonus ? ' aria-current="step"' : ""}><small>${t}</small><b>+${bonusSerie(de)}</b></li>`).join("")}</ol></section>

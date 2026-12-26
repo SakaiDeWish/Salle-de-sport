@@ -266,7 +266,7 @@ function svPeintCorps() {
   const m = sel && M[sel];
   document.getElementById("sv-muscle").innerHTML = !m ? `<p>${svCorpsResume(M)}</p>${statInfo(k === "repart" ? "muscles" : k === "volume" ? "series" : "") || ""}`
     : `<div class="sv-m-tete"><strong>${esc(LABELS.groupes[sel])}</strong><button type="button" class="sv-lien" data-sv-muscle="">Fermer</button></div>
-      <dl class="sv-m-faits">${SV_CORPS.map(([c]) => `<div class="${c === k ? "on" : ""}"><dt>${esc(M[sel][c].mot || "—")}</dt><dd>${esc(M[sel][c].dit)}</dd></div>`).join("")}</dl>`;
+      <dl class="sv-m-faits">${SV_CORPS.map(([c]) => `<div class="${c === k ? "on" : ""}"><dt>${esc(M[sel][c].mot || M[sel][c].dit)}</dt><dd>${M[sel][c].mot ? esc(M[sel][c].dit) : ""}</dd></div>`).join("")}</dl>`;
 }
 
 /* ---------- Force : une rangée de mouvements, une courbe ---------- */
