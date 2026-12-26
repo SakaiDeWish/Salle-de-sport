@@ -218,8 +218,19 @@ if (localStorage.getItem(OPALE_TILT_CLE) === "1" && !(typeof DeviceOrientationEv
   remplit();
   document.body.append(bouton, menu);
   const ferme = () => { menu.classList.add("hidden"); bouton.setAttribute("aria-expanded", "false"); bouton.classList.remove("ouvert"); };
+  /* Une fenêtre ouverte (fiche, réglages, bibliothèque…) laisse voir le bouton au-dessus d'elle : il devient sa croix. */
+  const fiches = ["modal", "panel"].map(id => document.getElementById(id)).filter(Boolean);     // la fiche passe devant le panneau
+  const fiche = () => fiches.find(f => f._ouverte);
+  /* « Ajouter un exercice » et « Défis » s'ouvrent en pleine page, sans onglet à elles : la croix ramène à l'écran d'avant. */
+  const pages = ["ajouter", "defis"].map(v => document.getElementById("view-" + v)); let avant = "accueil";
+  const surPage = () => pages.some(p => p.classList.contains("active") && !p.classList.contains("as-panel"));
+  const croix = () => { const f = !!fiche() || surPage(); bouton.classList.toggle("croix", f); bouton.setAttribute("aria-label", f ? "Fermer la fenêtre" : "Plus d'écrans"); };
+  [...fiches, ...pages].forEach(f => new MutationObserver(croix).observe(f, { attributes: true, attributeFilter: ["class"] }));
   bouton.addEventListener("click", e => {
     e.stopPropagation();
+    const f = fiche();
+    if (f) { ferme(); f.querySelector(".modal-close").click(); return; }
+    if (surPage()) { ferme(); activateView(avant); avant = "accueil"; return; }
     const ouvre = menu.classList.contains("hidden");
     if (ouvre) remplit();
     menu.classList.toggle("hidden", !ouvre);
@@ -242,6 +253,7 @@ if (localStorage.getItem(OPALE_TILT_CLE) === "1" && !(typeof DeviceOrientationEv
       ferme(); vacancesDemarrer(Date.now()); return;
     }
     ferme();
+    if (["ajouter", "defis"].includes(b.dataset.goOpale)) avant = (document.querySelector(".view.active:not(.as-panel)")?.id || "view-accueil").slice(5);
     if (b.dataset.goOpale === "decouvrir") { ouvrirDecouvrir(); return; }
     if (b.dataset.goOpale === "defis") { ouvrirDefis(); return; }
     if (b.dataset.goOpale === "sport") { ouvrirSport(); return; }
