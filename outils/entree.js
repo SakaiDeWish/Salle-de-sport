@@ -26,13 +26,16 @@ const bord = (id, cle) => `<clipPath id="${id}"><polygon points="${entier(clip(c
 const contour = '131,390 282,228 742,228 893,390 512,816';
 const eclats = tas.filter(l => l.length).map(l => {
   const [cx, cy] = centre(l), dx = cx - 470, dy = cy - 520, n = Math.hypot(dx, dy) || 1, k = 45 + 30 * ((cx * 7 + cy * 3) % 10) / 10;
-  return S('in-eclat', dessin(l), `--x:${Math.round(dx / n * k + 12)}%;--y:${Math.round(dy / n * k - 12)}%;--r:${Math.round((dx > 0 ? 1 : -1) * (50 + (cx + cy) % 90))}deg;--d:${Math.round(n / 6)}ms;transform-origin:${Math.round((cx - X) / L * 100)}% ${Math.round((cy - Y) / H * 100)}%`);
+  /* Le côté cassé est à droite : ses éclats partent moins loin, les plus bas reviennent vers la gauche, l'ensemble reste centré. */
+  const x = dy > 40 ? -(k * .7) + (cx - 512) / 8 : dx / n * k * .72;
+  return S('in-eclat', dessin(l), `--x:${Math.round(x)}%;--y:${Math.round(dy / n * k - 12)}%;--r:${Math.round((dx > 0 ? 1 : -1) * (50 + (cx + cy) % 90))}deg;--d:${Math.round(n / 6)}ms;transform-origin:${Math.round((cx - X) / L * 100)}% ${Math.round((cy - Y) / H * 100)}%`);
 });
 const bloc = `<div class="in-pierre">
       ${S('in-gemme', `${bord('in-d', 'd')}<g clip-path="url(#in-d)">${dessin(taille)}</g>`)}
       ${S('in-blanc', `<polygon points="${contour}" fill="#fff" clip-path="url(#in-d)"/>`)}
       ${S('in-roche', `${bord('in-g', 'g')}<g clip-path="url(#in-g)">${dessin(roche)}</g>`)}
       ${eclats.join('\n      ')}
+      <div class="in-reflet"><i></i></div>
       <div class="in-fente">${S('', `<polyline points="${entier(cassure)}" fill="none" stroke="#c5fff0" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>`)}</div>
     </div>`;
 const f = path.join(R, 'index.html'), h = fs.readFileSync(f, 'utf8'), A = '<!-- pierre du logo : outils/entree.js -->', Z = '<!-- fin de la pierre -->';

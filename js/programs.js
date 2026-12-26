@@ -549,8 +549,10 @@ function renderBuilder() {
     btn.addEventListener("click", () => openExercise(btn.dataset.exid)));
   box.querySelectorAll(".b-del").forEach(btn =>
     btn.addEventListener("click", () => {
-      const d = +btn.dataset.d, L = b.days[d].exercices, i = +btn.dataset.i, ligne = () => box.querySelector(`.b-row[data-d="${d}"][data-i="${i}"]`), k = casse(ligne()), [l] = L.splice(i, 1); rerender();
-      annulable(`« ${l.exercice.nom} » retiré.`, () => { if (builderState === b) { L.splice(i, 0, l); rerender(); k.recolle(ligne()); } });
+      const d = +btn.dataset.d, L = b.days[d].exercices, i = +btn.dataset.i, ligne = () => box.querySelector(`.b-row[data-d="${d}"][data-i="${i}"]`),
+        blocs = () => [...box.querySelectorAll(`.b-day[data-d="${d}"] > *`), ...[...box.querySelectorAll(".b-day")].slice(d + 1)];
+      glisse(ligne(), blocs); const [l] = L.splice(i, 1); rerender();
+      annulable(`« ${l.exercice.nom} » retiré.`, () => { if (builderState === b) { const revient = glisseRetour(blocs); L.splice(i, 0, l); rerender(); revient(ligne()); } });
     }));
   box.querySelectorAll(".b-up").forEach(btn =>
     btn.addEventListener("click", () => {

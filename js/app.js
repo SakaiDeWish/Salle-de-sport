@@ -438,12 +438,12 @@ function openExercise(id) {
     delBtn.addEventListener("click", () => {
       const liste = getCustomExercises(), rang = liste.findIndex(e => e.id === ex.id), range = liste[rang];
       const redessiner = () => { renderLibrary(); renderCustomList(); };
-      saveJSON(STORAGE_KEYS.custom, liste.filter(e => e.id !== ex.id));
-      const carte = () => document.querySelector(`.ex-card[data-id="${CSS.escape(ex.id)}"]`), k = casse(carte());
+      const carte = () => [...document.querySelectorAll(`.ex-card[data-id="${CSS.escape(ex.id)}"]`)].find(c => c.offsetParent), voisines = (p => () => p ? [...p.querySelectorAll(":scope > .ex-card")] : [])(carte()?.parentElement);
+      saveJSON(STORAGE_KEYS.custom, liste.filter(e => e.id !== ex.id)); glisse(carte(), voisines);
       closeModal(); redessiner();
       annulable(`« ${ex.nom} » supprimé.`, () => {
         const l = getCustomExercises(); if (l.some(e => e.id === ex.id)) return;
-        l.splice(rang, 0, range); saveJSON(STORAGE_KEYS.custom, l); redessiner(); k.recolle(carte());
+        const revient = glisseRetour(voisines); l.splice(rang, 0, range); saveJSON(STORAGE_KEYS.custom, l); redessiner(); revient(carte());
       });
     });
   }
