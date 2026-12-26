@@ -224,6 +224,7 @@
           <ul class="of-atouts">
             ${[["download", "Sauvegarde automatique", "Rien ne se perd si l'app est supprimée."], ["refresh", "Sur tous tes appareils", "Nouveau téléphone, tes séances suivent."], ["people", "Au Club", "Ton pseudo et ton profil restent les tiens."]].map(([ic, t, a], k) => `<li class="of-in" style="--d:${k + 2}">${icon(ic)}<span><strong>${t}</strong><span>${a}</span></span></li>`).join("")}
           </ul>
+          ${COMPTE_MAIL && compteGoogle() ? `<button type="button" class="of-lien of-in" style="--d:5" data-of="mail">Utiliser mon e-mail plutôt que Google</button>` : ""}
           <p class="of-legende of-in" style="--d:5">Anonyme, tout reste sur ce téléphone et tu peux changer d'avis dans les réglages. Compte dès 15 ans. <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>
         </div>` }
   ];
@@ -284,7 +285,7 @@
       else if (visible(rangDe("compte"))) { sansReponses = true; aller(rangDe("compte")); }      // questions passées : le compte se propose quand même
       else fermer(false);
     });
-    racine.querySelector(".of-suite").addEventListener("click", suivant);
+    racine.querySelector(".of-suite").addEventListener("click", () => suivant());
     racine.querySelector(".of-second").addEventListener("click", () => ETAPES[i].id === "porte" ? compteOuvrir() : finir());
     racine.addEventListener("input", saisie);
     racine.addEventListener("change", ev => {
@@ -294,6 +295,7 @@
     racine.addEventListener("click", ev => {
       if (ev.target.closest("#of-imp-fichier")) document.getElementById("of-imp-input").click();
       else if (ev.target.closest("#of-imp-coller")) collerImport();
+      else if (ev.target.closest('[data-of="mail"]')) suivant(true);
     });
     racine.addEventListener("keydown", touche);
     racine.querySelector(".of-pierre").addEventListener("click", tailler);
@@ -440,11 +442,17 @@
       : e.facultatif ? "Continuer" : "Suivant";
   }
 
-  function suivant() {
+  /* Compte par e-mail ou par la fenêtre : ce qui attend la fin du parcours (éditeur, « Complète ton app ») attend aussi qu'elle se referme. */
+  function ouvreFenetre() {
+    compteOuvrir(); const m = document.getElementById("modal");
+    const o = new MutationObserver(() => { if (!m.classList.contains("hidden")) return; o.disconnect(); setTimeout(() => { if (compteLire("apres")) parcoursSuite(); else completerProposer(); }, 500); });
+    o.observe(m, { attributes: true, attributeFilter: ["class"] });
+  }
+  function suivant(parMail) {
     if (ETAPES[i].id === "compte") {                                 // tout est rangé avant de partir chez Google : la page va se fermer
       if (!navigator.onLine) { toast("Pas de réseau pour l'instant. Réessaie, ou reste anonyme.", 3500); return; }
       finir(true);
-      if (compteGoogle()) compteAller("google"); else compteOuvrir();
+      if (compteGoogle() && !parMail) compteAller("google"); else ouvreFenetre();
       return;
     }
     if (ETAPES[i].final && voisine(i, 1) === i) { terminer(); return; }

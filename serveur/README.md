@@ -30,22 +30,54 @@ Ces deux valeurs sont publiques par nature : elles sont visibles dans l'app de t
 
 Fait le 26 décembre 2026, avec la page `confidentialite.html` mise à jour le même jour (v208).
 
-## 4. L'e-mail (quand tu veux)
+## 4. L'e-mail (10 min, faisable sur téléphone)
 
 L'e-mail marche avec un code à taper, pas avec un lien : sur iPhone, un lien ouvrirait Safari et pas l'app de l'écran d'accueil.
-L'envoi inclus dans Supabase n'écrit qu'aux membres de ton équipe et se limite à 2 e-mails par heure. Il faut donc un service d'envoi, avec un nom de domaine à toi en général.
+L'envoi inclus dans Supabase n'écrit qu'aux membres de ton équipe et se limite à 2 e-mails par heure. Il faut donc une adresse qui envoie les codes.
 
-1. Crée un compte chez un service d'envoi (Resend, Brevo…) et vérifie ton domaine.
-2. Dans Supabase, **Authentication > Emails > SMTP Settings** : colle les réglages donnés par ce service.
-3. Dans **Email Templates**, modifie **Magic link** et **Confirm sign up** : enlève le lien et mets
-   `<p>Ton code Carat : <strong>{{ .Token }}</strong></p>`
-4. Passe `COMPTE_MAIL` à `true` dans `js/compte.js`.
+Le plus simple au départ, sans nom de domaine : une adresse Gmail créée exprès pour Carat. N'utilise pas ton adresse personnelle, tout le monde la verrait.
+
+1. Crée l'adresse sur accounts.google.com/signup, puis active la **validation en deux étapes** (myaccount.google.com/security).
+2. Crée un **mot de passe d'application** (myaccount.google.com/apppasswords), nommé `Supabase`. Google affiche 16 lettres, une seule fois.
+3. Dans Supabase, **Authentication > Emails > SMTP Settings**, active **Custom SMTP** :
+   - Sender email : l'adresse Gmail de Carat. Sender name : `Carat`.
+   - Host : `smtp.gmail.com`. Port : `465`.
+   - Username : la même adresse. Password : les 16 lettres, sans espaces. Elles ne vont nulle part ailleurs.
+4. Dans **Authentication > Emails > Templates**, ouvre **Magic link** puis **Confirm sign up**. Dans les deux, sujet `Ton code Carat`, et à la place du texte :
+   `<p>Ton code Carat : <strong>{{ .Token }}</strong></p><p>Tu n'as rien demandé ? Ignore ce message.</p>`
+5. Passe `COMPTE_MAIL` à `true` dans `js/compte.js`.
+
+Limites : 30 e-mails par heure par défaut (**Authentication > Rate Limits**), et Gmail plafonne aussi les envois par jour. Au-delà, il faudra un vrai service d'envoi (Resend, Brevo…) et un nom de domaine.
 
 ## 5. Apple (à la publication)
 
 Sur l'App Store, une app qui propose Google doit aussi proposer une connexion équivalente qui protège la vie privée : en pratique, Apple.
 Il faut le compte développeur Apple payant. On active Apple dans Supabase, puis `COMPTE_APPLE` à `true`.
 Dans l'app native, la connexion Google et Apple demande en plus une petite extension : Google y est masqué en attendant.
+
+## 6. Le paiement avec Apple Pay, sur le site
+
+Le code est prêt et éteint (`PAIEMENT_PRET` dans `js/paiement.js`). Stripe affiche Apple Pay tout seul sur iPhone, Google Pay sur Android, et la carte partout.
+**Dans l'app de l'App Store, ce paiement n'est pas permis** : Apple impose son achat intégré pour débloquer des options (règle 3.1.1). Il s'y efface tout seul. L'achat intégré se branche à la publication (docs/app-store.md).
+
+Pour essayer sans argent réel, tout se fait d'abord dans le **mode test** de Stripe : Apple Pay y accepte ta vraie carte sans la débiter.
+
+1. Crée un compte sur stripe.com et reste en mode test.
+2. **Catalogue de produits** : un produit `Carat Premium`, avec deux prix récurrents : 39,99 € par an et 4,99 € par mois. Copie leurs identifiants (`price_…`).
+3. **Coupons** : `-40 %`, durée **plusieurs mois**, **1 mois**. Il ne touche ainsi que le premier paiement, même après l'essai de 7 jours. Copie son identifiant.
+4. Dans Supabase, **SQL Editor** : relance tout `serveur/schema.sql` (il ajoute la table des abonnements, sans toucher au reste).
+5. **Edge Functions**, nouvelle fonction nommée `paiement` : colle `serveur/paiement/index.ts`, puis désactive **Verify JWT** dans ses réglages. La fonction vérifie elle-même chaque demande.
+6. Dans Stripe, **Webhooks** : adresse `https://ryceufbmbitxnshjoupn.supabase.co/functions/v1/paiement`, événements `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`. Copie le secret de signature (`whsec_…`).
+7. **Edge Functions > Secrets** : `STRIPE_CLE` (la clé secrète de test), `STRIPE_SIGNATURE`, `PRIX_ANNUEL`, `PRIX_MENSUEL`, `REMISE_BIENVENUE`, et `ADRESSE_APP` = `https://sakaidewish.github.io/Salle-de-sport/`. Ces valeurs ne vont ni dans le code, ni dans une discussion.
+8. Dans Stripe, active le **portail client** (Paramètres > Billing) : c'est là que chacun résilie ou change de carte.
+9. Passe `PAIEMENT_PRET` à `true`, essaie, et vérifie dans Stripe que le deuxième paiement est bien au prix normal.
+
+Avant de prendre de l'argent réel :
+- une activité déclarée (micro-entreprise par exemple) : Stripe la demande, et la loi aussi ;
+- des conditions de vente avec tes mentions, le droit de rétractation et la résiliation. Le lien « Conditions » de la fenêtre Premium mène encore à celles d'Apple ;
+- Stripe ajouté à `confidentialite.html` ;
+- `PREMIUM_VERROUILLE` à `true` dans `js/premium.js` : aujourd'hui tout est ouvert à tout le monde, il n'y a donc rien à vendre ;
+- les mêmes réglages refaits en mode réel, avec les nouvelles clés.
 
 ## Ce que ça coûte
 

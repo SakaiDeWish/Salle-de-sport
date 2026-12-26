@@ -197,7 +197,12 @@ function premiumOffreHtml(ctx = "fenetre", phares = true) {
       </label>`;
   };
   let action;
-  if (enEssai) action = `
+  const vrai = window.Facturation.disponible, moyens = window.Facturation.moyens ? `<p class="po-apres">${window.Facturation.moyens}</p>` : "";
+  if (vrai && actif && e.source === "stripe") action = `
+      <p class="po-etat">${paiementEtatHtml(e)}</p>
+      <button class="btn btn-ghost btn-sm" type="button" data-po="gerer">Gérer ou résilier</button>`;
+  else if (vrai && ctx === "parcours") action = `<p class="po-apres">Tu pourras commencer l'essai une fois dans l'app, dans Réglages.</p>`;      // payer fait quitter la page : les réponses d'abord
+  else if (enEssai) action = `
       <p class="po-etat">${icon("gem")} Essai gratuit actif jusqu'au ${new Date(e.jusqua).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.</p>
       <button class="btn btn-primary btn-lg" type="button" data-po="achat"${id("prem-achat")}>S'abonner, ${phrasePrix(poPlan, bv)}</button>
       <button class="btn btn-ghost btn-sm" type="button" data-po="stop"${id("prem-stop")}>Arrêter l'essai</button>`;
@@ -206,10 +211,10 @@ function premiumOffreHtml(ctx = "fenetre", phares = true) {
       ${e.source === "simulation" || e.source === "dev" ? `<button class="btn btn-ghost btn-sm" type="button" data-po="stop"${id("prem-stop")}>Arrêter (test)</button>` : ""}`;
   else if (!essaiPris) action = `
       <button class="btn btn-primary btn-lg" type="button" data-po="essai"${id("prem-go")}>${icon("play")} Essayer ${PREMIUM_ESSAI_JOURS} jours gratuits</button>
-      <p class="po-apres">Puis ${phrasePrix(poPlan, bv)}. Rien à payer pendant l'essai, annulable à tout moment.</p>`;
+      <p class="po-apres">Puis ${phrasePrix(poPlan, bv)}. Rien à payer pendant l'essai, annulable à tout moment.</p>${moyens}`;
   else action = `
       <button class="btn btn-primary btn-lg" type="button" data-po="achat"${id("prem-achat")}>S'abonner, ${phrasePrix(poPlan, bv)}</button>
-      <p class="po-apres">Ton essai gratuit a déjà été utilisé.</p>`;
+      <p class="po-apres">Ton essai gratuit a déjà été utilisé.</p>${moyens}`;
   return `
     <div class="po" data-po-ctx="${ctx}">
       ${bv && !actif ? `<p class="po-bienvenue">${icon("gem")} <span><strong>Offre de bienvenue</strong> : −${remiseBienvenue("annuel")} % sur ton 1er abonnement, puis prix normal.</span></p>` : ""}
@@ -253,7 +258,8 @@ function premiumOffreLier(racine, apres) {
     if (a === "essai") {
       const r = await window.Facturation.essai(poPlan);
       if (r && r.ok) { premiumSet({ actif: true, source: "essai", plan: poPlan, jusqua: r.jusqua }); if (typeof toast === "function") toast(`Essai gratuit de ${PREMIUM_ESSAI_JOURS} jours activé ✦`, 2500); }
-      else if (typeof toast === "function") toast("Ton essai gratuit a déjà été utilisé.", 2500);
+      else if (r && r.raison === "compte") return;                                   // la fenêtre de connexion a pris la place
+      else if (!(r && /^(parti|dit)$/.test(r.raison))) toast("Ton essai gratuit a déjà été utilisé.", 2500);
     } else if (a === "achat") {
       const bv = bienvenueEligible();
       const r = await window.Facturation.acheter(poPlan, { bienvenue: bv });
@@ -261,11 +267,15 @@ function premiumOffreLier(racine, apres) {
         try { localStorage.setItem(ABONNE_CLE, "1"); } catch { /* stockage indisponible */ }
         premiumSet({ actif: true, source: r.source || "store", plan: poPlan, jusqua: r.jusqua || null, prix: bv ? plansPremium()[poPlan].bienvenue : plansPremium()[poPlan].prix });
         if (typeof toast === "function") toast("Premium activé ✦ Merci !", 2500);
-      }
+      } else if (r && r.raison === "compte") return;
     } else if (a === "restaurer") {
       const r = await window.Facturation.restaurer();
-      if (r && r.ok) { const e = premiumEtat() || {}; premiumSet({ ...e, actif: true, jusqua: r.jusqua || null }); }
+      if (r && r.raison === "compte") return;
+      if (r && r.ok && r.fait) toast("Ton premium est là ✦", 2500);
+      else if (r && r.raison === "dit") { /* déjà expliqué */ }
+      else if (r && r.ok) { const e = premiumEtat() || {}; premiumSet({ ...e, actif: true, jusqua: r.jusqua || null }); }
       else if (typeof toast === "function") toast("Aucun achat à restaurer.", 2500);
+    } else if (a === "gerer") { await window.Facturation.gerer();
     } else if (a === "stop") { premiumSet(null); revenirAuThemeGratuit(); if (typeof vacancesEnCours === "function" && vacancesEnCours()) vacancesTerminer(); if (typeof renderHome === "function") renderHome(); }
     apres();
   });

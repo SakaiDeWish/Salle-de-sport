@@ -86,6 +86,8 @@ Aucun contenu sensible. Probablement 4+. Réponds « Non » à tout, sauf mentio
 - Tout fonctionne hors ligne, vue 3D comprise : les modèles sont embarqués.
 
 ## Achats intégrés (à créer dans App Store Connect)
+Apple Pay ne peut pas servir ici : pour débloquer des options dans l'app, Apple impose l'achat intégré (règle 3.1.1). Le paiement par Stripe (`js/paiement.js`) ne concerne que le site et s'efface dans l'app native.
+
 | Référence | Type | Durée | Prix indicatif |
 |---|---|---|---|
 | `gymcoach.premium.mensuel` | Abonnement auto-renouvelable | 1 mois | 4,99 € (bienvenue : 2,99 € le 1er mois) |
