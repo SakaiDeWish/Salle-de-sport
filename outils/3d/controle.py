@@ -24,7 +24,7 @@ for ex in sys.argv[2:] or M.EXERCICES:
             if k.startswith("embout"): prise = max(prise, np.linalg.norm(H[0 if k[-1] == "G" else 1] - x[0]))
             elif k.startswith("poignee-") and k != "poignee-double": prise = max(prise, np.linalg.norm(H[0 if k[-1] == "G" else 1] - x[0]))
             elif k.startswith(("barre", "triangle")) and ex != "front-squat":                                        # distance du poing à l'axe tenu
-                for h, sg in zip(H, (1, -1)): l = x[1].T @ (h - x[0]); prise = max(prise, np.hypot(l[1], l[2]) if k != "triangle" else np.hypot(l[0] - sg * .072, l[2]))
+                for h, sg in list(zip(H, (1, -1)))[:1 if ex == "traction-un-bras" else 2]: l = x[1].T @ (h - x[0]); prise = max(prise, np.hypot(l[1], l[2]) if k != "triangle" else np.hypot(l[0] - sg * .072, l[2]))
             if k == "hexagonale": prise = max([prise] + [np.hypot(h[0] - sg * .310 - x[0][0], h[2] - .075 - x[0][2]) for h, sg in zip(H, (1, -1))])
             o = noms[k]; p = points(o) @ x[1].T + x[0]; b = vo[~BRAS]; m = no[~BRAS]
             if len(x) > 2: p = x[0] + x[1][:, 2] * np.arange(0, x[2], .015)[:, None]                 # câble ou brin : étiré
@@ -38,6 +38,6 @@ for ex in sys.argv[2:] or M.EXERCICES:
         avant = a["avbG"].copy()
     if "banc-incline" in E["decor"]:
         a = np.radians(40); q_ = vo[DOS] - M.A(0, 0, .535); h = q_ @ M.A(0, np.cos(a), -np.sin(a)); ou += f" ; dos au dossier {(.102 - h.max()) * 1000:.0f} mm"
-    mal = [prise > .012, jeu < -.004, min(sol) < -.004, saut > .16]; n_mal += sum(mal); f = lambda b, t: ("! " if b else "") + t
+    mal = [prise > .012, jeu < -.004, min(sol) < -.004, saut > (.26 if ex == "pompes-claquees" else .16)]; n_mal += sum(mal); f = lambda b, t: ("! " if b else "") + t
     print(f"{ex:30s}", f(mal[0], f"prise {prise * 1000:.0f} mm"), "|", f(mal[1], f"jeu {jeu * 1000:.0f} mm ({ou})" if jeu < 1 else "jeu > 120 mm"), "|", f(mal[2], f"semelle {min(sol) * 1000:.0f} mm"), "|", f"coude {min(coude):.0f}-{max(coude):.0f}°", "|", f(mal[3], f"plus grand pas du coude {saut * 1000:.0f} mm"))
 sys.exit(1 if n_mal else 0)

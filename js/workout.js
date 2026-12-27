@@ -2581,7 +2581,7 @@ function renderSuggestions() {
     ${sugg.map((e, i) => `
       <button class="picker-item suggest-item ${inSession.has(e.id) ? "suggest-added" : ""}" data-exid="${esc(e.id)}">
         <span>${i + 1}. ${esc(e.nom)}</span>
-        <span class="tag">${inSession.has(e.id) ? icon("tick") + " Ajouté" : e.type === "poly" ? "Polyarticulaire" : "Isolation"}</span>
+        <span class="tag">${inSession.has(e.id) ? icon("tick") + " Ajouté" : estStatique(e) ? "Maintien" : e.type === "poly" ? "Polyarticulaire" : "Isolation"}</span>
       </button>`).join("")}`;
   zone.querySelectorAll(".suggest-item").forEach(b =>
     b.addEventListener("click", () => {

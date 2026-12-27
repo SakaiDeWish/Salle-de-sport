@@ -1,11 +1,11 @@
-/* Le geste sous le pouce : la table des 182 exercices (js/geste.js), puis la molette sous le mannequin.
+/* Le geste sous le pouce : la table des 205 exercices (js/geste.js), puis la molette sous le mannequin.
    Parties : table, doigt, tenir (ici) ; clavier, seance, panne (tests/ge2.js). PARTIES=doigt,table pour n'en lancer que certaines. */
 const { servir, chromium, EXE } = require('./lib.js'), fs = require('fs'), path = require('path');
 const R = path.resolve(__dirname, '..'), pb = [], err = [], verif = (c, m) => { if (!c) pb.push(m); }, voulues = (process.env.PARTIES || 'table,doigt,tenir').split(',');
 const P = {
   async table() {                                                    // sans navigateur : une ligne par exercice en 3D, bien formée, des consignes courtes
     const { GESTES, GESTE_ETAPES } = new Function(fs.readFileSync(R + '/js/geste.js', 'utf8').split('window.gesteMonter =')[0] + ';return { GESTES, GESTE_ETAPES }')();
-    const ids = eval(fs.readFileSync(R + '/js/vue3d.js', 'utf8').match(/const VUE3D_EXERCICES = (\[[\s\S]*?\]);/)[1]), noms = Object.keys(GESTES); verif(ids.length === 182 && ids.every(i => GESTES[i]) && noms.length === ids.length, 'exercices sans repères : ' + ids.filter(i => !GESTES[i]) + ' ; en trop : ' + noms.filter(i => !ids.includes(i)));
+    const ids = eval(fs.readFileSync(R + '/js/vue3d.js', 'utf8').match(/const VUE3D_EXERCICES = (\[[\s\S]*?\]);/)[1]), noms = Object.keys(GESTES); verif(ids.length === 205 && ids.every(i => GESTES[i]) && noms.length === ids.length, 'exercices sans repères : ' + ids.filter(i => !GESTES[i]) + ' ; en trop : ' + noms.filter(i => !ids.includes(i)));
     for (const id of noms) {
       const [quoi, et, ...dits] = GESTES[id].split('|'), textes = et === '*' ? dits.map(x => x.split(':')[2]) : dits;
       verif(/^[ghcebuvdtlkis][GD]?$/.test(quoi), id + ' : mesure inconnue ' + quoi); verif(et === '=' ? dits.length === 1 : et === '*' ? dits.length >= 2 : dits.length === 4, id + ' : nombre de consignes ' + dits.length);

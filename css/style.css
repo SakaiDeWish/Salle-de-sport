@@ -5860,7 +5860,7 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 .v3-fig .motion-cap { padding: 0 8px; }
 .v3-fig .mo-leg-item::before { background: var(--v3-muscle, #f2a184); }
 .v3-cadre { background: radial-gradient(circle at 50% 42%, #fff 55%, #eeeff1); position: relative; aspect-ratio: 1; max-height: 52vh; width: 100%; overflow: hidden; }
-.v3-sombre { background: radial-gradient(circle at 50% 38%, #3a4450, #20262f 62%, #171b22); }      /* thèmes sombres */
+.v3-sombre { background: radial-gradient(circle at 50% 38%, var(--v3-a, #3a4450), var(--v3-b, #20262f) 62%, var(--v3-c, #171b22)); }      /* thèmes sombres */
 .v3-sombre .v3-etat { color: #c9d1db; }
 .v3-toile { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .v3-toile:active { cursor: grabbing; }
@@ -5882,7 +5882,7 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 .v3-sombre .v3-agrandir { background: rgba(255,255,255,.12); color: #fff; }
 .v3-agrandir svg { width: 20px; height: 20px; }
 .v3-plein { position: fixed; inset: 0; z-index: 320; display: flex; flex-direction: column; background: radial-gradient(circle at 50% 42%, #fff 55%, #eeeff1); color: #2b333d; touch-action: none; overscroll-behavior: contain; }
-.v3-plein.v3-sombre { background: radial-gradient(circle at 50% 38%, #3a4450, #20262f 62%, #171b22); color: #fff; }
+.v3-plein.v3-sombre { background: radial-gradient(circle at 50% 38%, var(--v3-a, #3a4450), var(--v3-b, #20262f) 62%, var(--v3-c, #171b22)); color: #fff; }
 .v3-titre { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + 20px); left: calc(env(safe-area-inset-left) + 20px); right: 76px; margin: 0; font-weight: 700; font-size: 1.05rem; line-height: 1.25; pointer-events: none; }
 .v3-plein .v3-fig { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; max-width: none; }
 .v3-plein .v3-cadre { flex: 1; min-height: 0; aspect-ratio: auto; max-height: none; background: none; }
@@ -5892,7 +5892,7 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 .v3-plein .mo-leg-item { color: inherit; }
 .v3-plein.v3-sombre .v3-geste { --text: #fff; --text-soft: #c9d1db; } .v3-plein .v3-geste { width: 100%; max-width: 560px; margin: 0 auto; }
 .v3-plein .mo-ctl { gap: 10px; }
-.v3-plein .mo-btn { min-width: 48px; min-height: 48px; font-size: .9rem; }
+.v3-plein .mo-btn { display: grid; place-items: center; min-width: 48px; min-height: 48px; padding: 0 10px; font-size: .9rem; }
 .v3-choix .seg[aria-label] { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .v3-choix .seg svg { width: 13px; height: 13px; margin: 0; color: var(--accent); }
 .v3-choix .seg.active svg { color: inherit; }
@@ -7233,6 +7233,11 @@ body.ci-ouvert { overflow: hidden; }
 :root:not(.theme-opale) .cl-onglet.active .cl-objet { filter: grayscale(1) contrast(1.12); }
 /* L'avatar prend un fond du thème : sur un disque nuit, la pierre d'encre ne se voyait plus. */
 :root:not(.theme-opale) .cl-visage { background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+/* La scène 3D prend la feuille du thème clair : un carré blanc pur jurait sur le bleu et le jaune. */
+.theme-epure .v3-cadre:not(.v3-sombre), .theme-epure .v3-plein:not(.v3-sombre) { background: var(--card); }
+.theme-epure .v3-plein .v3-cadre, .theme-epure .pe-scene .v3-cadre { background: none; }
+/* Même idée la nuit : la scène garde un fond foncé, dans la couleur de la pierre. */
+.theme-emeraude { --v3-a: #2b6350; --v3-b: #123c2d; --v3-c: #0b281e; } .theme-mono { --v3-a: #3b3b3a; --v3-b: #1b1b1b; --v3-c: #0c0c0c; }
 /* Onyx écrit ses titres dans la police du texte : ils ont besoin de graisse. */
 .theme-mono :is(.pe-name, .pe-ensuite strong, .pe-guide h3, .pe-monte-liste strong) { font-weight: 700; letter-spacing: -0.02em; }
 

@@ -157,6 +157,8 @@ def kettlebell(R=.092):
     a = np.linspace(-np.pi / 2, np.pi / 2, 15); boule = tourne(tour([(R * np.sin(t), R * np.cos(t)) for t in a], n=36, matiere="caoutchouc"), "y", 90, (0, 0, -.165)); z = -.118
     return [boule, tube([(-.074, 0, z), (-.082, 0, -.060), (-.076, 0, -.018), (-.058, 0, 0), (.058, 0, 0), (.076, 0, -.018), (.082, 0, -.060), (.074, 0, z)], .0155, n=16)]
 POTEAU = [tube([(0, 0, .04), (0, 0, 2.02)], .024, "chassis", 20), bloc((0, 0, .022), (.20, .24, .022), .010, "chassis", 3)]
+POTEAU_HAUT = [tube([(0, 0, .04), (0, 0, 2.36)], .024, "chassis", 20), bloc((0, 0, .022), (.24, .24, .022), .010, "chassis", 3)]
+CAISSE = [bloc((0, -.300, .230), (.260, .185, .230), .014, "chassis", 3)]
 HALTERE = haltere()
 def banc_decline(deg=15):
     """Banc décliné : la tête (+y) est plus basse que le bassin ; boudins pour les chevilles. Hanche en (0, -.25, .620)."""
@@ -336,7 +338,7 @@ DECORS = {
     "barre-poulie": barre_poulie(), "triangle": triangle(), "brin-G": [tube([(0, 0, 0), (0, 0, 1)], .0125, "sellerie", 14)], "brin-D": [tube([(0, 0, 0), (0, 0, 1)], .0125, "sellerie", 14)], "embout-G": EMBOUT, "embout-D": EMBOUT,
     "anneau": [bloc((0, 0, 0), (.016, .010, .016), .008, "acier", 4)], "banc-tirage": banc_tirage(),
     "poignee-G": poignee(), "poignee-D": poignee(), "poignee-double": poignee(.100), "sangle": SANGLE, "appui-colonne": APPUI, "appui-sol": PIED_APPUI, "banc-incline": banc_incline(), "poulie-sol": POULIE_SOL, "cable-sol": [CABLE],
-    "haltere-G": HALTERE, "haltere-D": HALTERE, "haltere-lourd": haltere(.080, .072, .062), "kettlebell": kettlebell(), "poteau": POTEAU, "banc-incline-10": banc_incline(10), "banc-incline-75": banc_incline(75), "banc-ventral": banc_ventral(),
+    "haltere-G": HALTERE, "haltere-D": HALTERE, "haltere-lourd": haltere(.080, .072, .062), "kettlebell": kettlebell(), "poteau": POTEAU, "poteau-haut": POTEAU_HAUT, "caisse": CAISSE, "banc-incline-10": banc_incline(10), "banc-incline-75": banc_incline(75), "banc-ventral": banc_ventral(),
     "banc-incline-55": banc_incline(55), "banc-incline-60": banc_incline(60), "banc-decline": banc_decline(), "barre-ez": barre_ez(), "hexagonale": barre_hexagonale(), "securites": securites(.53), "cale": CALE, "banc-travers": BANC_TRAVERS, "manchon": MANCHON,
     "charge-poulie-haute": [plaque(i) for i in range(N_PLAQUES - N_LEVEES, N_PLAQUES)] + [tube([(0, Y_COLONNE, Z_PILE + N_PLAQUES * E_PLAQUE), (0, Y_COLONNE, Z_PILE + N_PLAQUES * E_PLAQUE + .05)], .010, n=14)],
     "barre-olympique": barre(.655, .30, .025, [(.225, .045), (.170, .032)]),

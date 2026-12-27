@@ -10,7 +10,7 @@
 - **Identifiant de l'app** : `fr.gymcoach.app` (ancien nom de l'app ; invisible sur l'App Store mais définitif une fois l'app créée : à choisir juste avant, dans `native/capacitor.config.json` et les projets iOS et Android)
 
 ## Texte promotionnel (170 car.)
-Tu es ta propre pierre. Brute au départ, elle se polit facette par facette à chaque séance. Programme, repos à la seconde, 182 exercices en 3D : à toi de briller.
+Tu es ta propre pierre. Brute au départ, elle se polit facette par facette à chaque séance. Programme, repos à la seconde, 205 exercices en 3D : à toi de briller.
 
 ## Description
 Tu es ta propre pierre. À toi de la polir.
@@ -47,7 +47,7 @@ TES DONNÉES T'APPARTIENNENT
 • Aucun compte, aucune publicité. Sauvegarde et restauration en un geste.
 
 PREMIUM (optionnel)
-• Les 182 exercices en 3D
+• Les 205 exercices en 3D
 • Analyses avancées : 1RM estimé, ton année entière dans ta pierre, plateaux
 • Le bilan de l'année complet, avec une image à partager à chaque étape
 • Mode plein écran, voix du décompte, mode vacances

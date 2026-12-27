@@ -44,7 +44,7 @@ const VUES = [
   ['Le repos,\nà la seconde près', 'opale', async p => { await seance(p); await pause(p, 900); await p.evaluate(() => peValider()); await pause(p, 9000); }],
   ['Vois ta force\nmonter', 'opale', async p => { await p.evaluate(() => { activateView('suivi'); document.querySelector('.an-carte, #an-exo, [data-an]')?.scrollIntoView({ block: 'start' }); }); }],
   ['Ton programme,\ntes règles', 'opale', async p => { await p.evaluate(() => activateView('programme')); }],
-  ['182 exercices\ndans ta poche', 'epure', async p => { await p.evaluate(() => activateView('bibliotheque')); }]
+  ['205 exercices\ndans ta poche', 'epure', async p => { await p.evaluate(() => activateView('bibliotheque')); }]
 ];
 (async () => {
   const { b, p } = await ouvrir(); await p.close();

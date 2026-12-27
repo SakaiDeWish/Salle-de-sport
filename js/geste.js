@@ -216,7 +216,32 @@ const GESTES = {
   "bird-dog": "h|Extension/Tendu/Retour|À quatre pattes, dos neutre|Un bras et la jambe opposée|Tiens deux à trois secondes|Alterne sans balancer le bassin",
   "mountain-climbers": "h|Flexion/Genou avancé/Retour|Épaules au-dessus des poignets|Un genou vers la poitrine|Bassin stable et bas|Change de jambe",
   "burpees": "g|*|0:Squat:Descends, mains au sol|15:Planche:Jette les pieds en arrière|31:Pompe:Fais une pompe, corps gainé|54:Retour:Ramène les pieds sous toi|74:Saut:Saute, bras au ciel",
-  "jumping-jacks": "e|Ouverture/Bras en haut/Fermeture|Pieds joints, bras le long du corps|Saute en écartant les pieds|Mains presque jointes|Reviens du même geste"
+  "jumping-jacks": "e|Ouverture/Bras en haut/Fermeture|Pieds joints, bras le long du corps|Saute en écartant les pieds|Mains presque jointes|Reviens du même geste",
+
+  /* ---------- Street workout (js/data-rue.js) ---------- */
+  "suspension-barre": "c|=|Épaules loin des oreilles",
+  "tractions-negatives": "c|Descente/Bras tendus/Remontée|Menton au-dessus de la barre|Freine pendant 4 à 5 secondes|Repose les pieds sur la caisse|Remonte avec les jambes",
+  "tractions-explosives": "c|M|Bras tendus, corps gainé|Tire d'un coup, coudes aux hanches|Bas de la poitrine à la barre|Redescends en contrôlant",
+  "tractions-archer": "cG|*|0:Un côté:Monte vers une main|27:Retour:Reviens au centre, sans tomber|50:L'autre côté:Monte vers l'autre main|75:Retour:L'autre bras est resté tendu",
+  "traction-un-bras": "cG|M|Épaule active, abdos serrés|Tire le coude vers la hanche|Menton au-dessus de la barre|Redescends en freinant",
+  "front-lever-groupe": "h|=|Pousse la barre vers tes hanches",
+  "front-lever-avance": "h|=|Dos plat, cuisses à la verticale",
+  "front-lever-une-jambe": "h|=|La jambe tendue dans l'axe du corps",
+  "front-lever": "l|=|Une ligne des épaules aux pieds",
+  "back-lever-groupe": "h|=|Dos vers le ciel, bras tendus",
+  "back-lever": "l|=|Fessiers et abdos serrés",
+  "appui-planche": "l|=|Épaules loin devant les mains",
+  "planche-tendue-groupee": "h|=|Hanches à hauteur des épaules",
+  "planche-tendue-ecartee": "u|=|Jambes tendues, bien ouvertes",
+  "planche-tendue": "l|=|Épaules devant, bras tendus",
+  "equilibre-mur": "l|=|Repousse le sol, corps droit",
+  "equilibre": "l|=|Corrige avec les doigts",
+  "pompes-claquees": "c|*|0:Descente:Descends en contrôlant|42:Poussée:Pousse d'un coup|54:Envol:Claque des mains|74:Réception:Retombe bras fléchis",
+  "pompes-archer": "cG|*|0:Un côté:Descends vers une main|28:Retour:Pousse pour revenir au centre|50:L'autre côté:Descends vers l'autre main|76:Retour:L'autre bras est resté tendu",
+  "pompes-un-bras": "cG|P|Pieds écartés, tout le corps serré|Coude près du corps|Poitrine près du sol|Pousse d'un bloc, sans tourner",
+  "v-sit": "h|=|Jambes tendues, épaules basses",
+  "drapeau-groupe": "h|=|Le bras du bas pousse, l'autre tire",
+  "drapeau": "l|=|Pousse en bas, tire en haut"
 };
 
 /* ---------- Mesurer ----------
