@@ -2,7 +2,7 @@ Polices servies par Carat, toutes sous SIL Open Font License 1.1 (texte complet 
 
 - Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
 - Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
-- Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
+- Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612)
 - Copyright 2020 The Besley Project Authors (https://github.com/indestructible-type/Besley) (réduite au latin)
 - Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo) (largeur 125, réduite au latin, servie sous le nom « Archivo Large »)
 

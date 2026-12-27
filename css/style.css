@@ -34,7 +34,7 @@
   --font-display: "Anton", "Arial Narrow", Impact, sans-serif;
   --font-body: "Barlow", "Segoe UI", system-ui, sans-serif;
   /* Annotation technique : libellés, compteurs, unités. Jusqu'ici
-     simulée en capitales Inter + letter-spacing ; une vraie mono le
+     simulée en capitales + letter-spacing ; une vraie mono le
      fait mieux, et aligne les chiffres au passage. */
   --font-mono: var(--font-body); /* plus de mono pour les libellés : chiffres alignés par tabular-nums */
   --shadow: 0 14px 30px rgba(3, 20, 13, 0.4);
@@ -171,9 +171,7 @@ body {
   display: none;
   justify-content: space-around;
   padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--bg) 95%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--bg);
   border-top: 1px solid var(--border);
 }
 .bottom-nav .tab {
@@ -378,7 +376,6 @@ body {
   font-weight: 800;
   padding: 5px 11px;
   border-radius: 999px;
-  backdrop-filter: blur(4px);
 }
 .badge-debutant { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); }
 .badge-intermediaire { background: color-mix(in srgb, var(--yellow) 16%, transparent); color: var(--yellow); }
@@ -820,7 +817,7 @@ textarea { min-height: 90px; resize: vertical; }
 
 /* ---------- Modale ---------- */
 .modal { position: fixed; inset: 0; z-index: 100; }
-.modal-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(4px); }
+.modal-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.78); }
 .modal-box {
   position: relative;
   max-width: 740px;
@@ -2282,8 +2279,6 @@ rect.mo-gear { fill: var(--bg-soft); stroke-width: 1.5; }
   color: var(--text-soft);
   font-size: 1.05rem;
   cursor: pointer;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
   transition: opacity 0.2s ease, transform 0.2s ease, color 0.2s ease;
 }
@@ -2928,7 +2923,7 @@ body.live-on .settings-fab { bottom: calc(136px + env(safe-area-inset-bottom)); 
    ========================================================= */
 
 /* 1 · Les annotations techniques passent en vraie mono.
-   Elles étaient de l'Inter 600-800 en capitales avec du
+   Elles étaient en capitales avec du
    letter-spacing — une imitation de mono. Le vrai caractère le fait
    mieux, et surtout il aligne les chiffres. */
 .tag, .badge, .motion-tag, .motion-vue, .mo-leg-item, .ex-muscles-line strong {
@@ -3401,7 +3396,7 @@ body { font-variant-numeric: tabular-nums; }
 .live-dot { display: none; } /* redondant avec le titre et le chrono */
 
 /* Cibles tactiles : 44 px minimum, zone de toucher élargie si le dessin reste petit */
-.settings-fab, .to-chrono { width: 44px; height: 44px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.settings-fab, .to-chrono { width: 44px; height: 44px; }
 .settings-fab .icon, .to-chrono .icon { width: 1.3rem; height: 1.3rem; }
 .linklike { min-height: 44px; display: inline-flex; align-items: center; }
 .stat-i { position: relative; }
@@ -3622,16 +3617,13 @@ body { font-variant-numeric: tabular-nums; }
 .pe-ecart[data-sens="baisse"] { color: var(--text-soft); }
 
 /* Le cadran : une bande pleine largeur, fixe à 40 % de la hauteur, qui
-   s'ouvre depuis son milieu pendant qu'on fait défiler une valeur. Le fond est
-   un verre dépoli (le schéma passe en flou derrière) dont les bords haut et
-   bas se fondent dans l'écran. Le verre est une couche à part : le masque de
-   fondu ne touche pas le chiffre ni la règle. Il est sur .pe-bulle et non sur
-   .pe-bulle-in, dont le clip-path l'isolerait de ce qu'il doit flouter. */
+   s'ouvre depuis son milieu pendant qu'on fait défiler une valeur. Le fond se
+   fond dans l'écran en haut et en bas. C'est une couche à part : le masque de
+   fondu ne touche ni le chiffre ni la règle. */
 .pe-bulle { position: absolute; left: 0; right: 0; top: 40%; translate: 0 -50%; z-index: 7; pointer-events: none; }
 .pe-bulle::before {
   content: ""; position: absolute; inset: -30px 0;
-  background: color-mix(in srgb, var(--bg) 46%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
   mask-image: linear-gradient(180deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
   clip-path: inset(50% 0); opacity: 0;
@@ -4060,7 +4052,7 @@ body { font-variant-numeric: tabular-nums; }
   width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--border);
   background: color-mix(in srgb, var(--card, var(--bg)) 92%, transparent); color: var(--text);
   box-shadow: 0 6px 18px rgba(0,0,0,.35); display: inline-flex; align-items: center; justify-content: center;
-  cursor: pointer; padding: 0; backdrop-filter: blur(6px); -webkit-tap-highlight-color: transparent;
+  cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent;
   transition: transform .38s var(--ressort, ease), background .16s ease;
 }
 .reorder-rail button:active { transform: scale(.86); transition-duration: .08s; background: var(--accent); color: var(--bg); }
@@ -4246,12 +4238,12 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 
 
 /* =========================================================
-   THÈME « OPALE » — nuit profonde, verre teinté, menthe et lavande
-   Inspiré d'une app de focus : fond quasi noir à lueur verte, cartes
-   en verre sombre à reflet vert, très arrondies, chiffres en menthe,
-   barre d'onglets flottante en gélule, ambre pour la flamme.
-   Contrairement à « Mono », la couleur est partout : c'est elle qui dit
-   l'état (menthe = actif / fait, lavande = secondaire, ambre = série).
+   THÈME « OPALE » — la nuit, menthe, et l'irisation pour ce qui est gagné
+   Quatre rôles, une couleur chacun : menthe en aplat = l'action et le fait,
+   blanc cassé (--choisi) = là où l'on est, ambre = la série, et le dégradé
+   de la pierre (--opale) = une récompense, nulle part ailleurs.
+   Toutes les surfaces sont opaques : rien ne se lit à travers une barre.
+   Titres en B612, dessinée pour les écrans de cockpit d'Airbus.
    Posé SUR « Gamifié » (classes `theme-opale theme-gamifie`).
    ========================================================= */
 .theme-opale {
@@ -4264,7 +4256,10 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
   --text-soft: #8da09c;
   --accent: #a8f0dc;
   --accent-2: #8fe6cf;
-  --accent-grad: linear-gradient(100deg, #a8f0dc, #b9a8ff);
+  --accent-grad: linear-gradient(#a8f0dc, #a8f0dc);
+  --opale: linear-gradient(100deg, #a8f0dc, #b9a8ff);
+  --choisi: #e6efed; --choisi-encre: #0b1412;
+  --leve: #17201e; --flotte: #141c1a; --trait: #2d3d39;
   --accent-soft: rgba(168, 240, 220, 0.12);
   --accent-contrast: #052019;
   --glow: rgba(120, 220, 200, 0.10);
@@ -4273,7 +4268,7 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
   --red: #ff6b6b;
   --radius: 32px;
   --radius-sm: 18px;
-  --font-display: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-display: "B612", "Segoe UI", system-ui, sans-serif;
   --shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
   --t-push: #86bfff;  --t-push-ink: #07121f;
   --t-pull: #ffb27f;  --t-pull-ink: #24120a;
@@ -4305,42 +4300,38 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 .theme-opale .program-header h2, .theme-opale .summary-card h2, .theme-opale .day-head h3,
 .theme-opale .modal-header h2, .theme-opale .history-head h3, .theme-opale .ex-card h3,
 .theme-opale #seance-history h2, .theme-opale .custom-list h2, .theme-opale .modal-box h3, .theme-opale .conseils-card h3 {
-  font-family: var(--font-display); text-transform: none; font-weight: 700; letter-spacing: -0.03em;
+  font-family: var(--font-display); text-transform: none; font-weight: 700; letter-spacing: -0.025em;
 }
 .theme-opale .display .accent { color: var(--accent); }
 .theme-opale .kicker, .theme-opale .ex-card-group { color: var(--accent-2); }
 
-/* Cartes : verre sombre teinté de vert, reflet en haut. */
-.theme-opale .card {
-  background: linear-gradient(165deg, rgba(168, 240, 220, 0.06), rgba(168, 240, 220, 0.012) 55%), var(--card);
-  border: 1px solid rgba(168, 240, 220, 0.09);
-  border-radius: 32px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-.theme-opale .ex-card, .theme-opale .grad-pectoraux, .theme-opale .grad-dos, .theme-opale .grad-epaules,
+/* Cartes : un aplat et un trait. La seule lumière est celle du doigt (--lueur). */
+.theme-opale .card, .theme-opale .ex-card, .theme-opale .grad-pectoraux, .theme-opale .grad-dos, .theme-opale .grad-epaules,
 .theme-opale .grad-biceps, .theme-opale .grad-triceps, .theme-opale .grad-quadriceps,
 .theme-opale .grad-ischios-fessiers, .theme-opale .grad-mollets, .theme-opale .grad-abdos, .theme-opale .grad-lombaires {
-  background: linear-gradient(165deg, rgba(168, 240, 220, 0.07), rgba(168, 240, 220, 0.01) 60%), var(--card);
-  border: 1px solid rgba(168, 240, 220, 0.1);
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, -50%), rgba(168, 240, 220, calc(var(--lueur) * 0.22)), transparent 70%), var(--card);
+  border: 1px solid #2b3b37; border-radius: 32px; box-shadow: none; transition: --lueur 0.18s ease;
 }
 .theme-opale .btn, .theme-opale .chip, .theme-opale .seg { border-radius: 999px; }
-.theme-opale .btn-primary { min-height: 52px; font-weight: 700; }
-.theme-opale .btn-ghost { border: 1px solid rgba(168, 240, 220, 0.16); background: rgba(168, 240, 220, 0.04); }
+.theme-opale .btn-primary { min-height: 52px; font-weight: 700; color: var(--accent-contrast); background: var(--accent); border: 1px solid var(--accent); box-shadow: none; }
+.theme-opale .btn-primary .icon { color: inherit; }
+.theme-opale .btn-primary.a-tenir { background: var(--leve); color: var(--text); }   /* il se remplit pendant qu'on tient : il part vide */
 .theme-opale input, .theme-opale select, .theme-opale textarea { border-radius: 14px; }
-.theme-opale .live-ex-current { border-color: rgba(168, 240, 220, 0.55); }
+.theme-opale .live-ex-current, .theme-opale .card.live-ex-current { border-color: var(--accent); background: #15201d; }
 .theme-opale .cb-row.next { border-color: rgba(168, 240, 220, 0.6); background: rgba(168, 240, 220, 0.07); }
 .theme-opale .cb-row.todo { border-style: dashed; opacity: 1; }
 .theme-opale .segm.active, .theme-opale .seg.active, .theme-opale .chip.active {
-  background: var(--accent-grad); color: var(--accent-contrast); border-color: transparent;
+  background: var(--choisi); color: var(--choisi-encre); border-color: transparent;
 }
 .theme-opale .i-flame { color: #ffb04a; }
 .theme-opale .home-cta { --cta-halo: rgba(168, 240, 220, 0.12); }
 .theme-opale .icon { stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .theme-opale .mo-muscle { fill: var(--accent); }
 .theme-opale .mo-arr { stroke: var(--accent); }
-.theme-opale .topbar { background: rgba(7, 9, 9, 0.7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
-.theme-opale .pave-feuille, .theme-opale .sheet-box { background: linear-gradient(165deg, rgba(168, 240, 220, 0.06), transparent 60%), var(--card); }
-.theme-opale .rest-overlay { background: rgba(5, 8, 8, 0.97); }
+.theme-opale .topbar { background: var(--bg); }
+.theme-opale .modal-box, .theme-opale .sheet-box, .theme-opale .pave-feuille { background: var(--flotte); border: 1px solid var(--trait); }
+.theme-opale #live-minibar, .theme-opale .settings-fab { background: var(--flotte); border: 1px solid var(--trait); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5); }
+.theme-opale .rest-overlay { background: #050808; }
 .theme-opale .ring-fg { stroke: var(--accent); }
 
 /* Barre d'onglets flottante en gélule ; l'onglet actif est une pastille claire. */
@@ -4349,10 +4340,7 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
     left: 50%; right: auto; width: min(92vw, 380px); translate: -50% 0;
     bottom: calc(12px + env(safe-area-inset-bottom));
     padding: 6px; border-radius: 999px;
-    border: 1px solid rgba(168, 240, 220, 0.14);
-    background: rgba(14, 20, 19, 0.82);
-    backdrop-filter: blur(22px) saturate(1.3); -webkit-backdrop-filter: blur(22px) saturate(1.3);
-    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+    border: 1px solid var(--trait); background: var(--flotte); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
   }
   .theme-opale .bottom-nav .tab { min-height: 50px; border-radius: 999px; }
   .theme-opale .bottom-nav .tab.active { color: var(--text); background: rgba(255, 255, 255, 0.11); }
@@ -4360,87 +4348,20 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 }
 
 
-/* =========================================================
-   OPALE — finition « premium »
-   Trois ingrédients : des bordures irisées (menthe → lavande → ambre) qui
-   accrochent la lumière, de la profondeur (reflets internes, lueur colorée
-   sous les cartes, verre flouté sur tout ce qui flotte), et un joyau animé
-   discret en tête de l'accueil. Tout est décor : rien ne capte le toucher.
-   ========================================================= */
-.theme-opale {
-  --iris: linear-gradient(135deg, rgba(168, 240, 220, 0.55), rgba(185, 168, 255, 0.28) 48%, rgba(255, 176, 74, 0.22));
-}
-/* Bordure irisée : un fond OPAQUE sur la boîte intérieure, le dégradé sur la boîte de bordure. */
-.theme-opale .card, .theme-opale .ex-card {
-  border: 1px solid transparent;
-  background:
-    linear-gradient(165deg, #17221f 0%, #0f1615 58%, #0c1211 100%) padding-box,
-    var(--iris) border-box;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 26px 48px -30px rgba(110, 230, 200, 0.28),
-    0 2px 6px rgba(0, 0, 0, 0.35);
-}
-.theme-opale .live-ex-current, .theme-opale .card.live-ex-current {
-  background: linear-gradient(165deg, #1a2a26 0%, #101a18 60%, #0c1211 100%) padding-box,
-    linear-gradient(135deg, #a8f0dc, #b9a8ff 55%, #8fe6cf) border-box;
-  box-shadow: 0 0 36px -10px rgba(168, 240, 220, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.09);
-}
-
-/* Bouton principal : verre sombre cerné d'un trait irisé qui scintille lentement,
-   lueur menthe en bas — le « Démarrer » d'Opal. */
-.theme-opale .btn-primary {
-  color: var(--text);
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(180deg, #1b2825, #101716) padding-box,
-    linear-gradient(100deg, #a8f0dc, #b9a8ff 35%, #8fe6cf 65%, #a8f0dc) border-box;
-  background-size: 100% 100%, 300% 100%;
-  box-shadow:
-    inset 0 -16px 22px -14px rgba(168, 240, 220, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 10px 30px -10px rgba(168, 240, 220, 0.45);
-}
-/* Le liseré scintille par fondu entre deux dégradés : seule l'opacité bouge, le bouton n'est jamais repeint. */
-:where(.theme-opale .btn-primary, .theme-opale .pave-ok) { position: relative; }
-.theme-opale .btn-primary::before {
-  content: ""; position: absolute; inset: -1.5px; padding: 1.5px; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(100deg, #b9a8ff, #8fe6cf 40%, #a8f0dc 65%, #b9a8ff);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: opale-reflet 3.5s ease-in-out infinite alternate;
-}
-.theme-opale .btn-primary:active { box-shadow: inset 0 -10px 18px -12px rgba(168, 240, 220, 0.8), 0 4px 16px -8px rgba(168, 240, 220, 0.6); }
-@keyframes opale-reflet { from { opacity: 0; } to { opacity: 1; } }
-
-/* Chips et boutons secondaires : verre, filet clair en haut. */
 .theme-opale .btn-ghost, .theme-opale .chip {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--trait); box-shadow: none;
+  background: radial-gradient(120px circle at var(--mx, 50%) var(--my, -50%), rgba(168, 240, 220, calc(var(--lueur) * 0.28)), transparent 70%), var(--leve);
+  transition: --lueur 0.18s ease, transform 0.38s var(--ressort, ease), border-color 0.16s ease;
 }
-
-/* Tout ce qui flotte est en verre flouté. */
-.theme-opale .bottom-nav, .theme-opale #live-minibar, .theme-opale .settings-fab, .theme-opale .reorder-rail button,
-.theme-opale .pave-feuille, .theme-opale .sheet-box, .theme-opale .modal-box {
-  backdrop-filter: blur(22px) saturate(1.35); -webkit-backdrop-filter: blur(22px) saturate(1.35);
-}
-.theme-opale #live-minibar, .theme-opale .settings-fab {
-  background: rgba(16, 24, 22, 0.78);
-  border: 1px solid rgba(168, 240, 220, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 34px -12px rgba(0, 0, 0, 0.7), 0 0 28px -14px rgba(168, 240, 220, 0.5);
-}
-.theme-opale .bottom-nav { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 14px 38px rgba(0, 0, 0, 0.6), 0 0 34px -16px rgba(168, 240, 220, 0.45); }
-.theme-opale .modal-box, .theme-opale .sheet-box, .theme-opale .pave-feuille {
-  background: linear-gradient(165deg, rgba(26, 38, 35, 0.92), rgba(12, 18, 17, 0.94));
-  border: 1px solid rgba(168, 240, 220, 0.16);
-}
+/* Ce qui est gagné, et rien d'autre, prend les couleurs de la pierre. */
+.theme-opale .defi-btn, .theme-opale .home-bilan .home-cta-go, .theme-opale .df-piste > span.on b { background: var(--opale); color: var(--accent-contrast); }
 
 /* Les chiffres qui comptent respirent : fins, menthe, chiffres tabulaires. */
 .theme-opale .display, .theme-opale .chrono-value, .theme-opale .streak-num, .theme-opale .rest-countdown {
   font-variant-numeric: tabular-nums;
 }
-.theme-opale .streak-num, .theme-opale .hdr-pill-chrono { color: var(--accent); text-shadow: 0 0 24px rgba(168, 240, 220, 0.35); }
-.theme-opale .rest-countdown { font-weight: 300; letter-spacing: -0.04em; text-shadow: 0 0 40px rgba(168, 240, 220, 0.3); }
+.theme-opale .streak-num, .theme-opale .hdr-pill-chrono { color: var(--accent); }
+.theme-opale .rest-countdown { font-weight: 300; letter-spacing: -0.04em; }
 .theme-opale .ring-fg { filter: drop-shadow(0 0 8px rgba(168, 240, 220, 0.55)); stroke: url(#ring-grad), var(--accent); stroke: var(--accent); }
 
 /* Le joyau : une opale qui flotte et change lentement de reflet, derrière l'accueil. */
@@ -4465,7 +4386,7 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 @keyframes opale-teinte { from { filter: hue-rotate(-28deg); } to { filter: hue-rotate(34deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .theme-opale .btn-primary::before, .theme-opale #view-accueil::before { animation: none; opacity: 0; }
+  .theme-opale #view-accueil::before { animation: none; opacity: 0; }
 }
 
 
@@ -4516,8 +4437,7 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
     width: var(--w, 0); height: var(--h, 0);
     transform: translate(var(--x, 0), var(--y, 0));
     border-radius: 999px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.07));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 22px -8px rgba(168, 240, 220, 0.5);
+    background: #293733;
     transition: transform 0.55s var(--ressort, ease), width 0.6s var(--ressort, ease), height 0.3s ease;
   }
   .theme-opale .nav-pill.sans-transition { transition: none; }
@@ -4553,31 +4473,8 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 .theme-opale .ring-wrap:has(.rest-countdown.preavis) { animation: opale-respire-vite 1s ease-in-out infinite; }
 @keyframes opale-respire-vite { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.04); } }
 
-/* 7. Lueur qui suit le doigt, et reflet qui suit l'inclinaison. */
-.theme-opale { --iris: linear-gradient(calc(135deg + var(--tx, 0) * 55deg), rgba(168, 240, 220, 0.55), rgba(185, 168, 255, 0.28) calc(48% + var(--ty, 0) * 14%), rgba(255, 176, 74, 0.22)); }
-.theme-opale .card, .theme-opale .ex-card {
-  background:
-    radial-gradient(240px circle at var(--mx, 50%) var(--my, -50%), rgba(168, 240, 220, calc(var(--lueur) * 0.22)), transparent 70%) padding-box,
-    linear-gradient(165deg, #17221f 0%, #0f1615 58%, #0c1211 100%) padding-box,
-    var(--iris) border-box;
-  transition: --lueur 0.18s ease;
-}
+/* 7. Lueur qui suit le doigt. */
 .theme-opale .card.lueur, .theme-opale .ex-card.lueur, .theme-opale .btn-ghost.lueur, .theme-opale .chip.lueur { --lueur: 1; }
-.theme-opale .btn-ghost, .theme-opale .chip {
-  background:
-    radial-gradient(120px circle at var(--mx, 50%) var(--my, -50%), rgba(168, 240, 220, calc(var(--lueur) * 0.28)), transparent 70%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
-  transition: --lueur 0.18s ease, transform 0.38s var(--ressort, ease), border-color 0.16s ease;
-}
-.theme-opale .live-ex-current, .theme-opale .card.live-ex-current {
-  animation: none;
-  box-shadow: 0 0 30px -14px rgba(168, 240, 220, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.09);
-}
-@keyframes opale-halo {
-  0%, 100% { box-shadow: 0 0 30px -12px rgba(168, 240, 220, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.09); }
-  50%      { box-shadow: 0 0 46px -8px rgba(168, 240, 220, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .theme-opale .view.active > *, .theme-opale #seance-setup > *, .theme-opale #seance-live > *, .theme-opale #seance-summary > *,
   .theme-opale .ring-wrap, .theme-opale .live-ex-current, .squelette, .balayage::before { animation: none !important; }
@@ -4660,7 +4557,7 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
     position: fixed; z-index: 60; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 16px;
     width: 46px; height: 46px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
     background: var(--accent-grad); color: var(--accent-contrast);
-    box-shadow: 0 10px 26px -8px rgba(168, 240, 220, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.6);
     transition: transform 0.5s var(--ressort, ease);
   }
   .theme-opale .opale-plus .icon { width: 1.3rem; height: 1.3rem; stroke-width: 2.6; }
@@ -4669,10 +4566,7 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
   .theme-opale .opale-menu {
     display: flex; flex-direction: column; gap: 2px; position: fixed; z-index: 61;
     top: calc(env(safe-area-inset-top, 0px) + 68px); right: 16px; width: min(72vw, 270px); padding: 8px;
-    border-radius: 26px; border: 1px solid rgba(168, 240, 220, 0.2);
-    background: linear-gradient(165deg, rgba(26, 38, 35, 0.94), rgba(12, 18, 17, 0.96));
-    backdrop-filter: blur(22px) saturate(1.3); -webkit-backdrop-filter: blur(22px) saturate(1.3);
-    box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.75), 0 0 30px -14px rgba(168, 240, 220, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    border-radius: 26px; border: 1px solid var(--trait); background: var(--flotte); box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.75);
     transform-origin: top right; animation: opale-menu-in 0.4s var(--ressort, ease) both;
   }
   .theme-opale .opale-menu.hidden { display: none; }
@@ -4692,14 +4586,11 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 .theme-opale .stepper { gap: 12px; align-items: center; }
 .theme-opale .step-btn {
   width: 54px; min-height: 54px; height: 54px; border-radius: 50%; font-size: 1.6rem; color: var(--accent);
-  border: 1px solid rgba(168, 240, 220, 0.24);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.025));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--trait); background: var(--leve);
 }
 .theme-opale .stepper .set-input {
   min-height: 54px; border-radius: 999px; font-size: 1.6rem; font-weight: 600; padding: 8px 10px;
-  border: 1px solid rgba(168, 240, 220, 0.2);
-  background: radial-gradient(120% 140% at 50% 0%, rgba(168, 240, 220, 0.1), transparent 70%), rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--trait); background: var(--leve);
 }
 .theme-opale .stepper .set-input::placeholder { font-size: 0.9rem; font-weight: 500; }
 .theme-opale .step-pas { border-radius: 999px; border-color: rgba(168, 240, 220, 0.3); color: var(--accent-2); }
@@ -4717,7 +4608,7 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 .oj-close {
   align-self: flex-start; width: 46px; height: 46px; border-radius: 50%; padding: 0; cursor: pointer; color: var(--text);
   display: flex; align-items: center; justify-content: center; border: 1px solid rgba(168, 240, 220, 0.2);
-  background: rgba(16, 24, 22, 0.8); backdrop-filter: blur(14px);
+  background: #141c1a;
 }
 .oj-scene { margin: 5vh 0 46px; touch-action: pan-y; }
 .op-gem-jalon { width: 210px; height: 210px; }
@@ -4737,7 +4628,7 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
   position: relative; width: 100%; max-width: 420px; height: 54px; margin: 26px 0 16px; border-radius: 999px; overflow: hidden;
   border: 1px solid rgba(168, 240, 220, 0.18); background: rgba(16, 24, 22, 0.85);
 }
-.oj-fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(100deg, rgba(168, 240, 220, 0.4), rgba(185, 168, 255, 0.35)); transition: width 0.7s var(--ressort, ease); }
+.oj-fill { position: absolute; inset: 0 auto 0 0; background: rgba(168, 240, 220, 0.35); transition: width 0.7s var(--ressort, ease); }
 .oj-val { position: relative; display: flex; align-items: center; justify-content: center; height: 100%; font-weight: 600; font-size: 1.05rem; }
 .oj-nav { display: flex; align-items: center; gap: 18px; }
 .oj-compte { min-width: 64px; color: var(--text-soft); font-variant-numeric: tabular-nums; font-size: 0.9rem; }
@@ -4860,33 +4751,14 @@ body.intro-on .view.active { opacity: 0; }
 /* =========================================================
    OPALE — halos réduits
    Les lueurs colorées autour des cartes, boutons et chiffres sont
-   atténuées (ou retirées) : on garde la matière — bordure irisée, reflet,
-   profondeur sombre — sans le brouillard lumineux. L'onde de validation et
+   retirées ou atténuées. L'onde de validation et
    les étincelles restent : ce sont des retours de geste, pas du décor.
    ========================================================= */
-.theme-opale .card, .theme-opale .ex-card {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 16px 30px -24px rgba(0, 0, 0, 0.6);
-}
-.theme-opale .live-ex-current, .theme-opale .card.live-ex-current {
-  animation: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 30px -24px rgba(0, 0, 0, 0.6);
-}
-.theme-opale #live-minibar, .theme-opale .settings-fab {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 26px -14px rgba(0, 0, 0, 0.7);
-}
-.theme-opale .bottom-nav { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 28px -10px rgba(0, 0, 0, 0.6); }
-.theme-opale .nav-pill { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
-.theme-opale .opale-plus { box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
-.theme-opale .opale-menu { box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
 .oj-pill.ok { box-shadow: none; }
 .theme-opale .streak-num, .theme-opale .hdr-pill-chrono, .theme-opale .rest-countdown,
 .theme-opale .op-v, .theme-opale .summary-stats .chrono-value { text-shadow: none; }
 .theme-opale .ring-fg { filter: drop-shadow(0 0 3px rgba(168, 240, 220, 0.3)); }
 .theme-opale .ring-wrap:has(.rest-countdown.preavis) .ring-fg { filter: drop-shadow(0 0 7px rgba(168, 240, 220, 0.55)); }
-.theme-opale .btn-primary {
-  box-shadow: inset 0 -8px 14px -12px rgba(168, 240, 220, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 16px -10px rgba(0, 0, 0, 0.6);
-}
-.theme-opale .btn-primary:active { box-shadow: inset 0 -6px 12px -10px rgba(168, 240, 220, 0.5), 0 3px 10px -8px rgba(0, 0, 0, 0.6); }
 .theme-opale .op-gem { box-shadow: inset -22px -26px 46px rgba(0, 0, 0, 0.55), inset 10px 12px 26px rgba(255, 255, 255, 0.2), 0 24px 50px -28px rgba(47, 196, 164, 0.25); }
 /* L'opale hero s'allume avec l'objectif de la semaine : un voile sombre se retire à mesure. */
 .theme-opale .op-gem-hero {
@@ -4998,8 +4870,7 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
 .op-toast {
   position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom, 0px)); z-index: 120; width: max-content; max-width: min(86vw, 360px);
   padding: 12px 18px; border-radius: 24px; text-align: center; text-wrap: balance; font-weight: 600; font-size: 0.92rem; color: var(--text);
-  background: linear-gradient(165deg, rgba(26, 38, 35, 0.95), rgba(12, 18, 17, 0.96)); border: 1px solid rgba(168, 240, 220, 0.22);
-  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); pointer-events: none;
+  background: #182220; border: 1px solid #2d3d39; pointer-events: none;
   opacity: 0; translate: -50% 14px; transition: opacity 0.35s ease, translate calc(0.5s * var(--vit, 1.45)) var(--ressort-doux, ease);
 }
 .op-toast.on { opacity: 1; translate: -50% 0; }
@@ -5270,8 +5141,8 @@ body.atelier-ouvert .sheet { z-index: 400; }
 }
 .theme-opale {
   --gem-1: #2fc4a4; --gem-2: #2a6fd0; --gem-3: #e9a64c; --gem-core: #14403c;
-  --op-verre: linear-gradient(165deg, rgba(26, 38, 35, 0.95), rgba(12, 18, 17, 0.96));
-  --op-bord: rgba(168, 240, 220, 0.25); --op-fond: rgba(255, 255, 255, 0.04);
+  --op-verre: linear-gradient(#182220, #182220);
+  --op-bord: #2d3d39; --op-fond: #18211f;
   --meteore-rgb: 190, 230, 255;
   --ciel-c1: #ffffff; --ciel-c2: #cffff0; --ciel-c3: #d9ccff; --ciel-c4: #bfe9ff; --ciel-a: 1;
 }
@@ -6317,7 +6188,7 @@ body:not(:has(.opale-plus)) .cl-tete { padding-right: 0; } body:not(:has(.opale-
 .cl-demo { margin: 10px 0 0; font-size: .8rem; line-height: 1.4; text-align: center; color: var(--text-soft); }
 /* Onglets du club : --i place la lumière (0 à 2), --p réduit la barre quand on descend (0 à 1). */
 .cl-onglets { --p: 0; position: sticky; top: calc(env(safe-area-inset-top) - 70px); z-index: 30; margin: 0 -16px; padding: 0 16px; }
-.cl-onglets::before { content: ""; position: absolute; inset: 0; opacity: var(--p); background: color-mix(in srgb, var(--bg) 86%, transparent); border-bottom: 1px solid var(--border); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.cl-onglets::before { content: ""; position: absolute; inset: 0; opacity: var(--p); background: var(--bg); border-bottom: 1px solid var(--border); }
 .cl-rail { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 460px; margin-right: calc(var(--p) * 56px); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .cl-onglet { position: relative; display: grid; justify-items: center; align-content: end; height: 136px; padding: 0 0 9px; border: 0; background: none; color: var(--text-soft); font: inherit; font-size: .92rem; font-weight: 600; line-height: 24px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color .3s; }
 .cl-onglet.active { color: var(--text); }
@@ -6511,7 +6382,7 @@ body:not(:has(.opale-plus)) .cl-tete { padding-right: 0; } body:not(:has(.opale-
 .cl-file .rang .cl-mini { position: relative; }
 .cl-prog, .cl-mini { transition: scale .35s cubic-bezier(.22, 1, .36, 1); }
 .cl-prog:has(.cl-corps:active), .cl-mini:active { scale: .97 !important; }                    /* passe devant l'animation au défilement */
-.cl-grille-tete { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 4px; min-height: 46px; margin: -10px -16px 10px; padding: calc(env(safe-area-inset-top) + 14px) 72px 10px 16px; background: color-mix(in srgb, var(--bg) 86%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.cl-grille-tete { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 4px; min-height: 46px; margin: -10px -16px 10px; padding: calc(env(safe-area-inset-top) + 14px) 72px 10px 16px; background: var(--bg); }
 .cl-grille-tete h2 { min-width: 0; margin: 0; font-size: 1.35rem; } .cl-grille-tete .cr-retour { flex: none; justify-content: center; width: 44px; margin-left: -10px; color: var(--text); } .cl-grille-tete .cr-retour .icon { width: 22px; height: 22px; }
 .cl-tete-photo { height: 168px; margin: -16px -16px -56px; overflow: hidden; border-radius: inherit; -webkit-mask: linear-gradient(#000 35%, transparent); mask: linear-gradient(#000 35%, transparent); }
 .cl-tete-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
@@ -7077,7 +6948,7 @@ html.bl-ouvert, html.bl-ouvert body { overflow: hidden; }
 .btn:active, .step-btn:active, .step-pas:active, .pave-k:active, .pave-disque:active, .pave-chip:active, .chip:active, .settings-fab:active { transform: scale(.97); }   /* l'onde répond déjà : le bouton ne fait que céder */
 @media (prefers-reduced-motion: reduce) { .btn:active, .step-btn:active, .step-pas:active, .pave-k:active, .pave-disque:active, .pave-chip:active, .chip:active, .settings-fab:active { transform: none; } }
 .nait { position: fixed; inset: 0; z-index: 4000; display: grid; place-items: center; overflow: hidden; background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: var(--text); touch-action: none; }
-.theme-opale .nait { background: var(--accent-grad); }
+.theme-opale .nait { background: var(--opale); }
 .nait::before { content: ""; position: absolute; inset: 0; background: var(--bg); opacity: var(--nuit); }
 .nait-lueur { position: absolute; width: 180vmax; height: 180vmax; margin: -90vmax 0 0 -90vmax; border-radius: 50%; background: radial-gradient(circle, transparent 46%, var(--accent) 60%, transparent 70%); }
 .nait-c { position: relative; width: min(100%, 420px); padding: calc(20px + env(safe-area-inset-top)) 28px calc(20px + env(safe-area-inset-bottom)); }
@@ -7129,8 +7000,8 @@ button, a, label, summary, [role="button"] { -webkit-tap-highlight-color: transp
 
 /* Fenêtre en plein écran sur téléphone (js/ui.js, feuilleAuto). Le bouton « + » s'efface : la fenêtre a déjà sa croix. */
 @media (max-width: 760px) {
-  .sheet-box.plein { height: calc(100% - var(--vv-bas, 0px)); max-height: none; padding-top: env(safe-area-inset-top); border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .theme-opale .sheet-box.plein { background: linear-gradient(165deg, #1a2623, #0c1211); }
+  .sheet-box.plein { height: calc(100% - var(--vv-bas, 0px)); max-height: none; padding-top: env(safe-area-inset-top); border: 0; border-radius: 0; box-shadow: none; }
+  .theme-opale .sheet-box.plein { background: var(--bg); }
   .sheet-box.tire, .modal-box.tire { border-radius: 24px 24px 0 0; overflow: hidden; will-change: transform; }
   body.fenetre-pleine #opale-plus { visibility: hidden; }
   .sheet-box.plein .modal-close { top: calc(20px + env(safe-area-inset-top)); } .sheet-box.plein .panel-retour { top: calc(20px + env(safe-area-inset-top)); }
@@ -7225,8 +7096,8 @@ body.ci-ouvert { overflow: hidden; }
 :root:not(.theme-opale) .op-v { color: var(--text); }
 :root:not(.theme-opale) :is(.op-k, .kicker) { color: var(--text-soft); }
 /* Cartes mises en avant : une bordure suffit, pas de voile dégradé dans le fond. */
-:root:not(.theme-opale) :is(.warmup-band, .home-cta) { background: var(--card); }
-:root:not(.theme-opale) .home-cta:active { background: var(--card-hover); }
+:is(.warmup-band, .home-cta) { background: var(--card); }
+.home-cta:active { background: var(--card-hover); }
 /* Les objets du club sont moulés aux couleurs d'Opale : ailleurs ils passent en plâtre, comme les mannequins,
    et leur ombre se fond avant le bord de l'image. */
 :root:not(.theme-opale) .cl-objet { filter: grayscale(1); -webkit-mask: radial-gradient(closest-side, #000 74%, transparent); mask: radial-gradient(closest-side, #000 74%, transparent); }
@@ -7239,7 +7110,7 @@ body.ci-ouvert { overflow: hidden; }
 /* Même idée la nuit : la scène garde un fond foncé, dans la couleur de la pierre. */
 .theme-emeraude { --v3-a: #2b6350; --v3-b: #123c2d; --v3-c: #0b281e; } .theme-mono { --v3-a: #3b3b3a; --v3-b: #1b1b1b; --v3-c: #0c0c0c; }
 /* Onyx écrit ses titres dans la police du texte : ils ont besoin de graisse. */
-.theme-mono :is(.pe-name, .pe-ensuite strong, .pe-guide h3, .pe-monte-liste strong) { font-weight: 700; letter-spacing: -0.02em; }
+:is(.theme-mono, .theme-opale) :is(.pe-name, .pe-ensuite strong, .pe-guide h3, .pe-monte-liste strong) { font-weight: 700; letter-spacing: -0.02em; }
 
 /* Le jaune du marquage ne sert qu'à l'action et à l'exercice en cours : les chiffres et les noms sont à la peinture blanche. */
 .theme-emeraude .linklike { color: var(--text); text-decoration-color: var(--accent); }
