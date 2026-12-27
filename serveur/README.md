@@ -78,6 +78,22 @@ Avant de prendre de l'argent réel :
 - `PREMIUM_VERROUILLE` à `true` dans `js/premium.js` : aujourd'hui tout est ouvert à tout le monde, il n'y a donc rien à vendre ;
 - les mêmes réglages refaits en mode réel, avec les nouvelles clés.
 
+## 7. Le club (5 min, faisable sur téléphone)
+
+Tant que cette étape n'est pas faite, l'onglet Club montre l'aperçu avec des membres inventés. Dès qu'elle l'est, l'app propose « Entrer dans le vrai club », sans mise à jour.
+
+1. Ouvre `serveur/club.sql` sur GitHub et copie tout son contenu (bouton « Copy raw file »).
+2. Dans Supabase, **SQL Editor > New query** : colle, puis **Run**. Supabase prévient que le texte contient des opérations de suppression : ce sont d'anciennes règles que le fichier remplace, confirme. Il doit répondre « Success ».
+3. Pour relire les signalements depuis l'app, ajoute ton compte à l'équipe : nouvelle requête, avec l'adresse de ton compte Carat à la place de `TON ADRESSE`, puis **Run** :
+   `insert into club.equipe select id from auth.users where email = 'TON ADRESSE' on conflict do nothing;`
+4. Dans Carat, ouvre le Club et choisis ton pseudo.
+
+Ce que ça engage : à partir de là, de vraies personnes peuvent se parler. Quelqu'un doit lire les signalements (un bouton apparaît dans ton Club quand il y en a). Trois signalements masquent déjà un contenu tout seuls.
+Les nombres (carats, charges) viennent des téléphones : le serveur les borne, mais ne peut pas prouver qu'ils sont vrais.
+Pour allonger la liste des mots refusés : `insert into club.mots values ('mot');`, sans accents ni majuscules.
+
+Les règles se vérifient sans toucher au vrai projet, avec un Postgres local : `bash tests/serveur/monter.sh regles && node tests/serveur/regles.js`, puis `node tests/cl3.js`.
+
 ## Ce que ça coûte
 
 Gratuit au départ : 500 Mo de données, 1 Go de photos, 50 000 personnes actives par mois.

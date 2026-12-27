@@ -72,10 +72,10 @@ Lancement sur iPhone seul (décidé en v180). Pour ajouter l'iPad plus tard : `T
 - **Assistance** : à renseigner (page ou adresse e-mail).
 
 ## Classification d'âge
-Aucun contenu sensible. Probablement 4+. Réponds « Non » à tout, sauf mention médicale/santé : « Conseils médicaux ou de santé » → « Non » (l'app ne donne pas de conseil médical, seulement des repères d'entraînement et un avertissement).
+Si le club est ouvert dans l'app publiée : déclare les contenus publiés par les membres, avec filtre, signalement et blocage. L'âge minimum montera sans doute (à lire dans le questionnaire d'App Store Connect). Pour le reste, réponds « Non », sauf mention médicale/santé : « Conseils médicaux ou de santé » → « Non » (l'app ne donne pas de conseil médical, seulement des repères d'entraînement et un avertissement).
 
 ## Confidentialité de l'app (étiquettes « nutrition »)
-- **Collecte de données**, seulement si la personne crée un compte : adresse e-mail, santé et forme, contenu utilisateur (notes, photos si l'option est activée), identifiant. Toutes « liées à toi », usage « fonctionnement de l'app ».
+- **Collecte de données**, seulement si la personne crée un compte : adresse e-mail, santé et forme, contenu utilisateur (notes, photos si l'option est activée, publications du club), identifiant. Toutes « liées à toi », usage « fonctionnement de l'app ».
 - **Suivi (tracking)** : Non.
 - Si tu ajoutes Apple Santé : déclarer l'accès à HealthKit et l'usage (affichage dans l'app, pas de partage).
 

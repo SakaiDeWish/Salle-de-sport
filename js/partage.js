@@ -56,7 +56,7 @@ function partageProgramme(c) {
   const objectif = partChoix(c.o, GOAL_SCHEMES, "masse"), utiles = new Set(days.flatMap(j => j.exercices.flatMap(l => [l.exercice.id, ...(l.alternatives || []).map(a => a.id)])));
   return { inconnus, nouveaux: [...nouveaux.values()].filter(e => utiles.has(e.id)),
     programme: { nom: partTexte(c.n, 60) || "Programme reçu", source: "recu", objectif, objectifLabel: GOAL_SCHEMES[objectif].label, objectifIcone: GOAL_SCHEMES[objectif].icone, niveau: partChoix(c.v, LABELS.niveaux, "intermediaire"),
-      materiel: partChoix(c.m, { salle: 1, halteres: 1, corps: 1 }, "salle"), jours: days.length, priorite: null, split: "custom", conseils: [], days } };
+      materiel: partChoix(c.m, { salle: 1, halteres: 1, corps: 1, rue: 1 }, "salle"), jours: days.length, priorite: null, split: "custom", conseils: [], days } };
 }
 
 /* ---------- Version courte ↔ lien ---------- */

@@ -36,7 +36,7 @@ async function compteAppel(chemin, { methode = "GET", corps, jeton, entetes = {}
     if (r.ok) return brut ? await r.blob() : r.status === 204 ? null : JSON.parse(await r.text() || "null");
   } catch { throw new CompteErreur("reseau", 0); } finally { clearTimeout(minuteur); }
   const e = await r.json().catch(() => ({}));
-  throw new CompteErreur(e.error_code || e.code || e.error || "refus", r.status);
+  const x = new CompteErreur(e.error_code || e.code || e.error || "refus", r.status); x.mot = e.message; throw x;
 }
 function compteGarde(t) {                    // réponse de connexion ou de renouvellement
   if (!t || !t.access_token || !t.refresh_token) throw new CompteErreur("refus", 0);
@@ -230,13 +230,13 @@ async function compteSortir() {
   await Promise.race([compteSync(), new Promise(ok => setTimeout(ok, 4000))]); const vu = !compteCours && compteEtat === "";
   if (!await demande(vu ? "Te déconnecter ? Tes séances restent sur ce téléphone, mais ne s'enregistrent plus en ligne." : "Te déconnecter ? Les derniers changements ne sont pas encore en ligne. Ils restent sur ce téléphone.", { oui: "Me déconnecter", non: "Rester" })) return;
   const j = compteSession(); compteEcrire("session", null); if (j) compteAppel("/auth/v1/logout?scope=local", { methode: "POST", jeton: j.access }).catch(() => {});
-  compteDire(); toast("Tu es déconnecté.", 2500);
+  ClubVrai.oublie(); clubChoisir(); compteDire(); toast("Tu es déconnecté.", 2500);
 }
 async function compteSupprimer() {
   if (!await demande(`Supprimer ton compte et tout ce qu'il garde en ligne ? C'est définitif.${paiementIci() && premiumEtat()?.source === "stripe" ? " Ton abonnement s'arrête aussi, tout de suite." : ""} Tes séances restent sur ce téléphone.`, { oui: "Supprimer", perte: true })) return;
-  try { const s = compteSession(); if (compteCours) await compteCours; if (paiementIci()) await paiementAppel("arreter"); await comptePhotosOter(s.id, await comptePhotosListe(s.id)); await compteDonnees("/rest/v1/rpc/supprimer_mon_compte", { methode: "POST", corps: {} }); }
+  try { const s = compteSession(); if (compteCours) await compteCours; if (paiementIci()) await paiementAppel("arreter"); await comptePhotosOter(s.id, await comptePhotosListe(s.id)); if (!Club.demo) await ClubVrai.photosOter(); await compteDonnees("/rest/v1/rpc/supprimer_mon_compte", { methode: "POST", corps: {} }); }
   catch (e) { toast(e.code === "reseau" ? "Pas de réseau : rien n'a été supprimé." : "La suppression n'a pas abouti. Réessaie.", 4500); return; }
-  compteEcrire("session", null); compteEcrire("base", null); localStorage.removeItem(COMPTE_PHOTOS); compteDire(); toast("Ton compte est supprimé.", 3000);
+  compteEcrire("session", null); compteEcrire("base", null); localStorage.removeItem(COMPTE_PHOTOS); ClubVrai.oublie(); clubChoisir(); compteDire(); toast("Ton compte est supprimé.", 3000);
 }
 
 /* ---------- L'écran ---------- */

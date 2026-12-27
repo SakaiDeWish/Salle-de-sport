@@ -1,6 +1,16 @@
 # Le club : ce qui est fait, ce qui reste à décider
 
-L'onglet « Club » existe dans l'app avec des personnes inventées. Rien ne part de l'appareil. Pour l'ouvrir à de vraies personnes, il faut un serveur.
+Le serveur est écrit (`serveur/club.sql`) et l'app sait s'en servir (`js/club-serveur.js`). Il reste à le coller dans Supabase (`serveur/README.md`, étape 7). Avant ça, ou sans compte, l'onglet montre un aperçu avec des personnes inventées, et le dit.
+
+## Le vrai club : ce qui a été décidé
+
+- **Personne d'inventé.** À l'ouverture, seuls les 14 programmes de l'app sont là, signés Carat, avec les vrais favoris et les vrais avis.
+- **Le serveur décide qui voit quoi**, jamais le téléphone. Les tables ne sont pas accessibles : tout passe par des fonctions `club_…`.
+- **Les photos ne vont qu'aux amis.** Aucun filtre automatique ne relit les images : une photo que des inconnus ne voient pas n'a pas besoin de l'être avant publication. Les autres voient la séance avec une illustration.
+- **Les textes passent par un filtre** : liens, adresses, numéros et mots refusés.
+- **Trois signalements de personnes différentes masquent**, puis quelqu'un tranche depuis l'app (« À relire »).
+- **Une salle, c'est une adresse** : deux personnes sont dans la même salle si le lieu OpenStreetMap ou le nom complet est le même. Deux Basic-Fit de la même ville restent distincts.
+- **Des limites par jour** : 10 publications, 5 programmes, 30 avis, 200 abonnements.
 
 ## Ce que disent les recherches, et ce qu'on en a tiré
 
@@ -29,7 +39,7 @@ La phrase « Je veux prendre du muscle, en 3 séances par semaine, en salle » r
 
 ## Les personnes
 
-Un pseudo unique par personne, sans distinguer majuscules ni accents. « Amis » : les deux se suivent. « À découvrir » dit toujours pourquoi (te suit déjà, même objectif, même rythme, pierre proche) et ne dit rien quand l'app ne sait rien. Côté serveur, `Club` doit fournir `membres`, `membre`, `chercher`, `decouvrir` et `pris`, et les demandes à accepter pour les profils privés.
+Un pseudo unique par personne, sans distinguer majuscules ni accents. « Amis » : les deux se suivent. « À découvrir » dit toujours pourquoi (te suit déjà, même objectif, même rythme, pierre proche) et ne dit rien quand l'app ne sait rien. Un profil privé reçoit des demandes, à accepter ou refuser en haut du fil.
 
 ## S'entraîner avec les autres
 
@@ -52,16 +62,13 @@ Note de 1 à 5 et commentaire, un seul avis par personne et par programme, modif
 - **Apple**, [règle 1.2](https://developer.apple.com/app-store/review/guidelines/) : filtrer ce qui est publié, permettre de signaler et répondre vite, bloquer les personnes abusives, afficher un contact. Un compte créé dans l'app doit pouvoir se [supprimer dans l'app](https://developer.apple.com/support/offering-account-deletion-in-your-app).
 - **Europe (DSA)** : tout hébergeur de contenus doit offrir un [moyen de signaler](https://shift-avocats.com/dsa-obligations-hebergeurs/) et agir vite.
 - **Mineurs** : en France, sous 15 ans, l'accord d'un parent est aussi nécessaire pour certains traitements ([CNIL](https://cnil.fr/fr/recommandation-4-rechercher-le-consentement-dun-parent-pour-les-mineurs-de-moins-de-15-ans)). D'où « 15 ans ou plus ». La loi sur les réseaux sociaux et les moins de 15 ans [bouge encore](https://www.informatique-mania.com/reseaux-sociaux/loi-reseaux-sociaux-moins-15-ans/) : à revérifier avant l'ouverture.
-- La politique de confidentialité et la fiche App Store devront changer : aujourd'hui elles disent que rien n'est envoyé.
+- La politique de confidentialité décrit le club. Dans la fiche App Store, déclarer les contenus publiés par les membres (classification d'âge et confidentialité).
 
 ## Le serveur proposé : Supabase
 
 Base de données, comptes et photos au même endroit. Offre gratuite : environ 500 Mo de données, 1 Go de photos et 50 000 utilisateurs par mois, mais le projet s'endort après une semaine sans visite et n'est pas sauvegardé. L'offre payante est à 25 $ par mois ([comparatif](https://makerkit.dev/blog/saas/supabase-pricing) ; chiffres à vérifier sur supabase.com). Les comptes [sans adresse](https://supabase.com/docs/guides/auth/auth-anonymous) existent, et peuvent devenir de vrais comptes plus tard.
 
-À prévoir côté serveur :
-- les carats sont calculés sur le téléphone, donc falsifiables : le serveur refuse ce qui dépasse le possible (deux séances par jour au plus) ;
-- chaque photo passe par un filtre automatique avant d'être visible, et trois signalements la masquent en attendant une décision humaine ;
-- quelqu'un doit lire les signalements : c'est la vraie charge du projet.
+Les carats sont calculés sur le téléphone, donc falsifiables : le serveur borne les valeurs, sans pouvoir les vérifier. Quelqu'un doit lire les signalements : c'est la vraie charge du projet.
 
 ## Ordre conseillé
 
