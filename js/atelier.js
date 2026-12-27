@@ -88,16 +88,16 @@ function monteLune() {
 
 /* ---------- 4. Atelier : choisir la teinte de l'opale avec ses étoiles ---------- */
 const TEINTES = [
-  { id: "opale",    nom: "Classique", cout: 0, forme: 0, taille: "Taille brillant" },
+  { id: "opale",    nom: "Classique", cout: 0 },
   { id: "saphir",   nom: "Saphir",    cout: 3, forme: 1, taille: "Taille ovale", c: ["#3d7bff", "#35c3ff", "#9ab4ff", "#0b1d4d"] },
   { id: "amethyste",nom: "Améthyste", cout: 4, forme: 5, taille: "Cristal", c: ["#a45cff", "#e06bff", "#7a8cff", "#25104a"] },
   { id: "rubis",    nom: "Rubis",     cout: 5, forme: 2, taille: "Taille navette", c: ["#ff2f4f", "#ff6a5c", "#ff9a7a", "#4a0a14"] },
   { id: "ambre",    nom: "Ambre",     cout: 6, forme: 3, taille: "Taille poire", c: ["#ffa51f", "#ffd05a", "#ff7a1a", "#4a2a06"] },
-  { id: "emeraude", nom: "Émeraude",  cout: 8, forme: 4, taille: "Taille émeraude", c: ["#12c46f", "#5ef0a0", "#1aa59b", "#06301e"] },
+  { id: "emeraude", nom: "Émeraude",  cout: 8, forme: 4, taille: "Taille émeraude", m: 3, c: ["#12c46f", "#5ef0a0", "#1aa59b", "#06301e"] },
   /* Pierres exclusives : pas d'étoiles, elles suivent l'abonnement (estPremium). */
   { id: "aurore",   nom: "Aurore",    premium: true, forme: 6, taille: "Taille trillion", c: ["#ff7ab8", "#ffd36b", "#6fe3ff", "#3a1030"] },
   { id: "titane",    nom: "Titane",     premium: true, forme: 7, taille: "Taille coussin", c: ["#59617f", "#aab4d6", "#2e3555", "#020309"] },
-  { id: "diamant",    nom: "Diamant",    premium: true, forme: 8, taille: "Taille princesse", c: ["#5d9bff", "#b9dcff", "#ff9fe6", "#081426"] },
+  { id: "diamant",    nom: "Diamant",    premium: true, forme: 8, taille: "Taille princesse", m: 4, c: ["#5d9bff", "#b9dcff", "#ff9fe6", "#081426"] },
   { id: "lagon",      nom: "Lagon",      premium: true, forme: 9, taille: "Taille hexagone", c: ["#12d6c8", "#7cf5e6", "#2b8cff", "#032a30"] },
   { id: "nocturne",   nom: "Nocturne",   premium: true, forme: 10, taille: "Taille rose", c: ["#4a3aa8", "#8f6bff", "#ffcf6b", "#07041a"] },
   { id: "tourmaline", nom: "Tourmaline", premium: true, forme: 11, taille: "Taille écusson", c: ["#ff4f9a", "#2fe0a0", "#ffd0ea", "#1a0a20"] }
@@ -114,11 +114,13 @@ const FINITIONS = [
 const FIN_CLE = "gymcoach.finition";
 const finitionCourante = () => { const id = localStorage.getItem(FIN_CLE); return FINITIONS.find(f => f.id === id && (!f.premium || estPremium())) || FINITIONS[0]; };
 /* Chaque teinte a ses vraies couleurs (le reflet ne dépend plus du thème, donc l'aperçu dit vrai).
-   Classique n'en a pas : la pierre garde celles du thème. */
+   Classique n'en a pas : la pierre garde la couleur, la matière et la taille du thème (css/style.css). */
+const TAILLES_THEME = { opale: "Taille brillant", gamifie: "Taille carrée à degrés", epure: "Taille coussin carré", figma: "Taille damier", mono: "Taille chevalière" };
+const tailleDe = t => t.taille || TAILLES_THEME[currentTheme()] || TAILLES_THEME.opale;
 function colore(el, t, f = finitionCourante()) {
   ["--gem-1", "--gem-2", "--gem-3", "--gem-core"].forEach((k, i) => t.c ? el.style.setProperty(k, t.c[i]) : el.style.removeProperty(k));
-  el.style.setProperty("--gem-irise", t.c ? "0" : "1");
-  el.style.setProperty("--gem-forme", t.forme);
+  if (t.c) { el.style.setProperty("--gem-forme", t.forme); el.style.setProperty("--gem-matiere", t.m || 0); }
+  else { el.style.removeProperty("--gem-forme"); el.style.removeProperty("--gem-matiere"); }
   el.style.setProperty("--gem-finition", f.n);
   if (window.relitPierres) window.relitPierres();
 }
@@ -188,7 +190,7 @@ function rendAtelier() {
   const voit3d = typeof window.pierre3dOk === "function" && window.pierre3dOk();   // sans WebGL, une finition ne se verrait pas : on ne la vend pas
   colore(atelier.querySelector("#at-gem"), t, voit3d ? fSel : FINITIONS[0]);
   const verrouPrem = t.premium && !estPremium();
-  atelier.querySelector("#at-taille").textContent = t.taille + (t.premium ? ", pierre exclusive" : "") + (voit3d && fSel.n ? `, finition ${fSel.nom.toLowerCase()}` : "");
+  atelier.querySelector("#at-taille").textContent = tailleDe(t) + (t.premium ? ", pierre exclusive" : "") + (voit3d && fSel.n ? `, finition ${fSel.nom.toLowerCase()}` : "");
   atelier.querySelector("#at-coll").textContent = `${TEINTES.filter(x => possedee(x, ok)).length} sur ${TEINTES.length}`;
   let nPrem = 0;
   atelier.querySelector("#at-nuancier").innerHTML = TEINTES.map(x => `${x.premium && !nPrem++ ? '<p class="at-groupe" role="presentation">Pierres exclusives du premium</p>' : ""}

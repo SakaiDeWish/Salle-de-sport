@@ -1,6 +1,6 @@
 /* =========================================================
    Carat — la pierre ouverte en tranches : une tranche = un mois (année du Suivi, js/suivi.js)
-   Même lumière et mêmes formes que la pierre de l'accueil (js/pierre.js). Ici elle est coupée par des plans, chaque
+   Même lumière (js/pierre.js) et mêmes tailles (js/taille.js) que la pierre de l'accueil. Ici elle est coupée par des plans, chaque
    coupe est refermée par une face d'agate, et chaque tranche bouge seule. WebGL seul, sans bibliothèque.
    ========================================================= */
 const Strates = (() => {
@@ -18,45 +18,27 @@ void main() {
   gl_Position = vec4(p.x * u_vue.x + u_vue.z, p.y * u_vue.y + u_vue.w, -p.z * 0.12, 1.0);
 }`;
   const FRAG = `
-precision highp float;
-uniform vec3 u_c1; uniform vec3 u_c2; uniform vec3 u_c3; uniform vec3 u_core; uniform vec3 u_light;
-uniform float u_time; uniform float u_poli; uniform float u_vif; uniform float u_graine; uniform float u_fin; uniform vec3 u_plans; uniform int u_npts; uniform vec4 u_pts[24];
+uniform float u_poli; uniform float u_vif; uniform float u_graine; uniform float u_fin2; uniform vec3 u_plans; uniform int u_npts; uniform vec4 u_pts[24];
 varying vec3 v_n; varying vec3 v_bord; varying vec3 v_p; varying vec3 v_o; varying float v_face;
-float hash(float n) { return fract(sin(n * 91.345) * 47453.5453); }
-float h3(vec3 p) { return fract(sin(dot(p, vec3(17.1, 113.5, 71.7))) * 4375.85); }
-float bruit(vec3 p) {
-  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
-             mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
-vec3 studio(vec3 d) {
-  vec3 base = mix(u_core * 0.22, mix(u_c2, u_core, 0.5) * 0.5, d.y * 0.5 + 0.5);
-  float a = atan(d.z, d.x);
-  vec3 c = base;
-  c += u_c1 * (pow(max(cos(a * 3.0 + 0.6), 0.0), 4.0) * 1.9 + smoothstep(0.25, 0.95, d.y) * 1.3);
-  c += u_c2 * (pow(max(cos(a * 2.0 - 1.9), 0.0), 6.0) * 1.8 + smoothstep(-0.1, -0.95, d.y) * 0.9);
-  c += u_c3 * pow(max(dot(d, normalize(vec3(-0.6, 0.15, 0.78))), 0.0), 7.0) * 1.8;
-  float l = max(dot(d, u_light), 0.0);
-  return c + vec3(1.0, 0.98, 0.94) * (pow(l, 12.0) * 1.1 + pow(l, 140.0) * 3.0);
-}
 void main() {
   vec3 n = normalize(v_n), v = normalize(vec3(v_p.xy, v_p.z) - vec3(0.0, 0.0, 2.6));
   if (dot(n, -v) < 0.0) n = -n;
   float fres = pow(1.0 - clamp(dot(n, -v), 0.0, 1.0), 3.0) * 0.8 + 0.12;
-  vec3 refl = studio(reflect(v, n));
   float f = floor(v_face + 0.5), bord = min(v_bord.x, min(v_bord.y, v_bord.z)), coupe = step(899.5, f);
   vec3 col;
   if (coupe > 0.5) {
+    /* L'agate se peint en couleurs d'écran, pas en lumière : les teintes du thème y reviennent telles quelles. */
+    vec3 t1 = pow(u_c1, vec3(0.4545)), t2 = pow(u_c2, vec3(0.4545)), t3 = pow(u_c3, vec3(0.4545)), t4 = pow(u_core, vec3(0.4545)), refl = ecran(studio(reflect(v, n)));
     /* Face coupée : une tranche d'agate. Les bandes suivent le contour, de largeurs inégales ; au milieu, du quartz clair. */
     float g = u_graine * 13.7, q = bord * 3.4 + 0.30 * bruit(v_o * 4.0 + g) + 0.10 * bruit(v_o * 13.0) + g;
     float large = bruit(vec3(q * 3.0, 0.5, 0.5)), fine = bruit(vec3(q * 13.0, 7.5, 0.5)), ambre = bruit(vec3(q * 2.1, 21.5, 0.5));
-    col = mix(u_core * 0.55 + u_c2 * 0.10, u_c1 * 0.62 + u_c2 * 0.10, smoothstep(0.25, 0.72, large));
-    col = mix(col, vec3(0.66, 0.90, 0.84), smoothstep(0.60, 0.80, fine) * 0.42);
-    col = mix(col, u_c3 * 0.92, smoothstep(0.70, 0.84, ambre) * 0.62);
+    col = mix(t4 * 0.55 + t2 * 0.10, t1 * 0.62 + t2 * 0.10, smoothstep(0.25, 0.72, large));
+    col = mix(col, mix(t1, vec3(1.0), 0.6), smoothstep(0.60, 0.80, fine) * 0.42);
+    col = mix(col, t3 * 0.92, smoothstep(0.70, 0.84, ambre) * 0.62);
     float druse = bruit(v_o * 34.0 + g), coeur = smoothstep(0.30, 0.62, bord + 0.10 * bruit(v_o * 7.0 + g));
-    col = mix(col, vec3(0.50, 0.74, 0.72) * (0.55 + 0.75 * druse), coeur * 0.55);
+    col = mix(col, mix(t1, vec3(0.72), 0.62) * (0.55 + 0.75 * druse), coeur * 0.55);
     col *= mix(0.42, 1.0, smoothstep(0.0, 0.045, bord));
-    vec3 terne = vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(0.66, 0.72, 0.72);
+    vec3 terne = dot(col, vec3(0.3, 0.55, 0.15)) * 0.72 * mix(vec3(1.0), t1 / max(0.2, dot(t1, vec3(0.3333))), 0.45);
     col = mix(terne, col, 0.2 + 0.8 * u_poli);
     vec2 cote = length(v_o.xz) > 0.001 ? normalize(v_p.xz) : vec2(0.0);
     col *= 0.66 + 0.5 * max(dot(n, u_light), 0.0) + 0.16 * dot(cote, vec2(0.7, -0.7)) * smoothstep(0.1, 0.6, length(v_o.xz));
@@ -64,64 +46,25 @@ void main() {
     for (int i = 0; i < 24; i++) {
       if (i >= u_npts) break;
       vec4 s = u_pts[i]; vec2 e = v_o.xz - s.xy; float k = dot(e, e);
-      vec3 t = s.w > 0.5 ? vec3(1.0, 0.62, 0.16) : vec3(0.80, 1.0, 0.94);
-      float eclat = exp(-k * u_fin * 1500.0), halo = exp(-k * u_fin * 170.0);
+      vec3 t = s.w > 0.5 ? vec3(1.0, 0.62, 0.16) : mix(t1, vec3(1.0), 0.8);
+      float eclat = exp(-k * u_fin2 * 1500.0), halo = exp(-k * u_fin2 * 170.0);
       col = mix(col, col * 0.45, s.z * halo * 0.9); col += s.z * (t * halo * 0.55 + mix(t, vec3(1.0), 0.45) * eclat * 1.9);
     }
   } else {
-    vec3 ondule = vec3(bruit(v_o * 2.6 + f), bruit(v_o * 2.6 + f + 9.0), bruit(v_o * 2.6 + f + 21.0)) - 0.5;
-    vec3 n2 = normalize(vec3(sin(f * 2.399), -0.7 - 0.3 * hash(f), cos(f * 2.399)) + 0.75 * ondule), fond = vec3(0.0);
-    for (int i = 0; i < 3; i++) {
-      vec3 e = studio(reflect(refract(v, n, 1.0 / (1.62 - float(i) * 0.035)), n2));
-      if (i == 0) fond.r = e.r; else if (i == 1) fond.g = e.g; else fond.b = e.b;
-    }
-    vec3 teinte = mix(vec3(1.0), mix(u_c1, u_c2, hash(f + 7.0)) * 1.3 + 0.12, 0.55);
-    col = fond * teinte * (0.62 + 0.6 * hash(f + 3.0)) * (1.0 - fres) + refl * fres;
-    if (u_poli < 0.999) {
-      float tour = hash(f + 11.0), fait = smoothstep(tour - 0.10, tour + 0.10, u_poli * 1.2 - 0.10);
-      vec3 q = v_o * 5.0, nb = normalize(n + 1.3 * (vec3(bruit(q), bruit(q + 17.0), bruit(q + 31.0)) - 0.5));
-      float grain = 0.65 * bruit(v_o * 9.0) + 0.35 * bruit(v_o * 26.0), jour = 0.30 + 0.95 * max(dot(nb, u_light), 0.0);
-      float veine = pow(1.0 - abs(2.0 * bruit(v_o * 3.1 + 5.0) - 1.0), 9.0);
-      vec3 roche = mix(vec3(0.40, 0.40, 0.40), mix(u_c2, u_core, 0.6), 0.30) * jour * (0.6 + 0.8 * grain);
-      roche += mix(u_c1, u_c2, 0.3) * veine * (0.22 + 0.5 * u_poli);
-      col = mix(roche, col, fait);
-    }
+    /* Un mois plein est poli ; un mois creux garde des facettes mates, puis de la roche. */
+    float tour = hash(f + 11.0), fait = smoothstep(tour - 0.10, tour + 0.10, u_poli * 1.2 - 0.10);
+    col = ecran(pierre(v_o, n, bord, max(fait, 0.46 * smoothstep(0.10, 0.45, u_poli)), f));
   }
   float pres = min(abs(v_o.y - u_plans.x), abs(v_o.y - u_plans.y));          // fermée, la pierre ne montre pas ses coupes
-  col += mix(u_c1, vec3(1.0), 0.6) * (1.0 - smoothstep(0.0, 0.014, bord)) * mix(0.16, 0.42, u_poli) * mix(smoothstep(0.004, 0.03, pres), 1.0, u_plans.z);
-  col = col * u_vif; col = col / (1.0 + col * 0.22);
+  col += mix(pow(u_c1, vec3(0.4545)), vec3(1.0), 0.6) * (1.0 - smoothstep(0.0, 0.012, bord)) * mix(0.10, 0.30, u_poli) * max(coupe, u_plans.z * 0.6) * mix(smoothstep(0.004, 0.03, pres), 1.0, u_plans.z);
+  col = col * u_vif;
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
 
   /* ---------- Les formes : celles de la pierre de l'accueil ---------- */
   const vec = (a, b) => b.map((x, i) => x - a[i]), croix = (u, w) => [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], norme = v => Math.hypot(...v);
-  /* Un triangle : p = 3 points, vis = l'arête en face de chaque point se voit-elle, f = numéro de facette. */
-  function brillant() {
-    const G = Array.from({ length: 16 }, (_, j) => [Math.cos(j * Math.PI / 8), 0, Math.sin(j * Math.PI / 8)]), T = Array.from({ length: 8 }, (_, i) => [Math.cos((i + .5) * Math.PI / 4) * .58, .42, Math.sin((i + .5) * Math.PI / 4) * .58]), A = [0, -1, 0], C = [0, .42, 0], out = [];
-    for (let i = 0; i < 8; i++) { const g1 = G[(2 * i + 1) % 16], g2 = G[(2 * i + 2) % 16], t2 = T[(i + 1) % 8]; out.push([T[i], g1, g2], [T[i], g2, t2], [t2, g2, G[(2 * i + 3) % 16]], [C, T[i], t2]); }
-    for (let j = 0; j < 16; j++) out.push([A, G[(j + 1) % 16], G[j]]);
-    return out.map((p, f) => ({ p, vis: [true, true, true], f }));
-  }
-  function anneaux(contour, profil) {
-    const A = profil.map(([s, y]) => s ? contour.map(([x, z]) => [x * s, y, z * s]) : [[0, y, 0]]), out = []; let f = 0;
-    const ferme = r => { r.forEach((_, i) => out.push({ p: [[0, r[0][1], 0], r[i], r[(i + 1) % r.length]], vis: [true, false, false], f })); f++; };
-    if (A[0].length > 1) ferme(A[0]);
-    for (let k = 0; k + 1 < A.length; k++) for (let i = 0; i < contour.length; i++, f++) {
-      const a = A[k], b = A[k + 1], j = (i + 1) % contour.length;
-      if (a.length === 1) out.push({ p: [a[0], b[i], b[j]], vis: [true, true, true], f });
-      else if (b.length === 1) out.push({ p: [a[i], a[j], b[0]], vis: [true, true, true], f });
-      else out.push({ p: [a[i], a[j], b[j]], vis: [true, false, true], f }, { p: [a[i], b[j], b[i]], vis: [true, true, false], f });
-    }
-    if (A[A.length - 1].length > 1) ferme(A[A.length - 1]);
-    return out;
-  }
-  /* `n` = --gem-forme (0 : brillant). Les autres tailles viennent de window.plansPierre, centrées et ramenées à la carrure du brillant. */
-  function facettes(n) {
-    const plan = (window.plansPierre || [])[n], tris = plan ? anneaux(...plan) : brillant(); if (!plan) return tris;
-    const tous = tris.flatMap(t => t.p), bord = (i, f) => f(...tous.map(p => p[i])), c = [0, 1, 2].map(i => (bord(i, Math.min) + bord(i, Math.max)) / 2);
-    const k = 1.04 / Math.max(...tous.map(p => Math.hypot(...p.map((v, i) => v - c[i]))));
-    return tris.map(t => ({ ...t, p: t.p.map(p => p.map((v, i) => (v - c[i]) * k)) }));
-  }
+  /* Un triangle : p = 3 points, vis = l'arête en face de chaque point se voit-elle, f = numéro de facette. `n` = --gem-forme. */
+  const facettes = n => Taille.triangles(n);
   /* Chaque triangle en quatre : un mois creux a besoin de points pour se cabosser. */
   const milieu = (a, b) => a.map((x, i) => (x + b[i]) / 2);
   const divise = L => L.flatMap(({ p: [a, b, c], vis: [va, vb, vc], f }) => { const ab = milieu(a, b), bc = milieu(b, c), ca = milieu(c, a); return [{ p: [a, ab, ca], vis: [false, vb, vc], f }, { p: [ab, b, bc], vis: [va, false, vc], f }, { p: [ca, bc, c], vis: [va, vb, false], f }, { p: [ab, bc, ca], vis: [false, false, false], f }]; });
@@ -168,10 +111,10 @@ void main() {
       Rend null sans WebGL. */
   function monter(canvas, { mois, palette, libre = 0, choix = -1, ouverte = false, auChoix = () => {}, auFerme = () => {}, auCadre = () => {}, auPerdu = () => {} }) {
     const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true }); if (!gl) return null;
-    const sh = (t, x) => { const o = gl.createShader(t); gl.shaderSource(o, x); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pr);
+    const lum = window.lumierePierre, sh = (t, x) => { const o = gl.createShader(t); gl.shaderSource(o, x); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, lum.TETE + lum.COMMUN + FRAG)); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr); gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0);
-    const U = {}; for (const k of ["u_rot", "u_vue", "u_dec", "u_ecran", "u_poli", "u_taille", "u_c1", "u_c2", "u_c3", "u_core", "u_light", "u_time", "u_vif", "u_npts", "u_pts", "u_graine", "u_fin", "u_plans"]) U[k] = gl.getUniformLocation(pr, k);
+    const U = {}; for (const k of [...lum.uniformes, "u_vue", "u_dec", "u_ecran", "u_poli", "u_taille", "u_vif", "u_npts", "u_pts", "u_graine", "u_fin2", "u_plans"]) U[k] = gl.getUniformLocation(pr, k);
     const attr = [["a_pos", 3, 0], ["a_nrm", 3, 12], ["a_bord", 3, 24], ["a_face", 1, 36]].map(([n, t, o]) => { const l = gl.getAttribLocation(pr, n); gl.enableVertexAttribArray(l); return [l, t, o]; });
     const N = mois.length, tampons = mois.map(() => gl.createBuffer());
 
@@ -179,7 +122,13 @@ void main() {
     let P = palette, tris = [], bas = -1, haut = 1, T = [];
     const epais = L => { const top = Math.max(1e-9, ...L); return L.map(v => .45 + 1.15 * v / top); };   // un mois vide garde une tranche mince
     let poids = epais(mois.map(m => m.v)), vise = poids.slice(), taille = false;
-    function forme() { const brut = facettes(P.forme); tris = brut.length > 60 ? divise(brut) : divise(divise(brut)); const ys = tris.flatMap(t => t.p.map(p => p[1])); bas = Math.min(...ys); haut = Math.max(...ys) - 1e-4; }
+    /* Une taille plate (la chevalière) est étirée : chaque mois doit garder une épaisseur. Les plans suivent, la lumière aussi. */
+    let plans = null, nplans = 0;
+    function forme() {
+      let brut = facettes(P.forme); const y = brut.flatMap(t => t.p.map(p => p[1])), k = Math.max(1, 1.3 / (Math.max(...y) - Math.min(...y))); brut = brut.map(t => ({ ...t, p: t.p.map(p => [p[0], p[1] * k, p[2]]) }));
+      const L = Taille.etat(P.forme, 1).filter(x => !x.rond).slice(0, lum.PLANS).map(x => { const n = [x.n[0], x.n[1] / k, x.n[2]], l = norme(n); return { n: n.map(v => v / l), d: x.d / l, eclat: 1 }; }); plans = lum.plansDe(L); nplans = L.length;
+      tris = brut.length > 60 ? divise(brut) : divise(divise(brut)); const ys = tris.flatMap(t => t.p.map(p => p[1])); bas = Math.min(...ys); haut = Math.max(...ys) - 1e-4;
+    }
     function coupe() {
       const tot = poids.reduce((a, b) => a + b, 0); let y = bas;
       T = mois.map((m, i) => {
@@ -194,7 +143,7 @@ void main() {
     const R = (x = 0) => ({ x, v: 0, c: x }), avance = (r, dt, k = 150, a = 19) => { if (calme()) { r.x += (r.c - r.x) * Math.min(1, dt * 14); r.v = 0; return; } const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let i = 0; i < n; i++) { r.v += (k * (r.c - r.x) - a * r.v) * h; r.x += r.v * h; } };
     let ouvert = ouverte || choix >= 0; if (choix >= N || choix < libre) choix = -1;
     const o0 = ouvert ? 1 : 0, d0 = choix >= 0 ? 1 : 0, ouv = mois.map(() => R(o0)), sort = mois.map((_, i) => R(i === choix ? 1 : 0)), vif = mois.map((_, i) => R(!d0 ? 1 : i === choix ? 1.1 : .55)), ecart = mois.map((_, i) => R(d0 ? Math.sign(i - choix) : 0)), cadre = R(o0), loupe = R(d0);
-    let ay = .5, va = 0, t0 = performance.now(), fini = false, raf = 0, larg = 0, hauteur = 0, W = 0, H = 0, visible = true, lieux = [];
+    let ay = .5, va = 0, t0 = performance.now(), fini = false, raf = 0, larg = 0, hauteur = 0, W = 0, H = 0, visible = true, lieux = [], finesse = 1, lentes = 0;
     const vises = () => {
       ouv.forEach((r, i) => { const att = ouvert ? Math.abs(i - (N - 1) / 2) * 28 : (N - 1 - i) * 10; clearTimeout(r.m); r.m = setTimeout(() => { r.c = ouvert ? 1 : 0; }, calme() ? 0 : att); });
       cadre.c = ouvert ? 1 : 0; loupe.c = ouvert && choix >= 0 ? 1 : 0;
@@ -202,9 +151,11 @@ void main() {
       ecart.forEach((r, i) => { r.c = ouvert && choix >= 0 ? Math.sign(i - choix) : 0; });
     };
     function image(now) {
-      if (fini) return; raf = requestAnimationFrame(image); const dt = Math.min(.05, Math.max(0, (now - t0) / 1000)); t0 = now;
+      if (fini) return; raf = requestAnimationFrame(image); const brut = (now - t0) / 1000, dt = Math.min(.05, Math.max(0, brut)); t0 = now;
       if (document.hidden || !visible) return;
-      const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; const d = Math.min(2, devicePixelRatio || 1);
+      const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; const d = Math.min(2, devicePixelRatio || 1) * finesse;
+      /* Si le téléphone ne suit pas, on dessine un peu moins fin, jamais plus saccadé. */
+      if (brut < .4) { lentes = brut > .034 ? lentes + 1 : Math.max(0, lentes - .25); if (lentes > 8 && finesse > .45) { finesse *= .72; lentes = 0; larg = 0; } }
       if (w !== larg || h !== hauteur) { larg = w; hauteur = h; W = canvas.width = Math.round(w * d); H = canvas.height = Math.round(h * d); }
       if (taille) {                                                                       // une autre mesure : chaque tranche s'épaissit ou s'amincit sur place
         let reste = 0; const k = calme() ? 1 : 1 - Math.exp(-dt * 10); poids = poids.map((p, i) => { reste = Math.max(reste, Math.abs(vise[i] - p)); return p + (vise[i] - p) * k; });
@@ -218,7 +169,7 @@ void main() {
       const pas = N < 2 ? 0 : Math.min(.62, Math.max(.05, (h * (.84 - .10 * z1) / S / Math.cos(tilt) - (haut - bas) - .3) / (N - 1))), cy = h * .5 + (haut + bas) / 2 * S * Math.cos(tilt);
       const G = Math.min(w * .285, h * .235);                                             // rayon de la tranche sortie, en pixels
       gl.viewport(0, 0, W, H); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniform3fv(U.u_c1, P.c1); gl.uniform3fv(U.u_c2, P.c2); gl.uniform3fv(U.u_c3, P.c3); gl.uniform3fv(U.u_core, P.core); gl.uniform3f(U.u_light, -.42, .62, .66); gl.uniform1f(U.u_time, now / 1000);
+      lum.teinte(gl, U, P); gl.uniform4fv(U.u_pl, plans); gl.uniform1i(U.u_np, nplans); gl.uniform1f(U.u_pix, 1 / (S * d)); gl.uniform3f(U.u_light, -.42, .62, .66); gl.uniform1f(U.u_time, now / 1000);
       lieux = [];
       T.forEach((s, i) => {
         const dy = (i - (N - 1) / 2) * pas * ouv[i].x + ecart[i].x * .16, q = sort[i].x, tl = tilt + (1.12 - tilt) * q, ay2 = ay + q * .6, y = (s.milieu + dy) * Math.cos(tilt), z = (s.milieu + dy) * Math.sin(tilt);
@@ -226,7 +177,7 @@ void main() {
         const large = 1 + (Math.pow(Math.max(1, .82 / s.rayon), .72) - 1) * ouv[i].x, ep = 1 + (Math.min(large, 1.3) - 1);   // en s'ouvrant, les petites tranches s'élargissent
         const X = q * (w * .635 - cx) / S, Y = y + q * ((cy - h * .30) / S - y), k = G / S / s.rayon, tx = large + (k - large) * q, ty = ep + (Math.min(k, 1.7) - ep) * q;
         gl.uniformMatrix3fv(U.u_rot, false, rotation(tl, ay2)); gl.uniform4f(U.u_vue, 2 * S / w, 2 * S / h, 2 * cx / w - 1, 1 - 2 * cy / h);
-        gl.uniform3f(U.u_dec, 0, -s.milieu, 0); gl.uniform3f(U.u_ecran, X, Y, z * (1 - q) + q * 5); gl.uniform3f(U.u_taille, tx, ty, tx); gl.uniform1f(U.u_graine, i); gl.uniform1f(U.u_fin, tx * tx * S * S / (G * G));
+        gl.uniform3f(U.u_dec, 0, -s.milieu, 0); gl.uniform3f(U.u_ecran, X, Y, z * (1 - q) + q * 5); gl.uniform3f(U.u_taille, tx, ty, tx); gl.uniform1f(U.u_graine, i); gl.uniform1f(U.u_fin2, tx * tx * S * S / (G * G));
         gl.uniform1f(U.u_poli, s.poli); gl.uniform3f(U.u_plans, i ? s.bas : -9, i < N - 1 ? s.haut : 9, Math.min(1, Math.max(0, ouv[i].x) * 3)); gl.uniform1f(U.u_vif, vif[i].x); gl.uniform1i(U.u_npts, q > .05 ? s.npts : 0); if (q > .05) { const p = s.pts.slice(); for (let j = 2; j < 96; j += 4) p[j] *= q; gl.uniform4fv(U.u_pts, p); }
         gl.bindBuffer(gl.ARRAY_BUFFER, tampons[i]); attr.forEach(([l, t, of]) => gl.vertexAttribPointer(l, t, gl.FLOAT, false, 40, of)); gl.drawArrays(gl.TRIANGLES, 0, s.n);
         lieux.push({ y: cy - y * S, bord: cx + s.rayon * large * S, x: cx + X * S, yy: cy - Y * S, r: s.rayon * tx * S });
