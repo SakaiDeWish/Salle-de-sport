@@ -63,7 +63,7 @@ function ouvrirSeancesVersProgramme(preselection = []) {
     spModal.id = "sp-modal"; spModal.className = "modal hidden";
     spModal.innerHTML = `<div class="modal-backdrop"></div><div class="modal-box"><button class="modal-close" aria-label="Fermer">${icon("x")}</button><div id="sp-contenu"></div></div>`;
     document.body.appendChild(spModal);
-    spModal.querySelector(".modal-close").addEventListener("click", fermerSeancesVersProgramme);
+    spModal.querySelector(".modal-close").addEventListener("click", fermerSeancesVersProgramme); tirable(spModal.querySelector(".modal-box"));
     spModal.querySelector(".modal-backdrop").addEventListener("click", fermerSeancesVersProgramme);
     document.addEventListener("keydown", e => { if (e.key === "Escape" && !spModal.classList.contains("hidden")) fermerSeancesVersProgramme(); });
   }

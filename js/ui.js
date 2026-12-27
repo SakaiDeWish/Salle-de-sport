@@ -122,23 +122,22 @@ document.addEventListener("click", e => {
 
 /* ==================== FENÊTRES (fiche et panneau) ====================
    Téléphone : une fenêtre prend tout l'écran dès qu'elle a de quoi le remplir, ou un champ à écrire (le clavier en
-   mange la moitié). Un contenu court garde une petite fenêtre, exactement à sa taille. La poignée se tire toujours :
-   vers le bas pour réduire puis fermer, vers le haut pour agrandir. Ordinateur : panneau latéral.
+   mange la moitié). Un contenu court garde une petite fenêtre, exactement à sa taille. Jamais de mi-hauteur.
+   Tirer la fenêtre vers le bas la ferme (tirable). Ordinateur : panneau latéral.
    ==================================================================== */
-const SHEET_SNAPS = { default: 0.7, full: 1 };       // fraction de l'écran
 const SHEET_COURT = 0.62;                            // au-delà, une petite fenêtre n'apporte rien
 let sheetSnap = "full";
 
 function sheetEl() { return document.getElementById("modal"); }
 function sheetIsMobile() { return window.matchMedia("(max-width: 760px)").matches; }
 
-/* full, default (à mi-hauteur, seulement si on tire la poignée), ou court (à la taille du contenu). */
+/* full (tout l'écran) ou court (à la taille du contenu). */
 function feuilleTaille(box, snap) {
   if (!box) return;
   box._snap = snap; if (box.id === "sheet-box") sheetSnap = snap;
   box.style.transition = ""; box.style.transform = "";
   const tel = sheetIsMobile(); box.classList.toggle("plein", tel && snap === "full");
-  box.style.height = !tel || snap === "full" ? "" : snap === "court" ? box._court + "px" : Math.round(SHEET_SNAPS[snap] * 100) + "vh";
+  box.style.height = !tel || snap === "full" ? "" : box._court + "px";
   document.body.classList.toggle("fenetre-pleine", [...document.querySelectorAll(".sheet-box.plein")].some(b => b.parentElement._ouverte));
 }
 function applySheetSnap(snap) { feuilleTaille(document.getElementById("sheet-box"), snap); }
@@ -197,50 +196,62 @@ function closeSheet() {
     Math.round(240 * (typeof vit === "function" ? vit() : 1)) + 40);
 }
 
-/* Glissement : la poignée change la hauteur en direct, puis la fenêtre rejoint la taille voulue, ou se ferme. */
-["sheet-box", "panel-box"].forEach(id => {
-  const box = document.getElementById(id), grip = box && box.querySelector(".sheet-grip");
-  if (!grip) return;
-  const fermer = () => id === "sheet-box" ? closeSheet() : closeViewPanel();
-  let startY = 0, startH = 0, moved = 0;
-
-  grip.addEventListener("pointerdown", e => {
-    if (!sheetIsMobile()) return;
-    box._tire = true; moved = 0; startY = e.clientY; startH = box.getBoundingClientRect().height;
-    box.style.transition = "none"; box.style.height = startH + "px";
-    if (e.pointerId != null) try { grip.setPointerCapture(e.pointerId); } catch { /* sans effet */ }
-  });
-  window.addEventListener("pointermove", e => {
-    if (!box._tire) return;
-    moved = e.clientY - startY; if (Math.abs(moved) > 6) box.classList.remove("plein");
-    box.style.height = Math.max(80, Math.min(window.innerHeight, startH - moved)) + "px";
-    if (e.cancelable) e.preventDefault();
-  }, { passive: false });
-  const lache = () => {
-    if (!box._tire) return;
-    box._tire = false; box.style.transition = "";
-    if (Math.abs(moved) <= 6) { feuilleTaille(box, box._snap); return; }
-    const frac = box.getBoundingClientRect().height / window.innerHeight;
-    if (box._snap === "court") { moved > 70 ? fermer() : feuilleTaille(box, moved < -60 ? "full" : "court"); return; }
-    if (frac < 0.42) { fermer(); return; }
-    feuilleTaille(box, frac > 0.86 ? "full" : "default");
+/* Tirer vers le bas ferme, d'où qu'on parte : la barre, le titre, ou la page si elle est tout en haut. La barre seule ne
+   suffit pas : sur iPhone elle touche le bord de l'écran, où le système prend le geste pour lui. Un doigt qui part sur un
+   champ, un curseur ou un objet qui se manipule (touch-action: none) garde son usage. */
+const TIRE_FERME = 110;                              // px, ou un geste vif
+function tirable(box) {
+  if (!box) return;
+  const feuille = box.classList.contains("sheet-box"), grip = box.querySelector(".sheet-grip"), zone = box.querySelector(".sheet-scroll") || box;
+  let g = null;
+  const pose = (x, y, t) => { g = { x, y, d: 0, v: 0, t, t0: t, pris: false }; };
+  const suit = (x, y, t) => {                                                     // vrai : le geste est à nous
+    if (!g) return false;
+    const dy = y - g.y, dx = x - g.x;
+    if (!g.pris) {
+      if (!dx && !dy) return false;
+      if (dy <= Math.abs(dx)) { if (Math.abs(dy) + Math.abs(dx) > 3) g = null; return false; }
+      g.pris = true; box._tire = true; box.style.transition = "none"; box.classList.add("tire");
+    }
+    const d = Math.max(0, dy);
+    if (t > g.t) g.v = 0.6 * (d - g.d) / (t - g.t) + 0.4 * g.v;
+    g.d = d; g.t = t; box.style.transform = `translateY(${d}px)`;
+    return true;
   };
-  window.addEventListener("pointerup", lache);
-  window.addEventListener("pointercancel", lache);
-  // clavier : ↑ agrandit, ↓ réduit puis ferme
-  grip.addEventListener("keydown", e => {
-    if (e.key === "ArrowUp") { feuilleTaille(box, "full"); e.preventDefault(); }
-    if (e.key === "ArrowDown") { box._snap === "full" ? feuilleTaille(box, "default") : fermer(); e.preventDefault(); }
-  });
-  // un tap sur la poignée passe de tout l'écran à la mi-hauteur
-  grip.addEventListener("click", () => {
-    if (Math.abs(moved) > 6) return;             // c'était un glissement, pas un tap
-    feuilleTaille(box, box._snap === "full" ? "default" : "full");
-  });
-  window.addEventListener("resize", () => {
-    if (box._snap && box.parentElement._ouverte) box._snap === "court" ? feuilleAuto(box) : feuilleTaille(box, box._snap);
-  });
-});
+  const lache = (t, annule) => {
+    if (!g) return; const fin = g; g = null; if (!fin.pris) return;
+    box._tire = false; box.classList.remove("tire");
+    const vif = t - fin.t < 120 && fin.d > 40 && (fin.v > 0.55 || fin.d / Math.max(1, t - fin.t0) > 0.4), ferme = !annule && (fin.d > TIRE_FERME || vif), croix = box.querySelector(".modal-close");
+    box.style.transition = ""; box.style.transform = "";
+    if (feuille) { if (ferme) croix.click(); return; }                         // la fiche et le panneau ont déjà leur sortie en glissant
+    const calme = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const a = box.animate([{ transform: `translateY(${fin.d}px)` }, { transform: ferme ? "translateY(100%)" : "none" }], { duration: calme ? 1 : 220, easing: "cubic-bezier(.32, .72, 0, 1)", fill: ferme ? "forwards" : "none" });
+    if (ferme) a.finished.then(() => { croix.click(); a.cancel(); }).catch(() => {});
+  };
+  const libre = cible => {
+    if (!sheetIsMobile() || cible.closest("input, textarea, select, .modal-close, .panel-retour")) return false;
+    if (grip && grip.contains(cible)) return true;
+    for (let e = cible; e && e !== box.parentElement; e = e.parentElement) if (e.scrollTop > 0 && e.scrollHeight > e.clientHeight || getComputedStyle(e).touchAction === "none") return false;
+    if (zone.scrollTop > 0) return false;
+    return !!cible.closest(".modal-header, .panel-title") || ![...box.querySelectorAll("textarea")].some(t => t.value.trim());      // un texte commencé : seulement par le titre ou la barre
+  };
+  box.addEventListener("touchstart", e => { if (e.touches.length > 1) { lache(e.timeStamp, true); return; } if (libre(e.target)) pose(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp); else g = null; }, { passive: true });
+  box.addEventListener("touchmove", e => { if (g && suit(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp) && e.cancelable) e.preventDefault(); }, { passive: false });
+  box.addEventListener("touchend", e => lache(e.timeStamp)); box.addEventListener("touchcancel", e => lache(e.timeStamp, true));
+  if (!grip) return;
+  /* à la souris (petite fenêtre d'ordinateur) : par la barre. Un simple appui, ou Entrée, ferme aussi. */
+  grip.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && sheetIsMobile()) { pose(e.clientX, e.clientY, e.timeStamp); try { grip.setPointerCapture(e.pointerId); } catch { /* sans effet */ } } });
+  grip.addEventListener("pointermove", e => { if (e.pointerType === "mouse") suit(e.clientX, e.clientY, e.timeStamp); });
+  let tire = 0;
+  grip.addEventListener("pointerup", e => { if (e.pointerType === "mouse") { if (g && g.pris) tire = Date.now(); lache(e.timeStamp); } });
+  grip.addEventListener("click", () => { if (Date.now() - tire > 300) box.querySelector(".modal-close").click(); });
+  grip.addEventListener("keydown", e => { if (["Enter", " ", "ArrowDown"].includes(e.key)) { e.preventDefault(); box.querySelector(".modal-close").click(); } });
+}
+["#sheet-box", "#panel-box", "#session-modal .modal-box", "#picker .modal-box"].forEach(s => tirable(document.querySelector(s)));
+window.addEventListener("resize", () => ["sheet-box", "panel-box"].forEach(id => {
+  const box = document.getElementById(id);
+  if (box && box._snap && box.parentElement._ouverte && !box._tire) box._snap === "court" ? feuilleAuto(box) : feuilleTaille(box, box._snap);
+}));
 
 /* ==================== FAVORIS ==================== */
 function getFavorites() { return loadJSON(STORAGE_KEYS.favorites, []); }

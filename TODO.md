@@ -117,6 +117,8 @@ Fait, sans serveur ni compte développeur :
 - [x] v219 : l'onde ne noircit plus les boutons en partant ; la goutte coule aussi entre les onglets de Suivi
 - [x] v220 : ouverture de séance plus lente et lisible (pierre, durée, exercices) ; échauffement activable ou non (séance et réglages) ; exercice retiré : la carte part en glissant ; lancement de l'app recentré et refait ; fluidité (plus aucune repeinture au repos, défilement allégé, cascade sans flou)
 - [x] v221 : Réglages en rubriques (une liste courte, une page par rubrique, textes raccourcis) ; fenêtres en plein écran dès qu'elles ont du contenu, petites fenêtres à leur taille (tests rg1, fe1)
+- [x] v222 : tirer une fenêtre vers le bas la ferme, depuis la barre, le titre ou la page (test tir1) ; bouton « Suivre » du club : largeur fixe, mot qui glisse en entier
+- [x] v223 : club utile : classement entre amis d'abord (puis ma salle, mon niveau ; carats, séances ou un exercice, avec la charge à viser), records comparés aux siens, séance des autres à refaire, programme à copier, salle de sport, choix de qui voit quoi (js/club-gens.js, test cl2)
 - [ ] Compte : Apple et connexion dans l'app native à la publication
 - [x] v202 : club, onglets en objets 3D animés (la lumière suit le doigt, la barre se réduit en descendant) ; tout ce qu'on déplie se replie en quittant la page ; défis de la semaine déplaçables sur l'accueil ; bouton de séance droit
 - [x] v201 : club, programmes en rangées qui défilent par catégorie, phrase « Je veux… » qui réorganise les propositions, carte en relief au défilement, éclats sur les favoris
