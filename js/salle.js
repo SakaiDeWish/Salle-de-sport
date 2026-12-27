@@ -14,12 +14,33 @@ const SALLE_POSTES = {
   halteres: { ids: [] }, ardoise: { ids: [] }
 };
 const SALLE_MATERIEL = { barre: "terre", halteres: "halteres", poulie: "tirage", machine: "tirage", "poids-du-corps": "ardoise" };
+/* Le modèle 3D de chaque exercice (js/materiel3d.js) : le premier motif reconnu dans son identifiant, sinon celui du poste. */
+const SALLE_MODELES = {
+  squat: [[/./, "rack"]],
+  couche: [[/front-incline/, "banc-incline-ez"], [/front/, "banc-ez"], [/incline/, "banc-incline"], [/decline/, "banc-decline"], [/hip-thrust/, "banc-hanches"], [/./, "banc"]],
+  terre: [[/hexagonale/, "hexagonale"], [/rack-pull/, "cales"], [/./, "droite"]],
+  tirage: [[/t-bar/, "t-bar"], [/pupitre/, "pupitre"], [/horizontale$/, "presse-assise"], [/verticale$/, "presse-verticale"], [/presse/, "presse"], [/hack/, "hack"], [/leg-extension/, "leg-extension"], [/leg-curl-assis/, "leg-curl-assis"], [/leg-curl-debout/, "leg-curl-debout"], [/leg-curl/, "leg-curl"], [/mollets-assis/, "mollets-assis"], [/smith|guide$/, "smith"], [/mollets/, "mollets-debout"],
+    [/pec-deck/, "pec-deck"], [/epaules-convergent/, "epaules-disques"], [/convergente/, "developpe-disques"], [/epaules-machine/, "epaules"], [/rowing-machine/, "rowing-machine"], [/curl-machine/, "curl-machine"], [/dips-machine/, "dips-machine"], [/(ab|ad)duction-machine/, "adducteurs"], [/hyperextension/, "hyper-inverse"], [/hip-thrust-machine/, "hip-machine"], [/kickback-fessier-machine/, "kickback"], [/laterales-machine/, "laterales"], [/crunch-machine/, "crunch-machine"], [/lombaire/, "lombaire"],
+    [/prise-serree/, "tirage-serre"], [/tirage-horizontal/, "tirage-bas"], [/vis-a-vis|ecarte-poulie/, "vis-a-vis"], [/curl-marteau-corde|nuque|pull-through/, "basse-corde"], [/curl-poulie/, "basse-barre"], [/kickback|hanche/, "basse-sangle"], [/laterales/, "basse-poignee"], [/un-bras|pallof/, "poulie-poignee"], [/bras-tendus|extension-poulie/, "poulie-barre"], [/corde|face-pull|crunch/, "poulie-corde"], [/./, "tirage-haut"]],
+  halteres: [[/swing/, "kettlebell"], [/gobelet/, "gobelet"], [/rowing-haltere|nuque|pull-over|concentration|kickback|egyptienne|unilateral|unijambiste/, "haltere"], [/./, "halteres"]],
+  ardoise: [[/tractions-lestees/, "traction-lest"], [/traction|muscle-up|suspendu/, "traction"], [/dips-banc/, "dips-banc"], [/dips/, "dips"], [/roulette/, "roulette"], [/rowing-inverse/, "barre-basse"], [/l-sit/, "parallettes"], [/elastique|clamshell/, "elastique"], [/pompes-(de|in)clinees|hanche-banc|pistol/, "caisse"], [/./, "tapis"]]
+};
+/* Les machines qu'on charge en disques : des deux côtés, ou d'un seul. Les autres ont une pile de plaques. */
+const SALLE_COTES = { presse: 2, "presse-verticale": 2, hack: 2, "mollets-assis": 2, "hip-machine": 2, "hyper-inverse": 2, "developpe-disques": 2, "epaules-disques": 2, "t-bar": 1, "traction-lest": 1 };
+const SALLE_BARRES = ["rack", "banc", "banc-incline", "banc-decline", "banc-hanches", "banc-ez", "banc-incline-ez", "droite", "ez", "hexagonale", "cales", "smith", "pupitre"];
+/* Une barre courte (10 kg, 25 lb) au curl est une barre coudée. */
+const salleModele = (id, poste) => /^curl-(barre|inverse)/.test(id) && poidsBarre(id) < materiel().barres[1] ? "ez" : SALLE_MODELES[poste].find(([r]) => r.test(id))[1];
+/* Le matériel d'un exercice, chargé à son record : ce que la scène et les vignettes dessinent. `tout` : la charge la plus lourde de sa pile. */
+function salleCharge(id, poste, b, tout) {
+  const type = salleModele(id || "", poste), c = SALLE_COTES[type];
+  return { type, poids: poste === "halteres" && b ? Math.min(80, Math.round(b.poids)) : 0, disques: !b || !b.poids ? [] : c ? salleEmpile(versAff(b.poids) / c) : SALLE_BARRES.includes(type) ? salleDisques(b, id) : [], plaques: b && b.poids ? Math.max(1, Math.min(16, Math.round(b.poids / Math.max(5, (tout || b).poids / 13)))) : 0 };
+}
 const sallePoste = e => Object.keys(SALLE_POSTES).find(p => SALLE_POSTES[p].ids.includes(e.id) || SALLE_POSTES[p].aussi?.includes(e.id)) || SALLE_MATERIEL[e.materiel];
 /* Le nom qui tient sur l'étiquette d'un objet : le premier motif reconnu, sinon le premier mot. */
 const SALLE_NOMS = [[/front squat|hack squat|leg (curl|extension)|hip thrust|good morning|rack pull|face pull|pec-deck|pull-over|pallof|farmer walk|step-ups|muscle-up|hollow|l-sit|^wall sit|burpees|mountain climbers|jumping jacks|dead bug|bird-dog|russian twist|nordic curl|dragon flag|frog pumps|donkey kicks|fire hydrant/i, m => m], [/^chaise/i, "Chaise"], [/^relevé/i, "Relevés"], [/^épaulé/i, "Épaulé"], [/^extension de hanche/i, "Hanche"], [/squat gobelet/i, "Gobelet"], [/bulgare/i, "Bulgares"], [/squat/i, "Squat"], [/roumain|jambes tendues/i, "Roumain"], [/soulevé/i, "Soulevé"], [/shrug/i, "Shrugs"], [/swing/i, "Swing"], [/arnold/i, "Arnold"], [/militaire/i, "Militaire"], [/^développé.*épaules/i, "Épaules"], [/^développé.*incliné/i, "Incliné"], [/^développé.*décliné/i, "Décliné"], [/^développé couché/i, "Couché"], [/^barre au front/i, "Au front"], [/kickback/i, "Kickback"], [/^extension.*(triceps|nuque)/i, "Triceps"], [/mollet/i, "Mollets"], [/lombaire/i, "Lombaires"], [/rowing menton/i, "Menton"], [/^fente/i, "Fentes"]];
 const salleCourt = nom => { for (const [r, v] of SALLE_NOMS) { const m = nom.match(r); if (m) return typeof v === "string" ? v : svMaj(m[0]); } return nom.split(/[ ,(]/)[0]; };
 /* Le nom d'une puce : sans le matériel, quand le poste le dit déjà. */
-const sallePuce = (nom, k) => { const n = nom.replace(/ \(.*\)$/, ""); return k === "tirage" || k === "ardoise" ? n : n.replace(/( à la| aux)? (barre(?! hexa)|haltères?)(?= |,|$)/, ""); };
+const sallePuce = (nom, k) => { const n = nom.replace(/ \(.*\)$/, "").replace(/^Soulevé de terre à la barre hex.*/, "Barre hexagonale"); return k === "tirage" || k === "ardoise" ? n : n.replace(/( à la| aux)? (barre(?! hexa)|haltères?)(?= |,|$)/, ""); };
 /* Ce que tu as choisi pour ta salle : { ok : décors pris, deco : ceux qui sont posés, exos : l'exercice de chaque poste }. */
 const SALLE_CLE = "gymcoach.salle";
 /* Une donnée abîmée (sauvegarde retouchée à la main) n'empêche jamais la salle de s'ouvrir. */
@@ -57,20 +78,25 @@ function salleDonnees() {
     const t = Math.min(Date.now(), x.fin - 1);
     return { nom: x.nom, lettre: x.lab, court: x.court, fin: x.fin, n: h.slice(avant, i).filter(r => r.date >= x.t).length, best: { ...best }, charges: [...charges].sort((a, b) => a - b), carats, serie: salleSerie(gs, t), semaine: gs.perWeek.get(weekKey(t)) || 0, objectif: gs.objectif(weekKey(t)), ici: t < x.fin - 1 };
   });
-  return { ids, choix, mois, objectif: gs.goal };
+  return { ids, choix, mois, fois, objectif: gs.goal };
 }
 /* Les disques d'un côté : du plus lourd au plus léger, arrondis vers le bas si la charge ne tombe pas juste. */
 function salleDisques(b, id) {
-  if (!b) return []; let r = (versAff(b.poids) - poidsBarre(id)) / 2; const out = [];
-  for (const d of DISQUES()) while (r >= d - .01 && out.length < 7) { out.push(d); r -= d; }
+  return b ? salleEmpile((versAff(b.poids) - poidsBarre(id)) / 2) : [];
+}
+function salleEmpile(r) {
+  const out = []; for (const d of DISQUES()) while (r >= d - .01 && out.length < 7) { out.push(d); r -= d; }
   return out;
 }
+const salleVal = b => !b ? "Pas encore" : b.poids ? fmtPoids(b.poids) : b.reps ? `${b.reps} rép.` : salleTemps(b.secondes);
 const salleRecord = (k, m, D) => m.best[D.ids[k]] || null;
 const salleTemps = s => s < 60 ? `${s} s` : fmtSec(s).replace(/^0/, "");
 function salleScene(m, D) {
-  const R = k => salleRecord(k, m, D), fin = D.mois[D.mois.length - 1], t = R("tirage"), a = R("halteres"), n = m.charges.length, rang = a ? m.charges.indexOf(a.poids) : -1;
+  const R = k => salleRecord(k, m, D), fin = D.mois[D.mois.length - 1], a = R("halteres"), n = m.charges.length, rang = a ? m.charges.indexOf(a.poids) : -1;
   const sans = [...D.choix.ardoise].sort((x, y) => (y.id === D.ids.ardoise) - (x.id === D.ids.ardoise)).filter(e => m.best[e.id]).slice(0, 4);
-  return { squat: salleDisques(R("squat"), D.ids.squat), couche: salleDisques(R("couche"), D.ids.couche), terre: salleDisques(R("terre"), D.ids.terre), plaques: t ? Math.max(1, Math.min(16, Math.round(t.poids / Math.max(5, salleRecord("tirage", fin, D).poids / 16)))) : 0,
+  /* Sans record, le poste garde son matériel de base, vide ; le râtelier et le mur n'ont rien à montrer. */
+  const postes = Object.fromEntries(Object.keys(SALLE_POSTES).map(k => [k, !R(k) && (k === "halteres" || k === "ardoise") ? { type: null } : salleCharge(D.ids[k], k, R(k), fin.best[D.ids[k]])]));
+  return { postes,
     paires: Math.min(12, n), paire: rang < 0 ? -1 : n > 12 ? Math.round(rang / (n - 1) * 11) : rang, ardoise: sans.map(e => { const b = m.best[e.id]; return { nom: salleCourt(e.nom), val: b.poids ? `+${fmtNb(versAff(b.poids))} ${uPoids()}` : b.reps ? String(b.reps) : salleTemps(b.secondes), ici: e.id === D.ids.ardoise }; }), serie: m.serie, semaine: m.semaine, carats: m.carats };
 }
 
@@ -145,18 +171,35 @@ function renderSalle() {
   p.classList.remove("decore");
   p.innerHTML = `<div class="sa-scene"><svg class="sa-attente" viewBox="-100 -78 200 150" aria-hidden="true"><path d="M-88 -8 0 43 88 -8 0 -59Z"/><path d="M-88 -8v-48L0 -107v48ZM88 -8v-48L0 -107v48Z" transform="translate(0 30) scale(1 .98)"/></svg><div class="sa-tags"></div>
       <button type="button" class="sa-deco-b" data-sa="deco" aria-label="Décorer ta salle" hidden>${icon("roller")}</button>
-      <div class="sa-fiche" hidden><div class="sa-tete"><h3></h3><button type="button" class="sa-ic" data-sa="va"></button><button type="button" class="sa-ic" data-sa="tout" aria-label="Revoir toute la salle">${icon("x")}</button></div><p aria-live="polite"></p><div class="sa-exos" role="group" aria-label="Exercice affiché ici"></div></div></div>
+      <div class="sa-fiche" hidden><div class="sa-tete"><h3></h3><button type="button" class="sa-ic" data-sa="va"></button><button type="button" class="sa-ic" data-sa="tout" aria-label="Revoir toute la salle">${icon("x")}</button></div><p aria-live="polite"></p></div></div>
+      <div class="sa-exos" role="group" aria-label="Exercice affiché ici" hidden></div>
     <div class="sa-bac" hidden></div>
     ${vide ? `<div class="sv-rien"><p>Elle t'attend. Ta première séance chargera ces barres.</p><button class="btn btn-primary" data-go-seance>${icon("play")} Commencer</button></div>` : `
     <div class="sa-ligne"><strong id="sa-mois" aria-live="polite"></strong>${N > 2 ? `<button type="button" class="sv-lien" data-sa="film">Revoir depuis ${debut}</button>` : ""}</div>
     ${N > 1 ? `<div id="sa-regle"></div>` : `<p class="sa-mot">Chaque mois restera en mémoire : tu pourras revoir ta salle grandir.</p>`}
+    <section class="sa-vitrine" hidden><h2>Ton matériel</h2><div class="sa-grille"></div></section>
     <div class="sa-verrou" hidden><span class="prem-pastille">${icon("gem")} Premium</span><p>Remonte jusqu'à ta première séance.</p><button class="btn btn-primary btn-sm" type="button" data-premium-pour="analyses">Débloquer</button></div>`}`;
   const S = salle = { D, m, libre, vue: null, regle: null, film: 0, touche: false, zone: null, essai: {}, vus: new Map() }, $ = s => p.querySelector(s), scene = $(".sa-scene"), tags = $(".sa-tags"), fiche = $(".sa-fiche"), T = {};
   for (const k of [...Object.keys(SALLE_POSTES), "pierre", "plante", "semaine"]) { const b = document.createElement("button"); b.type = "button"; b.dataset.objet = k; b.innerHTML = "<span></span>"; tags.append(b); T[k] = b; }
   const remplit = k => {
-    const x = salleMots(k, D.mois[S.m], D), va = fiche.querySelector("[data-sa=va]"), exos = fiche.querySelector(".sa-exos"), l = D.choix[k] || []; fiche.querySelector("h3").textContent = x.titre; fiche.querySelector("p").innerHTML = x.txt; va.hidden = !x.va; if (x.va) { va.innerHTML = icon(x.va[2]); va.setAttribute("aria-label", x.va[1]); va.dataset.va = x.va[0]; }
-    exos.hidden = l.length < 2; if (fiche.dataset.objet !== k) { fiche.dataset.objet = k; exos.innerHTML = l.length < 2 ? "" : l.map(e => `<button type="button" data-exo="${esc(e.id)}">${esc(sallePuce(e.nom, k))}</button>`).join(""); exos.scrollLeft = 0; }
+    const x = salleMots(k, D.mois[S.m], D), va = fiche.querySelector("[data-sa=va]"), exos = $(".sa-exos"), l = D.choix[k] || []; fiche.querySelector("h3").textContent = x.titre; fiche.querySelector("p").innerHTML = x.txt; va.hidden = !x.va; if (x.va) { va.innerHTML = icon(x.va[2]); va.setAttribute("aria-label", x.va[1]); va.dataset.va = x.va[0]; }
+    exos.hidden = l.length < 2; if (fiche.dataset.objet !== k) { fiche.dataset.objet = k; exos.innerHTML = l.length < 2 ? "" : l.map(e => `<button type="button" data-exo="${esc(e.id)}"><span class="sa-mat"></span><span>${esc(sallePuce(e.nom, k))}</span><small></small></button>`).join(""); exos.scrollLeft = 0; }
+    exos.querySelectorAll("button").forEach(b => { b.lastChild.textContent = salleVal(D.mois[S.m].best[b.dataset.exo]); S.peint(b.firstChild, b.dataset.exo, k); });
     exos.querySelectorAll("button").forEach(b => { const ici = b.dataset.exo === D.ids[k]; b.setAttribute("aria-pressed", ici); if (ici) exos.scrollTo({ left: b.offsetLeft - (exos.clientWidth - b.offsetWidth) / 2, behavior: "smooth" }); });
+  };
+  /* Une vignette : le matériel de l'exercice, photographié dans la scène avec la charge du mois affiché. Une par image, pour que le doigt ne sente rien. */
+  const attente = []; let peintre = 0;
+  const peindre = () => { peintre = 0; if (salle !== S || !S.vue) return; const x = attente.shift(); if (!x) return; if (x.z.isConnected && x.z.dataset.cle === x.cle) { const c = document.createElement("canvas"); c.width = c.height = 200; S.vue.photo("materiel", x.o.type, c, x.o); S.vus.set(x.cle, c); x.z.replaceChildren(c); } peintre = requestAnimationFrame(peindre); };
+  S.peint = (z, id, k) => {
+    if (!S.vue) return; const o = salleCharge(id, k, D.mois[S.m].best[id], D.mois[N - 1].best[id]), cle = "mat " + JSON.stringify(o); if (z.dataset.cle === cle) return; z.dataset.cle = cle;
+    const deja = S.vus.get(cle); if (deja && !deja.isConnected) return z.replaceChildren(deja); if (deja) { const c = document.createElement("canvas"); c.width = c.height = 200; c.getContext("2d").drawImage(deja, 0, 0); return z.replaceChildren(c); }
+    attente.push({ z, cle, o }); peintre ||= requestAnimationFrame(peindre);
+  };
+  /* Tous les exercices qui ont un record ce mois-là, du plus fait au moins fait. */
+  S.vitrine = () => {
+    const v = $(".sa-vitrine"), m = D.mois[S.m], L = Object.entries(D.choix).flatMap(([k, l]) => l.map(e => ({ ...e, k }))).filter(e => m.best[e.id]).sort((a, b) => D.fois.get(b.id) - D.fois.get(a.id)); if (!v) return; v.hidden = !S.vue || L.length < 2; if (v.hidden) return;
+    const g = v.lastChild, cle = L.map(e => e.id).join(); if (g.dataset.cle !== cle) { g.dataset.cle = cle; g.innerHTML = L.map(e => `<button type="button" data-vit="${esc(e.id)}" data-poste="${e.k}"><span class="sa-mat"></span><span>${esc(sallePuce(e.nom, "ardoise"))}</span><small></small></button>`).join(""); }
+    [...g.children].forEach((b, i) => { b.lastChild.textContent = salleVal(m.best[L[i].id]); S.peint(b.firstChild, L[i].id, L[i].k); });
   };
   S.dire = () => {
     const x = D.mois[S.m]; if ($("#sa-mois")) $("#sa-mois").textContent = x.nom;
@@ -164,8 +207,8 @@ function renderSalle() {
     for (const k in T) { const t = salleMots(k, x, D); T[k].firstChild.textContent = t.tag || t.titre; T[k].classList.toggle("muet", !t.tag); T[k].setAttribute("aria-label", `${t.titre}. ${t.txt.replace(/<[^>]+>/g, "")}`); }
     const k = S.vue?.choix(); if (k) remplit(k);
   };
-  S.va = (i, vite) => { S.m = i; S.vue?.mois(salleScene(D.mois[i], D), vite); S.dire(); };
-  S.montre = k => { if (!k && fiche.contains(document.activeElement)) T[fiche.dataset.objet]?.focus({ preventScroll: true }); fiche.hidden = !k; $(".sa-deco-b").hidden = !!k || !S.vue || !!S.zone; if (k) remplit(k); };
+  S.va = (i, vite) => { S.m = i; S.vue?.mois(salleScene(D.mois[i], D), vite); S.dire(); clearTimeout(S.expo); S.expo = setTimeout(() => { if (salle === S) S.vitrine(); }, 220); };
+  S.montre = k => { if (!k && fiche.contains(document.activeElement)) T[fiche.dataset.objet]?.focus({ preventScroll: true }); fiche.hidden = !k; if (!k) $(".sa-exos").hidden = true; $(".sa-deco-b").hidden = !!k || !S.vue || !!S.zone; if (k) remplit(k); };
   S.stop = () => { clearInterval(S.film); S.film = 0; const b = $("[data-sa=film]"); if (b) b.textContent = `Revoir depuis ${debut}`; };
   if ($("#sa-regle")) {
     const top = Math.max(1, ...D.mois.map(x => x.n)), verrou = $(".sa-verrou");
@@ -178,14 +221,14 @@ function renderSalle() {
   /* La scène 3D : le moteur puis le décor, à la première ouverture. Sans carte graphique, les mêmes records en liste. */
   const pal = palettePierre(document.documentElement), sansScene = () => { S.vue = null; salleBac(null); scene.classList.add("sans3d"); scene.innerHTML = `<ul class="sa-liste"></ul>`; S.liste = scene.firstChild; S.dire(); };
   if (!(window.pierre3dOk && pierre3dOk())) return sansScene();
-  vue3dChargerMoteur().then(() => chargeScript("js/salle3d.js", () => window.monterSalle)).then(() => {
+  vue3dChargerMoteur().then(() => chargeScript("js/materiel3d.js", () => window.materiel3d)).then(() => chargeScript("js/salle3d.js", () => window.monterSalle)).then(() => {
     if (salle !== S || !scene.isConnected) return;
     const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true"); scene.prepend(c);
     S.vue = monterSalle(c, { decor: salleDecor(), deco: salleHabits(), unite: uPoids(), disques: DISQUES().map(d => [d, couleurDisque(d)]), ampoules: Math.max(1, Math.min(7, D.objectif)), gemme: { faces: Strates.facettes(pal.forme), couleurs: [pal.c1, pal.c2, pal.c3] },
       auChoix: k => { haptique("selection"); S.montre(k); }, auZone: (z, deja) => { haptique(z === "coin" && !deja ? "leger" : "selection"); if (deja ? z !== S.zone : z !== "coin") salleBac(z); },
       auPerdu: () => { if (salle !== S) return; if (++sallePannes > 2) return sansScene(); setTimeout(() => { if (salle === S && !document.getElementById("panel-salle").classList.contains("hidden")) renderSalle(); }, 500); },
       auCadre({ loupe, tags: L }) { const o = S.zone ? 0 : Math.max(0, 1 - loupe * 2.2); tags.style.opacity = o; tags.style.visibility = o > .02 ? "visible" : "hidden"; for (const k in T) { const [x, y] = L[k]; T[k].style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; } } });
-    S.vue.mois(salleScene(D.mois[S.m], D), true); $(".sa-deco-b").hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => scene.classList.add("prete")));
+    S.vue.mois(salleScene(D.mois[S.m], D), true); $(".sa-deco-b").hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => { scene.classList.add("prete"); S.vitrine(); }));
   }).catch(e => { console.warn(e); if (salle === S && scene.isConnected) sansScene(); });
 }
 
@@ -197,7 +240,7 @@ function salleBac(z) {
   if (!z) { if (avant && S.vue) { S.essai = {}; S.vue.decore(salleHabits()); S.vue.vise(null); if (bac.contains(document.activeElement)) b.focus({ preventScroll: true }); } bac.innerHTML = ""; return; }
   S.stop(); S.vue.vise(z);
   if (!avant) {
-    p.querySelector(".sa-fiche").hidden = true;
+    p.querySelector(".sa-fiche").hidden = p.querySelector(".sa-exos").hidden = true;
     bac.innerHTML = `<div class="sa-ligne"><strong aria-live="polite"></strong><span class="sa-bourse" title="Tes étoiles">★ <b class="op-etoiles-n">${nbEtoiles()}</b></span><button type="button" class="btn btn-ghost btn-sm" data-sa="fini">Terminé</button></div>
       <div class="sa-zones" role="tablist" aria-label="Que changer">${Object.entries(SALLE_DECO).map(([k, d]) => `<button type="button" role="tab" data-zone="${k}" aria-label="${d.nom}" title="${d.nom}">${icon(d.ico)}</button>`).join("")}</div>
       <div class="sa-choix" role="radiogroup"></div><div class="sa-prix"></div>`;
@@ -233,6 +276,9 @@ document.getElementById("panel-salle").addEventListener("click", e => {
   const S = salle, b = e.target.closest("button"); if (!S || !b) return; const sa = b.dataset.sa;
   if (b.dataset.objet) S.vue ? S.vue.choisir(b.dataset.objet) : null;
   else if (b.dataset.exo) { const k = document.querySelector(".sa-fiche").dataset.objet; if (S.D.ids[k] === b.dataset.exo) return; haptique("selection"); salleNote(s => { s.exos[k] = b.dataset.exo; }); S.D.ids[k] = b.dataset.exo; S.va(S.m); }
+  else if (b.dataset.vit) {                                               // de la vitrine à la salle : l'objet se pose à sa place et on s'en approche
+    const k = b.dataset.poste, id = b.dataset.vit; haptique("selection"); if (S.D.ids[k] !== id) { salleNote(s => { s.exos[k] = id; }); S.D.ids[k] = id; S.va(S.m); }
+    document.querySelector("#panel-salle .sa-scene").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); S.vue.choisir(k); }
   else if (b.dataset.zone) { haptique("selection"); salleBac(b.dataset.zone); }
   else if (b.dataset.deco) salleEssaie(S.zone, b.dataset.deco);
   else if (sa === "deco") { haptique("selection"); salleBac(S.derniere || "murs"); }
