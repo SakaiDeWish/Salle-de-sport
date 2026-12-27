@@ -31,6 +31,18 @@ La phrase « Je veux prendre du muscle, en 3 séances par semaine, en salle » r
 
 Un pseudo unique par personne, sans distinguer majuscules ni accents. « Amis » : les deux se suivent. « À découvrir » dit toujours pourquoi (te suit déjà, même objectif, même rythme, pierre proche) et ne dit rien quand l'app ne sait rien. Côté serveur, `Club` doit fournir `membres`, `membre`, `chercher`, `decouvrir` et `pris`, et les demandes à accepter pour les profils privés.
 
+## S'entraîner avec les autres
+
+| Constat | Choix |
+|---|---|
+| Hevy compare deux personnes (séances, volume, exercices communs) et classe ses amis sur 38 exercices ([aide Hevy](https://help.hevyapp.com/hc/en-us/articles/38223346135191-How-to-Compare-Your-Progress-With-Friends-on-Hevy), [classement](https://www.hevyapp.com/features/gym-leaderboard/)). | Sur chaque profil, ses meilleures séries à côté des siennes. Le classement s'ouvre sur ses amis et se règle d'une phrase : « Je me compare à mes amis sur le squat ». |
+| OneRack et OutLift laissent choisir sa salle et s'y classer ([OneRack](https://apps.apple.com/us/app/id6741083045), [OutLift](https://apps.apple.com/app/id6760326192) ; dit par leurs éditeurs). | « Ma salle », facultative, écrite librement. |
+| Les fonctions de comparaison ont des effets inégaux, et une comparaison imposée fait fuir ([étude JMIR, 2023](https://humanfactors.jmir.org/2023/1/e41239/PDF), et une expérience de 2026 où le rang ne change pas l'envie de progresser : [JMIR](https://www.jmir.org/2026/1/e85823)). Lu dans les résumés. | La personne choisit avec qui et sur quoi. On montre une charge à viser à la prochaine séance, seulement si elle est à moins de 10 %. On peut ne pas y être. |
+
+Tout ce qu'on voit sert à s'entraîner : la séance de quelqu'un se refait avec ses propres charges, son programme se copie, sa salle se cherche.
+
+Records, programme et salle ne sont montrés qu'aux amis au départ (la salle dit où quelqu'un se trouve plusieurs fois par semaine). Côté serveur, c'est lui qui doit filtrer selon `voit`, jamais le téléphone : `membres`, `membre` et `classement(qui, quoi)` ne renvoient que ce que la personne a le droit de voir. `salles` propose les noms déjà écrits.
+
 ## Les avis
 
 Note de 1 à 5 et commentaire, un seul avis par personne et par programme, modifiable. Le tri « Les mieux notés » corrige les petites moyennes : deux avis à 5 ne passent pas devant cent avis à 4,8. Côté serveur : refuser qu'un auteur note son propre programme, filtrer les textes, et faire lire les signalements.

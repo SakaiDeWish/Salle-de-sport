@@ -9,7 +9,8 @@ const { ouvrir } = require('./lib.js');
   const court = '<div class="modal-header"><h2>Court</h2></div><p>Deux choix</p><button class="btn btn-primary">Oui</button>';
   for (const [w, h] of [[390, 844], [320, 568]]) { await p.setViewportSize({ width: w, height: h });
     for (const [n, f] of [['découvrir', () => ouvrirDecouvrir()], ['premium', () => ouvrirPremium()], ['signaler', () => ouvrirSignaler()], ['réglages', () => openSettings()], ['bibliothèque', () => activateView('bibliotheque')], ['nutrition', () => activateView('nutrition')], ['fiche', () => openExercise('tractions')], ['aperçu', () => apercuProgramme()], ['compte', () => compteOuvrir()]]) {
-      await p.evaluate(f); await att(850); const e = await etat(); verif(e && e.plein && e.haut === 0 && e.bas === 0 && e.croix && e.large <= 0 && e.plus === 'hidden', `${w} ${n} ` + JSON.stringify(e)); await ferme(); }
+      await p.evaluate(f); await att(850); let e = await etat(); for (let i = 0; i < 6 && e && e.haut !== 0; i++) { await att(250); e = await etat(); }      // machine chargée : l'ouverture dure plus longtemps
+      verif(e && e.plein && e.haut === 0 && e.bas === 0 && e.croix && e.large <= 0 && e.plus === 'hidden', `${w} ${n} ` + JSON.stringify(e)); await ferme(); }
     await p.evaluate(c => { document.getElementById('modal-content').innerHTML = c; openSheet(); }, court); await att(850); const e = await etat(); verif(e && !e.plein && e.bas === 0 && e.haut > h * .38 && e.defile <= 0 && e.croix, `${w} court ` + JSON.stringify(e)); 
     /* le contenu grandit : la fenêtre suit, puis prend tout l'écran */
     await p.evaluate(() => document.getElementById('modal-content').insertAdjacentHTML('beforeend', '<div style="height:60px"></div>')); await att(700); const g = await etat(); verif(!g.plein && Math.abs(e.haut - g.haut - 60) <= 2 && g.defile <= 0, `${w} suit ` + JSON.stringify(g));

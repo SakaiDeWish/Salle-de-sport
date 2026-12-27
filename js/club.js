@@ -4,23 +4,28 @@
      · les programmes d'abord, en rangées qui défilent : la phrase « Je veux… » règle la première, les autres vont par catégorie,
        celle de son objectif en tête ; chaque proposition dit pourquoi, sans pourcentage inventé ; rien ne défile tout seul ;
      · ils servent même seul ; les plus mis en favori passent devant, une place reste aux nouveaux ;
-     · le classement compte les carats GAGNÉS CETTE SEMAINE, dans un groupe de 30 du même niveau ; on n'y montre jamais
+     · le classement s'ouvre sur ses amis ; dans un groupe de 30 du même niveau, on n'y montre jamais
        les derniers, et on peut ne pas y être ;
      · les programmes se feuillettent en grandes images (façon Nike Training Club) ; le fil montre des séances avec image,
        chiffres et visages de ceux qui ont mis « Bravo » (façon Strava), sans classement des bravos ni commentaires au départ ;
      · tout contenu se signale, toute personne se bloque ; 15 ans minimum pour publier.
+   Les personnes (classement, profils, séances à refaire) : js/club-gens.js.
    Le serveur n'existe pas encore : ClubDemo joue son rôle avec des personnes inventées, et l'écran le dit. Le jour venu,
    on remplace `Club` par la vraie source, avec les mêmes fonctions. Dans l'app native, sans serveur, l'onglet reste caché.
    Photos : images/club (origine et licence dans SOURCES.md) ; aucun visage reconnaissable, et du matériel pour les images de profil.
-   `gymcoach.club` : { pseudo, visage: 0 à 7, "photo" ou null (la pierre), photo: la sienne en 192 px, rang: au classement, prive, favoris, bravos, suivis, masques, bloques, miens,
+   `gymcoach.club` : { pseudo, visage: 0 à 7, "photo" ou null (la pierre), photo: la sienne en 192 px, rang: au classement, prive, salle: où l'on s'entraîne, voit: { records, programme, salle } : "amis" au départ, "tous" ou "personne", favoris, bravos, suivis, masques, bloques, miens,
                      avis: [{ id du programme, n: 1 à 5, t: commentaire, d: date }], un seul par programme }
    ========================================================= */
 const CLUB_BUTS = { masse: "prise de muscle", force: "force", forme: "remise en forme" };
 const CLUB_CLE = "gymcoach.club", CLUB_VISAGES = 8;
 const clubPhotoOk = s => typeof s === "string" && s.length < 2e5 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
+const clubPlat = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const clubMemeSalle = (a, b) => { const x = t => clubPlat(t || "").replace(/[^a-z0-9]+/g, " ").trim(); return !!x(a) && x(a) === x(b); };
+const clubForce = s => s.p ? s.p * (1 + s.r / 30) : s.r;                    // charge et répétitions en un seul nombre, comme les records de l'app
+const CLUB_VOIT = [["amis", "Mes amis"], ["tous", "Tout le monde"], ["personne", "Personne"]];
 const clubImg = n => `images/club/${n}.webp`;
 const clubEtat = () => { const o = loadJSON(CLUB_CLE, null) || {}, l = v => Array.isArray(v) ? v : [];
-  return { pseudo: typeof o.pseudo === "string" ? o.pseudo : "", photo: clubPhotoOk(o.photo) ? o.photo : "", visage: Number.isInteger(o.visage) && o.visage >= 0 && o.visage < CLUB_VISAGES || o.visage === "photo" && clubPhotoOk(o.photo) ? o.visage : null, rang: o.rang !== false, prive: !!o.prive, suivis: l(o.suivis), favoris: l(o.favoris), bravos: l(o.bravos), masques: l(o.masques), bloques: l(o.bloques), miens: l(o.miens).filter(m => m && m.c), avis: l(o.avis).filter(a => a && typeof a.id === "string" && a.n >= 1 && a.n <= 5) }; };
+  return { pseudo: typeof o.pseudo === "string" ? o.pseudo : "", photo: clubPhotoOk(o.photo) ? o.photo : "", visage: Number.isInteger(o.visage) && o.visage >= 0 && o.visage < CLUB_VISAGES || o.visage === "photo" && clubPhotoOk(o.photo) ? o.visage : null, rang: o.rang !== false, prive: !!o.prive, salle: typeof o.salle === "string" ? o.salle.slice(0, 60) : "", voit: Object.fromEntries(["records", "programme", "salle"].map(k => [k, o.voit && ["tous", "personne"].includes(o.voit[k]) ? o.voit[k] : "amis"])), suivis: l(o.suivis), favoris: l(o.favoris), bravos: l(o.bravos), masques: l(o.masques), bloques: l(o.bloques), miens: l(o.miens).filter(m => m && m.c), avis: l(o.avis).filter(a => a && typeof a.id === "string" && a.n >= 1 && a.n <= 5) }; };
 const clubEcrire = o => saveJSON(CLUB_CLE, { ...clubEtat(), ...o });
 const clubBascule = (cle, id) => { const l = clubEtat()[cle], y = l.includes(id); clubEcrire({ [cle]: y ? l.filter(x => x !== id) : [...l, id] }); return !y; };
 /* Carats gagnés depuis lundi. */
@@ -48,16 +53,31 @@ const ClubDemo = (function () {
     P("d13", "epaule", "Épaules solides", 5, { objectif: "masse", niveau: "intermediaire", jours: 4, priorite: "epaules" }, 176, 45, 50, "Beaucoup de tirages, pour des épaules qui tiennent."),
     P("d14", "aube", "Le corps avant le café", 8, { objectif: "forme", niveau: "debutant", jours: 2, materiel: "corps", duree: 30 }, 61, 38, 9, "Deux matins par semaine, chez soi.")];
   const fil = [
-    { id: "f1", auteur: G[3], il: "il y a 2 h", type: "seance", titre: "Bas du corps", img: "squat", chiffres: [["Temps", "58 min"], ["Volume", "7,4 t"], ["Séries", "18"]], carats: 2, mot: "Enfin 100 kg au squat.", bravos: [0, 7, 4, 9] },
+    { id: "f1", auteur: G[3], il: "il y a 2 h", type: "seance", titre: "Bas du corps", img: "squat", chiffres: [["Temps", "58 min"], ["Volume", "7,4 t"], ["Séries", "18"]], carats: 2, exos: [{ id: "squat-barre", n: 5, r: 5, p: 92.5 }, { id: "presse-a-cuisses", n: 4, r: 8, p: 90 }, { id: "leg-extension", n: 4, r: 12, p: 25 }, { id: "leg-curl", n: 5, r: 10, p: 20 }], mot: "Enfin plus de 90 kg au squat, cinq fois cinq.", bravos: [0, 7, 4, 9] },
     { id: "f2", auteur: G[8], il: "il y a 5 h", type: "programme", prog: "d6", bravos: [2, 5] },
     { id: "f3", auteur: G[0], il: "hier", type: "palier", titre: "Taillée", etape: 2, bravos: [1, 3, 5, 6, 8] },
-    { id: "f4", auteur: G[1], il: "hier", type: "seance", titre: "Haut du corps", img: "mains", chiffres: [["Temps", "44 min"], ["Volume", "5,1 t"], ["Séries", "15"]], carats: 3, mot: "", bravos: [3, 9, 0] },
-    { id: "f5", auteur: G[7], il: "il y a 2 jours", type: "seance", titre: "Soulevé de terre", img: "sol", chiffres: [["Temps", "39 min"], ["Volume", "3,8 t"], ["Séries", "14"]], carats: 1, mot: "Avec Camille et Salomé, ça passe plus vite.", bravos: [8, 5] }];
+    { id: "f4", auteur: G[1], il: "hier", type: "seance", titre: "Haut du corps", img: "mains", chiffres: [["Temps", "44 min"], ["Volume", "5,1 t"], ["Séries", "15"]], carats: 3, exos: [{ id: "developpe-couche-barre", n: 4, r: 8, p: 60 }, { id: "rowing-barre", n: 4, r: 10, p: 45 }, { id: "developpe-militaire", n: 3, r: 8, p: 30 }, { id: "curl-barre", n: 4, r: 11, p: 15 }], mot: "", bravos: [3, 9, 0] },
+    { id: "f5", auteur: G[7], il: "il y a 2 jours", type: "seance", titre: "Soulevé de terre", img: "sol", chiffres: [["Temps", "39 min"], ["Volume", "3,8 t"], ["Séries", "14"]], carats: 1, exos: [{ id: "souleve-de-terre", n: 5, r: 3, p: 130 }, { id: "rowing-barre", n: 5, r: 6, p: 45 }, { id: "leg-curl", n: 4, r: 10, p: 12.5 }], mot: "Avec Camille et Salomé, ça passe plus vite.", bravos: [8, 5] }];
   /* Toutes les personnes de l'aperçu : but, rythme, et si elles te suivent. L'auteur d'un programme a le but et le rythme de son programme. */
   const NOMS = ["Lina", "Théo", "nora.lift", "Bastien", "Maëlle", "Tom_B", "sami.k", "Jade", "Hugo L.", "Anaïs", "Rayan", "Eva", "Paul-É.", "Mina", "Axel", "Zoé B.", "Nils", "Louna", "Idris", "Clara", "Gab", "Manon", "Élio", "Sarah", "Victor", "Nour", "Malo", "Alix", "Ismaël"];
   const M = [...G, ...NOMS.filter(n => !G.some(g => g.nom === n)).map((nom, k) => ({ nom, carats: 40 + k * 73 % 560, visage: (k + 3) % CLUB_VISAGES }))];
   M.forEach((m, k) => { const p = progs.find(x => x.auteur === m); Object.assign(m, { but: p ? p.params.objectif : ["masse", "forme", "force"][k % 3], jours: p ? p.params.jours : 2 + k % 4, teSuit: k % 4 === 0, abonnes: 12 + k * 37 % 210, suit: 8 + k * 23 % 90 }); });
-  const plat = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const plat = clubPlat;
+  /* Leur salle, leur régularité, le programme suivi et leurs meilleures séries : inventés, mais cohérents entre eux (qui a plus de carats soulève plus lourd). */
+  const SALLES = ["Le Hangar, Lyon", "Salle du Canal, Paris", "Atelier Fonte, Nantes", "La Grange, Lille"];
+  const MAX = { "squat-barre": 115, "developpe-couche-barre": 85, "souleve-de-terre": 145, "developpe-militaire": 52, "rowing-barre": 82, "hip-thrust": 135, "presse-a-cuisses": 190, "souleve-terre-roumain": 115, "tirage-vertical": 75, "leg-extension": 65, "leg-curl": 50, "curl-barre": 42, "tractions": 8, "dips-pectoraux": 12 }, CORPS = ["tractions", "dips-pectoraux"];
+  const SEANCES = [["Haut du corps", ["developpe-couche-barre", "rowing-barre", "developpe-militaire", "tirage-vertical"]], ["Bas du corps", ["squat-barre", "presse-a-cuisses", "leg-curl", "leg-extension"]], ["Corps entier", ["squat-barre", "developpe-couche-barre", "rowing-barre"]], ["Dos et biceps", ["tractions", "rowing-barre", "tirage-vertical", "curl-barre"]], ["Pectoraux et épaules", ["developpe-couche-barre", "developpe-militaire", "dips-pectoraux"]]];
+  const rond = (id, x) => Math.max(["squat-barre", "developpe-couche-barre", "souleve-de-terre", "rowing-barre", "hip-thrust", "souleve-terre-roumain"].includes(id) ? 20 : 10, Math.round(x / 2.5) * 2.5);
+  const faites = (m, l) => l.map((id, i) => { const rec = m.records[id], r = [5, 8, 10, 12][i]; return { id, n: 4, r: rec.p ? r : Math.max(3, Math.round(rec.r * .7)), p: rec.p ? rond(id, clubForce(rec) * .84 / (1 + r / 30)) : 0 }; });
+  M.forEach((m, k) => {
+    const f = .55 + .75 * Math.sqrt(m.carats / 1300), jour = new Date().getDate(), pr = progs.find(x => x.auteur === m) || (k % 5 !== 2 && progs.find(x => x.params.objectif === m.but && x.params.jours === m.jours));
+    const records = Object.fromEntries(Object.entries(MAX).map(([id, b], i) => { const v = b * f * (1 + ((k * 31 + i * 17) % 25 - 12) / 100), r = [3, 5, 6, 8][(k + i) % 4]; return [id, CORPS.includes(id) ? { p: 0, r: Math.max(1, Math.round(v)) } : { p: rond(id, v / (1 + r / 30)), r }]; }));
+    Object.assign(m, { records, salle: k % 6 === 5 ? "" : SALLES[k * 3 % 4], prog: pr ? pr.id : null, semaines: 1 + Math.min(Math.round(m.carats / 18), k * 5 % 23 + 2), mois: Math.max(1, Math.round(m.jours * jour / 7 * (.75 + k % 3 * .12))), voit: { records: k % 5 !== 3, programme: k % 7 !== 6, salle: k % 3 !== 2 } });
+  });
+  /* Une séance publiée ne peut pas dépasser le record de la même personne. */
+  fil.forEach(f => (f.exos || []).forEach(x => { const o = f.auteur.records, s = { p: x.p, r: x.r }; if (clubForce(s) >= clubForce(o[x.id])) o[x.id] = s; }));
+  /* Ce qu'une personne a réservé à ses amis ne sort pas d'ici. */
+  const vue = m => { const ami = clubAmi(m), v = k => ami || m.voit[k]; return { ...m, records: v("records") ? m.records : null, salle: v("salle") ? m.salle : "", prog: v("programme") ? m.prog : null }; };
   /* Notes : [moyenne, nombre] et les commentaires (qui, note, quand, texte). */
   const notes = {
     d1: [4.7, 96, [[9, 5, "il y a 3 jours", "Mon squat a repris après des mois au même poids."], [1, 4, "il y a 2 semaines", "Très bien, mais compte une bonne heure par séance."], [6, 5, "il y a 1 mois", ""]]],
@@ -92,29 +112,32 @@ const ClubDemo = (function () {
     noter(id, n, t) { clubEcrire({ avis: [...clubEtat().avis.filter(a => a.id !== id), ...(n ? [{ id, n, t, d: Date.now() }] : [])] }); },
     ouvrir(id) { const m = clubEtat().miens.find(x => x.id === id), p = progs.find(x => x.id === id); return partageProgramme(m ? m.c : partageCompact({ ...generateProgram(p.params), nom: p.nom })); },
     /* Les personnes : ni celles qu'on a bloquées, ni celles qu'on a signalées. */
-    membres() { const e = clubEtat(); return M.filter(m => !e.bloques.includes(m.nom) && !e.masques.includes("@" + m.nom)); },
+    membres() { const e = clubEtat(); return M.filter(m => !e.bloques.includes(m.nom) && !e.masques.includes("@" + m.nom)).map(vue); },
     membre(nom) {
-      const m = this.membres().find(x => x.nom === nom); if (!m) return null; const k = M.indexOf(m), n = clubEtat().suivis.includes(nom) ? 1 : 0;
-      const vues = this.fil().filter(f => f.auteur.nom === nom && f.type === "seance").map(f => ({ titre: f.titre, il: f.il, chiffres: f.chiffres }));
-      const autres = ["Haut du corps", "Bas du corps", "Corps entier", "Dos et biceps", "Pectoraux et triceps"], quand = ["il y a 3 jours", "il y a 5 jours", "il y a 1 semaine"];
-      for (let i = 0; vues.length < 3; i++) vues.push({ titre: autres[(k + i) % 5], il: quand[i], chiffres: [["Temps", `${34 + (k * 7 + i * 11) % 32} min`], ["Séries", String(12 + (k + i * 3) % 9)]] });
-      return { ...m, abonnes: m.abonnes + n, seances: vues, programmes: this.programmes("aimes").filter(p => !p.moi && p.auteur.nom === nom) };
+      const m = this.membres().find(x => x.nom === nom); if (!m) return null; const k = M.findIndex(x => x.nom === nom), n = clubEtat().suivis.includes(nom) ? 1 : 0;
+      const vues = this.fil().filter(f => f.auteur.nom === nom && f.type === "seance").map(f => ({ titre: f.titre, il: f.il, chiffres: f.chiffres, exos: f.exos })), quand = ["il y a 3 jours", "il y a 5 jours", "il y a 1 semaine"];
+      const sans = l => m.records ? l : l.map(x => ({ ...x, p: 0 }));
+      for (let i = 0; vues.length < 3; i++) { const s = SEANCES[(k + i) % SEANCES.length], exos = faites(M[k], s[1]); vues.push({ titre: s[0], il: quand[i], chiffres: [["Temps", `${34 + (k * 7 + i * 11) % 32} min`], ["Séries", String(exos.reduce((t, x) => t + x.n, 0))]], exos }); }
+      return { ...m, abonnes: m.abonnes + n, seances: vues.map(x => ({ ...x, exos: sans(x.exos) })), programmes: this.programmes("aimes").filter(p => !p.moi && p.auteur.nom === nom), suitProg: m.prog && this.programmes("aimes").find(p => p.id === m.prog) || null };
     },
+    salles() { return SALLES; },
     /* Par pseudo, sans tenir compte des accents ni des majuscules : les pseudos qui commencent ainsi d'abord. */
-    chercher(t) { const q = plat(t); return q ? this.membres().filter(m => plat(m.nom).includes(q)).sort((a, b) => plat(b.nom).startsWith(q) - plat(a.nom).startsWith(q) || plat(a.nom).localeCompare(plat(b.nom))) : []; },
+    chercher(t) { const q = plat(t); return q ? this.membres().filter(m => plat(m.nom).includes(q) || q.length > 2 && plat(m.salle).includes(q)).map(m => plat(m.nom).includes(q) ? m : { ...m, raison: esc(m.salle) }).sort((a, b) => plat(b.nom).startsWith(q) - plat(a.nom).startsWith(q) || plat(a.nom).localeCompare(plat(b.nom))) : []; },
     /* Qui suivre : la raison est toujours dite, et jamais inventée quand l'app ne sait rien de toi. */
     decouvrir() {
       const e = clubEtat(), p = loadJSON(STORAGE_KEYS.profil, null) || {}, mien = maPierre().etape;
       return this.membres().filter(m => !e.suivis.includes(m.nom)).map(m => {
-        const but = !!p.objectif && m.but === p.objectif, jours = !!p.jours && m.jours === Number(p.jours), pierre = etatPierre(m.carats).etape === mien;
-        return { ...m, n: (m.teSuit ? 4 : 0) + (but ? 3 : 0) + (jours ? 2 : 0) + (pierre ? 1 : 0), raison: m.teSuit ? "Te suit déjà" : but && jours ? "Même objectif et même rythme que toi" : but ? "Même objectif que toi" : jours ? "Même rythme que toi" : pierre ? "Une pierre proche de la tienne" : "" };
+        const la = !!m.salle && clubMemeSalle(m.salle, e.salle), but = !!p.objectif && m.but === p.objectif, jours = !!p.jours && m.jours === Number(p.jours), pierre = etatPierre(m.carats).etape === mien;
+        return { ...m, n: (la ? 6 : 0) + (m.teSuit ? 4 : 0) + (but ? 3 : 0) + (jours ? 2 : 0) + (pierre ? 1 : 0), raison: la ? "S'entraîne dans ta salle" : m.teSuit ? "Te suit déjà" : but && jours ? "Même objectif et même rythme que toi" : but ? "Même objectif que toi" : jours ? "Même rythme que toi" : pierre ? "Une pierre proche de la tienne" : "" };
       }).sort((a, b) => b.n - a.n).slice(0, 8);
     },
     pris(nom) { const q = plat(nom); return M.some(m => plat(m.nom) === q); },
-    classement() {
-      const moi = clubMaSemaine(), j = (new Date().getDay() + 6) % 7 + 1;
-      const e = clubEtat(), l = NOMS.map((nom, k) => ({ nom, visage: M.find(m => m.nom === nom).visage, n: Math.round((18 - k * .6) * Math.min(1, j / 5)) })).filter(x => !e.bloques.includes(x.nom) && !e.masques.includes("@" + x.nom));
-      if (e.rang) l.push({ ...clubMoi(), nom: e.pseudo || "Toi", n: moi, moi: true });
+    /* Avec qui : amis, salle ou niveau (30 personnes). Sur quoi : les carats de la semaine, les séances du mois, ou un exercice. */
+    classement(qui = "niveau", quoi = "semaine") {
+      const e = clubEtat(), j = (new Date().getDay() + 6) % 7 + 1, avec = { amis: clubAmi, salle: m => m.salle && clubMemeSalle(m.salle, e.salle), niveau: m => NOMS.includes(m.nom) }[qui];
+      const exo = quoi !== "semaine" && quoi !== "mois", val = m => quoi === "semaine" ? { n: Math.round((NOMS.includes(m.nom) ? 18 - NOMS.indexOf(m.nom) * .6 : 4 + m.carats % 9) * Math.min(1, j / 5)) } : quoi === "mois" ? { n: m.mois } : m.records && m.records[quoi] ? { s: m.records[quoi], n: clubForce(m.records[quoi]) } : null;
+      const l = this.membres().filter(avec).map(m => { const v = val(m); return v && { nom: m.nom, visage: m.visage, carats: m.carats, ...v }; }).filter(Boolean), mien = exo && clubMesRecords()[quoi];
+      if (e.rang && (!exo || mien)) l.push({ ...clubMoi(), nom: e.pseudo || "Toi", moi: true, ...(exo ? { s: mien, n: clubForce(mien) } : { n: quoi === "mois" ? this.defi().fait : clubMaSemaine() }) });
       l.sort((a, b) => b.n - a.n || (b.moi ? 1 : 0) - (a.moi ? 1 : 0)); return l.map((x, k) => ({ ...x, r: k + 1 }));
     },
     fil() { return [...publies, ...garde(fil)].map(f => ({ ...f, prog: f.prog && progs.find(p => p.id === f.prog), bravos: libres(f.bravos || []) })); },
@@ -223,17 +246,6 @@ function clubAimer(b) {
   if (clubVue.cat === "favoris") { renderClub(); return; }
   document.querySelectorAll("#club-contenu .cl-coeur").forEach(c => { if (c.dataset.id !== id || !p) return; c.setAttribute("aria-pressed", String(on)); c.setAttribute("aria-label", `${on ? "Retirer des favoris" : "Mettre en favori"}, ${p.favoris} favoris`); c.querySelector("span").textContent = p.favoris; });
 }
-function clubClassement() {
-  const l = Club.classement(), moi = l.find(x => x.moi), fin = 7 - (new Date().getDay() + 6) % 7, haut = 5, e = etatPierre(maPierre().carats);
-  const ligne = x => `<li class="cl-rang${x.moi ? " moi" : ""}"><b>${x.r <= 15 ? x.r : ""}</b><button type="button" class="cl-lien" ${x.moi ? `data-cl="profil"` : `data-cl="personne" data-nom="${esc(x.nom)}"`}>${clubVisage(x)}<span>${esc(x.nom)}</span></button><em>${x.n} ct</em></li>`;
-  /* Les cinq premiers, puis soi et la personne juste devant. Passé la 15e place, le rang ne s'écrit plus : il décourage sans aider. */
-  const pres = moi && moi.r > haut ? l.filter(x => x.r > haut && x.r >= moi.r - 1 && x.r <= moi.r) : [], devant = moi && moi.r > 1 ? l[moi.r - 2] : null;
-  return `<div class="cl-banniere"><img class="cl-fond" src="${clubImg("salle")}" alt="" decoding="async"><div><h2>Groupe ${e.nom}</h2><p>30 personnes de ton niveau. ${fin === 1 ? "Dernier jour" : `Encore ${fin} jours`}, puis les 5 premières montent d'un groupe.</p></div></div>
-    <ol class="cl-rangs">${l.slice(0, haut).map(ligne).join("")}${pres.length ? `${pres[0].r > haut + 1 ? `<li class="cl-saut" aria-hidden="true">···</li>` : ""}${pres.map(ligne).join("")}` : ""}</ol>
-    ${moi ? `<p class="cl-note">${devant ? `Encore ${devant.n - moi.n + 1} carat${devant.n - moi.n ? "s" : ""} pour passer devant ${esc(devant.nom)}.` : "Tu es en tête de ton groupe."}</p>` : `<p class="cl-note">Tu n'apparais pas dans le classement.</p>`}
-    <div class="cl-regle"><p>On compte les carats gagnés depuis lundi : 1 par séance, 1 par progrès, et le bonus de ta série. Chacun repart de zéro la semaine suivante.</p>
-      <button type="button" class="btn btn-ghost btn-sm" data-cl="rang">${moi ? "Ne plus y apparaître" : "Rejoindre le classement"}</button></div>`;
-}
 function clubDefi() {
   const d = Club.defi(), pc = Math.min(100, Math.round(d.fait / d.but * 100));
   return `<section class="cl-defi"><h2>12 séances en ${esc(d.mois)}</h2><p>${d.fait >= d.but ? "C'est fait. Bravo." : d.fait ? `Tu en as fait ${d.fait}.` : "La première compte déjà."} Ensemble, ${d.groupe} ce mois-ci.</p>
@@ -247,6 +259,7 @@ function clubPost(f, e) {
       ${f.moi ? "" : clubSuivreBtn(f.auteur.nom)}${clubPlus(f.id, f.auteur.nom, f.moi)}</header>
     ${f.titre && f.type === "seance" ? `<h3>${esc(f.titre)}</h3>` : ""}${f.mot ? `<p>${esc(f.mot)}</p>` : ""}
     ${f.chiffres ? `<dl class="cl-chiffres">${f.chiffres.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}${f.carats ? `<div><dt>Carats</dt><dd class="ct">+${f.carats}</dd></div>` : ""}</dl>` : ""}
+    ${f.exos ? `<button type="button" class="cl-exos-lien" data-cl="seance" data-id="${f.id}" data-nom="${esc(f.auteur.nom)}"><span>${f.exos.slice(0, 2).map(x => esc(clubExo(x.id).nom)).join(", ")}${f.exos.length > 2 ? ` et ${f.exos.length - 2} autre${f.exos.length > 3 ? "s" : ""}` : ""}</span>${icon("chevron-right")}</button>` : ""}
     ${img ? `<img class="cl-image" src="${img}" alt="${f.src ? "Photo publiée" : ""}" loading="lazy" decoding="async">` : ""}
     ${f.prog ? `<p>A proposé un programme</p><button type="button" class="cl-carte" data-cl="voir" data-id="${f.prog.id}"><img class="cl-fond" src="${clubImg(f.prog.img)}" alt="" loading="lazy" decoding="async"><strong>${esc(f.prog.nom)}</strong>${icon("chevron-right")}</button>` : ""}
     ${f.type === "palier" ? `<div class="cl-palier">${miniPierre(f.etape)}<p>Sa pierre est maintenant <strong>${f.titre}</strong></p></div>` : ""}
@@ -258,11 +271,11 @@ const clubAmi = m => m.teSuit && clubEtat().suivis.includes(m.nom);
 const clubLien = nom => { const m = Club.membres().find(x => x.nom === nom), on = clubEtat().suivis.includes(nom); return { on, mot: !on ? "Suivre" : m && m.teSuit ? "Ami" : "Suivi" }; };
 const clubSuivreBtn = (nom, cl = "") => { const s = clubLien(nom); return `<button type="button" class="cl-suivre${cl}" data-cl="suivre" data-nom="${esc(nom)}" aria-pressed="${s.on}">${s.mot}</button>`; };
 const clubBut = m => { const t = CLUB_BUTS[m.but]; return `${t[0].toUpperCase()}${t.slice(1)}, ${m.jours} séances par semaine`; };
-const clubPersonne = (m, sous) => `<li><button type="button" class="cl-lien" data-cl="personne" data-nom="${esc(m.nom)}">${clubVisage(m, "grand")}<span><strong>${esc(m.nom)}</strong><small>${sous || clubBut(m)}</small></span></button>${clubSuivreBtn(m.nom)}</li>`;
+const clubPersonne = (m, sous) => `<li><button type="button" class="cl-lien" data-cl="personne" data-nom="${esc(m.nom)}">${clubVisage(m, "grand")}<span><strong>${esc(m.nom)}</strong><small>${sous || clubBut(m).replace(" par semaine", "")}</small></span></button>${clubSuivreBtn(m.nom)}</li>`;
 const clubGens = (l, f = () => "") => `<ul class="cl-gens">${l.map(m => clubPersonne(m, f(m))).join("")}</ul>`;
 function clubListe() {
   const e = clubEtat(), q = clubVue.cherche.trim(), qui = clubVue.qui;
-  if (q) { const l = Club.chercher(q); return l.length ? clubGens(l) : `<p class="cl-vide">Personne sous ce pseudo.</p>`; }
+  if (q) { const l = Club.chercher(q); return l.length ? clubGens(l, m => m.raison || "") : `<p class="cl-vide">Personne sous ce pseudo, ni dans cette salle.</p>`; }
   if (qui === "decouvrir") { const l = Club.decouvrir(); return l.length ? clubGens(l, m => m.raison) : `<p class="cl-vide">Tu suis déjà tout le monde.</p>`; }
   const gens = qui === "tous" ? [] : Club.membres().filter(m => qui === "amis" ? clubAmi(m) : e.suivis.includes(m.nom)), noms = gens.map(m => m.nom);
   if (qui !== "tous" && !gens.length) return `<p class="cl-vide">${qui === "amis" ? "Un ami est une personne que tu suis et qui te suit aussi." : "Tu ne suis encore personne."}</p><button type="button" class="btn btn-ghost cl-large" data-cl="qui" data-k="decouvrir">Trouver des personnes</button>`;
@@ -271,7 +284,7 @@ function clubListe() {
     ${l.map(f => clubPost(f, e)).join("") || `<p class="cl-vide">Rien de publié pour l'instant.</p>`}`;
 }
 function clubFil() {
-  return `<div class="cl-barre rang-loupe${clubVue.cherche ? " ouverte" : ""}">${loupeHtml("cl-cherche", "Chercher un pseudo", "Chercher un pseudo", clubVue.cherche, `maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"`)}
+  return `<div class="cl-barre rang-loupe${clubVue.cherche ? " ouverte" : ""}">${loupeHtml("cl-cherche", "Un pseudo, une salle", "Chercher un pseudo ou une salle", clubVue.cherche, `maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"`)}
       <button type="button" class="btn btn-primary btn-sm" data-cl="publier">${icon("plus")} Publier</button></div>
     <div class="cl-tris" id="cl-qui" role="group" aria-label="Afficher"${clubVue.cherche.trim() ? " hidden" : ""}>${[["tous", "Tout"], ["amis", "Amis"], ["suivis", "Suivis"], ["decouvrir", "À découvrir"]].map(([k, n]) => `<button type="button" class="chip${clubVue.qui === k ? " active" : ""}" data-cl="qui" data-k="${k}" aria-pressed="${clubVue.qui === k}">${n}</button>`).join("")}</div>
     <div id="cl-liste" aria-live="polite">${clubListe()}</div>`;
@@ -279,16 +292,6 @@ function clubFil() {
 /* Seule la liste se redessine pendant la frappe : le champ garde le clavier ouvert. */
 document.addEventListener("input", e => { if (e.target.id !== "cl-cherche") return; clubVue.cherche = e.target.value; document.getElementById("cl-qui").hidden = !!clubVue.cherche.trim(); document.getElementById("cl-liste").innerHTML = clubListe(); });
 document.addEventListener("keydown", e => { if (e.target.id === "cl-cherche" && e.key === "Enter") e.target.blur(); });
-/* Le profil de quelqu'un. */
-let clubVu = null;
-function clubMembre(nom) {
-  const m = Club.membre(nom); if (!m) { toast("Ce profil n'est plus visible.", 2500); return; } clubVu = nom; const e = etatPierre(m.carats);
-  clubFeuille(esc(m.nom), clubBut(m), `<div class="cl-membre"><div class="cl-membre-tete">${clubVisage(m, "tres-grand")}<div>${clubSuivreBtn(m.nom, " btn btn-ghost")}${m.teSuit ? `<small>Te suit</small>` : ""}</div>${clubPlus("@" + m.nom, m.nom)}</div>
-      <dl class="cl-chiffres"><div><dt>Abonnés</dt><dd id="cl-abonnes">${m.abonnes}</dd></div><div><dt>Suivis</dt><dd>${m.suit}</dd></div><div><dt>Carats</dt><dd class="ct">${m.carats.toLocaleString("fr-FR")}</dd></div></dl>
-      <div class="cl-palier">${miniPierre(e.etape)}<p>Pierre <strong>${e.nom.toLowerCase()}</strong><br><small>${palierPierre(e)}</small></p></div>
-      ${m.programmes.length ? `<h3>Ses programmes</h3><ul class="cl-file">${m.programmes.map(p => clubMini(p)).join("")}</ul>` : ""}
-      <h3>Ses dernières séances</h3><ul class="cl-seances">${m.seances.map(s => `<li><span><strong>${esc(s.titre)}</strong><small>${s.il}</small></span><span>${s.chiffres.map(([k, v]) => k === "Séries" ? `${v} séries` : v).join(", ")}</span></li>`).join("")}</ul></div>`);
-}
 /* Suivre se change sur place, partout où la personne apparaît : rien ne saute sous le doigt, et un oubli se rattrape. */
 function clubSuivre(nom) {
   clubBascule("suivis", nom); haptique("selection"); const s = clubLien(nom);
@@ -366,7 +369,9 @@ function clubProfil() {
       <fieldset class="cl-choix-visage"><legend>Ton image</legend>${[null, ...Array(CLUB_VISAGES).keys()].map(k => `<label><input type="radio" name="visage" value="${k ?? ""}" aria-label="${k === null ? "Ma pierre" : `Image ${k + 1}`}"${e.visage === k ? " checked" : ""}>${clubVisage({ visage: k, carats: maPierre().carats })}</label>`).join("")}
         <label class="cl-ma-photo" id="cl-ma-photo"${e.photo ? "" : " hidden"}><input type="radio" name="visage" value="photo" aria-label="Ma photo"${e.visage === "photo" ? " checked" : ""}><span class="cl-visage"><img src="${e.photo}" alt=""></span></label>
         <label class="cl-ajout"><input type="file" name="portrait" accept="image/*" aria-label="Choisir une photo"><span class="cl-visage">${icon("camera")}</span></label></fieldset>
-      <label class="set-row set-check"><span class="set-lab">Apparaître au classement<span class="set-sub">Ton pseudo et tes carats de la semaine</span></span><input type="checkbox" name="rang"${e.rang ? " checked" : ""}></label>
+      ${neuf ? `<p class="cl-prive">${icon("lock")} Tes records, ton programme et ta salle ne sont montrés qu'à tes amis. Ça se change dans ton profil.</p>` : `<label class="sg-champ">Ta salle de sport<input type="text" name="salle" maxlength="60" autocomplete="off" list="cl-salles" value="${esc(e.salle)}" placeholder="Nom et ville, si tu veux"></label><datalist id="cl-salles">${Club.salles().map(x => `<option value="${esc(x)}">`).join("")}</datalist>
+      <h3 class="cl-bloques-titre">Qui peut voir</h3>${[["records", "Mes records"], ["programme", "Mon programme"], ["salle", "Ma salle"]].map(([k, n]) => `<label class="cl-voit"><span>${n}</span><select name="voit-${k}" class="set-select">${CLUB_VOIT.map(([v, t]) => `<option value="${v}"${e.voit[k] === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>`).join("")}`}
+      <label class="set-row set-check"><span class="set-lab">Apparaître au classement<span class="set-sub">Ton pseudo, tes carats et tes séances</span></span><input type="checkbox" name="rang"${e.rang ? " checked" : ""}></label>
       <label class="set-row set-check"><span class="set-lab">Profil privé<span class="set-sub">Seules les personnes que tu acceptes voient ton fil</span></span><input type="checkbox" name="prive"${e.prive ? " checked" : ""}></label>
       ${neuf ? `<label class="set-row set-check"><span class="set-lab">J'ai 15 ans ou plus, et je respecte les règles<span class="set-sub">Pas de nudité, pas d'insultes, pas de produits dopants, et seulement tes propres photos</span></span><input type="checkbox" class="coche" name="regles"></label>` : ""}
       <p class="part-etat" id="cl-etat" role="status"></p>
@@ -469,7 +474,7 @@ document.getElementById("modal-content").addEventListener("submit", e => {
     if (!/^[\p{L}\p{N} ._-]{2,20}$/u.test(p)) { dit("2 à 20 lettres, chiffres, points ou tirets."); f.pseudo.focus(); return; }
     if (p !== clubEtat().pseudo && Club.pris(p)) { dit("Ce pseudo est déjà pris."); f.pseudo.focus(); return; }
     if (neuf && !f.regles.checked) { dit("Il faut avoir 15 ans et accepter les règles."); return; }
-    clubEcrire({ pseudo: p, photo: clubPortrait ?? clubEtat().photo, visage: f.visage.value === "" ? null : f.visage.value === "photo" ? "photo" : Number(f.visage.value), rang: f.rang.checked, prive: f.prive.checked });
+    clubEcrire({ pseudo: p, photo: clubPortrait ?? clubEtat().photo, visage: f.visage.value === "" ? null : f.visage.value === "photo" ? "photo" : Number(f.visage.value), rang: f.rang.checked, prive: f.prive.checked, ...(neuf ? {} : { salle: f.salle.value.trim().replace(/\s+/g, " "), voit: Object.fromEntries(["records", "programme", "salle"].map(k => [k, f.elements["voit-" + k].value])) }) });
     const suite = clubEnsuite; clubEnsuite = null; renderClub(); if (neuf && suite) suite(); else clubFini(neuf ? `Bienvenue, ${p}.` : "Profil enregistré.");
   } else if (f.id === "cl-avis-form") {
     e.preventDefault(); const n = Number(f.elements.n.value); if (!n) { dit("Choisis une note, de 1 à 5 étoiles."); return; }
