@@ -42,7 +42,7 @@ function badgesMesures() {
       for (const s of ex.sets) {
         m.reps += s.reps || 0; if (s.rir != null) m.rir++;
         if (s.reps && s.poids) m.max[id] = Math.max(m.max[id] || 0, s.poids);
-        if (s.reps) m.repsMax[id] = Math.max(m.repsMax[id] || 0, s.reps); else m.tenue = Math.max(m.tenue, s.secondes || 0);
+        if (s.reps) m.repsMax[id] = Math.max(m.repsMax[id] || 0, s.reps); else if (!s.tour) m.tenue = Math.max(m.tenue, s.secondes || 0);
       }
     }
   }
@@ -100,7 +100,7 @@ function computeBadges() {
     B("mieux-50", 9, "arrow-up", "Toujours plus", "Progresser pendant 50 séances", mieux, 50),
     B("mieux-150", 18, "arrow-up", "Sans plafond", "Progresser pendant 150 séances", mieux, 150),
     B("a-l-ecoute", 3, "message", "À l'écoute", "Noter ta réserve sur 100 séries", m.rir, 100)]);
-  const max = id => m.max[id] || 0, p = v => fmtPoids(v);
+  const fm = figMeilleurs(), figs = FIGURES.map(f => figEtat(f, fm, {})), max = id => m.max[id] || 0, p = v => fmtPoids(v);
   famille("force", () => [
     B("banc-60", 5, "g-pectoraux", "Banc solide", `${p(60)} au développé couché à la barre`, max("developpe-couche-barre"), 60, kg),
     B("banc-100", 14, "g-pectoraux", "Banc d'acier", `${p(100)} au développé couché à la barre`, max("developpe-couche-barre"), 100, kg),
@@ -110,6 +110,9 @@ function computeBadges() {
     B("sdt-180", 14, "g-dos", "Dos d'acier", `${p(180)} au soulevé de terre`, max("souleve-de-terre"), 180, kg),
     B("tractions-10", 6, "arrow-up", "Au-dessus de la barre", "10 tractions dans une même série", m.repsMax["tractions"] || 0, 10),
     B("pompes-30", 4, "dumbbell", "Trente d'un coup", "30 pompes dans une même série", m.repsMax["pompes"] || 0, 30),
+    B("figure-etape", 3, "arrow-up", "Première marche", "Franchir une étape d'une figure", figs.reduce((n, e) => n + e.n, 0), 1, oui),
+    B("figure-1", 10, "star", "Figure libre", "Obtenir une figure au poids du corps", figs.filter(e => e.fait).length, 1, oui),
+    B("figure-5", 22, "star", "Roi de la barre", "Obtenir 5 figures au poids du corps", figs.filter(e => e.fait).length, 5),
     B("tenue-60", 3, "timer", "Minute de fer", "Tenir une position 1 minute", m.tenue, 60, { u: "s" }),
     B("tenue-120", 8, "timer", "Statue", "Tenir une position 2 minutes", m.tenue, 120, { u: "s" })]);
   famille("volume", () => [

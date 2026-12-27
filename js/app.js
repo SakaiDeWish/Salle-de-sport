@@ -219,7 +219,7 @@ function bindCardClicks(container) {
 }
 
 /* État local de la bibliothèque (filtre favoris) */
-/* 182 cartes d'un coup, c'est 11 000 px de défilement : on en montre LIB_PAGE, puis « Afficher la suite ». */
+/* Plus de 200 cartes d'un coup, c'est 11 000 px de défilement : on en montre LIB_PAGE, puis « Afficher la suite ». */
 const LIB_PAGE = 48;
 const libState = { favOnly: false, shown: LIB_PAGE };
 
@@ -291,7 +291,7 @@ searchInput.addEventListener("input", refiltre);
 function findAlternatives(ex, count = 2) {
   const fav = (typeof getFavorites === "function") ? new Set(getFavorites()) : new Set();
   return allExercisesForUI()
-    .filter(e => e.groupe === ex.groupe && e.id !== ex.id)
+    .filter(e => e.groupe === ex.groupe && e.id !== ex.id && (!e.figure || ex.figure))
     .map(e => {
       let score = 0;
       if (e.materiel !== ex.materiel) score += 2;
@@ -676,7 +676,8 @@ function renderProgram(pr) {
   const materielLabels = {
     salle: "Salle de sport complète",
     halteres: "Haltères + banc",
-    corps: "Poids du corps"
+    corps: "Poids du corps",
+    rue: "Barres de street workout"
   };
 
   /* Les programmes sont rangés en dossiers : l'actif ouvert, les autres fermés. Chaque séance

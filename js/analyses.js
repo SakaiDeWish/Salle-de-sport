@@ -9,8 +9,8 @@ function analysesDonnees() {
   for (const r of h) for (const ex of (r.exercises || [])) {
     const meilleur = Math.max(0, ...(ex.sets || []).map(e1rmDe).filter(v => v));
     if (!meilleur) continue;
-    if (!parEx.has(ex.exId)) parEx.set(ex.exId, { nom: ex.nom, pts: [] });
-    parEx.get(ex.exId).pts.push({ date: r.date, poids: Math.round(meilleur * 10) / 10, deload: !!r.deload });
+    if (!parEx.has(exoCle(ex))) parEx.set(exoCle(ex), { nom: ex.nom, pts: [] });
+    parEx.get(exoCle(ex)).pts.push({ date: r.date, poids: Math.round(meilleur * 10) / 10, deload: !!r.deload });
   }
   return { h, parEx };
 }

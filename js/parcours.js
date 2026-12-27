@@ -25,7 +25,8 @@
   const MATERIELS = [
     ["salle", "Salle complète", "Barres, machines et poulies."],
     ["halteres", "Haltères et banc", "Un équipement simple, à la maison."],
-    ["corps", "Poids du corps", "Aucun matériel."]
+    ["corps", "Rien, à la maison", "Poids du corps seulement."],
+    ["rue", "Barres au parc", "Street workout et figures."]
   ];
   /* Ce que l'on fait du programme : toute cette partie se passe d'un geste. */
   const VOIES = [

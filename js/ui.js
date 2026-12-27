@@ -291,15 +291,16 @@ document.addEventListener("click", e => {
 
 /* ==================== STATISTIQUES PAR EXERCICE ==================== */
 /* Tout est recalculé depuis l'historique : aucune stat stockée en double. */
-function exerciseStats(exId) {
+function exerciseStats(exId, lieu) {                                       // `lieu` : une seule salle (js/salles.js), undefined comprise ; sans deuxième argument, tout
   const h = (typeof getHistory === "function" ? getHistory() : [])
     .slice().sort((a, b) => a.date - b.date);
   const out = { seances: 0, series: 0, reps: 0, volume: 0, best: null, points: [], parPoids: [] };
   const byWeight = new Map();   // poids -> { reps, sets, repsMax }
+  const tri = arguments.length > 1;
   for (const r of h) {
     let dayMax = null, seen = false;
     for (const ex of r.exercises || []) {
-      if (ex.exId !== exId) continue;
+      if (ex.exId !== exId || tri && ex.lieu !== lieu) continue;
       seen = true;
       for (const s of ex.sets) {
         out.series++;
@@ -464,7 +465,7 @@ function evolutionChart(points, { w = 320, h = 132, unit = "kg" } = {}) {
 
 /* Bloc « mes stats » d'un exercice : replié par défaut, chiffres expliqués */
 function exerciseStatsBlock(ex) {
-  const s = exerciseStats(ex.id);
+  const ou = lieuxDe(ex.id), s = ou.length > 1 ? exerciseStats(ex.id, ou[0].lieu) : exerciseStats(ex.id);        // plusieurs salles : la dernière où tu l'as fait
   if (s.seances === 0) {
     return `<div class="disc-flat">
       <p class="disc-what">Tes statistiques personnelles sur ce mouvement apparaîtront ici
@@ -474,7 +475,7 @@ function exerciseStatsBlock(ex) {
   const summary = `<span class="disc-title">Mes stats</span>
     <span class="disc-meta">${s.best ? `record ${fmtPoids(s.best.poids)} × ${s.best.reps}` : s.series + " séries"},
     ${s.seances} séance${s.seances > 1 ? "s" : ""}</span>`;
-  const detail = `
+  const detail = `${ou.length > 1 ? lieuxHtml(ex.id, ou[0].lieu) + `<p class="exs-cap">À ${esc(lieuNom(ou[0].lieu))}, la dernière fois</p>` : ""}
     ${s.points.length >= 2 ? `<p class="exs-cap">Poids maximum par séance</p>${evolutionChart(s.points)}` : ""}
     ${s.parPoids.length ? `<p class="exs-cap">Répétitions par charge</p>${repsPerWeightChart(s.parPoids)}` : ""}
     <div class="exs-grid">

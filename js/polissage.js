@@ -28,6 +28,7 @@ const bonusSerie = n => n <= 0 ? 0 : n < 5 ? n : n < 12 ? 5 : n < 26 ? 6 : n < 5
 
 /* Le meilleur d'une série : 1RM estimé si elle est chargée, sinon les répétitions, sinon la durée. */
 function valeurSerie(s) {
+  if (s.tour) return null;                                                          // un tour de circuit : durée et répétitions imposées, ni record ni progrès
   if (s.poids > 0 && s.reps > 0) return ["kg", s.poids * (1 + s.reps / 30)];
   if (s.reps > 0) return ["reps", s.reps];
   return s.secondes > 0 ? ["s", s.secondes] : null;
@@ -37,7 +38,7 @@ function meilleurs(exercices) {
   const m = new Map();
   for (const ex of exercices || []) for (const s of ex.sets || []) {
     const v = s && valeurSerie(s); if (!v) continue;
-    const cle = (ex.exId || ex.nom) + "|" + v[0];
+    const cle = exoCle(ex) + "|" + v[0];
     if (v[1] > (m.get(cle) || 0)) m.set(cle, v[1]);
   }
   return m;
@@ -67,7 +68,7 @@ function caratsParSeance(historique) {
 /* Pendant la séance : cette série fait-elle mieux que tout l'historique de l'exercice ? */
 function serieEnProgres(ex, serie) {
   const v = valeurSerie(serie); if (!v) return false;
-  const cle = (ex.exId || ex.nom) + "|" + v[0], avant = meilleurs(historiquePierre().filter(Boolean).flatMap(r => r.exercises || [])).get(cle);
+  const cle = exoCle(ex) + "|" + v[0], avant = meilleurs(historiquePierre().filter(Boolean).flatMap(r => r.exercises || [])).get(cle);
   return avant != null && v[1] > avant + 1e-6;
 }
 function etatPierre(carats) {

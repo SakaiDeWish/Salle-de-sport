@@ -222,8 +222,16 @@ function chooseSplit(jours, niveau, splitPref, repartition) {
 const EQUIPMENT_POOLS = {
   salle: ["barre", "halteres", "machine", "poulie", "poids-du-corps"],
   halteres: ["halteres", "poids-du-corps"],
-  corps: ["poids-du-corps"]
+  corps: ["poids-du-corps"],
+  rue: ["poids-du-corps"]                     // barres de street workout
 };
+/* Au poids du corps, mais pas sans une barre, des appuis hauts ou un accessoire : absents d'un programme « à la maison ».
+   Le tirage horizontal reste : une table solide suffit. */
+const IL_FAUT_UNE_BARRE = new Set(["tractions", "tractions-supination", "tractions-lestees", "tractions-negatives", "tractions-explosives", "suspension-barre", "muscle-up",
+  "releve-jambes-suspendu", "dips-pectoraux", "roulette-abdos", "l-sit-leste", "marche-laterale-elastique"]);
+const PAS_DANS_LA_RUE = new Set(["roulette-abdos", "marche-laterale-elastique", "tractions-lestees", "l-sit-leste"]);
+/* Une figure s'apprend (js/figures.js) : elle n'arrive jamais au hasard dans un programme. */
+const faisableAvec = (e, materiel) => !e.figure && (EQUIPMENT_POOLS[materiel] || EQUIPMENT_POOLS.salle).includes(e.materiel) && !(materiel === "corps" && IL_FAUT_UNE_BARRE.has(e.id)) && !(materiel === "rue" && PAS_DANS_LA_RUE.has(e.id));
 
 /* Niveaux d'exercices accessibles selon le niveau du pratiquant */
 const LEVEL_POOLS = {
@@ -347,10 +355,9 @@ function generateProgram(params) {
   const capDuree = capExosPourDuree(duree, objectif);
   const maxExos = Math.min(LEVEL_VOLUME[niveau], capDuree);
 
-  const allowedMateriel = EQUIPMENT_POOLS[materiel];
   const allowedNiveaux = LEVEL_POOLS[niveau];
   const pool = getAllExercises().filter(e =>
-    allowedMateriel.includes(e.materiel) && allowedNiveaux.includes(e.niveau)
+    faisableAvec(e, materiel) && allowedNiveaux.includes(e.niveau)
   );
 
   const usedThisWeek = new Set();      // ids déjà placés cette semaine
@@ -362,14 +369,14 @@ function generateProgram(params) {
   if (priorite) groupesSemaine.add(priorite);
 
   function buildEntry(ex) {
-    const p = scheme[ex.type === "poly" ? "poly" : "iso"];
+    const p = scheme[ex.type === "poly" ? "poly" : "iso"], tenue = estStatique({ exId: ex.id });       // un maintien se compte en secondes
     return {
       exercice: ex,
       series: p.series,
-      reps: ex.id === "planche" ? "30-60 s" : p.reps,
+      reps: tenue ? (ex.niveau === "avance" ? "15-30 s" : "30-60 s") : p.reps,
       repos: p.repos,
-      rir: ex.id === "planche" ? null : (p.rir || null),
-      tempo: ex.id === "planche" ? null : (scheme.tempo || null),
+      rir: tenue ? null : (p.rir || null),
+      tempo: tenue ? null : (scheme.tempo || null),
       prioritaire: ex.groupe === priorite
     };
   }
@@ -491,6 +498,12 @@ function generateProgram(params) {
     }
     if (!ajoute) abandon.add(cibleG);
   }
+
+  /* Barres de rue : la figure du jour ouvre la séance, quand on est frais. */
+  if (materiel === "rue") days.forEach((d, i) => {
+    const f = figuresDuJour(dayTemplateKeys[i], niveau, i); d.exercices = d.exercices.filter(l => l.exercice.id !== f.ex.id); while (d.exercices.length >= Math.max(3, capParSeance)) d.exercices.pop();
+    d.exercices.unshift({ exercice: f.ex, series: f.series, reps: f.reps, repos: "2 min", rir: null, tempo: null, prioritaire: false });
+  });
 
   return {
     prenom,

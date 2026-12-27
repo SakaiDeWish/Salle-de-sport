@@ -360,7 +360,8 @@
           <select id="p-materiel" required>
             <option value="salle">Salle de sport complète</option>
             <option value="halteres">Haltères + banc (maison)</option>
-            <option value="corps">Poids du corps uniquement</option>
+            <option value="corps">Rien, à la maison</option>
+            <option value="rue">Barres de street workout (parc)</option>
           </select>
         </label>
         <label>
@@ -416,6 +417,7 @@
           <button class="btn btn-primary btn-lg" id="start-free">Démarrer une séance libre</button>
         </div>
         <div id="program-day-buttons" class="start-buttons"></div>
+          <div class="sans-poids"><button type="button" class="btn btn-ghost" data-ci="ouvrir"><svg class="icon" aria-hidden="true"><use href="#ic-timer"/></svg> Circuit</button><button type="button" class="btn btn-ghost" data-fg="ouvrir"><svg class="icon" aria-hidden="true"><use href="#ic-arrow-up"/></svg> Figures</button></div>
       </div>
 
       <section id="seance-history" class="custom-list"></section>
@@ -445,7 +447,7 @@
         <!-- État complet -->
         <div class="live-hdr-full"><div class="live-hdr-inner">
         <div class="live-title-row">
-          <h2 id="live-title" class="display-sm">Séance en cours</h2>
+          <div class="live-titre"><h2 id="live-title" class="display-sm">Séance en cours</h2><button type="button" class="live-salle" id="live-salle" data-sl="ouvrir"></button></div>
           <span id="live-carat" class="live-carat hidden" title="Tu as progressé : +1 carat" role="img" aria-label="Tu as progressé : un carat de plus"></span>
           <div class="live-title-actions">
             <button type="button" class="btn-ic" id="live-loupe" title="Chercher ou noter" aria-label="Chercher ou noter" aria-expanded="false" aria-controls="live-champ"><svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg></button>
@@ -786,6 +788,7 @@
   <script src="js/icons.js"></script>
   <script src="js/motion.js"></script>
   <script src="js/motion-ex.js"></script>
+<script src="js/data-rue.js"></script>
   <script src="js/vue3d.js"></script>
   <script src="js/program.js"></script>
   <script src="js/conseils.js"></script>
@@ -798,6 +801,9 @@
   <script src="js/appui.js"></script>
   <script src="js/stats-info.js"></script>
   <script src="js/pave.js"></script>
+  <script src="js/salles.js"></script>
+  <script src="js/figures.js"></script>
+  <script src="js/circuit.js"></script>
   <script src="js/regle.js"></script>
   <script src="js/polissage.js"></script>
   <script src="js/cycle.js"></script>

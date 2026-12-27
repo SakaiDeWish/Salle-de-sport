@@ -27,7 +27,7 @@ SÉANCE EN DIRECT
 • Une erreur ? Un bouton Annuler, et rien n'est perdu
 
 EXERCICES
-• 182 exercices expliqués : exécution, erreurs à éviter, muscles visés, schéma animé
+• 205 exercices expliqués : exécution, erreurs à éviter, muscles visés, schéma animé
 • Vue 3D à faire tourner du doigt, muscles sollicités en couleur (10 exercices gratuits, tous avec Premium)
 • Une molette sous le mannequin : tu fais avancer le mouvement et tu lis l'angle de l'articulation
 

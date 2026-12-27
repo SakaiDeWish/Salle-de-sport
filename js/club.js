@@ -178,7 +178,7 @@ const CLUB_ENVIES = {
 function clubEnvie() {
   if (clubVue.envie) return clubVue.envie;
   const p = loadJSON(STORAGE_KEYS.profil, null) || {}, ou = (k, v, d) => CLUB_ENVIES[k].some(x => x[0] === v) ? v : d;
-  return clubVue.envie = { but: ou("but", p.objectif, "masse"), jours: ou("jours", Math.min(5, Math.max(2, Number(p.jours) || 3)), 3), lieu: ou("lieu", p.materiel, "salle") };
+  return clubVue.envie = { but: ou("but", p.objectif, "masse"), jours: ou("jours", Math.min(5, Math.max(2, Number(p.jours) || 3)), 3), lieu: ou("lieu", p.materiel === "rue" ? "corps" : p.materiel, "salle") };
 }
 /* Le plus proche de la demande d'abord. Ce qui diffère est dit en toutes lettres. */
 function clubPourToi() {
@@ -369,7 +369,7 @@ function clubProfil() {
       <fieldset class="cl-choix-visage"><legend>Ton image</legend>${[null, ...Array(CLUB_VISAGES).keys()].map(k => `<label><input type="radio" name="visage" value="${k ?? ""}" aria-label="${k === null ? "Ma pierre" : `Image ${k + 1}`}"${e.visage === k ? " checked" : ""}>${clubVisage({ visage: k, carats: maPierre().carats })}</label>`).join("")}
         <label class="cl-ma-photo" id="cl-ma-photo"${e.photo ? "" : " hidden"}><input type="radio" name="visage" value="photo" aria-label="Ma photo"${e.visage === "photo" ? " checked" : ""}><span class="cl-visage"><img src="${e.photo}" alt=""></span></label>
         <label class="cl-ajout"><input type="file" name="portrait" accept="image/*" aria-label="Choisir une photo"><span class="cl-visage">${icon("camera")}</span></label></fieldset>
-      ${neuf ? `<p class="cl-prive">${icon("lock")} Tes records, ton programme et ta salle ne sont montrés qu'à tes amis. Ça se change dans ton profil.</p>` : `<label class="sg-champ">Ta salle de sport<input type="text" name="salle" maxlength="60" autocomplete="off" list="cl-salles" value="${esc(e.salle)}" placeholder="Nom et ville, si tu veux"></label><datalist id="cl-salles">${Club.salles().map(x => `<option value="${esc(x)}">`).join("")}</datalist>
+      ${neuf ? `<p class="cl-prive">${icon("lock")} Tes records, ton programme et ta salle ne sont montrés qu'à tes amis. Ça se change dans ton profil.</p>` : `<button type="button" class="cl-voit cl-salle-b" data-cl="ma-salle"><span>Ma salle préférée</span><em>${e.salle ? esc(e.salle) : "Choisir"}</em>${icon("chevron-right")}</button>
       <h3 class="cl-bloques-titre">Qui peut voir</h3>${[["records", "Mes records"], ["programme", "Mon programme"], ["salle", "Ma salle"]].map(([k, n]) => `<label class="cl-voit"><span>${n}</span><select name="voit-${k}" class="set-select">${CLUB_VOIT.map(([v, t]) => `<option value="${v}"${e.voit[k] === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>`).join("")}`}
       <label class="set-row set-check"><span class="set-lab">Apparaître au classement<span class="set-sub">Ton pseudo, tes carats et tes séances</span></span><input type="checkbox" name="rang"${e.rang ? " checked" : ""}></label>
       <label class="set-row set-check"><span class="set-lab">Profil privé<span class="set-sub">Seules les personnes que tu acceptes voient ton fil</span></span><input type="checkbox" name="prive"${e.prive ? " checked" : ""}></label>
@@ -443,6 +443,7 @@ document.addEventListener("click", async e => {
   else if (act === "cat") { const k = x.dataset.k; if (k) clubVue.haut = scrollY; clubVue.cat = k || null; if (k) clubVue.tri = { top: "aimes", neuf: "nouveaux" }[k] || "moment"; renderClub(); scrollTo({ top: k ? 0 : clubVue.haut, behavior: "instant" }); document.querySelector(k ? ".cl-grille-tete .cr-retour" : `.cl-tout[data-k="${clubVue.dernier}"]`)?.focus({ preventScroll: true }); if (k) clubVue.dernier = k; }
   else if (act === "bravo") { clubBascule("bravos", id); haptique("leger"); renderClub(); document.querySelector(`.cl-bravo[data-id="${id}"]`)?.focus({ preventScroll: true }); }
   else if (act === "profil") clubProfil();
+  else if (act === "ma-salle") ouvrirSalles(clubProfil);
   else if (act === "proposer") clubAvecProfil(clubProposer);
   else if (act === "publier") clubAvecProfil(clubPublier);
   else if (act === "qui") { clubVue.qui = x.dataset.k; renderClub(); document.querySelector(`[data-cl="qui"][data-k="${x.dataset.k}"]`).focus({ preventScroll: true }); }
@@ -474,7 +475,7 @@ document.getElementById("modal-content").addEventListener("submit", e => {
     if (!/^[\p{L}\p{N} ._-]{2,20}$/u.test(p)) { dit("2 à 20 lettres, chiffres, points ou tirets."); f.pseudo.focus(); return; }
     if (p !== clubEtat().pseudo && Club.pris(p)) { dit("Ce pseudo est déjà pris."); f.pseudo.focus(); return; }
     if (neuf && !f.regles.checked) { dit("Il faut avoir 15 ans et accepter les règles."); return; }
-    clubEcrire({ pseudo: p, photo: clubPortrait ?? clubEtat().photo, visage: f.visage.value === "" ? null : f.visage.value === "photo" ? "photo" : Number(f.visage.value), rang: f.rang.checked, prive: f.prive.checked, ...(neuf ? {} : { salle: f.salle.value.trim().replace(/\s+/g, " "), voit: Object.fromEntries(["records", "programme", "salle"].map(k => [k, f.elements["voit-" + k].value])) }) });
+    clubEcrire({ pseudo: p, photo: clubPortrait ?? clubEtat().photo, visage: f.visage.value === "" ? null : f.visage.value === "photo" ? "photo" : Number(f.visage.value), rang: f.rang.checked, prive: f.prive.checked, ...(neuf ? {} : { voit: Object.fromEntries(["records", "programme", "salle"].map(k => [k, f.elements["voit-" + k].value])) }) });
     const suite = clubEnsuite; clubEnsuite = null; renderClub(); if (neuf && suite) suite(); else clubFini(neuf ? `Bienvenue, ${p}.` : "Profil enregistré.");
   } else if (f.id === "cl-avis-form") {
     e.preventDefault(); const n = Number(f.elements.n.value); if (!n) { dit("Choisis une note, de 1 à 5 étoiles."); return; }
