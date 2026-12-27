@@ -6604,8 +6604,7 @@ html[data-sans-club] .tab[data-view="club"] { display: none; }
 .cl-noter input:checked ~ label { color: #f3c969; }
 .cl-noter input:focus-visible + label { outline: 2px solid var(--accent); border-radius: 12px; }
 /* Fenêtres */
-.cl-motifs button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 52px; border: 0; border-bottom: 1px solid var(--border); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.cl-motifs .icon { width: 18px; height: 18px; color: var(--text-soft); }
+.cl-part { opacity: .4; pointer-events: none; transition: opacity .2s; }
 .cl-choix { display: grid; gap: 10px; margin: 8px 0 14px; cursor: pointer; }
 .cl-choix > span { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; border: 1px dashed var(--border); border-radius: var(--radius-sm); font-weight: 600; }
 .cl-choix input:focus-visible + span { outline: 2px solid var(--accent); }

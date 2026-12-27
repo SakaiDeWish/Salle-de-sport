@@ -139,17 +139,23 @@ function fermeMenuIci(rendre = true) {
   a.finished.catch(() => {}).then(() => el.remove());
   if (rendre && retour && retour.isConnected) retour.focus({ preventScroll: true });
 }
-function ouvreMenuIci({ x, y, titre, items, retour }) {
+/* `pres` : le rectangle du bouton touché. Le menu se range alors contre lui, dessous, ou dessus si la place manque. */
+function ouvreMenuIci({ x, y, pres, titre, items, retour }) {
   fermeMenuIci(false);
   const el = document.createElement("div"); el.className = "mi";
   el.innerHTML = `<div class="mi-fond"></div><div class="mi-boite" role="menu" aria-label="${esc(titre)}"><p aria-hidden="true">${esc(titre)}</p>${items.map((t, k) =>
-    `<button type="button" role="${t.coche == null ? "menuitem" : "menuitemcheckbox"}"${t.coche == null ? "" : ` aria-checked="${t.coche}"`} data-k="${k}"${t.id ? ` data-act="${t.id}"` : ""}${t.rouge ? ' class="rouge"' : ""}>${icon(t.ic)}<span>${esc(t.mot)}</span>${t.coche ? icon("tick", "mi-coche") : ""}</button>`).join("")}</div>`;
+    `<button type="button" role="${t.coche == null ? "menuitem" : "menuitemcheckbox"}"${t.coche == null ? "" : ` aria-checked="${t.coche}"`} data-k="${k}"${t.id ? ` data-act="${t.id}"` : ""}${t.rouge ? ' class="rouge"' : ""}>${t.ic ? icon(t.ic) : ""}<span>${esc(t.mot)}</span>${t.coche ? icon("tick", "mi-coche") : ""}</button>`).join("")}</div>`;
   document.body.appendChild(el);
   const b = el.lastElementChild, w = b.offsetWidth, h = b.offsetHeight, W = innerWidth, H = innerHeight;
-  const g = Math.min(W - w - 10, Math.max(10, x - w / 2)), t = Math.min(H - h - 84, Math.max(64, y - 26));
-  b.style.cssText = `left:${g}px;top:${Math.max(10, t)}px;transform-origin:${x - g}px ${y - t}px`;
+  const place = r => {
+    if (r) { x = r.left + r.width / 2; y = r.top + r.height / 2; }
+    const g = Math.min(W - w - 10, Math.max(10, r ? r.right - w : x - w / 2));
+    const t = !r ? Math.min(H - h - 84, Math.max(64, y - 26)) : Math.max(10, r.bottom + 6 + h <= H - 84 ? r.bottom + 6 : r.top - 6 - h);
+    b.style.cssText = `left:${g}px;top:${Math.max(10, t)}px;transform-origin:${x - g}px ${y - t}px`;
+  };
+  place(pres);
   b.animate(iciCalme() ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: "scale(.4)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 230, easing: "cubic-bezier(.2,.9,.3,1.1)" });
-  menuIci = { el, retour };
+  menuIci = { el, retour, place: pres && place };
   b.addEventListener("click", e => { const k = e.target.closest("button"); if (!k || el.inert) return; fermeMenuIci(false); items[+k.dataset.k].fait(); });
   b.addEventListener("keydown", e => {
     const l = [...b.querySelectorAll("button")], k = l.indexOf(document.activeElement), d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
@@ -160,7 +166,14 @@ function ouvreMenuIci({ x, y, titre, items, retour }) {
   b.querySelector("button").focus({ preventScroll: true });
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape" && menuIci) { e.stopPropagation(); e.preventDefault(); fermeMenuIci(); } }, true);
-addEventListener("scroll", () => fermeMenuIci(false), { passive: true, capture: true });
+/* Rangé contre un bouton, le menu le suit si la page glisse encore (une photo finit de charger, l'élan du doigt) et part avec lui hors de l'écran. */
+addEventListener("scroll", () => {
+  const m = menuIci; if (m && m.place) {
+    if (!m.retour.isConnected) return;                                       // redessiné entre-temps : le menu reste où il est
+    const r = m.retour.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) { m.place(r); return; }
+  }
+  fermeMenuIci(false);
+}, { passive: true, capture: true });
 
 /* Le menu d'une ligne : ce qu'on peut faire de CETTE série, rien d'autre. */
 function menuLigne(ligne, x, y, retour) {
