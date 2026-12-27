@@ -21,7 +21,7 @@ const { chromium, EXE, servir } = require('./lib.js');
   /* Chaque thème pose sa pierre : matière, taille, et une image qui n'est ni vide ni unie. */
   const vues = {};
   for (const [id, mat, forme] of [['opale', 1, 0], ['gamifie', 3, 12], ['epure', 0, 13], ['figma', 0, 14], ['mono', 2, 15]]) {
-    await p.evaluate(id => { localStorage.setItem('gymcoach.theme', id); }, id); await p.reload(); await p.waitForFunction(() => { const v = document.querySelector('.op-gem-hero canvas.pierre'); return v && v.width > 50; }).catch(() => pb.push(id + ' : pas de pierre')); await p.waitForTimeout(700);
+    await p.evaluate(id => { localStorage.setItem('gymcoach.theme', id); }, id); await p.reload(); await p.waitForFunction(() => { const v = document.querySelector('.op-gem-hero canvas.pierre'); return v && v.width === v.height; }).catch(() => pb.push(id + ' : pas de pierre')); await p.waitForTimeout(700);
     const r = await p.evaluate(() => { const v = document.querySelector('.op-gem-hero canvas.pierre'), d = v.getContext('2d').getImageData(0, 0, v.width, v.height).data, m = [0, 0, 0], S = new Set(); let n = 0; for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 200) { n++; for (let k = 0; k < 3; k++) m[k] += d[i + k]; S.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4)); } const q = palettePierre(document.querySelector('.op-gem-hero')); return { part: n * 4 * 4 / d.length, moy: m.map(x => Math.round(x / n)), tons: S.size, mat: q.matiere, forme: q.forme }; });
     vues[id] = r; verif(r.mat === mat && r.forme === forme && r.part > .12 && r.tons > 25, id + ' ' + JSON.stringify(r));
   }

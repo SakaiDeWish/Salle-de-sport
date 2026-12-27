@@ -188,35 +188,65 @@ void main() {
   const TAILLE = 720;
   /* Finesse du dessin. On vise un peu plus fin que l'écran (les facettes n'ont plus d'escaliers) ; si le téléphone ne suit
      pas, on descend par paliers et on y reste : une pierre fluide vaut mieux qu'une pierre fine qui saccade. */
-  let finesse = 1.35, lentes = 0, avant = 0;
-  function mesure(ms) { const dt = ms - avant; avant = ms; if (dt > 400) return; lentes = dt > 42 ? lentes + 1 : Math.max(0, lentes - 0.25); if (lentes > 7 && finesse > 0.45) { finesse *= 0.72; lentes = 0; } }
+  let finesse = 1.35, lentes = 0, bonnes = 0, reprises = 0, avant = 0;
+  function mesure(ms) {
+    const dt = ms - avant; avant = ms; if (dt > 400) return;
+    if (dt > 42) { lentes += dt > 90 ? 2 : 1; bonnes = 0; } else { lentes = Math.max(0, lentes - 0.25); bonnes++; }
+    if (lentes > 7 && finesse > 0.45) { finesse *= 0.72; lentes = 0; }
+    else if (bonnes > 500 && finesse < 1 && reprises < 3) { finesse /= 0.72; bonnes = 0; reprises++; }   // un ralentissement passager ne condamne pas la pierre au flou
+  }
   let R = undefined, R0 = 0;       // R undefined : pas encore tenté, null : indisponible ; R0 : le combientième contexte
+  /* La lumière demande un gros programme. Le préparer d'un coup figeait la page à l'ouverture : la carte graphique s'en
+     charge pendant que la page vit, et la pierre n'apparaît qu'une fois prête. À chaque image, `pret()` dit où on en est ;
+     il lève une erreur si le programme est refusé. `branche(pr, tampon)` règle les attributs, une fois. */
+  function programme(gl, vert, frag, branche) {
+    const pr = gl.createProgram(), par = gl.getExtension("KHR_parallel_shader_compile"); let etat = 0, borne = null;
+    const sh = [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]].map(([type, src]) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); gl.attachShader(pr, x); return x; });
+    gl.linkProgram(pr);
+    return function pret() {
+      if (etat === 2) return true;
+      if (gl.isContextLost()) return false;
+      if (etat === 0) {
+        if (par && !gl.getProgramParameter(pr, par.COMPLETION_STATUS_KHR)) return false;
+        if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(sh.map(x => gl.getShaderInfoLog(x)).join(" ") + gl.getProgramInfoLog(pr));
+        gl.useProgram(pr); gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0);
+        /* Un premier triangle minuscule, jamais montré : c'est lui qui fait construire le programme pour de bon. */
+        const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(60), gl.STATIC_DRAW); branche(pr, b);
+        gl.viewport(0, 0, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        borne = gl.fenceSync ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null; gl.flush(); etat = 1; return false;
+      }
+      if (borne && gl.clientWaitSync(borne, 0, 0) === gl.TIMEOUT_EXPIRED) return false;
+      if (borne) gl.deleteSync(borne);
+      etat = 2; return true;
+    };
+  }
+  const toile = cv => { const o = { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false }; return cv.getContext("webgl2", o) || cv.getContext("webgl", o); };
   function moteur() {
     if (R !== undefined) return R;
     R = null;
     try {
       const cv = document.createElement("canvas"); cv.width = cv.height = TAILLE;
-      const gl = cv.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false });
-      if (!gl) return R;
-      const compile = (type, src) => {
-        const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-        return s;
-      };
-      const pr = gl.createProgram();
-      gl.attachShader(pr, compile(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, compile(gl.FRAGMENT_SHADER, FRAG));
-      gl.linkProgram(pr);
-      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-      gl.useProgram(pr);
-      const attr = [["a_pos", 3, 0], ["a_nrm", 3, 12], ["a_etat", 3, 24]].map(([nom, n, off]) => { const loc = gl.getAttribLocation(pr, nom); gl.enableVertexAttribArray(loc); return [loc, n, off]; });
-      const lie = b => { gl.bindBuffer(gl.ARRAY_BUFFER, b); attr.forEach(([loc, n, off]) => gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 36, off)); };
-      const U = {}; ["u_rot", "u_scale", "u_pl", "u_np", "u_pix", "u_c1", "u_c2", "u_c3", "u_core", "u_fond", "u_light", "u_time", "u_charge", "u_fin", "u_vit", "u_mat"].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
-      gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0);
+      const gl = toile(cv); if (!gl) return R;
+      const r = { gl, cv, U: {}, n: (R0 += 1), va: false };
+      r.pret = programme(gl, VERT, FRAG, (pr, b) => {
+        const attr = [["a_pos", 3, 0], ["a_nrm", 3, 12], ["a_etat", 3, 24]].map(([nom, n, off]) => { const loc = gl.getAttribLocation(pr, nom); gl.enableVertexAttribArray(loc); return [loc, n, off]; });
+        r.lie = b => { gl.bindBuffer(gl.ARRAY_BUFFER, b); attr.forEach(([loc, n, off]) => gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 36, off)); }; r.lie(b);
+        ["u_rot", "u_scale", "u_pl", "u_np", "u_pix", "u_c1", "u_c2", "u_c3", "u_core", "u_fond", "u_light", "u_time", "u_charge", "u_fin", "u_vit", "u_mat"].forEach(k => { r.U[k] = gl.getUniformLocation(pr, k); });
+      });
       cv.addEventListener("webglcontextlost", e => { e.preventDefault(); R = null; });
-      R = { gl, cv, U, lie, n: (R0 += 1) };
+      cv.addEventListener("webglcontextrestored", () => { R = undefined; });
+      R = r;
     } catch (e) { R = null; }
     return R;
   }
+  /* Le moteur s'il peut dessiner, sinon null : à redemander à l'image suivante. */
+  function pret() {
+    const r = moteur(); if (!r || r.va) return r;
+    try { r.va = r.pret(); } catch (e) { renonce(e.message); }
+    return r.va ? r : null;
+  }
+  /* Le programme est refusé : la sphère CSS revient, rien ne casse. */
+  function renonce(mot) { console.error("Pierre 3D, webgl : " + mot); R = null; pierres.forEach(p => { p.cv.remove(); p.el.classList.remove("pierre-3d"); delete p.el.__pierre; tailles.unobserve(p.el); visibles.unobserve(p.el); }); pierres.clear(); }
 
   function couleur(txt, defaut) {
     const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec((txt || "").trim());
@@ -240,7 +270,7 @@ void main() {
   }
   const plansDe = L => { const pl = new Float32Array(PLANS * 4); L.forEach((x, i) => { const f = 1 + x.eclat; pl.set([x.n[0] * f, x.n[1] * f, x.n[2] * f, x.d * f], i * 4); }); return pl; };
   /* La même lumière pour la pierre ouverte du Suivi (js/strates.js). */
-  window.lumierePierre = { TETE, COMMUN, uniformes: ["u_rot", "u_pl", "u_np", "u_pix", "u_c1", "u_c2", "u_c3", "u_core", "u_fond", "u_light", "u_time", "u_fin", "u_vit", "u_mat"], teinte, plansDe, PLANS };
+  window.lumierePierre = { toile, programme, TETE, COMMUN, uniformes: ["u_rot", "u_pl", "u_np", "u_pix", "u_c1", "u_c2", "u_c3", "u_core", "u_fond", "u_light", "u_time", "u_fin", "u_vit", "u_mat"], teinte, plansDe, PLANS };
 
   /* ---------- Une pierre par élément .op-gem ---------- */
   const pierres = new Set();
@@ -270,9 +300,9 @@ void main() {
   };
 
   function dessine(p, t) {
-    const r = moteur(); if (!r) return;
     const { el, cv, w } = p;
     if (!w || !p.vu) return;
+    const r = pret(); if (!r) return;
     /* Au repos elle tourne lentement : 30 images par seconde. Sous le doigt ou pendant le polissage : toutes. */
     if (t - p.fait < 0.03 && !el.classList.contains("touche") && (p.poli === undefined || p.poli === nombre(el, "--poli", 1))) return;
     p.fait = t;
@@ -300,11 +330,12 @@ void main() {
     r.lie(p.buf); gl.drawArrays(gl.TRIANGLES, 0, p.m.n);
     p.ctx.clearRect(0, 0, s, s);
     p.ctx.drawImage(r.cv, 0, TAILLE - s, s, s, 0, 0, s, s);
+    if (!p.montree) { p.montree = true; if (cv.animate) cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "ease-out" }); }
   }
 
   function boucle(ms) {
     if (!document.hidden) {
-      if ([...pierres].some(p => p.vu && p.w)) mesure(ms); else avant = 0;
+      if (R && R.va && [...pierres].some(p => p.vu && p.w)) mesure(ms); else avant = 0;
       pierres.forEach(p => {
         if (!p.el.isConnected) { pierres.delete(p); tailles.unobserve(p.el); visibles.unobserve(p.el); delete p.el.__pierre; if (p.buf && R && p.ctxn === R.n) R.gl.deleteBuffer(p.buf); return; }
         dessine(p, ms / 1000);

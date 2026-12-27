@@ -103,6 +103,7 @@ void main() {
   }
 
   const rotation = (ax, ay) => { const cx = Math.cos(ax), sx = Math.sin(ax), cy = Math.cos(ay), sy = Math.sin(ay); return new Float32Array([cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy]); };
+  let refuse = false;
   const calme = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /** Pose la pierre dans `canvas`. `mois`, du plus ancien au plus récent : [{ v (épaisseur voulue), poli (0 à 1), seances: [{ jour, part (0 à 1), record }] }].
@@ -110,12 +111,12 @@ void main() {
       auChoix(i, ouverte), auFerme() (un mois réservé), auCadre({ ouvert, detail, lieux, w, h }) à chaque image, auPerdu() si le téléphone reprend la carte graphique.
       Rend null sans WebGL. */
   function monter(canvas, { mois, palette, libre = 0, choix = -1, ouverte = false, auChoix = () => {}, auFerme = () => {}, auCadre = () => {}, auPerdu = () => {} }) {
-    const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true }); if (!gl) return null;
-    const lum = window.lumierePierre, sh = (t, x) => { const o = gl.createShader(t); gl.shaderSource(o, x); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, lum.TETE + lum.COMMUN + FRAG)); gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr); gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0);
-    const U = {}; for (const k of [...lum.uniformes, "u_vue", "u_dec", "u_ecran", "u_poli", "u_taille", "u_vif", "u_npts", "u_pts", "u_graine", "u_fin2", "u_plans"]) U[k] = gl.getUniformLocation(pr, k);
-    const attr = [["a_pos", 3, 0], ["a_nrm", 3, 12], ["a_bord", 3, 24], ["a_face", 1, 36]].map(([n, t, o]) => { const l = gl.getAttribLocation(pr, n); gl.enableVertexAttribArray(l); return [l, t, o]; });
+    const lum = window.lumierePierre, gl = refuse ? null : lum.toile(canvas); if (!gl) return null;
+    const U = {}; let attr; canvas.style.display = "none";                                // affichée pendant la préparation, elle obligerait la page à l'attendre
+    const pret = lum.programme(gl, VERT, lum.TETE + lum.COMMUN + FRAG, pr => {
+      for (const k of [...lum.uniformes, "u_vue", "u_dec", "u_ecran", "u_poli", "u_taille", "u_vif", "u_npts", "u_pts", "u_graine", "u_fin2", "u_plans"]) U[k] = gl.getUniformLocation(pr, k);
+      attr = [["a_pos", 3, 0], ["a_nrm", 3, 12], ["a_bord", 3, 24], ["a_face", 1, 36]].map(([n, t, o]) => { const l = gl.getAttribLocation(pr, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, t, gl.FLOAT, false, 40, o); return [l, t, o]; });
+    });
     const N = mois.length, tampons = mois.map(() => gl.createBuffer());
 
     /* ---------- La taille : l'épaisseur de chaque tranche suit la mesure choisie ---------- */
@@ -143,7 +144,7 @@ void main() {
     const R = (x = 0) => ({ x, v: 0, c: x }), avance = (r, dt, k = 150, a = 19) => { if (calme()) { r.x += (r.c - r.x) * Math.min(1, dt * 14); r.v = 0; return; } const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let i = 0; i < n; i++) { r.v += (k * (r.c - r.x) - a * r.v) * h; r.x += r.v * h; } };
     let ouvert = ouverte || choix >= 0; if (choix >= N || choix < libre) choix = -1;
     const o0 = ouvert ? 1 : 0, d0 = choix >= 0 ? 1 : 0, ouv = mois.map(() => R(o0)), sort = mois.map((_, i) => R(i === choix ? 1 : 0)), vif = mois.map((_, i) => R(!d0 ? 1 : i === choix ? 1.1 : .55)), ecart = mois.map((_, i) => R(d0 ? Math.sign(i - choix) : 0)), cadre = R(o0), loupe = R(d0);
-    let ay = .5, va = 0, t0 = performance.now(), fini = false, raf = 0, larg = 0, hauteur = 0, W = 0, H = 0, visible = true, lieux = [], finesse = 1, lentes = 0;
+    let ay = .5, va = 0, t0 = performance.now(), fini = false, raf = 0, larg = 0, hauteur = 0, W = 0, H = 0, visible = true, lieux = [], finesse = 1, lentes = 0, parti = false;
     const vises = () => {
       ouv.forEach((r, i) => { const att = ouvert ? Math.abs(i - (N - 1) / 2) * 28 : (N - 1 - i) * 10; clearTimeout(r.m); r.m = setTimeout(() => { r.c = ouvert ? 1 : 0; }, calme() ? 0 : att); });
       cadre.c = ouvert ? 1 : 0; loupe.c = ouvert && choix >= 0 ? 1 : 0;
@@ -152,7 +153,12 @@ void main() {
     };
     function image(now) {
       if (fini) return; raf = requestAnimationFrame(image); const brut = (now - t0) / 1000, dt = Math.min(.05, Math.max(0, brut)); t0 = now;
-      if (document.hidden || !visible) return;
+      if (document.hidden) return;
+      if (!parti) {                                                                       // la carte graphique prépare la lumière ; si elle la refuse, Suivi garde son graphique
+        try { parti = pret(); } catch (e) { console.error("Pierre ouverte, webgl : " + e.message); refuse = true; api.detruire(); auPerdu(); }
+        if (!parti) return; canvas.style.display = ""; if (canvas.animate) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: "ease-out" });
+      }
+      if (!visible) return;
       const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; const d = Math.min(2, devicePixelRatio || 1) * finesse;
       /* Si le téléphone ne suit pas, on dessine un peu moins fin, jamais plus saccadé. */
       if (brut < .4) { lentes = brut > .034 ? lentes + 1 : Math.max(0, lentes - .25); if (lentes > 8 && finesse > .45) { finesse *= .72; lentes = 0; larg = 0; } }
