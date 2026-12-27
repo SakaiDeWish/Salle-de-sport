@@ -18,7 +18,7 @@ const T = ['opale', 'gamifie', 'epure', 'figma', 'mono'], ECRANS = ['accueil', '
       for (const f of ['--text', '--text-soft', '--accent', '--accent-2', '--green', '--yellow', '--red']) for (const g of ['--bg', '--card', '--bg-soft']) { const k = C.K(v(f), v(g)); if (k < 4.5) o.push(`${f}/${g} ${k.toFixed(2)}`); }
       for (const s of ['push', 'pull', 'jambes', 'haut', 'bas', 'full', 'libre']) { const k = C.K(v(`--t-${s}-ink`), v(`--t-${s}`)); if (k < 4.4) o.push(`t-${s} ${k.toFixed(2)}`); }
       if (C.K(v('--accent-contrast'), v('--accent')) < 4.5) o.push('bouton'); const hexa = c => '#' + c.slice(0, 3).map(x => x.toString(16).padStart(2, '0')).join('');
-      if (hexa(v('--bg')) !== THEME_COULEURS[currentTheme()]) o.push('barre système ' + hexa(v('--bg'))); const g = cs.getPropertyValue('--accent-grad').match(/#[0-9a-f]{6}/gi); if ((new Set(g).size > 1) !== (currentTheme() === 'opale')) o.push('dégradé ' + g); return o; });
+      if (hexa(v('--bg')) !== THEME_COULEURS[currentTheme()]) o.push('barre système ' + hexa(v('--bg'))); const g = cs.getPropertyValue('--accent-grad').match(/#[0-9a-f]{6}/gi); if (new Set(g).size > 1) o.push('dégradé ' + g); return o; });
     verif(!jetons.length, `${t} jetons : ${jetons.join(', ')}`);
     for (const e of ECRANS) {
       await p.evaluate(e => { closeSheet(); if (e === 'reglages') openSettings('apparence'); else if (e === 'fiche') openExercise('squat-barre'); else if (e === 'seance') { const d = loadJSON(STORAGE_KEYS.program).days[0]; startSession(d.titre, exercicesDuJour(d)); activateView('seance'); } else activateView(e); }, e); await p.waitForTimeout(700);
@@ -29,6 +29,9 @@ const T = ['opale', 'gamifie', 'epure', 'figma', 'mono'], ECRANS = ['accueil', '
           if (photo || op < .95) continue; f = C.rgba(getComputedStyle(document.body).backgroundColor); if (f[3] < 1) f = C.rgba(getComputedStyle(document.documentElement).getPropertyValue('--bg')); while (pile.length) f = C.sur(pile.pop(), f);
           const s = getComputedStyle(n), k = C.K(C.sur(C.rgba(s.color), f), f), gros = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.6 && +s.fontWeight >= 700); if (s.webkitTextStrokeWidth !== '0px' || s.backgroundClip === 'text') continue;
           nb++; if (k < (gros ? 3 : 4.5) - .05) o.add(`${n.className || n.tagName}:${n.textContent.trim().slice(0, 18)} ${k.toFixed(2)}`); } return { nb, l: [...o].slice(0, 6) }; }, e);
+      /* Aucun flou de verre, et l'irisation d'Opale (menthe vers lavande) seulement sur ce qui est gagné. */
+      const matiere = await p.evaluate(() => { const o = new Set(); for (const n of document.querySelectorAll('body *')) { if (!n.offsetWidth) continue; const s = getComputedStyle(n); if (!/^(none|)$/.test(s.backdropFilter || '')) o.add('verre ' + n.className);
+        if (/185, 168, 255/.test(s.backgroundImage) && !n.closest('.defi-btn, .home-bilan .home-cta-go, .df-piste b, .nait, .oth, .cl-objet, .balayage, .squelette')) o.add('irisé ' + n.className); } return [...o]; }); verif(!matiere.length, `${t} ${e} : ${matiere.slice(0, 5).join(' ; ')}`);
       verif(bas.nb > 5, `${t} ${e} : ${bas.nb} textes lus`); verif(!bas.l.length, `${t} ${e} : ${bas.l.join(' ; ')}`); lus += bas.nb;
     }
   }));

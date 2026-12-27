@@ -7,7 +7,7 @@
    ensemble n'est pas qu'une discipline d'écriture : leur ÉCART est ce
    qui permet à l'app de détecter qu'une page tourne encore sur l'ancien
    code pendant qu'un service worker plus récent a déjà pris la main. */
-const CACHE = "gymcoach-v231";
+const CACHE = "gymcoach-v232";
 const ASSETS = [
   "./",
   "index.html",
@@ -109,8 +109,8 @@ const ASSETS = [
   "fonts/archivo-large-latin.woff2",
   "fonts/anton-latin-75f46c.woff2",
   "fonts/anton-latin-ext-1d324d.woff2",
-  "fonts/inter-latin-1ab1ad.woff2",
-  "fonts/inter-latin-ext-749a30.woff2",
+  "fonts/b612-400-latin.woff2",
+  "fonts/b612-700-latin.woff2",
   "confidentialite.html",
   "icon-192.png",
   "icon-512.png",
