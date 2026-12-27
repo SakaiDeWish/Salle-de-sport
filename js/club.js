@@ -167,7 +167,7 @@ const clubVue = { onglet: "programmes", tri: "moment", qui: "tous", cherche: "",
 const clubVisage = (a, cl = "") => `<span class="cl-visage ${cl}">${Number.isInteger(a.visage) || a.visage === "photo" && a.photo ? `<img src="${a.visage === "photo" ? a.photo : clubImg("v" + a.visage)}" alt="" loading="lazy" decoding="async">` : miniPierre(etatPierre(a.carats || 0).etape)}</span>`;
 const clubPile = l => `<span class="cl-pile" aria-hidden="true">${l.slice(0, 3).map(a => clubVisage(a)).join("")}</span>`;
 const clubQui = a => `<span class="cl-qui">${clubVisage(a)}<span>${esc(a.nom)}</span></span>`;
-const clubPlus = (id, nom, moi) => `<button type="button" class="btn-ic cl-plus" data-cl="plus" data-id="${esc(id)}" data-nom="${esc(nom)}"${moi ? " data-moi" : ""} aria-label="${moi ? "Gérer" : "Signaler ou masquer"}"><span aria-hidden="true">···</span></button>`;
+const clubPlus = (id, nom, moi) => `<button type="button" class="btn-ic cl-plus" data-cl="plus" aria-haspopup="menu" data-id="${esc(id)}" data-nom="${esc(nom)}"${moi ? " data-moi" : ""} aria-label="${moi ? "Gérer" : "Signaler ou masquer"}"><span aria-hidden="true">···</span></button>`;
 const clubMoy = m => m.toFixed(1).replace(".", ",");
 const clubEtoiles = n => `<span class="cl-etoiles" role="img" aria-label="${n} sur 5">${[1, 2, 3, 4, 5].map(k => `<i class="${k <= Math.round(n) ? "on" : ""}">${icon("star")}</i>`).join("")}</span>`;
 function clubProgHtml(p, une) {
@@ -418,10 +418,24 @@ function clubPublier() {
       <label class="sg-champ">Un mot<textarea name="mot" rows="2" maxlength="140"></textarea></label>
       <p class="part-etat" id="cl-etat" role="status"></p><button type="submit" class="btn btn-primary cl-large">Publier</button></form>`);
 }
-function clubActions(id, nom, moi) {
-  clubFeuille(moi ? "Ta publication" : "Un problème ?", "", moi ? `<button type="button" class="btn btn-danger-ghost cl-large" data-cl="retirer" data-id="${esc(id)}">Retirer</button>`
-    : `<div class="cl-motifs">${[id[0] === "@" && "Faux profil", "Photo choquante ou nudité", "Insulte ou harcèlement", "Conseil dangereux ou dopage", "Ce contenu n'est pas à cette personne", "Autre chose"].filter(Boolean).map(m => `<button type="button" data-cl="signaler" data-id="${esc(id)}" data-motif="${m}">${m}${icon("chevron-right")}</button>`).join("")}</div>
-      <button type="button" class="btn btn-danger-ghost cl-large" data-cl="bloquer" data-nom="${esc(nom)}">Bloquer ${esc(nom)}</button>`);
+/* Contre les « ··· » : un petit menu, jamais une fenêtre. Les motifs prennent la place du premier menu. */
+function clubActions(b) {
+  let pres;
+  const id = b.dataset.id, nom = b.dataset.nom, menu = (titre, items) => { if (b.isConnected) pres = b.getBoundingClientRect(); ouvreMenuIci({ pres, titre, items, retour: b }); };
+  if (b.hasAttribute("data-moi")) { menu(clubEtat().miens.some(m => m.id === id) ? "Ton programme" : "Ta publication", [{ id: "retirer", ic: "trash", mot: "Supprimer", rouge: true, fait: () => clubRetirer(id, b) }]); return; }
+  const membre = f => () => { if (!Club.demo && !clubEtat().pseudo) { clubEnsuite = null; clubProfil(); } else f(); };
+  const motifs = [id[0] === "@" && "Faux profil", "Photo choquante ou nudité", "Insulte ou harcèlement", "Conseil dangereux ou dopage", "Ce contenu n'est pas à cette personne", "Autre chose"].filter(Boolean);
+  menu(nom, [{ id: "signaler", ic: "alert", mot: "Signaler", fait: membre(() => menu("Pourquoi ?", motifs.map(m => ({ id: "motif", mot: m, fait: () => clubSignaler(id, m, b) })))) },
+    { id: "bloquer", ic: "lock", mot: `Bloquer ${nom}`, rouge: true, fait: membre(() => { clubBascule("bloques", nom); clubEcrire({ suivis: clubEtat().suivis.filter(n => n !== nom) }); clubFini(`Tu ne verras plus ${nom}.`); }) }]);
+}
+function clubSignaler(id, motif, b) {
+  const avis = b.closest(".cl-avis"), mot = "Merci. Ce contenu est masqué pour toi.";
+  if (Club.demo) clubBascule("masques", id); else Club.signaler(id, motif);
+  if (avis) { renderClub(); clubAvisHtml(clubProg); toast(mot, 3500); } else clubFini(mot);      // un avis signalé ne ferme pas le programme qu'on lisait
+}
+async function clubRetirer(id, b) {
+  const l = b.closest(".cl-post, .cl-prog"); if (l) l.classList.add("cl-part");
+  if (await clubTente(() => Club.retirer(id))) clubFini("Supprimé."); else if (l) l.classList.remove("cl-part");
 }
 /* L'aperçu d'un programme du club, suivi de ses avis. */
 let clubProg = null;
@@ -457,7 +471,7 @@ const clubFini = msg => { closeSheet(); renderClub(); toast(msg, 3500); };
 document.addEventListener("click", async e => {
   const x = e.target.closest && e.target.closest("[data-cl]"); if (!x) return;
   const act = x.dataset.cl, id = x.dataset.id;
-  if (!Club.demo && !clubEtat().pseudo && ["aimer", "bravo", "suivre", "rang", "signaler", "bloquer"].includes(act)) { clubEnsuite = null; clubProfil(); return; }
+  if (!Club.demo && !clubEtat().pseudo && ["aimer", "bravo", "suivre", "rang"].includes(act)) { clubEnsuite = null; clubProfil(); return; }
   if (act === "onglet") { if (!x.parentElement.dataset.glisse) { haptique("leger"); clubOnglet(x.dataset.k); } }
   else if (act === "tri") { clubVue.tri = x.dataset.k; renderClub(); document.querySelector(`[data-cl="tri"][data-k="${x.dataset.k}"]`).focus({ preventScroll: true }); }
   else if (act === "voir") clubVoir(id);
@@ -477,15 +491,12 @@ document.addEventListener("click", async e => {
   else if (act === "personne") clubMembre(x.dataset.nom);
   else if (act === "debloquer") { clubBascule("bloques", x.dataset.nom); x.closest("li").remove(); renderClub(); toast(`${x.dataset.nom} est débloqué.`, 2500); }
   else if (act === "rang") { clubEcrire({ rang: !clubEtat().rang }); renderClub(); }
-  else if (act === "plus") clubActions(id, x.dataset.nom, x.hasAttribute("data-moi"));
+  else if (act === "plus") clubActions(x);
   else if (act === "entrer") compteOuvrir();
   else if (act === "inviter") clubInvite();
   else if (act === "relire") clubRelire();
   else if (act === "trancher") { if (await clubTente(() => Club.rpc("club_trancher", { genre: x.dataset.genre, id, garder: x.hasAttribute("data-garder") }))) { Club.actualise(true).catch(() => {}); clubRelire(); } }
   else if (act === "repondre") { Club.repondre(x.dataset.nom, x.hasAttribute("data-oui")); haptique("leger"); renderClub(); }
-  else if (act === "signaler") { if (Club.demo) clubBascule("masques", id); else Club.signaler(id, x.dataset.motif); clubFini("Merci. Ce contenu est masqué pour toi."); }
-  else if (act === "bloquer") { clubBascule("bloques", x.dataset.nom); clubEcrire({ suivis: clubEtat().suivis.filter(n => n !== x.dataset.nom) }); clubFini(`Tu ne verras plus ${x.dataset.nom}.`); }
-  else if (act === "retirer") { if (await clubTente(() => Club.retirer(id))) clubFini("Retiré."); }
   else if (act === "quitter") { if (await demande("Supprimer ton profil du club ? Tes programmes proposés, avis, favoris et photos publiées partent avec lui. Tes séances ne bougent pas.", { oui: "Supprimer" })) { if (!Club.demo) { if (await clubTente(() => Club.quitter())) clubFini("Ton profil est supprimé."); return; } Club.fil().filter(f => f.moi).forEach(f => Club.retirer(f.id)); localStorage.removeItem(CLUB_CLE); clubFini("Ton profil est supprimé."); } }
 });
 document.getElementById("modal-content").addEventListener("change", async e => {
