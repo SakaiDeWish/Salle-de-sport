@@ -49,10 +49,9 @@ Prochaine séance du programme en un tap, anneau d'objectif hebdo, streak, derni
 ### 🍎 Nutrition
 Besoins caloriques (TDEE, Mifflin-St Jeor) et macros calculés depuis ton profil et ton objectif, conseils fondés (timing, hydratation, collations, compléments sans survente) et exemples de repas.
 
-### 🎨 Deux thèmes, deux sets d'icônes
-- **Sombre** (défaut) : quasi-noir, accent vert volt, cartes-posters, icônes épaisses et animées (flamme du streak, play pulsé, badges qui pop).
-- **Clair** : éditorial (blanc cassé + noir + terracotta réservé aux CTA), typographie magazine, icônes fines et discrètes.
-- Un seul jeu de glyphes SVG maison (30+ : navigation, 10 groupes musculaires, badges, actions) stylé différemment par thème. Bascule dans l'en-tête, mémorisée. Mêmes fonctionnalités et mêmes données dans les deux.
+### 🎨 Cinq thèmes, cinq pierres
+- **Opale** (par défaut) : la nuit, menthe et lavande. **Émeraude** : le gazon de la piste, pans coupés. **Saphir** : le papier bleu des lapidaires, clair. **Citrine** : le jaune du disque de 15 kg, clair. **Onyx** : noir franc et blanc.
+- La grande pierre, la police des titres et la forme des boutons suivent le thème. Mêmes fonctions et mêmes données partout. Le choix se fait à la première ouverture ou dans Réglages, Apparence.
 
 ### 📋 Créateur de programmes
 - **Plusieurs programmes enregistrés** : générés par questionnaire, modèles prêts à l'emploi (Full body, Haut/Bas, PPL), créés de A à Z, ou « refaire ça » depuis une séance passée.

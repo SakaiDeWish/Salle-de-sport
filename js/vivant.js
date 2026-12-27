@@ -305,7 +305,7 @@ window.__meteores = [];
   const ctx = cv.getContext("2d");
   let W = 0, H = 0, etoiles = [], poussieres = [], ptr = { x: -999, y: -999, bas: false }, raf = 0, dernierEmis = 0;
   /* Les couleurs du ciel viennent du thème (--ciel-c1..4, --ciel-a, --meteore-rgb) : étoiles blanches
-     la nuit d'Opale, poussière citron pour Gamifié, poussière chaude pour Épuré, etc. */
+     la nuit d'Opale, craie des lignes pour Émeraude, encre bleue pour Saphir, etc. */
   let COULEURS = ["#ffffff", "#cffff0", "#d9ccff", "#bfe9ff"], FACTEUR_THEME = 1;
   const litTheme = () => {
     const cs = getComputedStyle(document.documentElement);

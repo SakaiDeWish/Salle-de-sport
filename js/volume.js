@@ -83,7 +83,7 @@ async function carteSeanceBlob(r) {
   c.width = W; c.height = H;
   const g = c.getContext("2d"), css = getComputedStyle(document.documentElement);
   const col = (n, d) => css.getPropertyValue(n).trim() || d;
-  const bg = col("--bg", "#12110f"), txt = col("--text", "#f4f1ea"), soft = col("--text-soft", "#9aa1ad"), acc = col("--accent", "#ceff00");
+  const bg = col("--bg", "#070909"), txt = col("--text", "#f1f6f5"), soft = col("--text-soft", "#8da09c"), acc = col("--accent", "#a8f0dc");
   const disp = col("--font-display", "Impact, sans-serif"), corps = getComputedStyle(document.body).fontFamily;
   const rogne = (t, max) => { while (t.length > 1 && g.measureText(t).width > max) t = t.slice(0, -2) + "…"; return t; };
   g.fillStyle = bg; g.fillRect(0, 0, W, H);

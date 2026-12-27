@@ -353,7 +353,7 @@ function openExercise(id) {
           <span class="tag">${LABELS.groupes[ex.groupe]}</span>
           <span class="tag">${LABELS.materiel[ex.materiel]}</span>
           <span class="badge badge-${esc(ex.niveau)}">${LABELS.niveaux[ex.niveau]}</span>
-          ${ex.type ? `<span class="tag">${ex.type === "poly" ? "Polyarticulaire" : "Isolation"}</span>` : ""}
+          ${ex.type ? `<span class="tag">${estStatique(ex) ? "Maintien" : ex.type === "poly" ? "Polyarticulaire" : "Isolation"}</span>` : ""}
         </div>
       </div>
       ${typeof favButton === "function" ? favButton(ex.id, "fav-fiche") : ""}

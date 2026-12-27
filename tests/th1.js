@@ -1,4 +1,4 @@
-/* Thème : Opale par défaut et gratuit, Studio et Mono réservés, choix gardé, icônes présentes aux bonnes tailles. */
+/* Thème : Opale par défaut et gratuit, Citrine et Onyx réservés, choix gardé, icônes présentes aux bonnes tailles. */
 const { chromium, EXE, servir } = require('./lib.js');
 (async () => {
   const b = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] }), p = await b.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }), err = [], pb = [], verif = (c, m) => { if (!c) pb.push(m); };

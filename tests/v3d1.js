@@ -29,9 +29,10 @@ const srv = http.createServer((q, r) => { const f = path.join(R, decodeURICompon
     verif(await p.evaluate(() => { const c = document.querySelector('.v3-toile'); return c.getBoundingClientRect().height > 200 && document.querySelector('.v3-etat').classList.contains('hidden'); }), id + ' : toile absente');
     if (shots) for (const [i, t] of (id[0] === 's' ? [0, .7, 1.7] : id[0] === 'c' ? [0, .5, 1.3] : [0, .9, 2.2]).entries()) { await p.evaluate(t => vue3dActive.figer(t), t); await p.waitForTimeout(500); await p.locator('.v3-cadre').screenshot({ path: `v3-${id}-${i}.png` }); }
   }
-  // fond foncé dans les thèmes sombres, blanc dans les clairs
+  // scène foncée dans les thèmes sombres, claire dans les clairs
   for (const [th, fonce] of [['gamifie', true], ['epure', false], ['figma', false], ['mono', true], ['opale', true]]) { await p.evaluate(th => { applyTheme(th); openExercise('curl-barre'); }, th); await pret();
-    verif(await p.evaluate(() => /rgb\(58, 68, 80\)/.test(getComputedStyle(document.querySelector('.v3-cadre')).backgroundImage)) === fonce, 'fond de la vue 3D dans le thème ' + th); }
+    const lum = await p.evaluate(() => { const s = getComputedStyle(document.querySelector('.v3-cadre')), l = (s.backgroundImage === 'none' ? s.backgroundColor : s.backgroundImage).match(/rgba?\([^)]*\)/g).map(c => { const [r, g, b] = c.match(/[\d.]+/g).map(Number); return .2126 * r + .7152 * g + .0722 * b; }); return [Math.min(...l), Math.max(...l)]; });
+    verif(fonce ? lum[1] < 95 : lum[0] > 200, 'fond de la vue 3D dans le thème ' + th + ' ' + lum); }
   await p.evaluate(() => { applyTheme('gamifie'); openExercise('developpe-couche-barre'); }); await pret();
   // geste : glisser à l'horizontale tourne le mannequin ; le bouton d'angle le ramène de profil
   const z0 = await p.evaluate(() => { const c = document.querySelector('.v3-toile'); c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });

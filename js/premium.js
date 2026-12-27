@@ -154,7 +154,7 @@ const PREMIUM_COMPARATIF = [
   ["Mode vacances", false, true, "Ta série de semaines est mise en pause et t'attend. Proposé dès 2 séances manquées."],
   ["Voix du décompte", false, true, "« 3, 2, 1 » à voix haute avant la reprise, sans regarder l'écran."],
   ["Accueil personnalisé", false, true, "Choisis les cartes de l'accueil et leur ordre."],
-  ["Thèmes", "3", "5", "Studio et Mono s'ajoutent à Opale, Sombre et Clair."],
+  ["Thèmes", "3", "5", "Citrine et Onyx s'ajoutent à Opale, Émeraude et Saphir."],
   ["Tailles de pierre", "6", "12", "Aurore, Titane, Diamant, Lagon, Nocturne et Tourmaline. L'éclat, lui, ne s'achète pas : il vient de tes séances."],
   ["Finitions de pierre", "1", "4", "Prisme, Braise et Givre : le feu de la pierre s'étale, palpite ou se couvre de givre."],
   ["Décors de ta salle", "32", "37", "La fresque aux couleurs de ta pierre, le marbre, l'aurore boréale, la lumière changeante et le cerisier s'ajoutent à ceux que tu prends avec tes étoiles."],
