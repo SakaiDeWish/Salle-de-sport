@@ -4,7 +4,7 @@
    Chaque geste change d'abord cette photo, puis part ; refusé, on redemande l'état au serveur.
    Ce qu'on a le droit de voir est décidé là-bas (serveur/club.sql), jamais ici. Aucune personne inventée : seuls les programmes
    de l'app, signés Carat, sont là d'avance.
-   Hors du préfixe « gymcoach. », donc propres à l'appareil : carat.club (la photo du club), carat.clubEnvoi (ce qui a déjà été envoyé).
+   Hors du préfixe « gymcoach. », donc propres à l'appareil : carat.club (la photo du club), carat.clubEnvoi (ce qui a déjà été envoyé), carat.clubVu (la dernière publication vue).
    ========================================================= */
 const CLUB_GARDE = "carat.club", CLUB_ENVOI = "carat.clubEnvoi";
 const clubJ = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -57,7 +57,7 @@ const ClubVrai = (function () {
     demo: false,
     /* Reprend la dernière photo du club, si elle est bien à ce compte. */
     reprend() { const s = compteSession(), g = clubJ(CLUB_GARDE); if (!s) { v = null; return false; } if (v && uid === s.id) return true; if (g && g.uid === s.id && g.v && Array.isArray(g.v.gens)) { v = g.v; uid = g.uid; return true; } v = null; return false; },
-    actualise, image, rpc, la: () => !!v, moi: () => v && v.moi, demandes: () => v.demandes.map(pers), equipe: () => v.equipe,
+    actualise, image, rpc, la: () => !!v, frais: () => v.fil.filter(f => !f.moi && !(v.moi && f.auteur.nom === v.moi.nom)).reduce((a, f) => f.cree > a ? f.cree : a, ""), moi: () => v && v.moi, demandes: () => v.demandes.map(pers), equipe: () => v.equipe,
     oublie() { v = null; uid = null; quand = 0; dernier = ""; photos.clear(); vues.clear(); images.clear(); details.clear(); fiches.clear(); localStorage.removeItem(CLUB_GARDE); localStorage.removeItem(CLUB_ENVOI); },
     etat(ici) {
       const m = v.moi, base = { ...ici, suivis: v.gens.filter(g => g.suivi === "oui").map(g => g.nom), attente: v.gens.filter(g => g.suivi === "demande").map(g => g.nom), favoris: v.favoris, bravos: v.bravos, masques: [], bloques: v.bloques, miens: v.programmes.filter(p => p.moi), avis: v.avis };
@@ -100,7 +100,7 @@ const ClubVrai = (function () {
     /* null : la réponse arrive, et la liste se redessinera. */
     chercher(t) {
       if (clubPlat(t).length < 2) return []; if (q.t === t) return q.l && q.l.map(p => ({ ...pers(p), raison: p.raison ? esc(p.raison) : "" })); const n = ++q.n; q = { t, l: null, n };
-      setTimeout(async () => { if (q.n !== n) return; let l = []; try { l = await rpc("club_chercher", { texte: t }); } catch (e) { toast(clubMotErreur(e.mot), 3000); } if (q.n !== n) return; q.l = l; const z = document.getElementById("cl-liste"); if (z && clubVue.cherche.trim() === t) z.innerHTML = clubListe(); }, 300); return null;
+      setTimeout(async () => { if (q.n !== n) return; let l = []; try { l = await rpc("club_chercher", { texte: t }); } catch (e) { toast(clubMotErreur(e.mot), 3000); } if (q.n !== n) return; q.l = l; const z = document.getElementById("cl-liste"); if (z && clubVue.cherche.trim() === t) z.innerHTML = clubTrouve(); }, 300); return null;
     },
     decouvrir() { return ClubDemo.decouvrir.call({ membres: () => api.membres().filter(m => !m.suivi && (!m.prive || m.teSuit)) }); },
     pris: () => false,                                                     // seul le serveur le sait : il répond à l'enregistrement
@@ -144,6 +144,10 @@ async function clubBrancher() {
     const avant = Club.demo; await ClubVrai.actualise(); if (avant && ClubVrai.la()) { clubChoisir(); clubVue.cat = null; clubRedessine(); clubProgres(); }
   } catch (e) { if (e.statut === 404 && !Club.demo) { ClubVrai.oublie(); clubChoisir(); clubRedessine(); } }                  // le serveur du club n'est pas (ou plus) installé
 }
+/* À l'ouverture de l'app puis de temps en temps : de quoi allumer la pastille sans ouvrir le club. */
+let clubGuet = 0;
+function clubGuette() { if (Club.demo || !navigator.onLine || Date.now() - clubGuet < 9e5) return; clubGuet = Date.now(); ClubVrai.actualise().then(clubPoints, () => {}); }
+setTimeout(clubGuette, 5000); addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") clubGuette(); });
 function clubRedessine() { if (document.getElementById("view-club").classList.contains("active")) renderClub(); }
 
 /* ---------- Relire les signalements (réservé à l'équipe) ---------- */
@@ -160,4 +164,4 @@ async function clubRelire() {
 function clubImages(z) { if (!Club.demo) z.querySelectorAll("img[data-pub]").forEach(async i => { const u = await ClubVrai.image(i.dataset.pub); if (u) i.src = u; else if (!i.src) i.remove(); }); }
 /* Une séance de plus : ses amis la voient au classement sans qu'on ait à rouvrir le club. */
 addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") clubProgres(); });
-clubChoisir();
+clubChoisir(); clubPoints();

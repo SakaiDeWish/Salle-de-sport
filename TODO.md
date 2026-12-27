@@ -125,6 +125,7 @@ Fait, sans serveur ni compte développeur :
 - [x] v227 : le vrai club : serveur (profils, amis, demandes, fil, photos aux amis, programmes, avis, classements, signalements, relecture), aperçu gardé tant qu'il n'est pas installé
 - [x] `serveur/club.sql` installé dans Supabase
 - [x] v228 : club : supprimer, signaler et bloquer s'ouvrent dans un petit menu contre les « ··· »
+- [x] v229, se déplacer dans le club : la loupe est dans l'en-tête des trois onglets et trouve personnes, salles et programmes ; on glisse la page pour changer d'onglet et chacun garde sa place ; « Tout voir » devient une page avec son retour fixe ; d'un programme à son auteur puis à sa séance, un retour ramène au même endroit ; une pastille sur Fil et sur Club quand il y a du neuf (tests/cl4.js)
 - [ ] Compte : Apple et connexion dans l'app native à la publication
 - [x] v202 : club, onglets en objets 3D animés (la lumière suit le doigt, la barre se réduit en descendant) ; tout ce qu'on déplie se replie en quittant la page ; défis de la semaine déplaçables sur l'accueil ; bouton de séance droit
 - [x] v201 : club, programmes en rangées qui défilent par catégorie, phrase « Je veux… » qui réorganise les propositions, carte en relief au défilement, éclats sur les favoris
