@@ -107,11 +107,16 @@ function fonduLecture(b, mot) {
 }
 
 /* ---------- Le mot qui roule ---------- */
-function motRoule(b, mot) {
-  const avant = b.textContent, teinte = getComputedStyle(b).color; b.textContent = mot; if (appuiCalme() || avant === mot || !appuiVu(b)) return;
-  const h = Math.round(parseFloat(getComputedStyle(b).fontSize) * 1.4), n = Math.max(avant.length, mot.length), z = document.createElement("span"), fin = () => { z.remove(); b.classList.remove("mot-cache"); };
-  z.className = "roule mot"; z.setAttribute("aria-hidden", "true"); z.style.setProperty("--h", h + "px"); z.style.color = teinte; z.innerHTML = Array.from({ length: n }, (_, i) => `<i class="monte" data-c="${esc(mot[i] || "")}" data-v="${esc(avant[i] || "")}"></i>`).join(""); b.append(z); b.classList.add("mot-cache");
-  Promise.all([...z.children].map((i, k) => i.animate([{ "--y": "0px" }, { "--y": -h + "px" }], { duration: 280, delay: k * 22, easing: APPUI_DOUX, fill: "both" }).finished)).then(fin, fin);
+/* `change` pose le nouvel état du bouton : l'ancien mot part dans son ancienne couleur, le nouveau arrive dans la sienne. */
+function motRoule(b, mot, change = () => {}) {
+  b._mot?.();                                                                 // un second appui repart du mot affiché, sans doubler
+  const texte = [...b.childNodes].find(x => x.nodeType === 3), avant = texte.nodeValue, teinte = getComputedStyle(b).color; change(); texte.nodeValue = mot;
+  if (appuiCalme() || avant === mot || !appuiVu(b)) return;
+  const z = document.createElement("span"), couleur = getComputedStyle(b).color; z.className = "roule mot"; z.setAttribute("aria-hidden", "true"); z.innerHTML = "<i></i><i></i>";
+  const [part, vient] = z.children; part.dataset.c = avant; part.style.color = teinte; vient.dataset.c = mot; vient.style.color = couleur; b.classList.add("mot-cache"); b.append(z);
+  const o = { duration: 260, easing: APPUI_DOUX, fill: "both" }, jeux = [part.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(-14px)", opacity: 0, offset: .5 }, { transform: "translateY(-14px)", opacity: 0 }], o), vient.animate([{ transform: "translateY(14px)", opacity: 0 }, { transform: "translateY(10px)", opacity: 0, offset: .25 }, { transform: "none", opacity: 1 }], o)];
+  const fin = b._mot = () => { if (b._mot !== fin) return; b._mot = null; jeux.forEach(j => j.cancel()); z.remove(); b.classList.remove("mot-cache"); };
+  Promise.all(jeux.map(j => j.finished)).then(fin, () => {});
 }
 
 /* ---------- La loupe ----------

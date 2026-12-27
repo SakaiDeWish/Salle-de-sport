@@ -292,7 +292,7 @@ function clubMembre(nom) {
 /* Suivre se change sur place, partout où la personne apparaît : rien ne saute sous le doigt, et un oubli se rattrape. */
 function clubSuivre(nom) {
   clubBascule("suivis", nom); haptique("selection"); const s = clubLien(nom);
-  document.querySelectorAll('[data-cl="suivre"]').forEach(b => { if (b.dataset.nom === nom) { b.setAttribute("aria-pressed", String(s.on)); motRoule(b, s.mot); } });
+  document.querySelectorAll('[data-cl="suivre"]').forEach(b => { if (b.dataset.nom === nom) { motRoule(b, s.mot, () => b.setAttribute("aria-pressed", String(s.on))); } });
   const n = document.getElementById("cl-abonnes"), m = clubVu === nom && Club.membre(nom); if (n && m) n.textContent = m.abonnes;
 }
 /* ---------- Les onglets : trois objets en 3D ----------
