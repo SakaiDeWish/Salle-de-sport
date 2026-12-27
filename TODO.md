@@ -121,6 +121,7 @@ Fait, sans serveur ni compte développeur :
 - [x] v223 : club utile : classement entre amis d'abord (puis ma salle, mon niveau ; carats, séances ou un exercice, avec la charge à viser), records comparés aux siens, séance des autres à refaire, programme à copier, salle de sport, choix de qui voit quoi (js/club-gens.js, test cl2)
 - [x] v224 : ta salle montre le vrai matériel de chaque exercice (61 modèles 3D : barre hexagonale, presse, poulies, haltères…), chargé au record ; « Ton matériel » en vignettes
 - [x] v225 : tes salles de sport : poulies et machines gardent leurs charges et leurs records salle par salle (et poulie par poulie), montage 1 pour 1 ou 2 pour 1, première charge proposée ailleurs, adresse exacte
+- [x] v226 : sans charge : 13 figures par étapes, 23 exercices de street workout avec leur schéma, circuits (chronométré, max de tours, chaque minute), records en répétitions et en secondes, programme « barres au parc »
 - [ ] Compte : Apple et connexion dans l'app native à la publication
 - [x] v202 : club, onglets en objets 3D animés (la lumière suit le doigt, la barre se réduit en descendant) ; tout ce qu'on déplie se replie en quittant la page ; défis de la semaine déplaçables sur l'accueil ; bouton de séance droit
 - [x] v201 : club, programmes en rangées qui défilent par catégorie, phrase « Je veux… » qui réorganise les propositions, carte en relief au défilement, éclats sur les favoris

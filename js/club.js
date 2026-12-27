@@ -178,7 +178,7 @@ const CLUB_ENVIES = {
 function clubEnvie() {
   if (clubVue.envie) return clubVue.envie;
   const p = loadJSON(STORAGE_KEYS.profil, null) || {}, ou = (k, v, d) => CLUB_ENVIES[k].some(x => x[0] === v) ? v : d;
-  return clubVue.envie = { but: ou("but", p.objectif, "masse"), jours: ou("jours", Math.min(5, Math.max(2, Number(p.jours) || 3)), 3), lieu: ou("lieu", p.materiel, "salle") };
+  return clubVue.envie = { but: ou("but", p.objectif, "masse"), jours: ou("jours", Math.min(5, Math.max(2, Number(p.jours) || 3)), 3), lieu: ou("lieu", p.materiel === "rue" ? "corps" : p.materiel, "salle") };
 }
 /* Le plus proche de la demande d'abord. Ce qui diffère est dit en toutes lettres. */
 function clubPourToi() {

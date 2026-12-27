@@ -44,10 +44,10 @@ function conseilsProgramme(pr) {
 
   /* ---------- Progresser, avec un exercice du programme ---------- */
   const progres = [], fourchette = l => /^\s*(\d+)\s*(?:-|–|à)\s*(\d+)\s*$/.exec(String(l.reps || ""));
-  const phare = lignes.find(l => l.exercice.type === "poly" && l.exercice.materiel !== "corps" && fourchette(l)) || lignes.find(fourchette);
+  const phare = lignes.find(l => l.exercice.type === "poly" && l.exercice.materiel !== "poids-du-corps" && fourchette(l)) || lignes.find(fourchette);
   if (phare) {
     const [, bas, haut] = fourchette(phare), n = esc(phare.exercice.nom);
-    progres.push(phare.exercice.materiel === "corps"
+    progres.push(phare.exercice.materiel === "poids-du-corps"
       ? `<strong>${n}</strong> : quand tu fais ${haut} répétitions sur tes ${phare.series} séries, passe à une variante plus dure ou ajoute du lest.`
       : `<strong>${n}</strong> : quand tu fais ${haut} répétitions sur tes ${phare.series} séries, ajoute ${enLb() ? "5 lb" : "2,5 kg"} et repars autour de ${bas}.`);
   }

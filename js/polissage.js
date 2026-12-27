@@ -28,6 +28,7 @@ const bonusSerie = n => n <= 0 ? 0 : n < 5 ? n : n < 12 ? 5 : n < 26 ? 6 : n < 5
 
 /* Le meilleur d'une série : 1RM estimé si elle est chargée, sinon les répétitions, sinon la durée. */
 function valeurSerie(s) {
+  if (s.tour) return null;                                                          // un tour de circuit : durée et répétitions imposées, ni record ni progrès
   if (s.poids > 0 && s.reps > 0) return ["kg", s.poids * (1 + s.reps / 30)];
   if (s.reps > 0) return ["reps", s.reps];
   return s.secondes > 0 ? ["s", s.secondes] : null;

@@ -30,6 +30,8 @@ const DECOUVRIR = (() => {
       ["people", "Le club", "Programmes des autres, fil, amis et classement. En aperçu.", vue("club")],
       ["trend", "Progression par semaines", "Quand monter un poids, quand faire un deload. Tout se modifie.", () => ouvrirCycle(cycleEtat().suivi === "oui")],
       ["bulb", "Conseils", "Ce que ton programme oublie, et comment progresser avec.", () => { discSet("prog.conseils", true); const pr = loadJSON(STORAGE_KEYS.program, null); if (pr) renderProgram(pr); programme(pr ? "actuel" : "generer")(); document.querySelector(".conseils-card")?.scrollIntoView({ block: "start" }); }],
+      ["arrow-up", "Figures", "Muscle-up, front lever, équilibre : chacune en étapes, validées par tes séances.", () => ouvrirFigures()],
+      ["timer", "Circuits", "Sans matériel ou au parc, composés et minutés pour toi.", () => ouvrirCircuit()],
       ["book", "Bibliothèque", () => `${nbEx()} exercices avec fiche, muscles et conseils.`, vue("bibliotheque")],
       ["plus", "Tes propres exercices", "Ajoute celui qui manque, il s'utilise partout.", vue("ajouter")],
       ["apple", "Nutrition", "Tes calories et tes protéines du jour, selon ton objectif.", vue("nutrition")]]],

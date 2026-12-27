@@ -355,7 +355,7 @@ function renderDashboard() {
   if (vide) return fantomeSuivi(p);                                           // js/exemple.js : les mêmes cases, éteintes
   const gs = goalStatus();
   svPierre?.zone.remove();                                                    // la pierre ouverte survit au nouveau dessin de la page
-  p.innerHTML = svRythmeHtml(gs) + svCorpsHtml() + svForceHtml() + svPierreHtml(gs) + svMesuresHtml();
+  p.innerHTML = svRythmeHtml(gs) + svCorpsHtml() + svForceHtml() + svLibreHtml() + svPierreHtml(gs) + svMesuresHtml();
   svDessineRythme(); svPeintCorps(); svPeintForce();
   rallume("suivi", p.querySelectorAll(".sv-bloc, .sv-corps, .sv-force"));
 }
