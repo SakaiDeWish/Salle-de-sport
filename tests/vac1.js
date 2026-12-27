@@ -21,7 +21,7 @@ const { chromium, EXE, servir } = require('./lib.js');
       for (const j of [0, 2, 4]) { const d = new Date(k); d.setDate(d.getDate() + j); d.setHours(18); if (d.getTime() < Date.now()) h.push({ id: 'w' + w + j, nom: 'S', date: d.getTime(), dureeMs: 3e6, nbSeries: 10, volume: 3000, exercises: [] }); }
       k = semainePrecedente(k);
     }
-    if (jourDerniere != null) { h.sort((a, b) => b.date - a.date); h[0].date = Date.now() - jourDerniere * 86400000; }
+    if (jourDerniere != null) { h.sort((a, b) => b.date - a.date); const der = Date.now() - jourDerniere * 86400000; h.forEach((r, i) => { if (r.date > der) r.date = der - i * 60000; }); h[0].date = der; }   // un lundi, celle du mercredi serait plus récente que « il y a 5 jours »
     localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(h)); activateView('accueil'); renderHome();
   }, [n, decal, jourDerniere]);
   const etat = () => p.evaluate(() => { const g = goalStatus(); return { streak: g.streak, longest: g.longest, vac: g.vacances, propose: !!document.getElementById('vac-oui'), actif: !!document.getElementById('vac-fin'), pauses: (serieCardHtml(g).match(/serie-cell pause/g) || []).length }; });
