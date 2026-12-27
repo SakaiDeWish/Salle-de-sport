@@ -1,6 +1,6 @@
 /* =========================================================
    Carat — ta salle, en 3D : un décor en coupe où chaque objet est une donnée (js/salle.js la remplit).
-   Les barres, la poulie et le râtelier portent les records, l'ardoise ceux qui se font sans charge, la plante pousse avec la
+   Chaque poste montre le vrai matériel de l'exercice affiché (js/materiel3d.js), chargé au record ; l'ardoise dit ceux qui se font sans charge, la plante pousse avec la
    série, une ampoule par séance de la semaine. Murs, sol, fenêtre, néon, banc, plante et coin libre se changent en les touchant.
    Chargée à la première ouverture de l'onglet « Salle », après le moteur (js/vue3d-moteur.js : window.TROIS).
    ========================================================= */
@@ -46,6 +46,7 @@ function paysage(x, w, h, nom, phase) {
 /* `decor` : { socle, tranche, trait } du thème ; `deco` : ce qui se change, { phase, murs, sol, fenetre, neon, banc, plante, coin } ;
    `disques` : [[valeur, couleur]…] et `unite` ; `ampoules` : l'objectif de la semaine ; `gemme` : { faces, couleurs }.
    auChoix(nom | null) ; auZone(zone) : on a touché une surface ; auCadre({ loupe, tags }) à chaque image.
+   `mois` reçoit { postes : { squat, couche, terre, tirage, halteres, ardoise : { type, disques, plaques, poids } }, paires, paire, ardoise, serie, semaine, carats }.
    Rend { mois(d, vite), choisir(nom), choix(), decore(deco), vise(zone | null), photo(zone, id, toile), sous(x, y), infos(), detruire() }. */
 const vignette = (zone, id, c, C) => { const x = c.getContext("2d"); graine = 11; if (zone === "sol") SOLS[id][3](x, c.width, c.height); else if (zone === "fenetre") paysage(x, c.width, c.height, id, C); else MURAUX[id][2](x, c.width, c.height, C); };
 return Object.assign(function monterSalle(canvas, { decor, deco: depart, disques, unite, ampoules: nbAmpoules, gemme: pierre, auCadre = () => {}, auChoix = () => {}, auZone = () => {}, auPerdu = () => {} }) {
@@ -57,9 +58,9 @@ return Object.assign(function monterSalle(canvas, { decor, deco: depart, disques
   const pm = new T.PMREMGenerator(rendu), env = pm.fromScene(new T.RoomEnvironment(), .04); scene.environment = env.texture; scene.environmentIntensity = .32; pm.dispose();
 
   /* ---------- Matières ---------- */
-  const M = {};
+  const M = {}, CADRE = "#23302e", CADRE_PHOTO = "#5b6f6b";
   const mat = (nom, o) => M[nom] = new T.MeshStandardMaterial(o);
-  mat("acier", { color: "#aebbb8", metalness: .92, roughness: .28 }); mat("cadre", { color: "#23302e", metalness: .45, roughness: .42 }); mat("noir", { color: "#141a19", roughness: .62 });
+  mat("acier", { color: "#aebbb8", metalness: .92, roughness: .28 }); mat("cadre", { color: CADRE, metalness: .45, roughness: .42 }); mat("noir", { color: "#141a19", roughness: .62 });
   mat("cuir", { color: depart.banc, roughness: .58 }); mat("beton", { color: decor.socle, roughness: .95 }); mat("fonte", { color: "#38433f", metalness: .55, roughness: .5 });
   mat("terre", { color: "#c9704a", roughness: .85 }); mat("feuille", { color: "#4fae72", roughness: .6 }); mat("tige", { color: "#3c7f55", roughness: .7 });
   mat("trait", { color: decor.trait, emissive: decor.trait, emissiveIntensity: .5, roughness: .5 }); mat("neon", { color: depart.neon.c, emissive: depart.neon.c, emissiveIntensity: 1.0, roughness: .4 }); mat("magnesie", { color: "#e8efed", roughness: 1 });
@@ -124,18 +125,12 @@ return Object.assign(function monterSalle(canvas, { decor, deco: depart, disques
   /* Tube de lumière au-dessus du miroir. */
   tube("neon", .022, 2.4, .95, 2.36, -LZ / 2 + .07, 0, 0, X); bloc("noir", 2.5, .04, .05, .95, 2.40, -LZ / 2 + .045, .01);
 
-  /* Le rack à squat. */
-  const RX = -1.75, RZ = -1.55; for (const dx of [-.56, .56]) for (const dz of [-.5, .5]) bloc("cadre", .075, 2.14, .075, RX + dx, 1.07, RZ + dz, .012);
-  for (const dz of [-.5, .5]) { bloc("cadre", 1.2, .075, .075, RX, 2.12, RZ + dz, .012); } for (const dx of [-.56, .56]) { bloc("cadre", .075, .075, 1.0, RX + dx, 2.12, RZ, .012); bloc("cadre", .075, .06, 1.15, RX + dx, .03, RZ, .012); tube("acier", .024, .94, RX + dx, .74, RZ, X); bloc("trait", .085, .07, .10, RX + dx, 1.335, RZ + .55, .015); }
-  /* Le banc de développé. */
-  const BX = 1.0, BZ = -1.35; bloc("cuir", .30, .075, 1.22, BX, .455, BZ + .12, .03); bloc("noir", .26, .03, 1.16, BX, .41, BZ + .12, .01); for (const z of [-.42, .62]) { bloc("cadre", .07, .38, .07, BX, .20, BZ + z, .01); bloc("cadre", .46, .05, .07, BX, .025, BZ + z, .01); } bloc("cadre", .06, .06, 1.1, BX, .33, BZ + .1, .01);
-  for (const dx of [-.55, .55]) { bloc("cadre", .065, 1.02, .065, BX + dx, .51, BZ - .42, .01); bloc("cadre", .07, .05, .52, BX + dx, .025, BZ - .42, .01); bloc("trait", .075, .05, .11, BX + dx, .955, BZ - .40, .012); } bloc("cadre", 1.12, .05, .05, BX, .16, BZ - .44, .01);
+  const RX = -1.75, RZ = -1.55, BX = .74, BZ = -1.35;
   /* Le plateau de soulevé de terre. */
   const PX = -1.35, PZ = 1.45; bloc("noir", 2.5, .05, 1.5, PX, .026, PZ, .008); pose(new T.PlaneGeometry(1.32, 1.42), "bois", PX, .054, PZ, -X); 
-  /* La poulie, contre le mur de droite. */
-  const CX = 2.62, CZ = -1.2; bloc("cadre", .5, .06, .72, CX, .03, CZ, .015); for (const dz of [-.3, .3]) bloc("cadre", .07, 2.2, .07, CX + .12, 1.1, CZ + dz, .012); bloc("cadre", .52, .07, .68, CX - .06, 2.18, CZ, .015); for (const dz of [-.12, .12]) tube("acier", .014, 1.5, CX + .12, .86, CZ + dz); tube("fonte", .06, .05, CX - .26, 2.10, CZ, X); tube("noir", .008, .62, CX - .30, 1.78, CZ); tube("acier", .017, .74, CX - .30, 1.47, CZ, X); bloc("cuir", .34, .07, .34, CX - .34, .47, CZ, .03); bloc("cadre", .06, .42, .06, CX - .34, .22, CZ, .01); bloc("cadre", .5, .05, .06, CX - .15, .06, CZ, .01);
+  const CX = 2.52, CZ = -1.32;
   /* Le râtelier d'haltères, contre le mur de gauche. */
-  const HX = -2.78, HZ = 1.25 - .0; for (const dz of [-.62, .62]) { bloc("cadre", .42, .05, .06, HX, .03, HZ - 1.5 + dz + 1.5, .01); bloc("cadre", .06, .86, .06, HX - .12, .43, HZ + dz, .01, 0, 0, .12); } for (const [y, dx] of [[.34, .05], [.68, -.05]]) for (const s of [-.07, .07]) bloc("cadre", .035, .035, 1.3, HX + dx + s, y, HZ, .008);
+  const HX = -2.78, HZ = 1.25 - .0; for (const dz of [-.62, .62]) { bloc("cadre", .42, .05, .06, HX, .03, HZ - 1.5 + dz + 1.5, .01); bloc("cadre", .06, .86, .06, HX - .12, .43, HZ + dz, .01, 0, 0, .12); } for (const [y, dx] of [[.34, .05], [.68, -.05]]) for (const s of [-.07, .07]) bloc("cadre", .035, .035, 1.3, HX + dx + s, y, HZ, .008); bloc("bois", .36, .035, 1.3, HX - .17, .905, HZ, .008);
   /* Petites choses vraies : magnésie, gourde. */
   tube("fonte", .13, .42, .25, .21, 1.0); tube("magnesie", .115, .03, .25, .425, 1.0); tube("trait", .035, .2, .62, .10, .15); tube("noir", .024, .05, .62, .22, .15);
   /* La plante : pot fixe, tiges et feuilles mobiles. */
@@ -149,20 +144,17 @@ return Object.assign(function monterSalle(canvas, { decor, deco: depart, disques
   const ombre = o => { o.traverse(x => { if (x.isMesh) { x.castShadow = true; x.receiveShadow = true; } }); return o; };
   const TAILLES = DISQUES[unite], matDisque = new Map(disques.map(([v, c]) => [v, new T.MeshStandardMaterial({ color: c, roughness: .52 })]));
   const geoDisque = new Map(disques.map(([kg]) => { const [r, e] = TAILLES[kg]; const p = [[.026, -e / 2], [r * .34, -e / 2], [r * .38, -e / 2 + .008], [r * .80, -e / 2 + .010], [r * .84, -e / 2], [r * .97, -e / 2], [r, -e / 2 + .008], [r, e / 2 - .008], [r * .97, e / 2], [r * .84, e / 2], [r * .80, e / 2 - .010], [r * .38, e / 2 - .008], [r * .34, e / 2], [.026, e / 2]].map(q => new T.Vector2(...q)); const g = new T.LatheGeometry(p, 40); g.rotateZ(Math.PI / 2); return [kg, g]; }));
-  function barre(x, y, z) {
-    const g = new T.Group(); g.position.set(x, y, z); const t = (r, l, dx, m) => { const o = new T.Mesh(new T.CylinderGeometry(r, r, l, 16), m); o.rotation.z = X; o.position.x = dx; g.add(o); };
-    t(.0145, 1.32, 0, M.acier); for (const s of [-1, 1]) { t(.026, .42, s * .87, M.acier); t(.034, .028, s * .665, M.acier); } ombre(g); scene.add(g); g.disques = []; return g;
-  }
-  const barres = { squat: barre(RX, 1.40, RZ + .55), couche: barre(BX, 1.005, BZ - .40), terre: barre(PX, .28, PZ) };
+  /* ---------- Le matériel : à chaque poste, celui de l'exercice affiché (js/materiel3d.js) ---------- */
+  const K = window.materiel3d(T, M, geoDisque, matDisque, TAILLES), PLACES = { squat: [RX, 0, RZ], couche: [BX, 0, BZ], terre: [PX, .055, PZ], tirage: [CX, 0, CZ], halteres: [HX - .17, .925, HZ], ardoise: [-LX / 2, 0, AZ] };
+  const postes = Object.fromEntries(Object.keys(PLACES).map(k => [k, { nom0: k, cle: "" }]));
   const mobiles = new Set();
   /* `voulu` : les disques d'un côté, du plus lourd au plus léger. Ceux qui restent ne bougent pas. */
   function charge(b, voulu, vite) {
     const garde = voulu.map((v, i) => { const a = b.disques[i]; return a && a.kg === v ? a : null; });
     b.disques.forEach((a, i) => { if (!garde.includes(a)) { a.sort = true; a.c = .62; mobiles.add(a); } });
-    let x = .69; b.disques = voulu.map((v, i) => { const e = TAILLES[v][1]; x += e / 2 + .003; let a = garde[i]; if (!a) { a = { kg: v, b, o: [-1, 1].map(() => { const m = new T.Mesh(geoDisque.get(v), matDisque.get(v)); m.castShadow = m.receiveShadow = true; b.add(m); return m; }), x: vite ? 0 : .62, v: 0, c: 0, att: vite ? 0 : i * .05 }; } a.base = x; a.c = 0; mobiles.add(a); x += e / 2 + .003; return a; });
+    if (b.sol) b.but = K.hauteur(b, voulu); if (vite && b.sol) b.position.y = b.but;
+    let x = b.debut; b.disques = voulu.map((v, i) => { const e = TAILLES[v][1]; x += e / 2 + .003; let a = garde[i]; if (!a) { a = { kg: v, b, o: b.cotes.map(() => { const m = new T.Mesh(geoDisque.get(v), matDisque.get(v)); m.castShadow = m.receiveShadow = true; b.add(m); return m; }), x: vite ? 0 : .62, v: 0, c: 0, att: vite ? 0 : i * .05 }; } a.base = x; a.c = 0; mobiles.add(a); x += e / 2 + .003; return a; });
   }
-  /* La pile de fonte de la poulie : les plaques levées sont menthe. */
-  const pile = []; for (let i = 0; i < 16; i++) { const o = new T.Mesh(new T.RoundedBoxGeometry(.17, .052, .40, 2, .008), new T.MeshStandardMaterial({ color: "#3a4642", metalness: .5, roughness: .45 })); o.position.set(CX + .12, .15 + i * .058, CZ); o.castShadow = o.receiveShadow = true; scene.add(o); pile.push(o); }
   /* Les haltères : une paire de plus à chaque palier. */
   const halteres = []; for (let i = 0; i < 12; i++) { const g = new T.Group(), k = .6 + (i % 6) * .085 + (i > 5 ? .28 : 0), h = i > 5 ? .39 : .73, dx = i > 5 ? .05 : -.05; for (const s of [-1, 1]) { const o = new T.Mesh(new T.CylinderGeometry(.062 * k + .012, .062 * k + .012, .085 * k + .02, 6), M.fonte); o.rotation.z = X; o.position.x = s * .115; g.add(o); } const m = new T.Mesh(new T.CylinderGeometry(.014, .014, .16, 10), M.acier); m.rotation.z = X; g.add(m); g.position.set(HX + dx, h, HZ - .53 + (i % 6) * .212); ombre(g); scene.add(g); halteres.push(g); }
   /* ---------- Ce qui se change en entier : la plante et l'objet du coin libre ---------- */
@@ -210,9 +202,9 @@ return Object.assign(function monterSalle(canvas, { decor, deco: depart, disques
   };
   const coin = { s: 0, v: 0 }, entrees = new Set();
   /* Remplacer : l'ancien rétrécit et s'en va, le nouveau pousse à sa place. */
-  function installe(o, nom, place, vite) {
-    if (o.g) { const g = o.g; o.entre.c = 0; o.entre.fin = () => { g.removeFromParent(); libere(g); }; entrees.add(o.entre); }
-    const n = o === plante ? planter(nom) : (() => { const g = new T.Group(), anime = COINS[nom](g); return { g: ombre(g), anime }; })(); Object.assign(o, n, { nom }); o.g.position.set(...place); o.entre = { g: o.g, x: vite ? 1 : 0, v: 0, c: 1, att: vite ? 0 : .12 }; o.g.scale.setScalar(vite ? 1 : .001); entrees.add(o.entre); scene.add(o.g);
+  function installe(o, nom, place, vite, options) {
+    if (o.g) { const g = o.g, R = { ...o }; o.entre.c = 0; o.entre.fin = () => { g.removeFromParent(); o.nom0 ? K.jette(R) : libere(g); }; entrees.add(o.entre); }
+    const n = o.nom0 ? K.cree(nom, options) : o === plante ? planter(nom) : (() => { const g = new T.Group(), anime = COINS[nom](g); return { g: ombre(g), anime }; })(); Object.assign(o, n, { nom }); o.g.position.set(...place); o.entre = { g: o.g, x: vite ? 1 : 0, v: 0, c: 1, att: vite ? 0 : .12 }; o.g.scale.setScalar(vite ? 1 : .001); entrees.add(o.entre); scene.add(o.g);
     if (o === plante && serie != null) pousse(vite);
   }
   let serie = null;
@@ -237,7 +229,9 @@ return Object.assign(function monterSalle(canvas, { decor, deco: depart, disques
   const lampe = new T.SpotLight("#fff4e2", 0, 9, .34, .7, 1.2); lampe.position.set(1, 5.5, 3); scene.add(lampe, lampe.target);
 
   /* ---------- Les postes à toucher ---------- */
-  const LIEUX = { squat: { c: [RX, 1.18, RZ + .2], z: 2.5, tag: [RX + .42, .02, RZ + 1.12], r: [1.7, 2.4, 1.4] }, couche: { c: [BX, .72, BZ], z: 2.75, tag: [1.57, .05, -.34], r: [1.9, 1.3, 1.6] }, terre: { c: [PX, .34, PZ], z: 2.7, tag: [PX - .55, .05, PZ + .95], r: [2.4, .8, 1.6] }, tirage: { c: [CX - .1, 1.1, CZ], z: 2.5, tag: [CX - .1, 2.86, CZ], r: [.9, 2.4, 1.0] }, halteres: { c: [HX + .1, .5, HZ], z: 3.1, tag: [HX - .30, 1.10, HZ + .20], r: [.7, 1.1, 1.5], az: 1.0 }, ardoise: { c: [-LX / 2 + .05, 1.80, AZ], z: 3.7, tag: [-LX / 2, 2.62, AZ + .1], r: [.2, 1.1, 1.5], y: 1.8, az: .95, el: .24 }, pierre: { c: [SX, .82, SZ], z: 3.6, tag: [SX - .15, 0, SZ + .92], r: [.8, 1.6, .8] }, plante: { c: [VX, .72, VZ], z: 3.4, tag: [VX + .1, -.22, VZ + .25], r: [.8, 1.6, .8] }, semaine: { c: [RX, 2.2, -LZ / 2 + .1], z: 2.6, tag: [RX, 2.86, -LZ / 2], r: [2.2, .5, .3], y: 2.34 } };
+  const LIEUX = { squat: { c: [RX, 1.18, RZ + .2], z: 2.5, tag: [RX + .42, .02, RZ + 1.12], r: [1.7, 2.4, 1.4] }, couche: { c: [BX, .72, BZ], z: 2.75, tag: [1.30, .05, -.34], r: [1.9, 1.3, 1.6] }, terre: { c: [PX, .34, PZ], z: 2.7, tag: [PX - .55, .05, PZ + .95], r: [2.4, .8, 1.6] }, tirage: { c: [CX, 1.1, CZ], z: 2.4, tag: [CX, 2.70, CZ - .3], r: [1.3, 2.2, 1.9] }, halteres: { c: [HX + .05, .62, HZ], z: 3.0, tag: [HX - .30, 1.38, HZ + .20], r: [.7, 1.3, 1.5], az: 1.0 }, ardoise: { c: [-LX / 2 + .05, 1.80, AZ], z: 3.7, tag: [-LX / 2, 2.62, AZ + .1], r: [.2, 1.1, 1.5], y: 1.8, az: .95, el: .24 }, pierre: { c: [SX, .82, SZ], z: 3.6, tag: [SX - .15, 0, SZ + .92], r: [.8, 1.6, .8] }, plante: { c: [VX, .72, VZ], z: 3.4, tag: [VX + .1, -.22, VZ + .25], r: [.8, 1.6, .8] }, semaine: { c: [RX, 2.2, -LZ / 2 + .1], z: 2.6, tag: [RX, 2.86, -LZ / 2], r: [2.2, .5, .3], y: 2.34 } };
+  /* L'étiquette et le regard suivent la hauteur de ce qui est posé. */
+  const situe = k => { const l = LIEUX[k], h = l.haut; if (k === "tirage") { l.tag[1] = Math.max(1.0, h) + .42; l.c[1] = Math.max(.55, h * .5); l.z = h < 1.3 ? 2.9 : 2.4; } if (k === "couche") { l.c[1] = .30 + h * .32; } if (k === "halteres") l.c[1] = .72; if (choix === k) { C.y = l.c[1] - .1; C.k = l.z; } };
   const boite = (nom, r, p, zone) => { const o = new T.Mesh(new T.BoxGeometry(...r), new T.MeshBasicMaterial({ visible: false })); o.position.set(...p); o.nom = nom; o.zone = zone; scene.add(o); return o; };
   const cibles = Object.entries(LIEUX).map(([k, l]) => boite(k, l.r, [l.c[0], l.y || l.r[1] / 2, l.c[2]]));
   /* Ce qui se change : les surfaces répondent aussi en temps normal, le banc et la plante seulement quand on décore (sinon ils montrent leurs chiffres). */
@@ -264,17 +258,20 @@ return Object.assign(function monterSalle(canvas, { decor, deco: depart, disques
   function vise(z) { if (!z) { if (decore3d) { decore3d = false; Object.assign(C, repos); tourne(); sale = 3; } return; } reveil = performance.now(); choix = null; if (!decore3d) { etale("murs"); etale("sol"); } decore3d = true; Object.assign(C, repos, VUES[z]); tourne(VUES[z].az); sale = 3; }
   function remue() { coin.v += (coin.v > 0 ? 1 : -1) * 7.5; reveil = performance.now(); }
   /* La plante ou l'objet seul, photographié pour sa vignette. */
-  function photo(zone, id, c) {
-    const s = new T.Scene(), soleil = new T.DirectionalLight("#fff1de", 2.3), g = new T.Group(); s.environment = env.texture; s.environmentIntensity = .5; soleil.position.set(1.5, 4, 4); s.add(g, soleil, new T.HemisphereLight("#e6f5f0", "#46524f", 1.25));
-    if (zone === "plante") { const o = planter(id); o.haute(.92); g.add(o.g); o.g.position.y = .33; cylindre(g, M.terre, .21, .15, .32, 0, .16); cylindre(g, M.terre, .225, .225, .05, 0, .32); cylindre(g, M.noir, .19, .19, .02, 0, .340); } else COINS[id](g);
+  function photo(zone, id, c, x) {
+    let R = null; const s = new T.Scene(), soleil = new T.DirectionalLight("#fff1de", 2.3), g = new T.Group(); s.environment = env.texture; s.environmentIntensity = .5; soleil.position.set(1.5, 4, 4); s.add(g, soleil, new T.HemisphereLight("#e6f5f0", "#46524f", 1.25));
+    if (zone === "plante") { const o = planter(id); o.haute(.92); g.add(o.g); o.g.position.y = .33; cylindre(g, M.terre, .21, .15, .32, 0, .16); cylindre(g, M.terre, .225, .225, .05, 0, .32); cylindre(g, M.noir, .19, .19, .02, 0, .340); } else if (zone === "materiel") { R = K.garnit(K.cree(id, x), x, decor.trait); g.add(R.g); M.cadre.color.set(CADRE_PHOTO); soleil.intensity = 3; } else COINS[id](g);
     const B = new T.Box3().setFromObject(g), m = B.getCenter(new T.Vector3()), t = B.getSize(new T.Vector3()), r = Math.max(t.y * .47 + (t.x + t.z) * .12, (t.x + t.z) * .36) * 1.06, k = new T.OrthographicCamera(-r, r, r, -r, .1, 30), q = Math.min(c.width, canvas.width, canvas.height), pr = rendu.getPixelRatio();
     k.position.copy(m).add(new T.Vector3(5, 3, 5)); k.lookAt(m); rendu.setViewport(0, 0, q / pr, q / pr); rendu.setScissor(0, 0, q / pr, q / pr); rendu.setScissorTest(true); rendu.render(s, k); c.getContext("2d").drawImage(canvas, 0, canvas.height - q, q, q, 0, 0, c.width, c.height);
-    rendu.setScissorTest(false); rendu.setViewport(0, 0, larg, haut); libere(g); sale = Math.max(sale, 2); rendu.render(scene, cam);
+    rendu.setScissorTest(false); rendu.setViewport(0, 0, larg, haut); if (R) { M.cadre.color.set(CADRE); K.jette(R); } else libere(g); sale = Math.max(sale, 2); rendu.render(scene, cam);
   }
   function mois(d, vite) {
     reveil = performance.now();
-    charge(barres.squat, d.squat, vite); charge(barres.couche, d.couche, vite); charge(barres.terre, d.terre, vite);
-    pile.forEach((o, i) => { const on = i >= 16 - d.plaques; o.material.color.set(on ? decor.trait : "#3a4642"); o.material.emissive.set(on ? decor.trait : "#000"); o.material.emissiveIntensity = on ? .28 : 0; });
+    for (const [k, o] of Object.entries(postes)) {
+      const x = d.postes[k], cle = `${x.type} ${x.poids || ""}`; let neuf = false;
+      if (cle !== o.cle) { neuf = true; o.cle = cle; if (x.type) { installe(o, x.type, PLACES[k], vite, x); const h = o.haut; LIEUX[k].haut = PLACES[k][1] + h; situe(k); if (k === "tirage") o.entre.k = Math.min(1, 1.46 / o.large); } else if (o.g) { const g = o.g, R = { ...o }; o.entre.c = 0; o.entre.fin = () => { g.removeFromParent(); K.jette(R); }; entrees.add(o.entre); o.g = null; o.barres = []; o.pile = null; } }
+      for (const b of o.barres || []) charge(b, x.disques || [], vite || neuf && calme()); (o.pile || []).forEach((p, i) => K.leve(p, i >= 16 - (x.plaques || 0), decor.trait));
+    }
     halteres.forEach((g, i) => { g.c = i < d.paires ? 1 : 0; if (vite) g.scale.setScalar(g.c || .001); for (const o of g.children.slice(0, 2)) o.material = i === d.paire ? M.trait : M.fonte; });
     serie = d.serie; pousse(vite); ecrit(d.ardoise || []);
     ampoules.forEach((a, i) => { a.c = i < d.semaine ? 1 : 0; }); gemme.but = .13 + .13 * Math.min(1, Math.sqrt(d.carats / 600)); if (vite) gemme.scale.setScalar(gemme.but); sale = 40;
@@ -288,18 +285,19 @@ return Object.assign(function monterSalle(canvas, { decor, deco: depart, disques
     if (!doigts.size) { glisse *= Math.exp(-dt * 4); C.az += glisse * dt; C.az += (az0 - C.az) * Math.min(1, dt * .9); }
     for (const Z of coule) { Z.t += dt / .95; bouge = true; if (Z.t >= 1) { Z.r.value = 99; coule.delete(Z); } else Z.r.value = Z.max * (1 - Math.pow(1 - Z.t, 1.9)) + .02; }
     for (const [c, b] of teintes) { c.lerp(b, Math.min(1, dt * 9)); bouge = true; if (Math.abs(c.r - b.r) + Math.abs(c.g - b.g) + Math.abs(c.b - b.b) < .004) { c.copy(b); teintes.delete(c); } }
-    for (const e of entrees) { if (e.att > 0) { e.att -= dt; bouge = true; continue; } if (e.c && !calme()) { e.v += (170 * (1 - e.x) - 16 * e.v) * dt; e.x += e.v * dt; } else e.x += (e.c - e.x) * Math.min(1, dt * 14); e.g.scale.setScalar(Math.max(.001, e.x)); if (Math.abs(e.c - e.x) < .004 && Math.abs(e.v) < .03 || !e.c && e.x < .02) { e.g.scale.setScalar(e.c || .001); entrees.delete(e); if (!e.c) e.fin(); } bouge = true; }
+    for (const e of entrees) { if (e.att > 0) { e.att -= dt; bouge = true; continue; } if (e.c && !calme()) { e.v += (170 * (1 - e.x) - 16 * e.v) * dt; e.x += e.v * dt; } else e.x += (e.c - e.x) * Math.min(1, dt * 14); e.g.scale.setScalar(Math.max(.001, e.x) * (e.k || 1)); if (Math.abs(e.c - e.x) < .004 && Math.abs(e.v) < .03 || !e.c && e.x < .02) { e.g.scale.setScalar((e.c || .001) * (e.k || 1)); entrees.delete(e); if (!e.c) e.fin(); } bouge = true; }
     if (Math.abs(coin.s) > .002 || Math.abs(coin.v) > .02) { coin.v += (-150 * coin.s - 5.2 * coin.v) * dt; coin.s += coin.v * dt; bouge = true; } else coin.s = coin.v = 0;
-    for (const a of mobiles) { if (a.att > 0) { a.att -= dt; bouge = true; continue; } a.v += (190 * (a.c - a.x) - 21 * a.v) * dt; a.x += a.v * dt; const s = a.sort ? Math.max(.001, 1 - a.x / .62) : 1; a.o.forEach((o, i) => { o.position.x = (i ? 1 : -1) * (a.base + Math.max(a.sort ? 0 : -.01, a.x)); o.scale.setScalar(a.sort ? s : Math.min(1, 1.25 - a.x)); }); if (Math.abs(a.c - a.x) < .002 && Math.abs(a.v) < .01) { mobiles.delete(a); if (a.sort) a.o.forEach(o => o.removeFromParent()); } bouge = true; }
+    for (const a of mobiles) { if (a.att > 0) { a.att -= dt; bouge = true; continue; } a.v += (190 * (a.c - a.x) - 21 * a.v) * dt; a.x += a.v * dt; const s = a.sort ? Math.max(.001, 1 - a.x / .62) : 1; a.o.forEach((o, i) => { o.position.x = a.b.cotes[i] * (a.base + Math.max(a.sort ? 0 : -.01, a.x)); o.scale.setScalar(a.sort ? s : Math.min(1, 1.25 - a.x)); }); if (Math.abs(a.c - a.x) < .002 && Math.abs(a.v) < .01) { mobiles.delete(a); if (a.sort) a.o.forEach(o => o.removeFromParent()); } bouge = true; }
     halteres.forEach(g => { const s = g.scale.x, c = g.c || .001; if (Math.abs(s - c) > .003) { g.scale.setScalar(s + (c - s) * Math.min(1, dt * 10)); bouge = true; } }); plante.F.forEach(f => { if (Math.abs(f.c - f.x) > .003) { f.x += (f.c - f.x) * Math.min(1, dt * 7); f.g.scale.setScalar(Math.max(.001, f.x)); bouge = true; } });
     if (Math.abs(plante.but - plante.haut) > .0005) { plante.haut += (plante.but - plante.haut) * Math.min(1, dt * 7); plante.haute(plante.haut); } if (gemme.but) gemme.scale.setScalar(gemme.scale.x + (gemme.but - gemme.scale.x) * Math.min(1, dt * 7));
+    for (const o of Object.values(postes)) for (const b of o.barres || []) if (b.sol && Math.abs(b.but - b.position.y) > .0008) { b.position.y += (b.but - b.position.y) * Math.min(1, dt * 12); bouge = true; }
     ampoules.forEach(a => { a.x += (a.c - a.x) * Math.min(1, dt * 9); a.o.material.emissiveIntensity = a.x * 2.6; });
     const elan = calme() ? 0 : Math.min(1, Math.max(0, (reveil + 14000 - now) / 2500)); if (elan) { tour += dt * elan; gemme.rotation.y = tour * .5; gemme.position.y = 1.02 + Math.sin(tour * 1.2) * .02; if (deco.neon.prisme) { M.neon.color.setHSL(tour * .06 % 1, .72, .70); M.neon.emissive.copy(M.neon.color); mauve.color.copy(M.neon.color); } }
     if (elan || bouge) coin.anime(coin.s, tour);
     ciel.intensity = .85 - .35 * V.l; cle.intensity = 2.5 - 1.1 * V.l; lampe.intensity = 46 * V.l;
     if (bouge || doigts.size) sale = Math.max(sale, 2); if (!sale && (!elan || (pair ^= 1))) return;          // seule la pierre tourne : une image sur deux suffit
     rendu.shadowMap.needsUpdate = sale > 0;
-    const asp = w / h, dh = Math.max(3.72, 4.56 / asp) / V.k, bas = .40 * V.l; cam.left = -dh * asp; cam.right = dh * asp; cam.top = dh * (1 - bas); cam.bottom = -dh * (1 + bas); cam.updateProjectionMatrix();
+    const asp = w / h, dh = Math.max(3.72, 4.56 / asp) / V.k, bas = .30 * V.l; cam.left = -dh * asp; cam.right = dh * asp; cam.top = dh * (1 - bas); cam.bottom = -dh * (1 + bas); cam.updateProjectionMatrix();
     cam.position.set(V.x + Math.sin(V.az) * Math.cos(V.el) * 20, V.y + Math.sin(V.el) * 20, V.z + Math.cos(V.az) * Math.cos(V.el) * 20); cam.lookAt(V.x, V.y, V.z);
     rendu.render(scene, cam); if (sale) sale--;
     auCadre({ loupe: V.l, tags: Object.fromEntries(Object.entries(LIEUX).map(([k, l]) => { p3.set(...l.tag).project(cam); return [k, [(p3.x + 1) / 2 * w, (1 - p3.y) / 2 * h]]; })) });
@@ -315,7 +313,7 @@ return Object.assign(function monterSalle(canvas, { decor, deco: depart, disques
   const io = new IntersectionObserver(l => { visible = l[l.length - 1].isIntersecting; }); io.observe(canvas);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); if (!fini) { api.detruire(); auPerdu(); } });
   raf = requestAnimationFrame(image);
-  const api = { mois, choisir, choix: () => choix, decore, vise, photo, sous: (x, y) => sous(x, y)?.object.nom, infos: () => ({ ...rendu.info.render, murs: deco.murs.id, sol: deco.sol, fenetre: deco.fenetre, neon: deco.neon.id, banc: deco.banc, plante: plante.nom, coin: coin.nom }), detruire() { if (fini) return; fini = true; cancelAnimationFrame(raf); io.disconnect(); rendu.dispose(); rendu.forceContextLoss(); } };
+  const api = { mois, choisir, choix: () => choix, decore, vise, photo, sous: (x, y) => sous(x, y)?.object.nom, infos: () => ({ ...rendu.info.render, murs: deco.murs.id, sol: deco.sol, fenetre: deco.fenetre, neon: deco.neon.id, banc: deco.banc, plante: plante.nom, coin: coin.nom, postes: Object.fromEntries(Object.entries(postes).map(([k, o]) => [k, o.g ? o.nom : null])) }), detruire() { if (fini) return; fini = true; cancelAnimationFrame(raf); io.disconnect(); rendu.dispose(); rendu.forceContextLoss(); } };
   return api;
 }, { vignette });
 })();
