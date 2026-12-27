@@ -113,11 +113,12 @@ const LOWER_BODY = new Set(["quadriceps", "ischios-fessiers", "mollets"]);
 
 /* { sens: "monte" | "garde" | "essai", txt, poids, reps, de } ; poids et de en kg. Affiché et appliqué par js/cycle.js. */
 function conseilCharge(ex) {
+  if (ex.estime && !ex.sets.length) return { sens: "essai", txt: lieuEstimeMot(ex) };       // première fois sur ce matériel (js/salles.js)
   if (!ex.target) return null;                       // séance libre : pas de cible
   const m = String(ex.target).match(/(\d+)\s*[-–]\s*(\d+)\s*(s)?/);
   if (!m || m[3]) return null;                       // pas de fourchette de reps (gainage en secondes)
   const lo = +m[1], hi = +m[2];
-  const memo = (ex.memoDepart || getLastWeights()[ex.exId] || []).filter(s => s && s.reps != null);
+  const memo = (ex.memoDepart || getLastWeights()[exoCle(ex)] || []).filter(s => s && s.reps != null);
   if (!memo.length) return { sens: "essai", txt: `Première fois : prends une charge qui te laisse 1 à 2 répétitions en réserve autour de ${lo}.` };
   const charges = memo.map(s => s.poids).filter(v => v != null);
   const charge = charges.length ? Math.max(...charges) : null;
@@ -611,7 +612,7 @@ function liensDeLaSeance() {
 }
 
 function newLiveExercise(ex, target, restSec, rir, tempo) {
-  return {
+  return lieuPose({
     exId: ex.id,
     nom: ex.nom,
     groupe: ex.groupe,
@@ -620,13 +621,13 @@ function newLiveExercise(ex, target, restSec, rir, tempo) {
     tempo: tempo || null,          // ex : "2-3 s en descente, explosif en montée"
     // charges/reps/rir de la dernière séance de cet exercice, figés ici pour
     // que la suggestion de progression ne bouge pas en cours de séance
-    memoDepart: (getLastWeights()[ex.id] || []).map(s => s && { poids: s.poids, reps: s.reps, rir: s.rir, secondes: s.secondes ?? null }),
+    // (memoDepart), avec le lieu quand la salle change la charge : lieuPose, js/salles.js
     restSec: restSec || (ex.type ? smartRest(ex) : getDefaultRest()),
     restAuto: !restSec,
     sets: [],                      // { poids, reps, doneAt, restAfter }
     startedAt: null,
     endedAt: null
-  };
+  });
 }
 
 /* ==================== ÉCHAUFFEMENT ====================
@@ -810,8 +811,9 @@ function autoStopSession() {
 
 function startSession(nom, exercises) {
   if (typeof vacancesRetour === "function") vacancesRetour();     // une séance qui démarre clôt les vacances
+  const salle = (salleIci() || {}).id;
   live = {
-    nom,
+    nom, ...(salle ? { salle } : {}),
     startedAt: Date.now(),
     endedAt: null,
     pausedAt: null,   // séance en pause ?
@@ -920,7 +922,7 @@ function showLive() {
   applyHeaderMin(false);
   resetHdrScroll();
   renderPauseState();
-  document.getElementById("live-title").textContent = nomSeance(live.nom);
+  document.getElementById("live-title").textContent = nomSeance(live.nom); salleBadge();
   renderWarmupBand();
   renderLiveExercises();
   if (liveTimer) clearInterval(liveTimer);
@@ -1368,7 +1370,7 @@ function prefillSet(ex) {
 }
 function prefillBase(ex) {
   const n = ex.sets.length;
-  const mem = recallSet(ex.exId, n) || null;
+  const mem = recallSet(exoCle(ex), n) || (!n && ex.estime ? { poids: ex.estime.poids, reps: ex.estime.reps, rir: null, secondes: null } : null);
   const prev = n ? ex.sets[n - 1] : null;
   /* Charge choisie avec un conseil (js/cycle.js) : hausse acceptée ou deload. Dès que tu mets autre chose, c'est ta charge qui compte. */
   if (live && (live.deload || ex.charge) && !ex.typeProchaine) {
@@ -1587,7 +1589,7 @@ function reglagesHtml(ex, statique, id, v, sansRir) {
 
 /* Réglages de la PROCHAINE série et rappel de la dernière fois, sous sa ligne. Repliés, ils restent dans la page. */
 function formulaireProchaine(ex, i, statique, pre) {
-  const mem = recallSet(ex.exId, ex.sets.length);
+  const mem = recallSet(exoCle(ex), ex.sets.length);
   const avant = !mem ? "" : statique
     ? (mem.secondes != null ? `<strong>${fmtSec(mem.secondes)}</strong>${mem.poids != null ? `, ${fmtPoids(mem.poids)}` : ""}` : "")
     : `<strong>${mem.poids != null ? fmtPoids(mem.poids) + " × " : ""}${mem.reps ?? "?"}</strong>${mem.rir != null ? `, ${mem.rir} en réserve` : ""}`;
@@ -1720,6 +1722,7 @@ function renderLiveExercises() {
 
       ${open ? remplacerHtml(ex, i) : ""}
       ${open ? cycleConseilHtml(ex, i) : ""}
+      ${open ? lieuLigneHtml(ex, i) : ""}
 
       ${casesHtml(ex, i, statique, p, pre)}
 
@@ -1918,7 +1921,7 @@ function fermeCorrection() {
   });
 }
 /* La mémoire des charges se recale sur les séries restantes. */
-function recaleMemoire(ex) { ex.sets.forEach((s, k) => rememberSet(ex.exId, k, s.poids, s.reps, s.rir, s.secondes)); }
+function recaleMemoire(ex) { ex.sets.forEach((s, k) => rememberSet(exoCle(ex), k, s.poids, s.reps, s.rir, s.secondes)); }
 elLiveExercises.addEventListener("input", e => { if (/^ed-(poids|reps|rir|temps)$/.test(e.target.id)) corrigeSerie(); });
 
 /* Retirer une série (erreur de saisie, série non faite) : fait tout de suite, « Annuler » la remet à sa place. */
@@ -2389,7 +2392,7 @@ function validateSet(i) {
   ex.typeProchaine = null; delete ex.noteProchaine;
   ex.sets.push(set);
   openNext = -1;
-  rememberSet(ex.exId, ex.sets.length - 1, set.poids, set.reps, set.rir, set.secondes);
+  rememberSet(exoCle(ex), ex.sets.length - 1, set.poids, set.reps, set.rir, set.secondes);
   vibre([30, 40, 70]);       // série validée : deux tapes puis une plus longue, distinctes des pas de valeur (10 à 45 ms)
 
   /* SUPER SET : tant qu'on n'est pas sur le DERNIER exercice du groupe,
@@ -3170,10 +3173,11 @@ function finishSession(auto = false) {
        l'utilisateur peut corriger ; `recapAuto` garde l'originale. */
     recapAuto: null,
     recap: "",
+    ...(live.salle ? { salle: live.salle } : {}),
     exercises: live.exercises
       .filter(ex => ex.sets.length > 0)
       .map(ex => ({
-        exId: ex.exId, nom: ex.nom, groupe: ex.groupe,
+        exId: ex.exId, nom: ex.nom, groupe: ex.groupe, ...(ex.lieu ? { lieu: ex.lieu } : {}),
         dureeMs: exerciseElapsed(ex),
         sets: ex.sets,
         ...(ex.echauffements && ex.echauffements.length ? { echauffements: ex.echauffements } : {})

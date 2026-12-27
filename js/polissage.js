@@ -37,7 +37,7 @@ function meilleurs(exercices) {
   const m = new Map();
   for (const ex of exercices || []) for (const s of ex.sets || []) {
     const v = s && valeurSerie(s); if (!v) continue;
-    const cle = (ex.exId || ex.nom) + "|" + v[0];
+    const cle = exoCle(ex) + "|" + v[0];
     if (v[1] > (m.get(cle) || 0)) m.set(cle, v[1]);
   }
   return m;
@@ -67,7 +67,7 @@ function caratsParSeance(historique) {
 /* Pendant la séance : cette série fait-elle mieux que tout l'historique de l'exercice ? */
 function serieEnProgres(ex, serie) {
   const v = valeurSerie(serie); if (!v) return false;
-  const cle = (ex.exId || ex.nom) + "|" + v[0], avant = meilleurs(historiquePierre().filter(Boolean).flatMap(r => r.exercises || [])).get(cle);
+  const cle = exoCle(ex) + "|" + v[0], avant = meilleurs(historiquePierre().filter(Boolean).flatMap(r => r.exercises || [])).get(cle);
   return avant != null && v[1] > avant + 1e-6;
 }
 function etatPierre(carats) {

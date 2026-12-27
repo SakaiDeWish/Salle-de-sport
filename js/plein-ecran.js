@@ -102,7 +102,7 @@ function peSeriesEtat(i) {
   return { ex, fait, total, courant: fait < total ? fait : -1, statique: estStatique(ex) };
 }
 function peAvantTexte(e, k) {
-  const avantSet = Array.isArray(e.ex.memoDepart) ? e.ex.memoDepart[k] : recallSet(e.ex.exId, k);
+  const avantSet = Array.isArray(e.ex.memoDepart) ? e.ex.memoDepart[k] : recallSet(exoCle(e.ex), k);
   return peSerieTexte(avantSet, e.statique);
 }
 
@@ -132,7 +132,7 @@ function pePasChamp(champ, i) {
 function peObjectif(i) {
   const e = peSeriesEtat(i);
   if (e.courant < 0 || e.statique || cycleMuet()) return null;
-  const avant = Array.isArray(e.ex.memoDepart) ? e.ex.memoDepart[e.courant] : recallSet(e.ex.exId, e.courant);
+  const avant = Array.isArray(e.ex.memoDepart) ? e.ex.memoDepart[e.courant] : recallSet(exoCle(e.ex), e.courant);
   if (!avant || !(avant.reps > 0)) return null;
   /* Semaine de deload pas encore appliquée : la charge allégée, à prendre d'un tap. Appliquée, il n'y a plus rien à viser. */
   if (live.deload) return null;
@@ -610,7 +610,7 @@ function peEnregistrerEdition() {
   }
   set.poids = poidsRaw === "" || poidsRaw == null ? null : pBrut;
   set.editedAt = Date.now();
-  rememberSet(ex.exId, ed.j, set.poids, set.reps, set.rir, set.secondes);     // la mémoire des charges suit
+  rememberSet(exoCle(ex), ed.j, set.poids, set.reps, set.rir, set.secondes);     // la mémoire des charges suit
   const i = ed.i;
   pe.edition = null;
   PE_CHAMPS.forEach(c => { if (c in ed.sauve) peEcrireChamp(c, i, ed.sauve[c]); });   // la prochaine série retrouve ses valeurs

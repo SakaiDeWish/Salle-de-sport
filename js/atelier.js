@@ -227,11 +227,11 @@ function fermeAtelier() { if (atelier) atelier.classList.add("hidden"); document
 window.majAtelier = () => { if (atelier && !atelier.classList.contains("hidden")) rendAtelier(); };
 
 /* ---------- 5. Record battu : l'aurore ---------- */
-function meilleurHistorique(exId) {
+function meilleurHistorique(cle) {
   let max = null;
   try {
     getHistory().forEach(r => (r.exercises || []).forEach(ex => {
-      if (ex.exId !== exId) return;
+      if (exoCle(ex) !== cle) return;
       (ex.sets || []).forEach(s => { if (s.reps && s.poids != null && (max == null || s.poids > max)) max = s.poids; });
     }));
   } catch { /* pas d'historique */ }
@@ -251,7 +251,7 @@ function opaleRecordCheck(ex, set) {
   /* Premier progrès de la séance : le carat est annoncé tout de suite, une seule fois. */
   const carat = typeof live !== "undefined" && live && !live.carat && serieEnProgres(ex, set);
   if (carat) { live.carat = true; saveLive(); majCaratSeance(true); }
-  const avant = set.reps && set.poids != null ? meilleurHistorique(ex.exId) : null;
+  const avant = set.reps && set.poids != null ? meilleurHistorique(exoCle(ex)) : null;
   if (avant == null || set.poids <= avant || (ex.__recordPoids != null && set.poids <= ex.__recordPoids)) {   // une première fois n'est pas un record
     if (carat) setTimeout(() => { sonDoux("choix"); haptique("leger"); opaleToast("Mieux que jamais, +1 carat"); }, 700);
     return;

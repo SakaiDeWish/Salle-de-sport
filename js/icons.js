@@ -51,6 +51,7 @@ const ICON_SPRITE = `
   <symbol id="ic-upload" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 21h16"/></symbol>
   <symbol id="ic-points" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2" stroke-linecap="round"/></symbol>
   <symbol id="ic-descend" viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h6"/></symbol>
+  <symbol id="ic-pin" viewBox="0 0 24 24"><path d="M12 21.5c4.2-4.6 6.8-8 6.8-11.6a6.8 6.8 0 0 0-13.6 0c0 3.6 2.6 7 6.8 11.6Z"/><circle cx="12" cy="9.8" r="2.4"/></symbol>
   <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
   <symbol id="ic-note" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5Z"/><path d="M16 3v4h4"/><path d="M9 12h6M9 16h6"/></symbol>
   <symbol id="ic-link" viewBox="0 0 24 24"><path d="M9 15l6-6"/><path d="M11 6.5 13 4.5a4 4 0 0 1 6 6L17 12.5"/><path d="M13 17.5 11 19.5a4 4 0 0 1-6-6L7 11.5"/></symbol>

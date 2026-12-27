@@ -100,9 +100,10 @@ function cycleBandeauHtml() {
 
 /* ---------- Pendant la séance : le conseil de chaque exercice ---------- */
 function cycleConseilHtml(ex, i) {
-  if (cycleMuet()) return "";
   const bloc = (ic, cl, txt, boutons = "") => `<div class="progress-hint cy-conseil ${cl}">${icon(ic)}<div><p>${txt}</p>${boutons ? `<div class="cy-actions">${boutons}</div>` : ""}</div></div>`;
   const b = (act, txt, plein) => `<button type="button" class="btn ${plein ? "btn-primary" : "btn-ghost"} btn-sm" data-cy="${act}" data-i="${i}">${txt}</button>`;
+  if (ex.estime && !ex.sets.length && !live.deload) return bloc("pin", "", esc(lieuEstimeMot(ex)));
+  if (cycleMuet()) return "";
   if (live.deload) {
     const ref = cycleRef(ex), v = ref && cycleAllege(ref, live.deload.moins);
     return bloc("trend", "cy-bas", `${ref && v < ref ? `Deload : <strong>${fmtPoids(v)}</strong> au lieu de ${fmtPoids(ref)}. ` : "Deload. "}Arrête-toi avec 3 ou 4 répétitions en réserve.`);

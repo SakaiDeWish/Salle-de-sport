@@ -264,7 +264,7 @@ function detectPlateaus(p) {
     for (const ex of history[k].exercises || []) {
       if (!ids.has(ex.exId)) continue;
       const best = Math.max(0, ...(ex.sets || []).map(s => (s.poids || 0)));
-      (parEx[ex.exId] = parEx[ex.exId] || []).push({ nom: ex.nom, best });
+      (parEx[exoCle(ex)] = parEx[exoCle(ex)] || []).push({ nom: ex.nom, best });
     }
   }
 

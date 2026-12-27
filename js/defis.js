@@ -37,8 +37,8 @@ function dfRecords(a, b) {
   const max = new Map(), battus = new Set();
   for (const r of getHistory().slice().sort((x, y) => x.date - y.date)) for (const e of r.exercises || []) {
     const m = Math.max(0, ...(e.sets || []).filter(s => s.reps).map(s => s.poids || 0)); if (!m) continue;
-    const av = max.get(e.exId); if (av && m > av && r.date >= a && r.date < b) battus.add(e.exId);
-    if (!av || m > av) max.set(e.exId, m);
+    const cle = exoCle(e), av = max.get(cle); if (av && m > av && r.date >= a && r.date < b) battus.add(cle);
+    if (!av || m > av) max.set(cle, m);
   }
   return battus.size;
 }

@@ -242,7 +242,7 @@ function comprendre(brut) {
   }
   if (/^note$/.test(t) && c) return [{ ic: "pencil", mot: `Écrire une note sur la série ${Math.max(1, c.n)}`, fait: () => openSetNote(c.i, c.n ? c.n - 1 : 0) }];
   if (/^record/.test(t) && c) {
-    const r = computePRs().find(x => x.id === c.ex.exId), d = r && r.best;
+    const r = computePRs().find(x => x.cle === exoCle(c.ex)), d = r && r.best;
     return [{ ic: "trophy", mot: d ? `${c.ex.nom} : ${fmtPoids(d.poids)} × ${d.reps}, le ${new Date(d.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}` : `Pas encore de record sur « ${c.ex.nom} »` }];
   }
   if (/^(fin|fini|finir|termin\S*|stop)$/.test(t)) return [{ ic: "tick", mot: "Terminer la séance", fait: demanderFin }];

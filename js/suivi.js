@@ -84,7 +84,7 @@ function svRecords(h) {
   const best = new Map(), mois = new Map();
   for (const r of [...h].sort((a, b) => a.date - b.date)) {
     const d = new Date(r.date), cle = d.getFullYear() * 12 + d.getMonth(), ici = new Map();
-    for (const ex of r.exercises || []) for (const x of ex.sets || []) { const v = x && valeurSerie(x), k = v && (ex.exId || ex.nom) + "|" + v[0]; if (v && v[1] > (ici.get(k)?.v || 0)) ici.set(k, { v: v[1], u: v[0], nom: ex.nom, x }); }
+    for (const ex of r.exercises || []) for (const x of ex.sets || []) { const v = x && valeurSerie(x), k = v && exoCle(ex) + "|" + v[0]; if (v && v[1] > (ici.get(k)?.v || 0)) ici.set(k, { v: v[1], u: v[0], nom: ex.nom, x }); }
     for (const [k, o] of ici) {
       const avant = best.get(k), m = mois.get(cle);
       if (avant != null && o.v > avant + 1e-6 && (!m || (o.u === "kg") > (m.u === "kg") || (o.u === "kg") === (m.u === "kg") && o.v >= m.v)) mois.set(cle, o);
@@ -285,25 +285,25 @@ function svPeintCorps() {
 /* ---------- Force : une rangée de mouvements, une courbe ---------- */
 function svForceDonnees() {
   const { parEx } = analysesDonnees(), stables = new Set(analysesPlateaux(parEx).map(p => p.id));
-  return computePRs().map(p => ({ ...p, rm: parEx.get(p.id)?.pts || [], stable: stables.has(p.id) })).sort((a, b) => b.points.length - a.points.length).slice(0, 14);
+  return computePRs().map(p => ({ ...p, rm: parEx.get(p.cle)?.pts || [], stable: stables.has(p.cle) })).sort((a, b) => b.points.length - a.points.length).slice(0, 14);
 }
 function svForceHtml() {
   const l = svForceDonnees(); if (!l.length) return "";
-  if (!l.some(e => e.id === svEtat.ex)) svEtat.ex = l[0].id;
+  if (!l.some(e => e.cle === svEtat.ex)) svEtat.ex = (l.find(e => e.id === svEtat.ex) || l[0]).cle;
   return `<section class="sv-zone sv-force" aria-label="Force">
     <div class="sv-titre"><h2>Force</h2>${statInfo("rm1")}</div>
-    <div class="sv-lifts">${l.map((e, i) => `<button type="button" class="sv-lift" data-sv-ex="${esc(e.id)}"><span class="sv-l-nom">${esc(e.nom)}</span>${i && !estPremium() ? icon("gem") : ""}<span class="sv-l-val">${fmtPoids(e.best.poids)}<small> × ${e.best.reps}</small></span>${sparkline(e.points, 120, 34) || `<span class="sv-l-un">1 séance</span>`}</button>`).join("")}</div>
+    <div class="sv-lifts">${l.map((e, i) => `<button type="button" class="sv-lift" data-sv-ex="${esc(e.cle)}"><span class="sv-l-nom">${esc(e.nom)}</span>${i && !estPremium() ? icon("gem") : ""}<span class="sv-l-val">${fmtPoids(e.best.poids)}<small> × ${e.best.reps}</small></span>${sparkline(e.points, 120, 34) || `<span class="sv-l-un">1 séance</span>`}</button>`).join("")}</div>
     <div class="sv-courbe" id="sv-courbe"></div></section>`;
 }
 function svPeintForce() {
   const z = document.getElementById("sv-courbe"); if (!z) return;
-  const l = svForceDonnees(), e = l.find(x => x.id === svEtat.ex) || l[0], prem = estPremium(), ferme = !prem && e !== l[0], st = l.find(x => x.stable) || l[1] || l[0];       // gratuit : la courbe du mouvement le plus suivi
-  document.querySelectorAll("[data-sv-ex]").forEach(x => { const on = x.dataset.svEx === e.id; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
+  const l = svForceDonnees(), e = l.find(x => x.cle === svEtat.ex) || l[0], prem = estPremium(), ferme = !prem && e !== l[0], st = l.find(x => x.stable) || l[1] || l[0];       // gratuit : la courbe du mouvement le plus suivi
+  document.querySelectorAll("[data-sv-ex]").forEach(x => { const on = x.dataset.svEx === e.cle; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
   const rm = e.rm.length ? e.rm[e.rm.length - 1].poids : 0;
   const conseil = "<b>Stable depuis 3 séances</b> : allège de 10 % pendant une semaine, ou change le nombre de répétitions.";
   z.innerHTML = `<div class="sv-lecture${ferme ? " ferme" : ""}"><div class="sv-flou"${ferme ? " inert aria-hidden=\"true\"" : ""}><p class="sv-c-tete"><strong>${rm ? fmtPoids(rm, true) : fmtPoids(e.best.poids)}</strong> <span>${rm ? "sur une seule répétition (estimé)" : "record"}</span></p>
     ${e.rm.length > 1 ? evolutionChart(e.rm, { w: 340 }) : `<p class="video-hint">Encore une séance avec ce mouvement et sa courbe apparaît.</p>`}</div>${ferme ? svVerrou("La courbe de chacun de tes mouvements.") : ""}</div>
-    <p class="sv-c-pied">Record : ${fmtPoids(e.best.poids)} × ${e.best.reps}, le ${new Date(e.best.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.${prem && e.stable ? " " + conseil : ""}</p>
+    <p class="sv-c-pied">Record : ${fmtPoids(e.best.poids)} × ${e.best.reps}, le ${new Date(e.best.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.${prem && e.stable ? " " + conseil : ""}</p>${lieuxHtml(e.id, e.lieu)}
     ${prem || ferme ? "" : `<div class="sv-lecture ferme sv-conseil"><p class="sv-c-pied sv-flou" inert aria-hidden="true">${esc(st.nom)}. ${conseil} Reprends ensuite ta charge habituelle, une répétition de plus à chaque séance.</p>${svVerrou("Les mouvements qui ne progressent plus, et quoi changer.")}</div>`}`;
 }
 

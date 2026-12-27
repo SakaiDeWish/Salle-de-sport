@@ -185,13 +185,16 @@ function computePRs() {
            charge ne concernent que ce qui se compte en reps. */
         if (s.reps && s.poids != null && (!max || s.poids > max.poids)) max = { poids: s.poids, reps: s.reps };
       if (!max) continue;
-      if (!byEx.has(ex.exId)) byEx.set(ex.exId, { id: ex.exId, nom: ex.nom, points: [], best: null });
-      const e = byEx.get(ex.exId);
+      const cle = exoCle(ex); if (!byEx.has(cle)) byEx.set(cle, { id: ex.exId, cle, lieu: ex.lieu, nom: ex.nom, points: [], best: null });
+      const e = byEx.get(cle);
       e.points.push({ date: r.date, poids: max.poids });
       if (!e.best || max.poids > e.best.poids) e.best = { ...max, date: r.date };
     }
   }
-  return [...byEx.values()].sort((a, b) => b.best.poids - a.best.poids);
+  /* Une poulie ou une machine faite dans plusieurs salles : un record par salle, qui dit laquelle. */
+  const l = [...byEx.values()]; for (const e of l) if (l.some(x => x !== e && x.id === e.id)) e.ou = true;
+  for (const e of l) if (e.ou) e.nom += `, ${lieuNom(e.lieu)}`;
+  return l.sort((a, b) => b.best.poids - a.best.poids);
 }
 
 /* Mini-graphique SVG (pas de librairie : une polyline suffit) */

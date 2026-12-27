@@ -46,7 +46,7 @@ const SALLE_CLE = "gymcoach.salle";
 /* Une donnée abîmée (sauvegarde retouchée à la main) n'empêche jamais la salle de s'ouvrir. */
 const salleLit = () => { const s = loadJSON(SALLE_CLE, null) || {}, o = v => v && typeof v === "object" && !Array.isArray(v) ? v : {}; return { ok: Array.isArray(s.ok) ? s.ok : [], deco: o(s.deco), exos: o(s.exos) }; };
 const salleNote = f => { const s = salleLit(); f(s); saveJSON(SALLE_CLE, s); };
-let salle = null, sallePannes = 0;                                         // { vue, regle, m, D, film, zone, essai } ; fois où la carte graphique a lâché
+let salle = null, sallePannes = 0, salleOu = null;                                         // { vue, regle, m, D, film, zone, essai } ; fois où la carte graphique a lâché
 
 /* Semaines tenues d'affilée à une date : la semaine en cours ne compte que si elle est déjà tenue. */
 function salleSerie(gs, t) {
@@ -56,7 +56,9 @@ function salleSerie(gs, t) {
 }
 /* L'état de la salle à la fin de chaque mois, depuis la première séance (12 mois au plus). */
 function salleDonnees() {
-  const h = [...getHistory()].sort((a, b) => a.date - b.date), gains = caratsParSeance(), gs = goalStatus(), tr = svTranches("annee", h), exos = new Map(allExercisesForUI().map(e => [e.id, e]));
+  /* Plusieurs salles de sport : poulies et machines montrent celles d'une seule (js/salles.js), le reste est le même partout. */
+  const V = sallesVives(), ou = V.length > 1 ? V.find(s => s.id === salleOu) || salleIci() || V[0] : null, base = ou && sallesEtat().base, chez = new Map(), ici = e => { if (!ou) return true; if (!chez.has(e.exId)) chez.set(e.exId, !!lieuGenre(e.exId)); return !chez.get(e.exId) || (e.lieu ? e.lieu.split(".")[0] : base) === ou.id; };
+  const h = [...getHistory()].sort((a, b) => a.date - b.date).map(r => ou ? { ...r, exercises: (r.exercises || []).filter(ici) } : r), gains = caratsParSeance(), gs = goalStatus(), tr = svTranches("annee", h), exos = new Map(allExercisesForUI().map(e => [e.id, e]));
   /* Les exercices pratiqués, poste par poste : les principaux d'abord, puis ceux qu'on fait le plus. */
   const fois = new Map(), choix = {}, ids = {}, voulu = salleLit().exos, compte = (s, p) => p === "ardoise" ? s.reps > 0 || s.secondes > 0 : s.poids > 0, place = new Map();
   for (const r of h) for (const e of r.exercises || []) { const x = exos.get(e.exId), p = x && sallePoste(x); if (p && (e.sets || []).some(s => compte(s, p))) { fois.set(e.exId, (fois.get(e.exId) || 0) + 1); place.set(e.exId, p); } }
@@ -78,7 +80,7 @@ function salleDonnees() {
     const t = Math.min(Date.now(), x.fin - 1);
     return { nom: x.nom, lettre: x.lab, court: x.court, fin: x.fin, n: h.slice(avant, i).filter(r => r.date >= x.t).length, best: { ...best }, charges: [...charges].sort((a, b) => a - b), carats, serie: salleSerie(gs, t), semaine: gs.perWeek.get(weekKey(t)) || 0, objectif: gs.objectif(weekKey(t)), ici: t < x.fin - 1 };
   });
-  return { ids, choix, mois, fois, objectif: gs.goal };
+  return { ids, choix, mois, fois, objectif: gs.goal, ou, salles: V };
 }
 /* Les disques d'un côté : du plus lourd au plus léger, arrondis vers le bas si la charge ne tombe pas juste. */
 function salleDisques(b, id) {
@@ -175,6 +177,7 @@ function renderSalle() {
       <div class="sa-exos" role="group" aria-label="Exercice affiché ici" hidden></div>
     <div class="sa-bac" hidden></div>
     ${vide ? `<div class="sv-rien"><p>Elle t'attend. Ta première séance chargera ces barres.</p><button class="btn btn-primary" data-go-seance>${icon("play")} Commencer</button></div>` : `
+    ${D.ou ? `<label class="sa-ou">${icon("pin")}<select aria-label="Salle de sport montrée">${D.salles.map(s => `<option value="${s.id}"${s === D.ou ? " selected" : ""}>${esc(salleBref(s))}</option>`).join("")}</select></label>` : ""}
     <div class="sa-ligne"><strong id="sa-mois" aria-live="polite"></strong>${N > 2 ? `<button type="button" class="sv-lien" data-sa="film">Revoir depuis ${debut}</button>` : ""}</div>
     ${N > 1 ? `<div id="sa-regle"></div>` : `<p class="sa-mot">Chaque mois restera en mémoire : tu pourras revoir ta salle grandir.</p>`}
     <section class="sa-vitrine" hidden><h2>Ton matériel</h2><div class="sa-grille"></div></section>
@@ -272,6 +275,7 @@ function sallePrend() {
   const r = document.querySelector(".sa-scene").getBoundingClientRect(); gagneEtoiles(-o.cout); salleNote(s => { s.ok.push(cle); s.deco[z] = o.id; }); delete S.essai[z]; sonDoux("deblocage"); haptique("succes"); jaillit(document.body, r.left + r.width / 2, r.top + r.height / 2, 22, 130, true); salleBacDit(); document.querySelector('.sa-choix [aria-checked="true"]')?.focus({ preventScroll: true });
   annulable(`${o.nom}\u00a0: ${o.cout} ★`, () => { gagneEtoiles(o.cout); salleNote(s => { s.ok = s.ok.filter(x => x !== cle); s.deco[z] = avant; }); if (!salle?.vue) return; salle.vue.decore(salleHabits(salle.essai)); if (salle.zone) salleBacDit(); });
 }
+document.getElementById("panel-salle").addEventListener("change", e => { if (!e.target.closest(".sa-ou")) return; salleOu = e.target.value; const S = salle; if (!S) return; haptique("selection"); Object.assign(S.D, salleDonnees()); const f = document.querySelector("#panel-salle .sa-fiche"); if (f) delete f.dataset.objet; S.va(S.m); });
 document.getElementById("panel-salle").addEventListener("click", e => {
   const S = salle, b = e.target.closest("button"); if (!S || !b) return; const sa = b.dataset.sa;
   if (b.dataset.objet) S.vue ? S.vue.choisir(b.dataset.objet) : null;

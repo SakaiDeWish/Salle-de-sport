@@ -182,7 +182,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v224";
+const APP_VERSION = "v225";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -243,6 +243,12 @@ function settingsHtml() {
         <span class="set-lab">Unité de poids<span class="set-sub">l'historique suit</span></span>
         <select id="set-unite" class="set-num">${["kg", "lb"].map(u => `<option value="${u}"${u === uPoids() ? " selected" : ""}>${u}</option>`).join("")}</select>
       </label>
+    </div>
+    <div class="card set-card">
+      <div class="set-row">
+        <span class="set-lab">Mes salles<span class="set-sub">${salleFavorite() ? esc(salleNom(salleFavorite())) + (sallesVives().length > 1 ? `, et ${sallesVives().length - 1} autre${sallesVives().length > 2 ? "s" : ""}` : "") : "les poulies et les machines changent d'une salle à l'autre"}</span></span>
+        <button class="btn btn-ghost btn-sm" type="button" data-sl="ouvrir" aria-label="Voir et ajouter mes salles">${icon("pin")}</button>
+      </div>
     </div>
     <div class="card set-card"><h3 class="set-h">Programme</h3>
       <label class="set-row set-check">
