@@ -120,7 +120,7 @@
       html: () => `
         <div class="of-texte of-centre">
           <h2 class="of-titre display of-in" style="--d:0">Choisis ton style</h2>
-          <p class="of-sous of-in" style="--d:1">Touche un thème : l'app change tout de suite.</p>
+          <p class="of-sous of-in" style="--d:1">Cinq pierres, cinq ambiances. Touche-en une, l'app change tout de suite.</p>
           <div class="of-themes of-in" style="--d:2" role="radiogroup" aria-label="Thème"></div>
         </div>` },
     { id: "prenom", titre: "Comment t'appelles-tu ?",
@@ -392,11 +392,10 @@
 
   /* Chaque tuile montre le thème avec ses vraies couleurs et sa vraie police ; la toucher l'applique à toute l'app. */
   function dessineThemes() {
-    const zone = racine.querySelector(".of-themes"), t = currentTheme(), noms = { opale: "Opale", gamifie: "Sombre", epure: "Clair", figma: "Studio", mono: "Mono" };
-    zone.innerHTML = THEMES.map(v => { const ferme = THEMES_PREMIUM.includes(v) && !estPremium(); return `
+    const zone = racine.querySelector(".of-themes"), t = currentTheme();
+    zone.innerHTML = THEMES.map(v => `
       <label class="oth ${themeClasses(v)}"><input type="radio" name="of-theme" value="${v}" ${v === t ? "checked" : ""}>
-        <span class="oth-vue" aria-hidden="true"><b>82,5</b><i></i><i></i><em></em></span>
-        <span class="oth-nom">${noms[v]}${ferme ? ` <span class="prem-pastille">${icon("gem")} Premium</span>` : ""}</span></label>`; }).join("");
+        ${vignetteTheme(v)}</label>`).join("");
     zone.onchange = ev => {
       const v = ev.target.value;
       if (THEMES_PREMIUM.includes(v) && !estPremium()) { zone.querySelector(`[value="${currentTheme()}"]`).checked = true; toast("Ce thème va avec Premium. On t'en parle juste après.", 3000); return; }

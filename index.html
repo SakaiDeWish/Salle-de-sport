@@ -19,14 +19,15 @@
       if (t !== "epure" && t !== "figma" && t !== "mono" && t !== "gamifie") t = "opale";
       document.documentElement.className = t === "figma" ? "theme-figma theme-epure"
         : t === "mono" ? "theme-mono theme-gamifie"
-        : t === "opale" ? "theme-opale theme-gamifie" : "theme-" + t;
+        : t === "opale" ? "theme-opale theme-gamifie"
+        : t === "epure" ? "theme-saphir theme-epure" : "theme-emeraude theme-gamifie";
       /* Coque (js/coque.js) : dans l'app installée, c'est <body> qui défile, pas le document. */
       var c = null; try { c = localStorage.getItem("gymcoach.coque"); } catch (e) {}
       var installee = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
       if (c === "1" || (c !== "0" && installee)) document.documentElement.setAttribute("data-coque", "");
     })();
   </script>
-  <!-- Typographies : Anton (display condensé) + Inter (corps) -->
+  <!-- Polices : Barlow (texte) et une lettre de titre par thème (voir css/style.css) -->
   <link rel="stylesheet" href="fonts/polices.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/pc.css">
@@ -127,9 +128,9 @@
       <button class="tab" data-view="club"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-people"/></svg><span>Club</span></button>
       <button class="tab" data-view="ajouter"><svg class="icon nav-ic" aria-hidden="true"><use href="#ic-plus"/></svg><span>Ajouter</span></button>
     </nav>
-    <!-- Bascule de thème : Gamifié <-> Épuré, mémorisée en localStorage -->
+    <!-- Bascule de thème, mémorisée en localStorage -->
     <button id="theme-toggle" class="theme-toggle" aria-label="Changer de thème">
-      <span id="theme-toggle-label">Épuré</span>
+      <span id="theme-toggle-label">Émeraude</span>
     </button>
   </header>
 

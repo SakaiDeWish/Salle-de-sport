@@ -160,7 +160,7 @@ function vue3dMonter(racine) {
 async function vue3dFigure(scene, id, c, { integree = false, geste = c === "3d", siPanne } = {}) {
   const tour = vue3dTour, tenue = /^(planche|gainage|hollow|l-sit|wall-sit)/.test(id);             // un maintien n'a rien à faire défiler
   const nom = allExercisesForUI().find(x => x.id === id)?.nom || "", alt = `${nom}. ${EXERCISE_MOTIONS[id].alt || EXERCISE_MOTIONS[id].vue2?.alt || ""}`;
-  const sombre = !document.documentElement.classList.contains("theme-epure");      // Épuré et Studio sont clairs
+  const sombre = !document.documentElement.classList.contains("theme-epure");      // Saphir et Citrine sont clairs
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
   scene.innerHTML = `<figure class="motion-wrap v3-fig" data-v3-type="${c}" data-nom="${esc(nom)}">
     <div class="v3-cadre${sombre && c === "3d" ? " v3-sombre" : ""}">${c === "3d" ? `<canvas class="v3-toile" role="img" aria-label="Mannequin 3D : ${esc(alt)}"></canvas>${geste ? `<svg class="v3-calque" aria-hidden="true"></svg>` : ""}<p class="v3-etat" role="status">Chargement…</p>${integree ? "" : `<button type="button" class="v3-agrandir" data-v3-act="plein" aria-label="Voir en plein écran">${icon("expand")}</button>`}`

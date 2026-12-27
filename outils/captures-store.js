@@ -57,7 +57,7 @@ const VUES = [
     await aller(a); await pause(a, 2200);
     const img = (await a.screenshot()).toString('base64'), clair = theme === 'epure';
     await m.goto(url + 'fonts/polices.css');
-    await m.setContent(`<link rel="stylesheet" href="${url}fonts/polices.css"><style>*{margin:0;box-sizing:border-box}body{width:${F.l}px;height:${F.h}px;overflow:hidden;background:${clair ? '#eef1ea' : '#0c0f14'};color:${clair ? '#14181d' : '#f4f6f8'};text-align:center}
+    await m.setContent(`<link rel="stylesheet" href="${url}fonts/polices.css"><style>*{margin:0;box-sizing:border-box}body{width:${F.l}px;height:${F.h}px;overflow:hidden;background:${clair ? '#dbe6ee' : '#0c0f14'};color:${clair ? '#14181d' : '#f4f6f8'};text-align:center}
       h1{font:400 ${F.titre}px/1.12 Anton,sans-serif;text-transform:uppercase;white-space:pre-line;padding:${F.haut}px 20px ${F.haut * .7}px}
       img{display:block;width:${F.cadre}px;margin:0 auto;border-radius:${F.rayon}px;box-shadow:0 0 0 ${F.k * 2}px ${clair ? '#fff' : '#1f252e'},0 24px 60px rgba(0,0,0,.35)}</style><h1>${titre}</h1><img src="data:image/png;base64,${img}">`);
     await m.evaluate(() => document.fonts.ready); await pause(m, 300);
