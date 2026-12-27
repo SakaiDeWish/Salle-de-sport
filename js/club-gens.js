@@ -70,23 +70,29 @@ let clubVu = null;
 /* Ses meilleures séries à côté des siennes. Les exercices qu'on a en commun d'abord. */
 function clubCote(m) {
   if (!m.records) return `<p class="cl-prive">${icon("lock")} Ses records sont réservés à ses amis.</p>`;
-  const moi = clubMesRecords(), l = CLUB_LEVES.filter(([id]) => m.records[id]).sort((a, b) => !!moi[b[0]] - !!moi[a[0]]), commun = l.some(([id]) => moi[id]);
+  const moi = clubMesRecords(), l = CLUB_LEVES.filter(([id]) => m.records[id]).sort((a, b) => !!moi[b[0]] - !!moi[a[0]]), commun = l.some(([id]) => moi[id]); if (!l.length) return `<p class="cl-vide">Pas encore de record sur ces exercices.</p>`;
   const barre = (s, max, cl, qui) => `<div class="cl-duo ${cl}"><span class="visually-hidden">${qui} : </span><i style="width:${Math.max(4, clubForce(s) / max * 100).toFixed(1)}%"></i><b>${clubCharge(s)}</b></div>`;
   const un = ([id]) => { const a = m.records[id], b = moi[id], max = Math.max(clubForce(a), b ? clubForce(b) : 0); return `<li><span>${esc(clubExo(id).nom)}</span>${barre(a, max, "eux", esc(m.nom))}${b ? barre(b, max, "toi", "Toi") : ""}</li>`; };
   return `${commun ? `<p class="cl-legende"><span class="eux">${esc(m.nom)}</span><span class="toi">Toi</span></p>` : ""}<ul class="cl-cote">${l.slice(0, 5).map(un).join("")}</ul>
     ${l.length > 5 ? `<details class="cl-suite"><summary>${l.length - 5} autres exercices${icon("chevron-down")}</summary><ul class="cl-cote">${l.slice(5).map(un).join("")}</ul></details>` : ""}`;
 }
-function clubMembre(nom) {
-  const m = Club.membre(nom); if (!m) { toast("Ce profil n'est plus visible.", 2500); return; } clubVu = nom; const e = etatPierre(m.carats), chez = m.salle && clubMemeSalle(m.salle, clubEtat().salle);
+async function clubMembre(nom) {
+  if (nom === clubEtat().pseudo) { clubProfil(); return; }
+  let m = Club.membre(nom);
+  if (!Club.demo && !(m && m.charge)) {
+    const suite = Club.fiche(nom); if (m) suite.then(() => { if (clubVu === nom && document.querySelector("#modal-content .cl-membre")) { const y = document.getElementById("modal-content").scrollTop; clubMembre(nom); document.getElementById("modal-content").scrollTop = y; } }, () => {});
+    else { try { await suite; } catch (e) { toast(clubMotErreur(e.mot), 3000); return; } m = Club.membre(nom); }
+  }
+  if (!m) { toast("Ce profil n'est plus visible.", 2500); return; } clubVu = nom; const e = etatPierre(m.carats), chez = clubChezMoi(m);
   const progs = m.suitProg ? [m.suitProg, ...m.programmes.filter(p => p.id !== m.suitProg.id)] : m.programmes;
   clubFeuille(esc(m.nom), clubBut(m), `<div class="cl-membre"><div class="cl-membre-tete">${clubVisage(m, "tres-grand")}<div>${clubSuivreBtn(m.nom, " btn btn-ghost")}${m.teSuit ? `<small>Te suit</small>` : ""}</div>${clubPlus("@" + m.nom, m.nom)}</div>
-      <p class="cl-sa-salle">${m.salle ? `${icon("dumbbell")}<span>${esc(m.salle)}</span>${chez ? `<em>Ta salle aussi</em>` : ""}` : `${icon("lock")}<span>Salle non affichée</span>`}</p>
+      ${m.ferme ? `<p class="cl-prive">${icon("lock")} Profil privé. ${m.suivi === "demande" ? "Ta demande est envoyée." : "Demande à le suivre pour voir ses séances."}</p></div>` : `<p class="cl-sa-salle">${m.salle ? `${icon("dumbbell")}<span>${esc(m.salle)}</span>${chez ? `<em>Ta salle aussi</em>` : ""}` : `${icon("lock")}<span>Salle non affichée</span>`}</p>
       <dl class="cl-chiffres"><div><dt>Ce mois-ci</dt><dd>${m.mois} séance${m.mois > 1 ? "s" : ""}</dd></div><div><dt>D'affilée</dt><dd>${m.semaines} semaine${m.semaines > 1 ? "s" : ""}</dd></div><div><dt>Pierre ${e.nom.toLowerCase()}</dt><dd class="ct">${m.carats.toLocaleString("fr-FR")} ct</dd></div></dl>
       <h3>Ses meilleures séries</h3>${clubCote(m)}
       <h3>${progs.length > 1 ? "Ses programmes" : "Son programme"}</h3>${progs.length ? `<ul class="cl-file">${progs.map(p => clubMini(p === m.suitProg ? { ...p, sous: "Le suit en ce moment" } : p)).join("")}</ul>
-        ${m.suitProg ? `<button type="button" class="btn btn-ghost cl-large" data-cl="voir" data-id="${esc(m.suitProg.id)}">${icon("copy")} Copier son programme</button>` : ""}` : `<p class="cl-prive">${icon("lock")} Son programme est réservé à ses amis.</p>`}
-      <h3>Ses dernières séances</h3><ul class="cl-seances">${m.seances.map((s, i) => `<li><button type="button" data-cl="seance" data-nom="${esc(m.nom)}" data-k="${i}"><span><strong>${esc(s.titre)}</strong><small>${s.il}</small></span><span>${s.chiffres.map(([k, v]) => k === "Séries" ? `${v} séries` : v).join(", ")}</span>${icon("chevron-right")}</button></li>`).join("")}</ul>
-      <p class="cl-abo"><span id="cl-abonnes">${m.abonnes}</span> abonnés, ${m.suit} suivis</p></div>`);
+        ${m.suitProg ? `<button type="button" class="btn btn-ghost cl-large" data-cl="voir" data-id="${esc(m.suitProg.id)}">${icon("copy")} Copier son programme</button>` : ""}` : m.charge === false ? "" : `<p class="cl-prive">${icon("lock")} Son programme est réservé à ses amis.</p>`}
+      <h3>Ses dernières séances</h3>${m.charge === false ? `<div class="squelette cl-attend"></div>` : m.seances.length ? "" : `<p class="cl-vide">Rien de publié pour l'instant.</p>`}<ul class="cl-seances">${m.seances.map((s, i) => `<li><button type="button" data-cl="seance" data-nom="${esc(m.nom)}" data-k="${i}"><span><strong>${esc(s.titre)}</strong><small>${s.il}</small></span><span>${s.chiffres.map(([k, v]) => k === "Séries" ? `${v} séries` : v).join(", ")}</span>${icon("chevron-right")}</button></li>`).join("")}</ul>
+      <p class="cl-abo"><span id="cl-abonnes">${m.abonnes}</span> abonné${m.abonnes > 1 ? "s" : ""}, ${m.suit} suivi${m.suit > 1 ? "s" : ""}</p></div>`}`);
 }
 
 /* ---------- La séance de quelqu'un, à refaire avec ses propres charges ---------- */
@@ -94,14 +100,14 @@ let clubFaire = null;
 function clubSeanceVoir(s, nom) {
   clubFaire = s; const moi = clubMesRecords(), charges = s.exos.some(x => x.p);
   clubFeuille(esc(s.titre), "", `<button type="button" class="cl-lien cl-par" data-cl="personne" data-nom="${esc(nom)}">${clubVisage(Club.membre(nom) || {})}<span>${esc(nom)}, ${s.il}</span></button>
-    <ul class="cl-exos">${s.exos.map(x => { const ex = clubExo(x.id), b = moi[x.id]; return `<li><span><strong>${esc(ex.nom)}</strong>${b ? `<small>Ton record : ${clubCharge(b)}</small>` : ""}</span><span>${x.n} × ${x.r}${x.p ? `<small>${fmtPoids(x.p)}</small>` : ""}</span></li>`; }).join("")}</ul>
+    <ul class="cl-exos">${s.exos.map(x => { const ex = clubExo(x.id), b = moi[x.id]; return `<li><span><strong>${esc(ex.nom)}</strong>${b ? `<small>Ton record : ${clubCharge(b)}</small>` : ""}</span><span>${x.n} × ${x.r}${x.s ? " s" : ""}${x.p ? `<small>${fmtPoids(x.p)}</small>` : ""}</span></li>`; }).join("")}</ul>
     ${charges ? "" : `<p class="cl-prive">${icon("lock")} Ses charges sont réservées à ses amis.</p>`}
     <button type="button" class="btn btn-primary cl-large" data-cl="faire">Faire cette séance</button><p class="cl-vide">Elle s'ouvre avec tes charges, pas les siennes.</p>`);
 }
 async function clubSeanceFaire() {
   const s = clubFaire; if (!s) return;
   if (live && !await demande(`« ${nomSeance(live.nom)} » est en cours. La remplacer sans l'enregistrer ?`, { oui: "Remplacer" })) return;
-  closeSheet(); startSession(s.titre, s.exos.map(x => newLiveExercise(clubExo(x.id), `${x.n} × ${x.r}`, null))); activateView("seance");
+  closeSheet(); startSession(s.titre, s.exos.map(x => newLiveExercise(clubExo(x.id), `${x.n} × ${x.r}${x.s ? " s" : ""}`, null))); activateView("seance");
 }
 document.addEventListener("click", e => {
   const x = e.target.closest && e.target.closest("[data-cl]"); if (!x) return; const act = x.dataset.cl;
