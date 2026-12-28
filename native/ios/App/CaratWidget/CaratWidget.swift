@@ -93,22 +93,33 @@ enum Moment {
     }
 }
 
+/// Apple coupe ce bandeau au-delà de 160 points de haut. Pendant le repos, la série partage donc la première ligne :
+/// il reste deux lignes pour le nom de l'exercice.
 struct EcranVerrouille: View {
     let seance: String
     let etat: SeanceAttributes.ContentState
     let moment: Moment
 
+    private var premiereLigne: String {
+        switch moment {
+        case .serie: return seance
+        case .pause: return moment.titre
+        case .repos, .reposFini:
+            return etat.detail.isEmpty ? moment.titre : "\(moment.titre), \(etat.detail.prefix(1).lowercased())\(etat.detail.dropFirst())"
+        }
+    }
+
     var body: some View {
         let couleur = Color(hexa: etat.couleur)
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 12) {
                 Pierre(couleur: couleur).frame(width: 34, height: 34)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(moment.enRepos ? moment.titre : seance)
+                    Text(premiereLigne)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(moment.enRepos ? couleur : .white.opacity(0.7))
                         .lineLimit(1)
-                    Exercice(etat: etat, lignes: 2)
+                    Exercice(etat: etat, lignes: 2, avecDetail: !moment.enRepos)
                 }
                 .layoutPriority(1)
                 Spacer(minLength: 4)
@@ -121,7 +132,8 @@ struct EcranVerrouille: View {
             if moment.enRepos { Boutons(couleur: couleur) }
         }
         .foregroundStyle(.white)
-        .padding(16)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
     }
 }
 
@@ -129,11 +141,13 @@ struct EcranVerrouille: View {
 struct Exercice: View {
     let etat: SeanceAttributes.ContentState
     let lignes: Int
+    var avecDetail = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(etat.exercice).font(.headline).foregroundStyle(.white).lineLimit(lignes).minimumScaleFactor(0.85)
-            if !etat.detail.isEmpty {
+                .fixedSize(horizontal: false, vertical: lignes > 1)
+            if avecDetail, !etat.detail.isEmpty {
                 Text(etat.detail).font(.subheadline).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
             }
         }

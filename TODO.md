@@ -140,6 +140,7 @@ Fait, sans serveur ni compte développeur :
       Onglets plus rapides : l'historique n'est décodé que s'il a changé, Suivi et le club ne se redessinent que si quelque chose a bougé. Vibrations : relais pour iOS 26.5 et plus (js/haptique.js), à vérifier sur un vrai iPhone. Test : tests/fl1.js
 - [x] v239, app iPhone : la séance sur l'écran verrouillé et dans la Dynamic Island (js/direct.js, native/ios/App/App/Direct, extension CaratWidget), « +15 s » et « Passer » sans ouvrir l'app (iOS 17), appui long sur l'icône, Siri. Sur le site aussi : une séance mise en pause pendant un repos ne sonne plus trop tôt. Test : tests/di1.js
 - [x] v240 : la fiche d'un exercice en 3D arrive d'un seul mouvement (elle se figeait pendant la préparation du mannequin), et passer d'une fiche à l'autre ne fait plus descendre puis remonter la fenêtre. Test : tests/fl1.js
+- [x] v241 : pendant qu'une fenêtre s'ouvre ou se ferme, la pierre et le ciel attendent (le téléphone ne s'occupe que du mouvement) ; le ciel ne se dessine plus sous une fenêtre qui le couvre. Test : tests/fl1.js
 - [ ] Sur un vrai iPhone : séance en direct (écran verrouillé, Dynamic Island, les deux boutons), appui long sur l'icône, « Dis Siri, commence ma séance avec Carat »
 - [ ] Avant l'App Store : vérifier à l'INPI si « 5/3/1 » est une marque déposée (nom de deux programmes) ; sinon ou dans le doute, les renommer « Cinq, trois, un ».
 - [x] Compte dans l'app iPhone : connexion par e-mail seulement, « Se connecter avec Apple » n'est donc pas exigé

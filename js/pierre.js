@@ -334,7 +334,7 @@ void main() {
   }
   function dessine(p, t) {
     const { el, cv, w } = p;
-    if (!w || !p.vu || cachee(p, t)) return;
+    if (!w || !p.vu || p.montree && typeof enVoyage === "function" && enVoyage() || cachee(p, t)) return;
     const r = pret(); if (!r) return;
     /* Au repos elle tourne lentement : 30 images par seconde. Sous le doigt ou pendant le polissage : toutes. */
     if (t - p.fait < 0.03 && !el.classList.contains("touche") && (p.poli === undefined || p.poli === nombre(el, "--poli", 1))) return;

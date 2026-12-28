@@ -335,6 +335,7 @@ window.__meteores = [];
   window.addEventListener("scroll", () => { defil = window.scrollY; }, { passive: true });
   function frame(t) {
     raf = requestAnimationFrame(frame);
+    if (typeof cielCouvert === "function" && cielCouvert()) return;
     /* Rien ne bouge vite : une image sur deux suffit au scintillement, et laisse le téléphone aux autres animations. */
     const calme = !ptr.bas && !poussieres.length && !window.__meteores.length && defil === vuY;
     if (calme && t - vuT < 30) return;
