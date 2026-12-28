@@ -57,7 +57,7 @@ jobs:
       - name: Contenu de l'app construite
         run: |
           A="$RUNNER_TEMP/iphone/Build/Products/Release-iphoneos/App.app"
-          for f in public/index.html public/js/achats.js PrivacyInfo.xcprivacy Info.plist; do test -e "$A/$f" || { echo "ABSENT : $f"; exit 1; }; done
+          for f in public/index.html public/js/achats.js public/js/direct.js PrivacyInfo.xcprivacy Info.plist PlugIns/CaratWidget.appex/CaratWidget Metadata.appintents; do test -e "$A/$f" || { echo "ABSENT : $f"; exit 1; }; done
           for k in CFBundleDisplayName CFBundleShortVersionString MinimumOSVersion DTSDKName; do echo "$k : $(plutil -extract $k raw "$A/Info.plist")"; done
           du -sh "$A"
 
@@ -86,6 +86,28 @@ jobs:
           # Toujours ouverte au bout de 30 secondes ? La liste d'abord, la recherche ensuite : « | grep -q » coupe le tuyau et fait croire à un échec.
           xcrun simctl spawn "$I" launchctl list > "$RUNNER_TEMP/ouvertes.txt"
           grep "$B" "$RUNNER_TEMP/ouvertes.txt"
+          echo "IPHONE=$I" >> "$GITHUB_ENV"; echo "PAQUET=$B" >> "$GITHUB_ENV"
+
+      # Une séance est lancée dans la page, puis l'app passe à l'arrière-plan : le repos doit rester visible en haut de l'écran.
+      - name: Séance dans la Dynamic Island et sur l'écran verrouillé
+        id: direct
+        if: steps.simule.outcome == 'success'
+        continue-on-error: true
+        run: |
+          C="$RUNNER_TEMP/captures"
+          xcrun simctl terminate "$IPHONE" "$PAQUET" || true
+          export SIMCTL_CHILD_CARAT_ESSAI="$(cat native/scripts/essai-direct.js)"
+          (xcrun simctl launch --console-pty "$IPHONE" "$PAQUET" > "$C/direct.txt" 2>&1 &)
+          sleep 18
+          grep -E "ESSAI|Séance en direct" "$C/direct.txt" || tail -60 "$C/direct.txt"
+          xcrun simctl launch "$IPHONE" com.apple.Preferences
+          sleep 5; xcrun simctl io "$IPHONE" screenshot "$C/ile.png"
+          # L'écran verrouillé : par le menu du simulateur, si la machine l'autorise.
+          open -a Simulator --args -CurrentDeviceUDID "$IPHONE"; sleep 10
+          osascript -e 'tell application "Simulator" to activate' -e 'delay 1' -e 'tell application "System Events" to keystroke "l" using command down' -e 'delay 3' -e 'tell application "System Events" to keystroke "h" using {command down, shift down}' || echo "verrouillage impossible"
+          sleep 4; xcrun simctl io "$IPHONE" screenshot "$C/verrou.png"
+          for s in ile verrou; do sips -Z 900 -s format jpeg -s formatOptions 60 "$C/$s.png" --out "$RUNNER_TEMP/petite-$s.jpg" >/dev/null && echo "CAPTURE $s DEBUT" && base64 -i "$RUNNER_TEMP/petite-$s.jpg" | fold -w 2000 && echo "CAPTURE $s FIN"; done
+          grep -q "Séance en direct affichée" "$C/direct.txt"
 
       - name: Garder les captures
         if: always()
@@ -100,4 +122,5 @@ jobs:
         if: always()
         run: |
           if grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/iphone.txt" 2>/dev/null; then echo "## L'app iPhone se compile" >> "$GITHUB_STEP_SUMMARY"; else echo "## L'app iPhone ne se compile pas" >> "$GITHUB_STEP_SUMMARY"; (grep -E "error:" "$RUNNER_TEMP/iphone.txt" 2>/dev/null | sort -u | head -20) >> "$GITHUB_STEP_SUMMARY" || true; fi
+          echo "Séance dans la Dynamic Island : ${{ steps.direct.outcome == 'success' && 'affichée' || 'pas concluant' }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Essai dans un iPhone simulé : ${{ steps.simule.outcome == 'success' && 'l’app s’ouvre et reste ouverte' || 'pas concluant' }}" >> "$GITHUB_STEP_SUMMARY"

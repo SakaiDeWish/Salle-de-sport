@@ -7,19 +7,58 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0CC714437FFA81D032519CE0 /* SeanceAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60412A46183EC4111DE7F4FA /* SeanceAttributes.swift */; };
+		16147F0C4FA1E8DA3E57265D /* SeanceBoutons.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11AA5DC9087631BE07AB607 /* SeanceBoutons.swift */; };
+		1B444054999197875541DF6F /* CaratViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58187180EAB33F60C2891BB3 /* CaratViewController.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
+		4571A96A082B1C89FBBAA8FD /* Raccourcis.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3CEC04EC5B681C7D4D755AD /* Raccourcis.swift */; };
+		47DADED1615AEF0234220BCA /* SeanceDirecte.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89EEDEC0778ACBCDF4279380 /* SeanceDirecte.swift */; };
+		5022C4050E335879318F47C2 /* SeanceAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60412A46183EC4111DE7F4FA /* SeanceAttributes.swift */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
 		504EC30D1FED79650016851F /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30B1FED79650016851F /* Main.storyboard */; };
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
-		7A3D5C1E2F6B4A8900C0FF01 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7A3D5C1E2F6B4A8900C0FF02 /* PrivacyInfo.xcprivacy */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
+		54F0E01A670A3D3A96A02A7F /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 313A27F83DF9B82BA3C41D22 /* PrivacyInfo.xcprivacy */; };
+		55636E9C9BC9F5CCE0E8D526 /* CaratWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5D2FEB0EF8D64607F58BD93 /* CaratWidget.swift */; };
+		657A502F7B0AF4AEB8F5EB4E /* SeanceDirecte.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89EEDEC0778ACBCDF4279380 /* SeanceDirecte.swift */; };
+		7A3D5C1E2F6B4A8900C0FF01 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7A3D5C1E2F6B4A8900C0FF02 /* PrivacyInfo.xcprivacy */; };
+		8EEBFC57B1FC4F0B6CD9E727 /* SeanceDirectePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AC391D20C04A6E548791D2B /* SeanceDirectePlugin.swift */; };
+		967A5A84DE9FB63B452A8273 /* CaratWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 08957763868D85E7B28EFECE /* CaratWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A084ECDBA7D38E1E42DFC39D /* Pods_App.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF277DCFFFF123FFC6DF26C7 /* Pods_App.framework */; };
+		B97B7940275F7C277217BE16 /* SeanceBoutons.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11AA5DC9087631BE07AB607 /* SeanceBoutons.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		20CB2DDEF14F258BF5110E12 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D57EE307BA0CE993AD688AC8;
+			remoteInfo = CaratWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		E328C9A06B8A58CF87F8C030 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				967A5A84DE9FB63B452A8273 /* CaratWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		08957763868D85E7B28EFECE /* CaratWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CaratWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
+		313A27F83DF9B82BA3C41D22 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		4AE6CA7556AF11B55FB0A0CB /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -27,10 +66,18 @@
 		504EC30E1FED79650016851F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		7A3D5C1E2F6B4A8900C0FF02 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
+		58187180EAB33F60C2891BB3 /* CaratViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CaratViewController.swift; sourceTree = "<group>"; };
+		60412A46183EC4111DE7F4FA /* SeanceAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SeanceAttributes.swift; sourceTree = "<group>"; };
+		7A3D5C1E2F6B4A8900C0FF02 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		89EEDEC0778ACBCDF4279380 /* SeanceDirecte.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SeanceDirecte.swift; sourceTree = "<group>"; };
+		8AC391D20C04A6E548791D2B /* SeanceDirectePlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SeanceDirectePlugin.swift; sourceTree = "<group>"; };
 		AF277DCFFFF123FFC6DF26C7 /* Pods_App.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_App.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		AF51FD2D460BCFE21FA515B2 /* Pods-App.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-App.release.xcconfig"; path = "Pods/Target Support Files/Pods-App/Pods-App.release.xcconfig"; sourceTree = "<group>"; };
+		B11AA5DC9087631BE07AB607 /* SeanceBoutons.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SeanceBoutons.swift; sourceTree = "<group>"; };
+		BE26908BA6B55F26AC796C30 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		C5D2FEB0EF8D64607F58BD93 /* CaratWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CaratWidget.swift; sourceTree = "<group>"; };
+		F3CEC04EC5B681C7D4D755AD /* Raccourcis.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Raccourcis.swift; sourceTree = "<group>"; };
 		FC68EB0AF532CFC21C3344DD /* Pods-App.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-App.debug.xcconfig"; path = "Pods/Target Support Files/Pods-App/Pods-App.debug.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -43,6 +90,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7554C0FCC460E28AFBBFF160 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -50,6 +104,7 @@
 			isa = PBXGroup;
 			children = (
 				AF277DCFFFF123FFC6DF26C7 /* Pods_App.framework */,
+				53218D4A794E5074716B6F72 /* iOS */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -61,6 +116,7 @@
 				504EC3051FED79650016851F /* Products */,
 				7F8756D8B27F46E3366F6CEA /* Pods */,
 				27E2DDA53C4D2A4D1A88CE4A /* Frameworks */,
+				DB63DC0F9668F52BF6B342B6 /* CaratWidget */,
 			);
 			sourceTree = "<group>";
 		};
@@ -68,6 +124,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				08957763868D85E7B28EFECE /* CaratWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -84,8 +141,18 @@
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				7A3D5C1E2F6B4A8900C0FF02 /* PrivacyInfo.xcprivacy */,
 				50B271D01FEDC1A000F3C39B /* public */,
+				D49A515022BE5A6B04F8126B /* Direct */,
+				58187180EAB33F60C2891BB3 /* CaratViewController.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		53218D4A794E5074716B6F72 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				BE26908BA6B55F26AC796C30 /* Foundation.framework */,
+			);
+			name = iOS;
 			sourceTree = "<group>";
 		};
 		7F8756D8B27F46E3366F6CEA /* Pods */ = {
@@ -95,6 +162,30 @@
 				AF51FD2D460BCFE21FA515B2 /* Pods-App.release.xcconfig */,
 			);
 			name = Pods;
+			sourceTree = "<group>";
+		};
+		D49A515022BE5A6B04F8126B /* Direct */ = {
+			isa = PBXGroup;
+			children = (
+				60412A46183EC4111DE7F4FA /* SeanceAttributes.swift */,
+				89EEDEC0778ACBCDF4279380 /* SeanceDirecte.swift */,
+				B11AA5DC9087631BE07AB607 /* SeanceBoutons.swift */,
+				8AC391D20C04A6E548791D2B /* SeanceDirectePlugin.swift */,
+				F3CEC04EC5B681C7D4D755AD /* Raccourcis.swift */,
+			);
+			name = Direct;
+			path = Direct;
+			sourceTree = "<group>";
+		};
+		DB63DC0F9668F52BF6B342B6 /* CaratWidget */ = {
+			isa = PBXGroup;
+			children = (
+				C5D2FEB0EF8D64607F58BD93 /* CaratWidget.swift */,
+				4AE6CA7556AF11B55FB0A0CB /* Info.plist */,
+				313A27F83DF9B82BA3C41D22 /* PrivacyInfo.xcprivacy */,
+			);
+			name = CaratWidget;
+			path = CaratWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -108,16 +199,35 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				E328C9A06B8A58CF87F8C030 /* Embed Foundation Extensions */,
 				9592DBEFFC6D2A0C8D5DEB22 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				E6FBCB4CA779AEFA60D4B2C4 /* PBXTargetDependency */,
 			);
 			name = App;
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		D57EE307BA0CE993AD688AC8 /* CaratWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AF2C1287600DD364DAAEE987 /* Build configuration list for PBXNativeTarget "CaratWidget" */;
+			buildPhases = (
+				358A08A36AFB98B65BC58359 /* Sources */,
+				7554C0FCC460E28AFBBFF160 /* Frameworks */,
+				38176430E0E1C93C40461C3A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CaratWidget;
+			productName = CaratWidget;
+			productReference = 08957763868D85E7B28EFECE /* CaratWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -145,18 +255,25 @@
 				Base,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
-			packageReferences = (
-			);
 			productRefGroup = 504EC3051FED79650016851F /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				D57EE307BA0CE993AD688AC8 /* CaratWidget */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		38176430E0E1C93C40461C3A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				54F0E01A670A3D3A96A02A7F /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3021FED79650016851F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -210,15 +327,41 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		358A08A36AFB98B65BC58359 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				55636E9C9BC9F5CCE0E8D526 /* CaratWidget.swift in Sources */,
+				5022C4050E335879318F47C2 /* SeanceAttributes.swift in Sources */,
+				657A502F7B0AF4AEB8F5EB4E /* SeanceDirecte.swift in Sources */,
+				16147F0C4FA1E8DA3E57265D /* SeanceBoutons.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3001FED79650016851F /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				0CC714437FFA81D032519CE0 /* SeanceAttributes.swift in Sources */,
+				47DADED1615AEF0234220BCA /* SeanceDirecte.swift in Sources */,
+				B97B7940275F7C277217BE16 /* SeanceBoutons.swift in Sources */,
+				8EEBFC57B1FC4F0B6CD9E727 /* SeanceDirectePlugin.swift in Sources */,
+				4571A96A082B1C89FBBAA8FD /* Raccourcis.swift in Sources */,
+				1B444054999197875541DF6F /* CaratViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		E6FBCB4CA779AEFA60D4B2C4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = CaratWidget;
+			target = D57EE307BA0CE993AD688AC8 /* CaratWidget */;
+			targetProxy = 20CB2DDEF14F258BF5110E12 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC30B1FED79650016851F /* Main.storyboard */ = {
@@ -386,6 +529,44 @@
 			};
 			name = Release;
 		};
+		56F1B45EF76FE71DAA0AE8A4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CaratWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = fr.gymcoach.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		B9C9A074BCD576B7E1C08200 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CaratWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = fr.gymcoach.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -403,6 +584,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AF2C1287600DD364DAAEE987 /* Build configuration list for PBXNativeTarget "CaratWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B9C9A074BCD576B7E1C08200 /* Release */,
+				56F1B45EF76FE71DAA0AE8A4 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
