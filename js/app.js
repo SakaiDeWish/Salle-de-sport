@@ -12,8 +12,17 @@ const STORAGE_KEYS = {
 };
 
 let exempleDonnees = null;                         // accueil d'exemple en cours de dessin (js/exemple.js) : clé → JSON
+/* L'historique est lu des dizaines de fois par écran : il n'est décodé que s'il a changé. La liste rendue est une copie ; les
+   séances qu'elle contient sont partagées, et ne se modifient que pour être enregistrées dans la foulée. */
+let histoLu = null;
 function loadJSON(key, fallback) {
-  if (exempleDonnees && exempleDonnees[key]) return JSON.parse(exempleDonnees[key]);
+  const exemple = exempleDonnees && exempleDonnees[key];
+  if (key === "gymcoach.history") {
+    const brut = exemple || localStorage.getItem(key);
+    if (histoLu && histoLu.brut === brut) return histoLu.l.slice();
+    try { const l = JSON.parse(brut); if (Array.isArray(l)) { histoLu = { brut, l }; return l.slice(); } } catch { /* illisible : traité comme les autres */ }
+  }
+  if (exemple) return JSON.parse(exemple);
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
   catch { return fallback; }
 }
@@ -21,6 +30,16 @@ function saveJSON(key, value) {
   if (exempleDonnees) return;                       // un exemple ne s'enregistre jamais
   localStorage.setItem(key, JSON.stringify(value));
 }
+/* Ce dont dépend un écran entier : les données, le thème, la largeur, l'heure à dix minutes près. Tant que cette clé ne change
+   pas, l'écran déjà dessiné est juste : on y revient sans rien recalculer. */
+let donneesN = 0;
+{ const muettes = new Set(["gymcoach.diag", "gymcoach.eteint", "carat.clubVu"]), P = Storage.prototype, { setItem, removeItem, clear } = P;
+  P.setItem = function (k, v) { if (this === localStorage && !muettes.has(k) && this.getItem(k) !== String(v)) donneesN++; return setItem.call(this, k, v); };
+  P.removeItem = function (k) { if (this === localStorage && !muettes.has(k) && this.getItem(k) !== null) donneesN++; return removeItem.call(this, k); };
+  P.clear = function () { donneesN++; return clear.call(this); };
+  addEventListener("storage", () => donneesN++); }
+let largeurEcran = innerWidth; addEventListener("resize", () => { largeurEcran = innerWidth; });                       // gardée : la demander en plein dessin oblige à tout remesurer
+const cleEcran = () => [donneesN, Math.floor(Date.now() / 6e5), new Date().toDateString(), largeurEcran, document.documentElement.className].join("|");
 
 /* Une sauvegarde abîmée, modifiée à la main ou venue d'une autre version ne doit jamais empêcher l'app de démarrer :
    toute donnée qui n'a pas la bonne forme est écartée avant que le moindre écran la lise. */
@@ -161,7 +180,7 @@ function activateView(view) {
   document.body.classList.toggle("hors-accueil", view !== "accueil");
   window.scrollTo({ top: 0 });
   /* Le suivi se dessine à chaque arrivée, quel que soit le chemin (onglet, lien, jalon). */
-  if (view === "suivi" && typeof renderSuivi === "function") renderSuivi();
+  if (view === "suivi" && typeof renderSuivi === "function" && !(typeof suiviAJour === "function" && suiviAJour())) renderSuivi();
   if (view === "bibliotheque" && !nouvelle.classList.contains("as-panel")) renderLibrary();
   if (view === "seance" && typeof renderProgramDayButtons === "function" && !document.getElementById("seance-setup").classList.contains("hidden")) { renderProgramDayButtons(); renderHistory(); }
   if (view === "accueil" && typeof rallumeAccueil === "function") rallumeAccueil();

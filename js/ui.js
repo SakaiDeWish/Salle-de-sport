@@ -171,12 +171,11 @@ function focusRend(cle) {
 }
 
 function openSheet() {
-  const el = sheetEl();
+  const el = sheetEl(), box = document.getElementById("sheet-box"), deja = el && el._ouverte;
   if (!el) return;
   el.classList.remove("hidden");
   focusEntre("sheet", document.getElementById("sheet-box"));
-  el._ouverte = true; feuilleAuto(document.getElementById("sheet-box"));                                               // refermée avant l'image suivante : elle ne doit pas réapparaître
-  requestAnimationFrame(() => { if (el._ouverte) el.classList.add("sheet-in"); });
+  el._ouverte = true; feuilleAuto(box); feuilleEntre(el, box, deja);
   const scroll = el.querySelector(".sheet-scroll");
   if (scroll) scroll.scrollTop = 0;
 }
@@ -188,65 +187,21 @@ function closeSheet() {
   focusRend("sheet");
   if (typeof vue3dArreter === "function" && (el.querySelector(".v3-scene, .v3-flou") || document.getElementById("v3-plein"))) vue3dArreter();   // libère la vue d'une fiche, pas celle du plein écran de séance
   el._ouverte = false; el.classList.remove("sheet-in");
-  const box = document.getElementById("sheet-box");
-  if (box) { box.style.transition = ""; box.style.transform = ""; }
   document.body.classList.toggle("fenetre-pleine", [...document.querySelectorAll(".sheet-box.plein")].some(b => b.parentElement._ouverte));
-  // laisse l'animation de sortie se jouer avant de masquer
-  setTimeout(() => { if (!el._ouverte) el.classList.add("hidden"); },
-    Math.round(240 * (typeof vit === "function" ? vit() : 1)) + 40);
+  feuilleSort(el, document.getElementById("sheet-box"), () => el.classList.add("hidden"));
+}
+/* Entrée et sortie, communes à la fiche et au panneau. Téléphone : elle naît de ce qu'on a touché (js/ressort.js).
+   Ordinateur : le panneau latéral glisse, en css. `fait` n'est pas appelé si la fenêtre a été rouverte entre-temps. */
+function feuilleEntre(el, box, deja) {
+  if (!sheetIsMobile()) { box._vie?.arrete(); requestAnimationFrame(() => { if (el._ouverte) el.classList.add("sheet-in"); }); return; }      // refermée avant l'image suivante : elle ne doit pas réapparaître
+  el.classList.add("sheet-in"); if (!deja) feuilleVie(box).ouvre();
+}
+function feuilleSort(el, box, fait) {
+  if (sheetIsMobile()) return feuilleVie(box).ferme(() => { if (!el._ouverte) fait(); });
+  box._vie?.arrete(); setTimeout(() => { if (!el._ouverte) fait(); }, Math.round(240 * (typeof vit === "function" ? vit() : 1)) + 40);
 }
 
-/* Tirer vers le bas ferme, d'où qu'on parte : la barre, le titre, ou la page si elle est tout en haut. La barre seule ne
-   suffit pas : sur iPhone elle touche le bord de l'écran, où le système prend le geste pour lui. Un doigt qui part sur un
-   champ, un curseur ou un objet qui se manipule (touch-action: none) garde son usage. */
-const TIRE_FERME = 110;                              // px, ou un geste vif
-function tirable(box) {
-  if (!box) return;
-  const feuille = box.classList.contains("sheet-box"), grip = box.querySelector(".sheet-grip"), zone = box.querySelector(".sheet-scroll") || box;
-  let g = null;
-  const pose = (x, y, t) => { g = { x, y, d: 0, v: 0, t, t0: t, pris: false }; };
-  const suit = (x, y, t) => {                                                     // vrai : le geste est à nous
-    if (!g) return false;
-    const dy = y - g.y, dx = x - g.x;
-    if (!g.pris) {
-      if (!dx && !dy) return false;
-      if (dy <= Math.abs(dx)) { if (Math.abs(dy) + Math.abs(dx) > 3) g = null; return false; }
-      g.pris = true; box._tire = true; box.style.transition = "none"; box.classList.add("tire");
-    }
-    const d = Math.max(0, dy);
-    if (t > g.t) g.v = 0.6 * (d - g.d) / (t - g.t) + 0.4 * g.v;
-    g.d = d; g.t = t; box.style.transform = `translateY(${d}px)`;
-    return true;
-  };
-  const lache = (t, annule) => {
-    if (!g) return; const fin = g; g = null; if (!fin.pris) return;
-    box._tire = false; box.classList.remove("tire");
-    const vif = t - fin.t < 120 && fin.d > 40 && (fin.v > 0.55 || fin.d / Math.max(1, t - fin.t0) > 0.4), ferme = !annule && (fin.d > TIRE_FERME || vif), croix = box.querySelector(".modal-close");
-    box.style.transition = ""; box.style.transform = "";
-    if (feuille) { if (ferme) croix.click(); return; }                         // la fiche et le panneau ont déjà leur sortie en glissant
-    const calme = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const a = box.animate([{ transform: `translateY(${fin.d}px)` }, { transform: ferme ? "translateY(100%)" : "none" }], { duration: calme ? 1 : 220, easing: "cubic-bezier(.32, .72, 0, 1)", fill: ferme ? "forwards" : "none" });
-    if (ferme) a.finished.then(() => { croix.click(); a.cancel(); }).catch(() => {});
-  };
-  const libre = cible => {
-    if (!sheetIsMobile() || cible.closest("input, textarea, select, .modal-close, .panel-retour")) return false;
-    if (grip && grip.contains(cible)) return true;
-    for (let e = cible; e && e !== box.parentElement; e = e.parentElement) if (e.scrollTop > 0 && e.scrollHeight > e.clientHeight || getComputedStyle(e).touchAction === "none") return false;
-    if (zone.scrollTop > 0) return false;
-    return !!cible.closest(".modal-header, .panel-title") || ![...box.querySelectorAll("textarea")].some(t => t.value.trim());      // un texte commencé : seulement par le titre ou la barre
-  };
-  box.addEventListener("touchstart", e => { if (e.touches.length > 1) { lache(e.timeStamp, true); return; } if (libre(e.target)) pose(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp); else g = null; }, { passive: true });
-  box.addEventListener("touchmove", e => { if (g && suit(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp) && e.cancelable) e.preventDefault(); }, { passive: false });
-  box.addEventListener("touchend", e => lache(e.timeStamp)); box.addEventListener("touchcancel", e => lache(e.timeStamp, true));
-  if (!grip) return;
-  /* à la souris (petite fenêtre d'ordinateur) : par la barre. Un simple appui, ou Entrée, ferme aussi. */
-  grip.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && sheetIsMobile()) { pose(e.clientX, e.clientY, e.timeStamp); try { grip.setPointerCapture(e.pointerId); } catch { /* sans effet */ } } });
-  grip.addEventListener("pointermove", e => { if (e.pointerType === "mouse") suit(e.clientX, e.clientY, e.timeStamp); });
-  let tire = 0;
-  grip.addEventListener("pointerup", e => { if (e.pointerType === "mouse") { if (g && g.pris) tire = Date.now(); lache(e.timeStamp); } });
-  grip.addEventListener("click", () => { if (Date.now() - tire > 300) box.querySelector(".modal-close").click(); });
-  grip.addEventListener("keydown", e => { if (["Enter", " ", "ArrowDown"].includes(e.key)) { e.preventDefault(); box.querySelector(".modal-close").click(); } });
-}
+/* Tirer pour fermer, naître de ce qu'on a touché : js/ressort.js. */
 ["#sheet-box", "#panel-box", "#session-modal .modal-box", "#picker .modal-box"].forEach(s => tirable(document.querySelector(s)));
 window.addEventListener("resize", () => ["sheet-box", "panel-box"].forEach(id => {
   const box = document.getElementById(id);

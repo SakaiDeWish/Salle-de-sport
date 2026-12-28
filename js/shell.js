@@ -39,8 +39,7 @@ function openViewPanel(view, titre) {
      de ce même panneau (réglages, formulaires) gardent la bande latérale. */
   el.classList.toggle("panel-wide", view === "bibliotheque" || view === "nutrition");
   focusEntre("panel", el.querySelector(".sheet-box") || el);
-  el._ouverte = true; feuilleAuto(document.getElementById("panel-box"));                                               // refermée avant l'image suivante : elle ne doit pas réapparaître
-  requestAnimationFrame(() => { if (el._ouverte) el.classList.add("sheet-in"); });
+  const box = document.getElementById("panel-box"), deja = el._ouverte; el._ouverte = true; feuilleAuto(box); feuilleEntre(el, box, deja);
   const scroll = el.querySelector(".sheet-scroll");
   if (scroll) scroll.scrollTop = 0;
 
@@ -71,9 +70,7 @@ function closeViewPanel(immediat) {
     const host = document.getElementById("panel-host");
     if (host) host.innerHTML = "";
   };
-  if (immediat) rendre();
-  else setTimeout(() => { if (!el._ouverte) rendre(); },
-    Math.round(240 * (typeof vit === "function" ? vit() : 1)) + 40);
+  const box = document.getElementById("panel-box"); if (immediat) { box._vie?.arrete(); rendre(); } else feuilleSort(el, box, rendre);
 }
 
 /* Panneau à contenu généré (réglages) : même feuille, sans déplacement */
@@ -87,8 +84,7 @@ function openHtmlPanel(titre, html) {
   el.classList.remove("hidden");
   el.classList.remove("panel-wide");
   focusEntre("panel", el.querySelector(".sheet-box") || el);
-  el._ouverte = true; feuilleAuto(document.getElementById("panel-box"));                                               // refermée avant l'image suivante : elle ne doit pas réapparaître
-  requestAnimationFrame(() => { if (el._ouverte) el.classList.add("sheet-in"); });
+  const box = document.getElementById("panel-box"), deja = el._ouverte; el._ouverte = true; feuilleAuto(box); feuilleEntre(el, box, deja);
   const scroll = el.querySelector(".sheet-scroll");
   if (scroll) scroll.scrollTop = 0;
 }
@@ -192,7 +188,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v237";
+const APP_VERSION = "v238";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
