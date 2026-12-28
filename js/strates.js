@@ -113,9 +113,12 @@ void main() {
   function monter(canvas, { mois, palette, libre = 0, choix = -1, ouverte = false, auChoix = () => {}, auFerme = () => {}, auCadre = () => {}, auPerdu = () => {} }) {
     const lum = window.lumierePierre, gl = refuse ? null : lum.toile(canvas); if (!gl) return null;
     const U = {}; let attr; canvas.style.display = "none";                                // affichée pendant la préparation, elle obligerait la page à l'attendre
-    const pret = lum.programme(gl, VERT, lum.TETE + lum.COMMUN + FRAG, pr => {
+    const pret = lum.programme(gl, VERT, lum.TETE + lum.COMMUN + FRAG, (pr, b) => {
       for (const k of [...lum.uniformes, "u_vue", "u_dec", "u_ecran", "u_poli", "u_taille", "u_vif", "u_npts", "u_pts", "u_graine", "u_fin2", "u_plans"]) U[k] = gl.getUniformLocation(pr, k);
-      attr = [["a_pos", 3, 0], ["a_nrm", 3, 12], ["a_bord", 3, 24], ["a_face", 1, 36]].map(([n, t, o]) => { const l = gl.getAttribLocation(pr, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, t, gl.FLOAT, false, 40, o); return [l, t, o]; });
+      attr = [["a_pos", 3, 0], ["a_nrm", 3, 12], ["a_bord", 3, 24], ["a_face", 1, 36]].map(([n, t, o]) => { const l = gl.getAttribLocation(pr, n); gl.enableVertexAttribArray(l); return [l, t, o]; });
+      /* Un triangle pour roder le programme, à la bonne échelle pour que chaque morceau serve. */
+      gl.bindBuffer(gl.ARRAY_BUFFER, b); attr.forEach(([l, t, of]) => gl.vertexAttribPointer(l, t, gl.FLOAT, false, 40, of)); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([[-.7, -.7], [.7, -.7], [0, .7]].flatMap(([x, y]) => [x, y, .3, 0, 0, 1, .2, .2, .2, 1])), gl.STATIC_DRAW);
+      gl.uniformMatrix3fv(U.u_rot, false, new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1])); gl.uniform4f(U.u_vue, 1, 1, 0, 0); gl.uniform3f(U.u_taille, 1, 1, 1); gl.uniform1f(U.u_poli, 1); gl.uniform3f(U.u_plans, -9, 9, 0); gl.viewport(0, 0, 8, 8); gl.drawArrays(gl.TRIANGLES, 0, 3);
     });
     const N = mois.length, tampons = mois.map(() => gl.createBuffer());
 
@@ -144,7 +147,7 @@ void main() {
     const R = (x = 0) => ({ x, v: 0, c: x }), avance = (r, dt, k = 150, a = 19) => { if (calme()) { r.x += (r.c - r.x) * Math.min(1, dt * 14); r.v = 0; return; } const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let i = 0; i < n; i++) { r.v += (k * (r.c - r.x) - a * r.v) * h; r.x += r.v * h; } };
     let ouvert = ouverte || choix >= 0; if (choix >= N || choix < libre) choix = -1;
     const o0 = ouvert ? 1 : 0, d0 = choix >= 0 ? 1 : 0, ouv = mois.map(() => R(o0)), sort = mois.map((_, i) => R(i === choix ? 1 : 0)), vif = mois.map((_, i) => R(!d0 ? 1 : i === choix ? 1.1 : .55)), ecart = mois.map((_, i) => R(d0 ? Math.sign(i - choix) : 0)), cadre = R(o0), loupe = R(d0);
-    let ay = .5, va = 0, t0 = performance.now(), fini = false, raf = 0, larg = 0, hauteur = 0, W = 0, H = 0, visible = true, lieux = [], finesse = 1, lentes = 0, parti = false;
+    let ay = .5, va = 0, t0 = performance.now(), fini = false, raf = 0, larg = 0, hauteur = 0, W = 0, H = 0, visible = true, lieux = [], finesse = Math.min(1, lum.depart()), lentes = 0, parti = false;
     const vises = () => {
       ouv.forEach((r, i) => { const att = ouvert ? Math.abs(i - (N - 1) / 2) * 28 : (N - 1 - i) * 10; clearTimeout(r.m); r.m = setTimeout(() => { r.c = ouvert ? 1 : 0; }, calme() ? 0 : att); });
       cadre.c = ouvert ? 1 : 0; loupe.c = ouvert && choix >= 0 ? 1 : 0;
@@ -161,7 +164,7 @@ void main() {
       if (!visible) return;
       const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; const d = Math.min(2, devicePixelRatio || 1) * finesse;
       /* Si le téléphone ne suit pas, on dessine un peu moins fin, jamais plus saccadé. */
-      if (brut < .4) { lentes = brut > .034 ? lentes + 1 : Math.max(0, lentes - .25); if (lentes > 8 && finesse > .45) { finesse *= .72; lentes = 0; larg = 0; } }
+      if (brut < 1.5) { lentes = brut > .09 ? lentes + 3 : brut > .034 ? lentes + 1 : Math.max(0, lentes - .25); if (lentes > 8 && finesse > .45) { finesse *= .72; lentes = 0; larg = 0; } }
       if (w !== larg || h !== hauteur) { larg = w; hauteur = h; W = canvas.width = Math.round(w * d); H = canvas.height = Math.round(h * d); }
       if (taille) {                                                                       // une autre mesure : chaque tranche s'épaissit ou s'amincit sur place
         let reste = 0; const k = calme() ? 1 : 1 - Math.exp(-dt * 10); poids = poids.map((p, i) => { reste = Math.max(reste, Math.abs(vise[i] - p)); return p + (vise[i] - p) * k; });
