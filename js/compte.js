@@ -66,7 +66,7 @@ const COMPTE_LOCALES = ["liveSession", "liveHeaderMin", "liveCompact", "message"
 const compteSuivie = k => /^gymcoach\.[A-Za-z0-9]{1,40}$/.test(k) && !sauvExclue(k) && !COMPTE_LOCALES.includes(k);
 /* Les listes et les carnets se réunissent ; tout le reste se prend d'un bloc, pour ne jamais fabriquer un mélange faux. */
 const COMPTE_LISTES = ["history", "programs", "customExercises", "weights", "mensurations", "favorites", "photosOtees"].map(k => "gymcoach." + k);
-const COMPTE_CARNETS = ["lastWeights", "videoOverrides", "photosInfos", "badgesDates"].map(k => "gymcoach." + k);
+const COMPTE_CARNETS = ["lastWeights", "maxTravail", "videoOverrides", "photosInfos", "badgesDates"].map(k => "gymcoach." + k);
 function compteEmpreinte(t) {                                         // deux nombres de 53 bits environ : assez pour voir un changement
   if (t === null) return "";
   let a = 0xdeadbeef, b = 0x41c6ce57;

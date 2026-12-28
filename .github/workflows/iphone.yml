@@ -80,7 +80,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/captures"
           (xcrun simctl launch --console-pty "$I" "$B" > "$RUNNER_TEMP/captures/console.txt" 2>&1 &)
           for s in 5 15 30; do sleep $((s == 5 ? 5 : s == 15 ? 10 : 15)); xcrun simctl io "$I" screenshot "$RUNNER_TEMP/captures/ouverture-$s.png"; done
-          xcrun simctl spawn "$I" launchctl list | grep -q "$B"      # toujours ouverte au bout de 30 secondes
+          tail -40 "$RUNNER_TEMP/captures/console.txt" || true
+          # Les captures, réduites, dans le journal : elles se relisent sans télécharger l'archive.
+          for s in 5 30; do sips -Z 700 -s format jpeg -s formatOptions 55 "$RUNNER_TEMP/captures/ouverture-$s.png" --out "$RUNNER_TEMP/petite-$s.jpg" >/dev/null && echo "CAPTURE $s DEBUT" && base64 -i "$RUNNER_TEMP/petite-$s.jpg" | fold -w 2000 && echo "CAPTURE $s FIN"; done
+          # Toujours ouverte au bout de 30 secondes ? La liste d'abord, la recherche ensuite : « | grep -q » coupe le tuyau et fait croire à un échec.
+          xcrun simctl spawn "$I" launchctl list > "$RUNNER_TEMP/ouvertes.txt"
+          grep "$B" "$RUNNER_TEMP/ouvertes.txt"
 
       - name: Garder les captures
         if: always()

@@ -27,13 +27,18 @@ let expandedIndex = null;  // accordéon : seul cet exercice est déplié
 function getLastWeights() { return loadJSON(STORAGE_KEYS.lastWeights, {}); }
 /* Sans mémoire (historique importé de Strong ou Hevy, sauvegarde ancienne), la dernière séance enregistrée en tient lieu. */
 let memoLue = null;
+/* « squat-barre#10 » : la mémoire d'un exercice prévu à deux façons dans le programme (lourd un jour, long un autre). */
+const memoCle = ex => exoCle(ex) + (ex.rang ? "#" + ex.rang : "");
+/* Séance d'avant cette distinction : ses répétitions disent de laquelle des deux il s'agit. */
+const rangColle = (l, rang) => { const n = (/^[\d+\s–-]+$/.test(rang) && rang.match(/\d+/g) || []).map(Number), r = l && l[0] && l[0].reps; return !!n.length && r >= (n[1] ? n[0] : n[0] - 1) && r <= n.at(-1); };
 function memoCharges(cle) {
   const m = getLastWeights()[cle]; if (m && m.length) return m;
+  const [cleExo, rang] = cle.split("#");
   const brut = localStorage.getItem(STORAGE_KEYS.history) || "", signe = brut.length + brut.slice(0, 200);     // un long historique n'est relu que s'il a changé
   if (!memoLue || memoLue.signe !== signe) memoLue = { signe, h: loadJSON(STORAGE_KEYS.history, []), par: new Map() };
   if (!memoLue.par.has(cle)) {
     let quand = -1, vu = [];
-    for (const r of memoLue.h) if (!r.deload && r.date > quand) { const ex = (r.exercises || []).find(e => exoCle(e) === cle && (e.sets || []).some(s => s && !s.tour)); if (ex) { quand = r.date; vu = ex.sets.filter(s => s && !s.tour); } }
+    for (const r of memoLue.h) if (!r.deload && r.date > quand) { const ex = (r.exercises || []).find(e => exoCle(e) === cleExo && (!rang || (e.rang ? e.rang === rang : rangColle(e.sets, rang))) && (e.sets || []).some(s => s && !s.tour)); if (ex) { quand = r.date; vu = ex.sets.filter(s => s && !s.tour); } }
     memoLue.par.set(cle, vu.map(s => ({ poids: s.poids ?? null, reps: s.reps ?? null, rir: s.rir ?? null, secondes: s.secondes ?? null })));
   }
   return memoLue.par.get(cle);
@@ -41,7 +46,7 @@ function memoCharges(cle) {
 function rememberSet(exId, setIndex, poids, reps, rir, secondes) {
   if (live && live.deload) return;                       // charges allégées exprès : la prochaine fois repart des vraies (js/cycle.js)
   const mem = getLastWeights();
-  (mem[exId] = mem[exId] || memoCharges(exId).slice())[setIndex] = { poids, reps, rir: rir ?? null, secondes: secondes ?? null };
+  for (const cle of new Set([exId, exId.split("#")[0]])) (mem[cle] = mem[cle] || memoCharges(cle).slice())[setIndex] = { poids, reps, rir: rir ?? null, secondes: secondes ?? null };
   saveJSON(STORAGE_KEYS.lastWeights, mem);
 }
 function recallSet(exId, setIndex) {
@@ -128,11 +133,12 @@ const LOWER_BODY = new Set(["quadriceps", "ischios-fessiers", "mollets"]);
 function conseilCharge(ex) {
   if (ex.estime && !ex.sets.length) return { sens: "essai", txt: lieuEstimeMot(ex) };       // première fois sur ce matériel (js/salles.js)
   if (!ex.target) return null;                       // séance libre : pas de cible
-  const m = String(ex.target).match(/(\d+)\s*[-–]\s*(\d+)\s*(s)?/);
-  if (!m || m[3]) return null;                       // pas de fourchette de reps (gainage en secondes)
-  const lo = +m[1], hi = +m[2];
-  const memo = (ex.memoDepart || memoCharges(exoCle(ex))).filter(s => s && s.reps != null);
-  if (!memo.length) return { sens: "essai", txt: `Première fois : prends une charge qui te laisse 1 à 2 répétitions en réserve autour de ${lo}.` };
+  const m = String(ex.target).match(/(\d+)\s*[-–]\s*(\d+)\s*(s)?/), f = !m && /^\s*(\d+)\s*[x×]\s*(\d+)(\+?)\s*$/.exec(ex.target);
+  if (!m && !f || m && m[3]) return null;            // ni fourchette ni nombre de reps (gainage en secondes)
+  const lo = m ? +m[1] : +f[2], hi = m ? +m[2] : lo;
+  const memo = (ex.memoDepart || memoCharges(memoCle(ex))).filter(s => s && s.reps != null);
+  if (!memo.length) return { sens: "essai", txt: f && +f[1] >= 8 && lo >= 8 ? "Première fois : prends environ 60 % de ton max. Les premières séries doivent sembler faciles." : `Première fois : prends une charge qui te laisse 1 à 2 répétitions en réserve autour de ${lo}.` };
+  if (f) return conseilFixe(ex, memo, lo, !!f[3]);
   const charges = memo.map(s => s.poids).filter(v => v != null);
   const charge = charges.length ? Math.max(...charges) : null;
   const minReps = Math.min(...memo.map(s => s.reps));
@@ -155,6 +161,19 @@ function conseilCharge(ex) {
   const suffixe = rirCible ? `, en gardant ${rirCible} en réserve` : "";
   return { sens: "garde", txt: charge != null ? `Garde ${fmtPoids(charge)} et vise ${cible} répétitions par série${suffixe}. Tu monteras quand toutes tes séries seront à ${hi}.`
     : `Garde ta charge et vise ${cible} répétitions par série${suffixe}.` };
+}
+
+/* Nombre de répétitions fixe (« 5 × 5 ») ou dernière série ouverte (« 3 × 5+ ») : toutes les séries faites, on monte.
+   Trois séances de suite sous le compte au même poids, dans un programme en cinq : 10 % de moins, comme le veut la règle. */
+function conseilFixe(ex, memo, n, ouvert) {
+  const charge = Math.max(0, ...memo.map(s => s.poids || 0)), der = memo.at(-1).reps, seuil = ouvert && n >= 15 ? n + 10 : n, faites = memo.every((s, k) => s.reps >= (k === memo.length - 1 ? seuil : n)), inc = LOWER_BODY.has(ex.groupe) || /^souleve/.test(ex.exId) ? 5 : 2.5;
+  if (!(charge > 0)) return faites ? { sens: "essai", txt: "Toutes tes séries y sont : rends l'exercice plus dur (lest, variante)." } : { sens: "garde", txt: `Vise ${n} répétitions à chaque série.` };
+  if (faites) { const x = ouvert && n < 15 && der >= n * 2 ? 2 : 1; return { sens: "monte", poids: versKg(versAff(charge) + (enLb() ? inc * 2 : inc) * x), reps: n, de: charge, txt: x > 1 ? `${der} répétitions à la dernière série : tu peux monter deux fois plus.` : "Toutes tes séries y étaient la dernière fois : c'est le moment de monter." }; }
+  if (n === 5) {
+    let rates = 0; for (const r of getHistory()) { const e = r.deload ? null : (r.exercises || []).find(x => exoCle(x) === exoCle(ex) && (x.rang || "") === (ex.rang || "")); if (!e) continue; const p = Math.max(0, ...e.sets.map(s => s.poids || 0)); if (p !== charge || !e.sets.some(s => s.reps < n)) break; if (++rates === 3) break; }
+    if (rates === 3) return { sens: "monte", bas: true, poids: cycleAllege(charge, 10), reps: n, de: charge, txt: `Trois séances sous ${n} répétitions à ${fmtPoids(charge)} : enlève 10 % et remonte, c'est prévu.` };
+  }
+  return { sens: "garde", txt: seuil > n ? `Garde ${fmtPoids(charge)}. Tu monteras quand ta dernière série atteindra ${seuil} répétitions.` : `Garde ${fmtPoids(charge)} et vise ${n} répétitions à chaque série.` };
 }
 
 /* ==================== TENDANCE PAR SÉRIE ====================
@@ -604,8 +623,13 @@ function clearLive() {
 /* Les exercices d'une séance du programme, super sets compris : une ligne marquée `superset` est
    enchaînée avec la suivante (et ainsi de suite tant que les lignes suivantes le sont aussi). */
 function exercicesDuJour(day) {
+  const prog = loadJSON(STORAGE_KEYS.program, null), ici = !!prog && (prog.days || []).some(d => d.titre === day.titre && d.exercices.length === day.exercices.length), toutes = (ici ? prog.days : [day]).flatMap(d => d.exercices);
   const ex = day.exercices.map(l => {
-    const e = newLiveExercise(l.exercice, `${l.series} × ${l.reps}`, null, l.rir, l.tempo);
+    const e = newLiveExercise(l.exercice, `${l.series} × ${l.reps}`, l.reposDit ? restToSecondsFR(l.repos) : null, l.rir, l.tempo);
+    if (l.note) e.noteProg = l.note;
+    /* Prévu autrement un autre jour (5 × 3 puis 3 × 10) : chacun garde sa charge. */
+    if (toutes.some(x => x.exercice.id === l.exercice.id && (x.onde || String(x.reps)) !== (l.onde || String(l.reps)))) { e.rang = l.onde || String(l.reps); lieuPose(e); }
+    if (l.onde) ondePose(e, l.onde, day.numero, ici ? prog.id || null : null);
     if ((l.alternatives || []).length) e.alts = l.alternatives.map(a => a.id);     // alternatives choisies par l'utilisateur
     return e;
   });
@@ -1384,8 +1408,9 @@ function prefillSet(ex) {
 }
 function prefillBase(ex) {
   const n = ex.sets.length;
-  const mem = recallSet(exoCle(ex), n) || (!n && ex.estime ? { poids: ex.estime.poids, reps: ex.estime.reps, rir: null, secondes: null } : null);
+  const mem = recallSet(memoCle(ex), n) || (!n && ex.estime ? { poids: ex.estime.poids, reps: ex.estime.reps, rir: null, secondes: null } : null);
   const prev = n ? ex.sets[n - 1] : null;
+  const pal = palierDe(ex, n); if (pal) return { poids: pal.p ?? (mem ? mem.poids : prev ? prev.poids : null), reps: pal.r, rir: null, secondes: null };   // série en pourcentage
   /* Charge choisie avec un conseil (js/cycle.js) : hausse acceptée ou deload. Dès que tu mets autre chose, c'est ta charge qui compte. */
   if (live && (live.deload || ex.charge) && !ex.typeProchaine) {
     const vise = k => { if (!live.deload) return ex.charge.poids; const s = (ex.memoDepart || [])[k] || (ex.memoDepart || []).filter(Boolean).at(-1); return s && s.poids != null ? cycleAllege(s.poids, live.deload.moins) : null; };
@@ -1463,7 +1488,7 @@ function casesHtml(ex, i, statique, p, pre) {
     lignes.push(`<li class="cb-row next${ouv ? " open" : ""}" ${qui("suite", nb, "suite")}>
       <button type="button" class="cb" data-check="${i}" aria-label="Valider la série ${nb + 1}"></button>
       <button type="button" class="cb-main" data-open-i="${i}" data-open-j="${nb}" aria-expanded="${ouv}" aria-label="Régler la série ${nb + 1}">
-        <span class="cb-lab">${nom}</span>
+        <span class="cb-lab">${nom}${palierDe(ex, nb)?.plus ? `<small class="cb-ouverte">autant que possible</small>` : ""}</span>
         <span class="cb-sum" id="cb-sum-${i}">${esc(resumeSerie(statique, pre.poids, pre.reps, pre.secondes, pre.rir))}</span>
       </button>${plus(`série ${nb + 1}`)}
     </li>`);
@@ -1473,7 +1498,7 @@ function casesHtml(ex, i, statique, p, pre) {
   }
   for (let j = nb + 1; j < slots; j++) {
     lignes.push(`<li class="cb-row todo" ${qui("avenir", j, "t" + (slots - j))}><span class="cb off" aria-hidden="true"></span>
-      <span class="cb-lab">Série ${j + 1}</span><span class="cb-sum">à venir</span></li>`);
+      <span class="cb-lab">Série ${j + 1}</span><span class="cb-sum">${palierDe(ex, j) ? esc(palierTexte(palierDe(ex, j))) : "à venir"}</span></li>`);
   }
   /* Pied de liste : combien de séries on veut faire, et « j'ai fini ».
      − retire une série à venir, + en ajoute une ; « Valider l'exercice »
@@ -1603,7 +1628,7 @@ function reglagesHtml(ex, statique, id, v, sansRir) {
 
 /* Réglages de la PROCHAINE série et rappel de la dernière fois, sous sa ligne. Repliés, ils restent dans la page. */
 function formulaireProchaine(ex, i, statique, pre) {
-  const mem = recallSet(exoCle(ex), ex.sets.length);
+  const mem = ex.paliers ? null : recallSet(memoCle(ex), ex.sets.length);
   const avant = !mem ? "" : statique
     ? (mem.secondes != null ? `<strong>${fmtSec(mem.secondes)}</strong>${mem.poids != null ? `, ${fmtPoids(mem.poids)}` : ""}` : "")
     : `<strong>${mem.poids != null ? fmtPoids(mem.poids) + " × " : ""}${mem.reps ?? "?"}</strong>${mem.rir != null ? `, ${mem.rir} en réserve` : ""}`;
@@ -1712,6 +1737,7 @@ function renderLiveExercises() {
             ${[LABELS.groupes[ex.groupe], ex.target && esc(ex.target), ex.rir && "RIR " + esc(ex.rir), ex.restSec + " s"].filter(Boolean).join(", ")}
           </p>
           ${ex.tempo ? `<p class="day-focus live-ex-tempo">Tempo : ${esc(ex.tempo)}</p>` : ""}
+          ${ex.noteProg ? `<p class="day-focus live-ex-tempo">${esc(ex.noteProg)}</p>` : ""}
           <p class="day-focus live-ex-recap">${esc(recap)}</p>
         </div>
         <div class="live-ex-right">
@@ -1935,7 +1961,7 @@ function fermeCorrection() {
   });
 }
 /* La mémoire des charges se recale sur les séries restantes. */
-function recaleMemoire(ex) { ex.sets.forEach((s, k) => rememberSet(exoCle(ex), k, s.poids, s.reps, s.rir, s.secondes)); }
+function recaleMemoire(ex) { ex.sets.forEach((s, k) => rememberSet(memoCle(ex), k, s.poids, s.reps, s.rir, s.secondes)); }
 elLiveExercises.addEventListener("input", e => { if (/^ed-(poids|reps|rir|temps)$/.test(e.target.id)) corrigeSerie(); });
 
 /* Retirer une série (erreur de saisie, série non faite) : fait tout de suite, « Annuler » la remet à sa place. */
@@ -2058,7 +2084,7 @@ function appliquerRemplacement(i, alt) {
   const cur = live.exercises[i], seance = live;
   if (!cur || !alt) return;
   if (live.exercises.some(e => e.exId === alt.id)) { toast(`« ${alt.nom} » est déjà dans la séance.`, 3000); return; }
-  const fresh = newLiveExercise(alt, cur.target, null, cur.rir, cur.tempo);
+  const fresh = newLiveExercise(alt, cur.paliers ? `${cur.paliers.length} × ${cur.paliers[cur.paliers.length - 1].r}` : cur.target, null, cur.rir, cur.tempo);
   /* On retient l'exercice d'origine : c'est lui qui, à la fin, permettra de proposer d'enregistrer
      le remplaçant dans le programme. */
   fresh.remplace = cur.remplace || { id: cur.exId, nom: cur.nom };
@@ -2406,7 +2432,7 @@ function validateSet(i) {
   ex.typeProchaine = null; delete ex.noteProchaine;
   ex.sets.push(set);
   openNext = -1;
-  rememberSet(exoCle(ex), ex.sets.length - 1, set.poids, set.reps, set.rir, set.secondes);
+  rememberSet(memoCle(ex), ex.sets.length - 1, set.poids, set.reps, set.rir, set.secondes);
   vibre([30, 40, 70]);       // série validée : deux tapes puis une plus longue, distinctes des pas de valeur (10 à 45 ms)
 
   /* SUPER SET : tant qu'on n'est pas sur le DERNIER exercice du groupe,
@@ -3194,7 +3220,8 @@ function finishSession(auto = false) {
         exId: ex.exId, nom: ex.nom, groupe: ex.groupe, ...(ex.lieu ? { lieu: ex.lieu } : {}),
         dureeMs: exerciseElapsed(ex),
         sets: ex.sets,
-        ...(ex.echauffements && ex.echauffements.length ? { echauffements: ex.echauffements } : {})
+        ...(ex.echauffements && ex.echauffements.length ? { echauffements: ex.echauffements } : {}),
+        ...(ex.rang ? { rang: ex.rang } : {}), ...(ex.onde ? { onde: ex.onde, sem: ex.semaine, ...(ondeManque(ex) ? { manque: 1 } : {}) } : {})
       }))
   };
   record.recapAuto = analyseNotes(record.exercises);
@@ -3206,6 +3233,7 @@ function finishSession(auto = false) {
   /* Aucune série : rien à enregistrer (demanderFin a déjà posé la question). */
   if (record.nbSeries === 0) { clearLive(); showSetup(); return; }
 
+  const maxs = ondeBilan(Number((/^Séance (\d+)/.exec(live.nom) || [])[1]), live.exercises, program); if (maxs.length) record.maxs = maxs;
   const history = loadJSON(STORAGE_KEYS.history, []);
   history.unshift(record);
   saveJSON(STORAGE_KEYS.history, history);
@@ -3321,6 +3349,7 @@ function showSummary(r) {
       </div>` : ""}
 
       ${figuresGainHtml(r)}
+      ${ondeBilanHtml(r)}
       ${r.circuit ? `<div class="ci-bilan">${r.circuit.avant && r.circuit.tours > r.circuit.avant ? `<p><b>Record battu</b>, tu étais à ${r.circuit.avant} tour${r.circuit.avant > 1 ? "s" : ""}.</p>` : ""}${renderSessionDetail(r)}</div>` : ""}
       ${r.circuit ? "" : typeof majProgrammeCarte === "function" ? majProgrammeCarte(r) : ""}
 

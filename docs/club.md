@@ -4,7 +4,7 @@ Le serveur est écrit (`serveur/club.sql`) et l'app sait s'en servir (`js/club-s
 
 ## Le vrai club : ce qui a été décidé
 
-- **Personne d'inventé.** À l'ouverture, seuls les 14 programmes de l'app sont là, signés Carat, avec les vrais favoris et les vrais avis.
+- **Personne d'inventé.** À l'ouverture, seuls les 45 programmes de l'app sont là (14 de Carat, 31 connus), signés Carat, avec les vrais favoris et les vrais avis.
 - **Le serveur décide qui voit quoi**, jamais le téléphone. Les tables ne sont pas accessibles : tout passe par des fonctions `club_…`.
 - **Les photos ne vont qu'aux amis.** Aucun filtre automatique ne relit les images : une photo que des inconnus ne voient pas n'a pas besoin de l'être avant publication. Les autres voient la séance avec une illustration.
 - **Les textes passent par un filtre** : liens, adresses, numéros et mots refusés.
@@ -25,6 +25,18 @@ Le serveur est écrit (`serveur/club.sql`) et l'app sait s'en servir (`js/club-s
 | Un fil vide fait fuir ; il faut du contenu avant d'ouvrir et un usage utile seul ([Unusual Ventures](https://www.unusual.vc/build-an-engaged-online-community/), [Andrew Chen](https://andrewchen.com/?p=3359)). | Ouvrir d'abord les programmes, avec une dizaine signés Carat. Le fil et les photos ensuite. |
 
 Les études ont été lues par leurs résumés dans les résultats de recherche, pas en entier : à relire avant de s'appuyer dessus publiquement.
+
+## Les programmes connus (v236)
+
+31 programmes écrits dans `js/programmes-connus.js`, avec les mots de Carat, jamais le texte de leur auteur. Les noms cités disent d'où vient la méthode.
+
+| Choix | D'où il vient |
+|---|---|
+| « Les plus suivis au monde » | Visites de septembre 2025 à août 2026 ([Lift Vault](https://liftvault.com/programs/popular/)) et inscrits ([Boostcamp](https://www.boostcamp.app/programs/all)). Les plans de préparation de compétition (Candito, Calgary, Sheiko, Bullmastiff) sont laissés de côté. |
+| « Soutenus par les études » | Aucune étude ne compare ces programmes entre eux, sauf le 10×10 contre 5×10 (Amirthalingam 2017, Hackett 2018) et l'ordre volume, vitesse, force (Zourdos 2016). Les autres suivent ce que montrent les synthèses : Ramos-Campo 2024, Currier 2023, Pelland 2025, Baz-Valle 2022, Moesgaard 2022, Iversen 2021. |
+| Formats français | Full body, half body, split et PPL sont les plus pratiqués ([Fitness Boutique](https://www.fitnessboutique.fr/blogs/conseils-nutrition/full-body-half-body-ou-split-comment-choisir-son-type-dentrainement-html)). |
+
+Le max d'entraînement vaut 90 % du max estimé (Epley). Les pourcentages du programme en neuf séries viennent de tables publiques et sont proches de l'original, pas garantis identiques.
 
 ## Trouver un programme
 

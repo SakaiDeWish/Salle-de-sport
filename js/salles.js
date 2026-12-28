@@ -63,15 +63,22 @@ function lieuEstime(exId, lieu) {
   const v = Math.max(pas, Math.floor(versAff(s.poids) * (k ? k.f : .5) / pas + 1e-6) * pas);
   return { de: x.lieu, la: { poids: s.poids, reps: s.reps }, poids: versKg(v), reps: s.reps, par: k ? k.par : null };
 }
+/* Première fois à ce nombre de répétitions : la charge se déduit de ce qu'on faisait à un autre. */
+function rangEstime(ex) {
+  if (!ex.rang || ex.memoDepart.some(Boolean)) return null; const s = memoCharges(exoCle(ex)).filter(x => x && x.poids > 0 && x.reps > 0).sort((a, b) => maxEstime(b.poids, b.reps) - maxEstime(a.poids, a.reps))[0], r = (String(ex.target).split("×")[1] || "").match(/\d+/g); if (!s || !r) return null;
+  const pas = pasPoids(ex.exId), v = Math.max(pas, Math.floor(versAff(maxEstime(s.poids, s.reps) / maxEstime(1, Number(r.at(-1)) + 2)) / pas + 1e-6) * pas); return { rang: true, la: { poids: s.poids, reps: s.reps }, poids: versKg(v), reps: Number(r[0]) };
+}
 function lieuEstimeMot(ex) {
+  if (ex.estime.rang) return `Première fois en ${ex.target}. D'après tes ${fmtPoids(ex.estime.la.poids)} × ${ex.estime.la.reps}, commence vers ${fmtPoids(ex.estime.poids)}.`;
   const e = ex.estime, la = `À ${lieuNom(e.de)}, tu faisais ${fmtPoids(e.la.poids)} × ${e.la.reps}`, v = fmtPoids(e.poids);
   return `Première fois ici. ${la}. ` + (e.par === "rapport" ? `D'après les deux poulies, ça fait ${v} affichés ici.` : e.par === "mesure" ? `D'après tes autres exercices, compte environ ${v} ici.` : `Rien ne dit que ça tire pareil : essaie d'abord ${v}, puis ajuste.`);
 }
 /* Pose le lieu et la mémoire d'un exercice de séance, d'après la salle du moment. */
 function lieuPose(ex) {
   const l = lieuPour(ex.exId); if (l) ex.lieu = l; else delete ex.lieu;
-  ex.memoDepart = memoCharges(exoCle(ex)).map(s => s && { poids: s.poids, reps: s.reps, rir: s.rir, secondes: s.secondes ?? null });
-  const e = lieuEstime(ex.exId, ex.lieu); if (e) ex.estime = e; else delete ex.estime; return ex;
+  if (ex.paliers) return ondeCalcule(ex);                                   // séries en pourcentages : la charge vient du max
+  ex.memoDepart = memoCharges(memoCle(ex)).map(s => s && { poids: s.poids, reps: s.reps, rir: s.rir, secondes: s.secondes ?? null });
+  const e = lieuEstime(ex.exId, ex.lieu) || rangEstime(ex); if (e) ex.estime = e; else delete ex.estime; return ex;
 }
 
 /* ---------- En séance ---------- */

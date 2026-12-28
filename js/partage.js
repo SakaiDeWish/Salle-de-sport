@@ -4,7 +4,7 @@
    ni compte ni serveur. Ne partent que le nom, les séances et les exercices ; ni le prénom, ni les charges.
    Ce qui arrive (lien, texte collé, fichier) vient de quelqu'un d'autre : tout est relu, borné et nettoyé avant
    d'être montré, et rien n'entre dans l'app sans un choix.
-   Version courte : { n: nom, o: objectif, v: niveau, m: matériel, d: [[titre, sous-titre, [[id, séries, reps, repos, rir, tempo, options, alternatives, note]]]], x: [exercices perso] }
+   Version courte : { n: nom, o: objectif, v: niveau, m: matériel, d: [[titre, sous-titre, [[id, séries, reps, repos, rir, tempo, options, alternatives, note, vague]]]], x: [exercices perso], r: séances par semaine si ce n'est pas le nombre de séances, p: 1 quand la progression fait partie du programme }
    ========================================================= */
 const PARTAGE_SITE = "https://sakaidewish.github.io/Salle-de-sport/", PARTAGE_MOTIF = /programme=([zj])([\w-]{8,60000})/;
 const PARTAGE_MAX = 300000;                                               // taille maximale une fois décompressé
@@ -19,8 +19,8 @@ function partageCompact(p) {
   const connus = new Set(EXERCISES.map(e => e.id)), perso = new Map();
   const id = e => { if (!connus.has(e.id) && !perso.has(e.id)) perso.set(e.id, partFini([e.id, e.nom, e.groupe, e.materiel, e.niveau, e.type, e.description, (e.execution || []).slice(0, 12), (e.erreurs || []).slice(0, 12), e.videoUrl])); return e.id; };
   const d = p.days.map(j => [j.titre, j.focus, (j.exercices || []).filter(l => l && l.exercice && l.exercice.id).map(l =>
-    partFini([id(l.exercice), l.series, l.reps, l.repos, l.rir, l.tempo, (l.superset ? 1 : 0) + (l.prioritaire ? 2 : 0), (l.alternatives || []).filter(a => a && a.id).map(id), l.note]))]);
-  return { n: p.nom || "Programme", o: p.objectif, v: p.niveau, m: p.materiel, d, x: [...perso.values()] };
+    partFini([id(l.exercice), l.series, l.reps, l.repos, l.rir, l.tempo, (l.superset ? 1 : 0) + (l.prioritaire ? 2 : 0) + (l.reposDit ? 4 : 0), (l.alternatives || []).filter(a => a && a.id).map(id), l.note || "", ondeDe(l.onde) ? l.onde : ""]))]);
+  return { n: p.nom || "Programme", o: p.objectif, v: p.niveau, m: p.materiel, d, x: [...perso.values()], ...(p.rythme ? { r: p.rythme } : {}), ...(p.propre ? { p: 1 } : {}) };
 }
 
 /* ---------- Version courte → programme de l'app, ou null ; `inconnus` : exercices que cette version ne connaît pas ---------- */
@@ -44,6 +44,8 @@ function partageProgramme(c) {
     const exercices = (Array.isArray(j[2]) ? j[2] : []).slice(0, 40).map(l => {
       const ex = Array.isArray(l) && tous.get(l[0]); if (!ex) { inconnus++; return null; }
       const o = { exercice: ex, series: partEntier(l[1], 1, 20, 3), reps: partTexte(l[2], 14) || "10", repos: partTexte(l[3], 14) || "90 s", prioritaire: !!(l[6] & 2), superset: !!(l[6] & 1), note: partTexte(l[8], 200) };
+      if (l[6] & 4) o.reposDit = true;                                     // le repos fait partie du programme
+      if (ondeDe(l[9])) o.onde = l[9];                                     // séries en pourcentages (js/paliers.js)
       if (partTexte(l[4], 8)) o.rir = partTexte(l[4], 8);
       if (partTexte(l[5], 12)) o.tempo = partTexte(l[5], 12);
       const alt = (Array.isArray(l[7]) ? l[7] : []).slice(0, 8).map(a => tous.get(a)).filter(a => a && a.id !== ex.id); if (alt.length) o.alternatives = alt;
@@ -56,7 +58,7 @@ function partageProgramme(c) {
   const objectif = partChoix(c.o, GOAL_SCHEMES, "masse"), utiles = new Set(days.flatMap(j => j.exercices.flatMap(l => [l.exercice.id, ...(l.alternatives || []).map(a => a.id)])));
   return { inconnus, nouveaux: [...nouveaux.values()].filter(e => utiles.has(e.id)),
     programme: { nom: partTexte(c.n, 60) || "Programme reçu", source: "recu", objectif, objectifLabel: GOAL_SCHEMES[objectif].label, objectifIcone: GOAL_SCHEMES[objectif].icone, niveau: partChoix(c.v, LABELS.niveaux, "intermediaire"),
-      materiel: partChoix(c.m, { salle: 1, halteres: 1, corps: 1, rue: 1 }, "salle"), jours: days.length, priorite: null, split: "custom", conseils: [], days } };
+      materiel: partChoix(c.m, { salle: 1, halteres: 1, corps: 1, rue: 1 }, "salle"), jours: days.length, priorite: null, split: "custom", conseils: [], days, ...(partEntier(c.r, 1, 7, 0) && c.r !== days.length ? { rythme: partEntier(c.r, 1, 7, 0) } : {}), ...(c.p === 1 ? { propre: true } : {}) } };
 }
 
 /* ---------- Version courte ↔ lien ---------- */
@@ -125,7 +127,7 @@ function partageMontrer(r, texte, sur = "Programme reçu") {
   document.getElementById("modal-content").innerHTML = `<div class="modal-header"><div><p class="part-sur">${esc(sur)}</p><h2>${esc(p.nom)}</h2>
       <p class="day-focus">${partageResume(p)}, ${esc(String(p.objectifLabel || "").toLowerCase())}</p></div></div>
     <div class="part-jours">${p.days.map(d => `<details class="part-jour"><summary><strong>${esc(d.titre)}</strong><span>${d.exercices.length} ex.</span>${icon("chevron-down")}</summary>
-      <ul>${d.exercices.map(l => `<li><span>${esc(l.exercice.nom)}</span><span>${l.series} × ${esc(l.reps)}</span></li>`).join("")}</ul></details>`).join("")}</div>
+      <ul>${d.exercices.map(l => `<li><span>${esc(l.exercice.nom)}</span><span>${l.onde ? "" : l.series + " × "}${esc(l.reps)}</span></li>`).join("")}</ul></details>`).join("")}</div>
     ${r.inconnus ? `<p class="cy-note">${r.inconnus > 1 ? r.inconnus + " exercices ne sont pas reconnus et seront laissés" : "Un exercice n'est pas reconnu et sera laissé"} de côté.</p>` : ""}
     ${r.nouveaux.length ? `<p class="cy-note">${r.nouveaux.length > 1 ? r.nouveaux.length + " exercices personnels rejoindront" : "Un exercice personnel rejoindra"} ta bibliothèque.</p>` : ""}
     <div class="cy-fin"><button type="button" class="btn btn-primary part-large" data-part="suivre">${actif ? "Suivre ce programme" : "Ajouter ce programme"}</button>
@@ -145,8 +147,10 @@ function partageAjouter(suivre) {
   if (suivre) setActiveProgram(p); else upsertProgram(p);
   renderProgram(loadJSON(STORAGE_KEYS.program, p)); renderProgramsPanel();
   closeSheet(); activateView("programme"); document.querySelector('.pp-bar [data-ppanel="actuel"]')?.click();
+  const l = suivre ? ondeBases(p) : [];
+  if (l.length) return maxOuvrir(l, false, p.nom);
   toast(suivre ? `« ${p.nom} » est ton programme.` : `« ${p.nom} » est rangé dans tes programmes.`, 3500);
-  if (suivre) cycleProposer();
+  if (suivre && !p.propre) cycleProposer();
 }
 
 document.getElementById("modal-content").addEventListener("click", async e => {

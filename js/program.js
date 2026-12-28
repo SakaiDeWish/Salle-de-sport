@@ -594,6 +594,7 @@ function fractionalSetsByMuscle(days) {
 function weeklyVolumeByMuscle(pr) {
   const niveau = pr && pr.niveau;
   const { total, direct } = fractionalSetsByMuscle((pr && pr.days) || []);
+  if (pr && pr.rythme && pr.days.length) { const f = pr.rythme / pr.days.length; for (const g of MUSCLE_ORDRE) { total[g] = Math.round(total[g] * f * 2) / 2; direct[g] = Math.round(direct[g] * f * 2) / 2; } }   // deux séances en alternance, trois fois par semaine
   return MUSCLE_ORDRE.map(g => {
     const cible = cibleMuscle(g, niveau);
     const fractionnel = total[g];

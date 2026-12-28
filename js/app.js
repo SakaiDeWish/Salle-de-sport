@@ -702,7 +702,7 @@ function renderProgram(pr) {
           ${day.exercices.map((l, k) => `
             <li class="${l.prioritaire ? "row-priority" : ""}${l.superset ? " ss-debut" : ""}${k > 0 && day.exercices[k - 1].superset ? " ss-suite" : ""}">
               <span class="dl-nom"><button class="linklike ex-link" data-id="${esc(l.exercice.id)}">${esc(l.exercice.nom)}</button>${(l.alternatives || []).length ? `<span class="cell-sub dl-alt">${icon("swap")} ${l.alternatives.map(a => esc(a.nom)).join(", ")}</span>` : ""}</span>
-              <span class="dl-sr">${l.series} × ${esc(l.reps)}<span class="cell-sub">${l.rir ? esc(l.rir) + " en réserve, " : ""}${esc(l.repos)}</span></span>
+              <span class="dl-sr">${l.onde ? "" : l.series + " × "}${esc(l.reps)}<span class="cell-sub">${l.onde ? l.series + " séries, " : ""}${l.rir ? esc(l.rir) + " en réserve, " : ""}${esc(l.repos)}</span></span>
             </li>`).join("")}
         </ul>
       </details>`;
@@ -723,6 +723,7 @@ function renderProgram(pr) {
           <button class="btn-ic prog-edit" data-prog="${esc(prog.id || "")}" title="Modifier" aria-label="Modifier le programme">${icon("pencil")}</button>
           <button class="btn-ic" data-partager="${esc(prog.id || "")}" title="Partager" aria-label="Partager le programme">${icon("share")}</button>
           <button class="btn-ic prog-suppr" data-prog="${esc(prog.id || "")}" title="Supprimer" aria-label="Supprimer le programme">${icon("trash")}</button>
+          ${typeof ondeBases === "function" && ondeBases(prog).length ? `<button class="btn-ic" data-cn="max" data-id="${esc(prog.id || "")}" title="Mes repères de charge" aria-label="Mes repères de charge">${icon("trend")}</button>` : ""}
           ${actif ? `
           <button class="btn-ic" id="btn-print" title="Imprimer / PDF" aria-label="Imprimer / PDF">${icon("printer")}</button>`
           : `<button class="btn btn-ghost btn-sm prog-activer" data-prog="${esc(prog.id || "")}" aria-label="Rendre ce programme actif">${icon("tick")} Activer</button>`}

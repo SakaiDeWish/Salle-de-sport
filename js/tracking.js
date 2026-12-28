@@ -36,7 +36,7 @@ function getWeeklyGoal() {
   const saved = loadJSON(STORAGE_KEYS.weeklyGoal, null);
   if (saved) return saved;
   const program = loadJSON(STORAGE_KEYS.program, null);
-  return program ? program.jours : 3;
+  return program ? program.rythme || program.jours : 3;
 }
 
 /* Objectif de CHAQUE semaine : `gymcoach.objectifs` = [{ de: semaine, goal }], du plus ancien au plus récent.

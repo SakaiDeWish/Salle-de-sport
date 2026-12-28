@@ -46,7 +46,7 @@ function majDiff(r) {
   const nb = (liste, id) => liste.filter(x => x === id).length;
   for (const l of day.exercices) {
     const f = faits.get(l.exercice.id);
-    if (!f) continue;
+    if (!f || l.onde) continue;                          // séries en pourcentages : elles changent chaque semaine
     if (nb(prevus, l.exercice.id) > 1 || nb(r.structure, l.exercice.id) > 1) continue;   // même exercice deux fois : comparaison ambiguë, on ne propose rien
     const to = { series: f.sets.length, reps: majRepsDe(f.sets) || String(l.reps) };
     /* Des répétitions qui restent dans la fourchette prévue ne sont pas une modification. */
