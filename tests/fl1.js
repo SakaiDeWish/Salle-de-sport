@@ -48,6 +48,18 @@ const { ouvrir } = require('./lib.js');
   verif(await p.evaluate(() => { const a = getHistory(); a.length = 0; return getHistory().length === 13 && getHistory()[0].id === 'neuf'; }), 'historique partagé');
   await passe('club'); await p.evaluate(() => { document.querySelector('.cl-mini').__meme = 1; }); await passe('accueil'); await passe('club'); verif(await p.evaluate(() => document.querySelector('.cl-mini').__meme === 1), 'club redessiné pour rien'); await p.click('[data-cl=onglet][data-k=classement]'); await att(300); await passe('accueil'); await passe('club'); verif(await p.evaluate(() => (clubVue.onglet === 'classement') === !!document.querySelector('.cl-onglet.active[data-k=classement]')), 'club : onglet');
 
+  /* La 3D se prépare une fois la fenêtre posée, et passer d'une fiche à l'autre ne la fait pas bouger. */
+  const trajet = id => p.evaluate(id => new Promise(ok => {
+    const box = document.getElementById('sheet-box'), ys = [], t0 = performance.now(); window.__monte = null; vue3dChargerMoteur = () => Promise.resolve();
+    window.Vue3D = { monter: async () => { __monte = { enVol: box.getAnimations().some(a => a.playState === 'running'), ms: Math.round(performance.now() - t0), y: Math.round(box.getBoundingClientRect().top) }; return null; } };
+    localStorage.setItem('gymcoach.vueExercice', '3d'); openExercise(id);
+    const f = () => { ys.push(Math.round(box.getBoundingClientRect().top)); performance.now() - t0 < 1500 ? requestAnimationFrame(f) : ok({ monte: __monte, haut: Math.max(...ys), fin: ys.at(-1), plein: box.classList.contains('plein') }); }; requestAnimationFrame(f);
+  }), id);
+  await p.evaluate(() => closeSheet()); await calme('#sheet-box'); await att(500);
+  const t1 = await trajet('curl-barre'); verif(t1.monte && !t1.monte.enVol && t1.monte.y === 0 && t1.fin === 0 && t1.plein, '3D préparée en plein vol ' + JSON.stringify(t1));
+  const t2 = await trajet('developpe-couche-barre'); verif(t2.monte && t2.haut === 0 && t2.plein, "d'une fiche à l'autre, la fenêtre bouge " + JSON.stringify(t2));
+  await p.evaluate(() => { localStorage.removeItem('gymcoach.vueExercice'); closeSheet(); }); await calme('#sheet-box'); await att(500);
+
   /* iPhone : l'étiquette du tic ne double pas le clic, garde la cible, et s'en va. */
   await p.evaluate(() => { activateView('accueil'); window.__hapPont = true; Object.defineProperty(navigator, 'vibrate', { configurable: true, value: undefined }); const z = document.createElement('div'); z.id = 'essai'; z.style.cssText = 'position:fixed;inset:200px 40px auto;z-index:9999'; z.innerHTML = '<button type="button" class="btn" style="width:200px;height:60px"><b>Oui</b></button>'; document.body.append(z); window.clics = []; window.tics = 0; z.addEventListener('click', e => clics.push(e.target.tagName)); document.addEventListener('change', e => { if (e.target.hasAttribute('switch')) tics++; }, true); });
   await att(400); const e = await cadre('#essai b'); await tape(e.x + 4, e.y + 4); await att(80); await tape(60, 212); await att(600); const h = await p.evaluate(() => ({ clics, tics, reste: document.querySelectorAll('label input[switch]').length - (typeof ioHap !== 'undefined' && ioHap ? 1 : 0) }));

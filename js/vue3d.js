@@ -155,8 +155,14 @@ function vue3dMonter(racine) {
   const bloc = racine && racine.querySelector(".v3"); if (!bloc) return;
   const scene = bloc.querySelector(".v3-scene"), id = bloc.dataset.v3, c = vue3dChoix(id);
   scene.innerHTML = ""; if (c === "schema") return;
-  if (racine.closest("#modal")) setTimeout(() => { if (scene.isConnected && scene.firstElementChild && sheetSnap !== "full") applySheetSnap("full"); }, 0);   // la fiche s'ouvre en grand : le mannequin et sa molette tiennent ensemble
-  return vue3dFigure(scene, id, c);
+  const pret = vue3dFigure(scene, id, c);
+  if (racine.closest("#modal") && scene.firstElementChild && sheetSnap !== "full") applySheetSnap("full");   // la fiche s'ouvre en grand, avant de s'envoler : le mannequin et sa molette tiennent ensemble
+  return pret;
+}
+/* Préparer la 3D occupe le téléphone un instant : on attend que la fenêtre soit posée, sinon elle se fige en chemin. */
+async function vue3dPosee(el) {
+  const box = el.closest(".sheet-box"), t = performance.now(), pause = ms => new Promise(ok => setTimeout(ok, ms)); if (!box) return;
+  do await pause(16); while (performance.now() - t < 1400 && box.getAnimations().some(a => a.playState === "running"));
 }
 
 /* Monte la figure dans `scene` (une fiche, ou le plein écran de la séance). `integree` : déjà en plein écran, pas de
@@ -192,6 +198,7 @@ async function vue3dFigure(scene, id, c, { integree = false, geste = c === "3d",
     return;
   }
   try {
+    await vue3dPosee(scene); if (tour !== vue3dTour) return;
     await Promise.all([vue3dChargerMoteur(), geste && vue3dChargerGeste()]); if (tour !== vue3dTour) return;
     const m = await Vue3D.monter(fig.querySelector("canvas"), { exercice: id, url: "3d/mannequin.glb", enLecture: !calme, balance: !calme, sombre,
       auGeste: () => { const b = fig.querySelector(".v3-angle"); if (b) { b.textContent = "Vue"; delete b.dataset.i; } } });

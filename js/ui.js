@@ -146,8 +146,8 @@ function applySheetSnap(snap) { feuilleTaille(document.getElementById("sheet-box
 function feuilleAuto(box) {
   if (!box || !sheetIsMobile()) return feuilleTaille(box, "full");
   if (box.querySelector(".sheet-scroll :is(form, textarea, input:is([type=text], [type=email], [type=search], [type=number], :not([type]))), .sheet-scroll main")) return feuilleTaille(box, "full");
-  const avant = box.style.height, mvt = box.style.transition; box.style.transition = "none"; box.classList.remove("plein"); box.style.height = "auto";
-  box._court = Math.ceil(box.offsetHeight); box.style.height = avant; void box.offsetHeight; box.style.transition = mvt;
+  const avant = box.style.height, mvt = box.style.transition, plein = box.classList.contains("plein"); box.style.transition = "none"; box.classList.remove("plein"); box.style.height = "auto";
+  box._court = Math.ceil(box.offsetHeight); box.style.height = avant; box.classList.toggle("plein", plein); void box.offsetHeight; box.style.transition = mvt;   // elle part de sa vraie taille, pas de celle de la mesure
   feuilleTaille(box, box._court <= window.innerHeight * SHEET_COURT ? "court" : "full");
 }
 /* Le contenu d'une petite fenêtre peut grandir après l'ouverture (liste chargée, repli ouvert) : elle suit. */
