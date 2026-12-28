@@ -54,7 +54,7 @@ function cycleAllege(kg, moins) {
 const cycleSeriesDeload = n => n <= 1 ? n : Math.max(n >= 3 ? 2 : 1, Math.round(n * .6));
 const cycleRef = ex => { const l = (ex.memoDepart || []).filter(Boolean).map(s => s.poids).filter(p => p > 0); return l.length ? Math.max(...l) : null; };
 function cycleAppliqueSeries(ex) {
-  const n = targetSetsOf(ex); if (!n) return;
+  const n = targetSetsOf(ex); if (!n || ex.paliers) return;
   ex.targetAvant = ex.target; fixeNbSeries(ex, Math.max(ex.sets.length, cycleSeriesDeload(n)));
 }
 function cycleDeloadOui() {
@@ -81,7 +81,7 @@ function cycleFait(msg) {
 
 /* ---------- Pendant la séance : la ligne du haut ---------- */
 function cycleBandeauHtml() {
-  const s = live && cycleSemaine(); if (!s) return "";
+  const s = live && cycleSemaine(); if (!s || live.exercises.some(x => x.paliers)) return "";      // le programme a déjà ses propres semaines
   const e = cycleEtat(), [nom, aide] = CYCLE_TYPES[s.type], ou = `Semaine ${s.n} sur ${s.sur}`;
   const regler = `<button type="button" class="btn-ic cy-regler" data-cy="ouvrir" aria-label="Modifier mes semaines">${icon("pencil")}</button>`;
   const quoi = `Charges −${e.moins}\u00a0%${e.series ? ", moins de séries" : ""}`;
@@ -102,7 +102,8 @@ function cycleBandeauHtml() {
 function cycleConseilHtml(ex, i) {
   const bloc = (ic, cl, txt, boutons = "") => `<div class="progress-hint cy-conseil ${cl}">${icon(ic)}<div><p>${txt}</p>${boutons ? `<div class="cy-actions">${boutons}</div>` : ""}</div></div>`;
   const b = (act, txt, plein) => `<button type="button" class="btn ${plein ? "btn-primary" : "btn-ghost"} btn-sm" data-cy="${act}" data-i="${i}">${txt}</button>`;
-  if (ex.estime && !ex.sets.length && !live.deload) return bloc("pin", "", esc(lieuEstimeMot(ex)));
+  if (ex.paliers) return ondeConseilHtml(ex, i);
+  if (ex.estime && !ex.sets.length && !live.deload) return bloc(ex.estime.rang ? "trend" : "pin", "", esc(lieuEstimeMot(ex)));
   if (cycleMuet()) return "";
   if (live.deload) {
     const ref = cycleRef(ex), v = ref && cycleAllege(ref, live.deload.moins);
@@ -115,7 +116,7 @@ function cycleConseilHtml(ex, i) {
   if (fini) return "";
   if (ex.charge) return bloc("tick", "cy-haut", `<strong>${a}</strong> aujourd'hui, vise ${c.reps} répétitions par série.`, b("revenir", `Revenir à ${de}`));
   if (ex.chargeNon) return bloc("pause", "", `Tu gardes ${de} aujourd'hui.`, b("monter", `Passer à ${a}`));
-  return bloc("arrow-up", "cy-haut", esc(c.txt), b("monter", `Passer à ${a}`, true) + b("revenir", `Garder ${de}`));
+  return bloc(c.bas ? "arrow-down" : "arrow-up", c.bas ? "" : "cy-haut", esc(c.txt), b("monter", `Passer à ${a}`, true) + b("revenir", `Garder ${de}`));
 }
 document.addEventListener("click", ev => {
   const x = ev.target.closest && ev.target.closest("[data-cy]"); if (!x) return;

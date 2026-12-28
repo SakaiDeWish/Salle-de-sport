@@ -143,7 +143,7 @@ function instantiateTemplate(t) {
 /* ---------- Liste des programmes ---------- */
 function programStats(p) {
   const exos = p.days.reduce((n, d) => n + d.exercices.length, 0);
-  return `${p.days.length} séance${p.days.length > 1 ? "s" : ""}/sem., ${exos} exercices`;
+  return `${p.days.length} séance${p.days.length > 1 ? "s" : ""}${p.rythme ? `, ${p.rythme} fois par semaine` : "/sem."}, ${exos} exercices`;
 }
 
 function renderProgramsPanel() {
@@ -169,6 +169,7 @@ function renderProgramsPanel() {
       <div class="start-buttons">
         ${PROGRAM_TEMPLATES.map(t => `
           <button class="btn btn-ghost tpl-btn" data-tpl="${t.key}">${icon("copy")} ${esc(t.nom)}</button>`).join("")}
+        <button class="btn btn-ghost" data-cn="tous">${icon("trend")} Les plus suivis au monde</button>
       </div>
     </div>
 
@@ -488,6 +489,7 @@ function renderBuilder() {
               <div class="b-row-name">
                 <button class="linklike b-fiche" data-exid="${esc(l.exercice.id)}">${esc(l.exercice.nom)}</button>
                 ${l.superset ? `<span class="tag tag-custom">${icon("link")} superset avec la suivante</span>` : ""}
+                ${ondeDe(l.onde) ? `<span class="tag tag-custom">Séries en pourcentages</span>` : ""}
               </div>
               <div class="b-row-fields">
                 <label>Séries <input type="number" min="1" max="10" value="${l.series}" data-f="series" data-d="${d}" data-i="${i}"></label>
@@ -542,6 +544,7 @@ function renderBuilder() {
   box.querySelectorAll("input[data-f]").forEach(inp =>
     inp.addEventListener("change", () => {
       const l = b.days[+inp.dataset.d].exercices[+inp.dataset.i];
+      if (l.onde && /^(series|reps)$/.test(inp.dataset.f)) { delete l.onde; toast("Séries fixes : cet exercice ne suit plus les pourcentages.", 3500); }
       if (inp.dataset.f === "series") l.series = Math.max(1, Math.min(10, parseInt(inp.value, 10) || 3));
       else l[inp.dataset.f] = inp.value;
     }));

@@ -71,7 +71,7 @@ function homeAccessTiles() {
       <span class="access-txt">
         <span class="access-nom">Programme</span>
         <span class="access-val">${program
-          ? esc(program.nom || program.objectifLabel || "Actif") + ", " + program.days.length + " séances/sem."
+          ? esc(program.nom || program.objectifLabel || "Actif") + ", " + (program.rythme || program.days.length) + " séances/sem."
           : "À créer, 2 min de questions"}</span>
       </span>
     </button>
