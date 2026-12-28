@@ -25,14 +25,27 @@ let expandedIndex = null;  // accordéon : seul cet exercice est déplié
 /* Mémoire des charges : ce que tu as mis la dernière fois pour la
    même combinaison (exercice, numéro de série) — pré-rempli ensuite. */
 function getLastWeights() { return loadJSON(STORAGE_KEYS.lastWeights, {}); }
+/* Sans mémoire (historique importé de Strong ou Hevy, sauvegarde ancienne), la dernière séance enregistrée en tient lieu. */
+let memoLue = null;
+function memoCharges(cle) {
+  const m = getLastWeights()[cle]; if (m && m.length) return m;
+  const brut = localStorage.getItem(STORAGE_KEYS.history) || "", signe = brut.length + brut.slice(0, 200);     // un long historique n'est relu que s'il a changé
+  if (!memoLue || memoLue.signe !== signe) memoLue = { signe, h: loadJSON(STORAGE_KEYS.history, []), par: new Map() };
+  if (!memoLue.par.has(cle)) {
+    let quand = -1, vu = [];
+    for (const r of memoLue.h) if (!r.deload && r.date > quand) { const ex = (r.exercises || []).find(e => exoCle(e) === cle && (e.sets || []).some(s => s && !s.tour)); if (ex) { quand = r.date; vu = ex.sets.filter(s => s && !s.tour); } }
+    memoLue.par.set(cle, vu.map(s => ({ poids: s.poids ?? null, reps: s.reps ?? null, rir: s.rir ?? null, secondes: s.secondes ?? null })));
+  }
+  return memoLue.par.get(cle);
+}
 function rememberSet(exId, setIndex, poids, reps, rir, secondes) {
   if (live && live.deload) return;                       // charges allégées exprès : la prochaine fois repart des vraies (js/cycle.js)
   const mem = getLastWeights();
-  (mem[exId] = mem[exId] || [])[setIndex] = { poids, reps, rir: rir ?? null, secondes: secondes ?? null };
+  (mem[exId] = mem[exId] || memoCharges(exId).slice())[setIndex] = { poids, reps, rir: rir ?? null, secondes: secondes ?? null };
   saveJSON(STORAGE_KEYS.lastWeights, mem);
 }
 function recallSet(exId, setIndex) {
-  return (getLastWeights()[exId] || [])[setIndex] || null;
+  return memoCharges(exId)[setIndex] || null;
 }
 
 /* ==================== EXERCICES MESURÉS EN TEMPS ====================
@@ -118,7 +131,7 @@ function conseilCharge(ex) {
   const m = String(ex.target).match(/(\d+)\s*[-–]\s*(\d+)\s*(s)?/);
   if (!m || m[3]) return null;                       // pas de fourchette de reps (gainage en secondes)
   const lo = +m[1], hi = +m[2];
-  const memo = (ex.memoDepart || getLastWeights()[exoCle(ex)] || []).filter(s => s && s.reps != null);
+  const memo = (ex.memoDepart || memoCharges(exoCle(ex))).filter(s => s && s.reps != null);
   if (!memo.length) return { sens: "essai", txt: `Première fois : prends une charge qui te laisse 1 à 2 répétitions en réserve autour de ${lo}.` };
   const charges = memo.map(s => s.poids).filter(v => v != null);
   const charge = charges.length ? Math.max(...charges) : null;
@@ -866,9 +879,12 @@ function depuisLe(date) {
 
 function renderProgramDayButtons() {
   const container = document.getElementById("program-day-buttons");
-  const program = loadJSON(STORAGE_KEYS.program, null);
-  if (!program || !program.days.length) {
-    container.innerHTML = `<p class="video-hint">${icon("bulb")} Génère un programme dans l'onglet « Programme » pour lancer directement une de tes séances ici.</p>`;
+  const program = loadJSON(STORAGE_KEYS.program, null), prevu = !!(program && program.days.length), libre = document.getElementById("start-free");
+  /* Avec un programme, la prochaine séance passe devant et la séance libre rejoint les autres départs. */
+  libre.className = prevu ? "btn btn-ghost" : "btn btn-primary btn-lg"; libre.innerHTML = prevu ? `${icon("play")} Séance libre` : "Démarrer une séance libre";
+  document.getElementById("start-sport").classList.toggle("hidden", !prevu);
+  if (!prevu) {
+    container.innerHTML = `<p class="video-hint">${icon("bulb")} Avec un programme, ta prochaine séance t'attend ici. Il se crée dans l'onglet « Programme ».</p>`;
     return;
   }
   /* home.js se charge après ce fichier : au tout premier rendu la fonction
@@ -900,10 +916,8 @@ function renderProgramDayButtons() {
     <div class="jours">
       ${prev >= 0 ? ligne(prev, "fait") : ""}${ligne(next, "prochaine")}${apres >= 0 ? ligne(apres, "apres") : ""}
     </div>
-    ${autres.length ? `<details class="jours-autres"><summary>${autres.length > 1 ? `Les ${autres.length} autres séances du programme` : "Voir l'autre séance du programme"}</summary>
-      <div class="jours">${autres.map(i => ligne(i, "autre")).join("")}</div></details>` : ""}
-    <button class="btn btn-ghost btn-sm jours-sport" type="button">${icon("swap")} J'ai fait un autre sport</button>`;
-  container.querySelector(".jours-sport").addEventListener("click", ouvrirSport);
+    ${autres.length ? `<details class="jours-autres"><summary>${autres.length > 1 ? `Les ${autres.length} autres séances du programme` : "Voir l'autre séance du programme"} ${icon("chevron-down", "day-chev")}</summary>
+      <div class="jours">${autres.map(i => ligne(i, "autre")).join("")}</div></details>` : ""}`;
   container.querySelectorAll(".start-day").forEach(btn => {
     btn.addEventListener("click", () => {
       const day = program.days[parseInt(btn.dataset.day, 10)];
@@ -1404,7 +1418,7 @@ function echauffementsTexte(ex, statique) {
 function resumeSerie(statique, poids, reps, secondes, rir) {
   const kg = poids != null ? fmtPoids(poids) : "";
   if (statique) return [kg, secondes != null ? fmtSec(secondes) : ""].filter(Boolean).join(", ") || "à noter";
-  return [reps == null ? kg : kg ? `${kg} × ${reps}` : `${reps} reps`, rir != null ? `${rir} en réserve` : ""]
+  return [reps == null ? kg : kg ? `${kg} × ${reps}` : `${reps} reps`, rir != null ? `${rir}\u00a0en réserve` : ""]
     .filter(Boolean).join(", ") || "à noter";
 }
 /* Une ligne par série : la case valide, le reste de la ligne règle, « ••• » (ou le doigt qui reste dessus) ouvre
@@ -3204,7 +3218,7 @@ function finishSession(auto = false) {
    relit, on ne réécrit pas. */
 function recapHtml(r, editable) {
   const a = r.recapAuto;
-  if (!a) return "";                    // séance d'avant cette version
+  if (!a || a.vide) return "";          // séance d'avant cette version, ou sans note : rien à récapituler
   const puces = (a.points || []).map(p => `
     <li class="recap-pt recap-${p.sig === "+" ? "ok" : p.sig === "!" ? "warn" : "mid"}">
       <span class="recap-sig" aria-hidden="true">${p.sig === "+" ? icon("tick") : p.sig === "!" ? icon("alert") : "~"}</span>
@@ -3213,10 +3227,8 @@ function recapHtml(r, editable) {
   return `
     <div class="card recap-card">
       <p class="chrono-label">Récapitulatif de la séance</p>
-      ${a.vide
-        ? `<p class="recap-vide">${esc(a.texte)}</p>`
-        : `${editable
-             ? `<textarea id="recap-edit" class="recap-edit" rows="5" maxlength="400"
+      ${editable
+        ? `<textarea id="recap-edit" class="recap-edit" rows="5" maxlength="400"
                   aria-label="Récapitulatif de la séance, modifiable">${esc(r.recap || a.texte)}</textarea>
                 <p class="video-hint">Généré à partir de tes notes de série. Tu peux le corriger.</p>`
              : `<p class="recap-txt">${esc(r.recap || a.texte)}</p>`}
@@ -3226,7 +3238,7 @@ function recapHtml(r, editable) {
              label: "Notes",
              detail: `<ul class="recap-notes">${(a.notes || []).map(n =>
                `<li><strong>${esc(n.ex)}</strong>, série ${n.serie} : ${esc(n.txt)}</li>`).join("")}</ul>`
-           })}`}
+           })}
     </div>`;
 }
 
@@ -3298,7 +3310,7 @@ function showSummary(r) {
            ceux qui y pensent, ce bloc à ceux qui n'y ont pas pensé. Sans
            lui, oublier de lancer le chrono rendait la correction
            impossible et la durée définitivement fausse. -->
-      ${r.circuit ? "" : `<details class="wf-det"><summary>Échauffement</summary><div class="warmup-fix" id="warmup-fix"></div></details>`}
+      ${r.circuit ? "" : `<details class="wf-det"><summary>Corriger l'échauffement ${icon("chevron-down", "day-chev")}</summary><div class="warmup-fix" id="warmup-fix"></div></details>`}
 
       ${r.libre && r.programNom && !r.circuit ? `
       <div class="adjust-card">
@@ -3466,42 +3478,20 @@ function renderHistory() {
   const container = document.getElementById("seance-history");
   const history = loadJSON(STORAGE_KEYS.history, []);
   if (history.length === 0) { container.innerHTML = ""; return; }
-  /* Aperçu des 3 dernières séances ; la gestion complète vit dans « Suivi » */
+  if (typeof seLigneHtml !== "function") return;                                // js/tracking.js se charge après : redessiné à l'arrivée sur l'onglet
+  /* Les 3 dernières, sur les mêmes lignes que dans « Suivi » : toucher ouvre la séance, avec sa modification et sa suppression. */
+  const gains = caratsParSeance();
   container.innerHTML = `
-    <h2>${icon("book")} Dernières séances</h2>
-    ${history.slice(0, 3).map(r => `
-      <div class="card history-item" data-id="${esc(r.id)}">
-        <div class="history-head">
-          <div>
-            <h3>${esc(nomSeance(r.nom))}</h3>
-            <p class="day-focus">${new Date(r.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })},
-              ${fmtClock(r.dureeMs)}, ${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""}${r.volume ? `, ${fmtPoids(r.volume, true)} de volume` : ""}${r.reposMs && !r.circuit ? `, repos ${fmtClock(r.reposMs)}` : ""}</p>
-          </div>
-          <div class="history-actions">
-            <button class="btn btn-ghost btn-sm toggle-detail">Détails</button>
-            <button class="btn btn-danger-ghost btn-sm delete-session" title="Supprimer" aria-label="Supprimer la séance">${icon("trash")}</button>
-          </div>
-        </div>
-        <div class="history-detail hidden">${renderSessionDetail(r)}</div>
-      </div>`).join("")}
-    <button class="btn btn-ghost" id="history-see-all">Tout voir dans « Suivi » (${history.length})</button>`;
-
+    <div class="sv-titre"><h2>Dernières séances</h2><button type="button" class="sv-lien" id="history-see-all" aria-label="Tout voir dans Suivi">Tout voir, ${history.length}</button></div>
+    <ul class="se-liste">${history.slice(0, 3).map(r => seLigneHtml(r, gains, false)).join("")}</ul>`;
   document.getElementById("history-see-all").addEventListener("click", () => {
     activateView("suivi");
     document.querySelector('.seg[data-panel="seances"]').click();
   });
-
-  container.querySelectorAll(".toggle-detail").forEach(btn =>
-    btn.addEventListener("click", () => {
-      const d = btn.closest(".history-item").querySelector(".history-detail");
-      d.classList.toggle("hidden");
-      btn.textContent = d.classList.contains("hidden") ? "Détails" : "Masquer";
-    }));
-  container.querySelectorAll(".delete-session").forEach(btn =>
-    btn.addEventListener("click", () => {
-      retirerSeance(btn.closest(".history-item").dataset.id, renderHistory);
-    }));
 }
+document.getElementById("seance-history").addEventListener("click", e => { const l = e.target.closest(".session-open"); if (l) openSessionModal(l.dataset.id); });
+document.getElementById("seance-history").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches(".session-open")) openSessionModal(e.target.dataset.id); });
+document.getElementById("start-sport").addEventListener("click", () => ouvrirSport());
 
 /* ---------- Écran d'accueil séance ---------- */
 function showSetup() {

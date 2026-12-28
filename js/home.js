@@ -365,10 +365,11 @@ function dessineAccueil(next, exemple, [pierre, gsVrai]) {
   // les tuiles objectif + PR partagent une grille quand les deux sont visibles
   const gridKeys = ["objectif", "pr", "poids"].filter(on);
   const rendered = [];
-  let gridDone = false, defisHaut = false;
+  let gridDone = false, defisHaut = false, suiteHaut = "";
   for (const c of cards) {
     if (!c.on || c.key === "streak") continue;
-    if (c.key === "defis" && !rendered.length) { defisHaut = true; continue; }           // en tête : dans le bloc de la pierre
+    if (c.key === "next" && !rendered.length && !defisHaut && !suiteHaut) { suiteHaut = BLOCKS.next(); continue; }      // en tête : juste sous les chiffres, sans défiler
+    if (c.key === "defis" && !rendered.length && !suiteHaut) { defisHaut = true; continue; }           // en tête : dans le bloc de la pierre
     if (gridKeys.includes(c.key)) {
       if (gridDone) continue;
       gridDone = true;
@@ -383,7 +384,7 @@ function dessineAccueil(next, exemple, [pierre, gsVrai]) {
 
   const vacCarte = !exemple && typeof vacancesCarteHtml === "function" ? vacancesCarteHtml(gs) : "";
   const sauvCarte = vacCarte || exemple ? "" : sauvCarteHtml();          // une seule demande à la fois
-  const completer = vacCarte || sauvCarte ? "" : completerCarteHtml(exemple);
+  const completer = vacCarte || sauvCarte || !next && on("next") ? "" : completerCarteHtml(exemple);      // sans programme, « Configure ton Carat » dit déjà par où commencer
   document.getElementById("home-content").innerHTML = `
     <section class="hero home-hero">
       <div class="home-hero-text">
@@ -392,7 +393,7 @@ function dessineAccueil(next, exemple, [pierre, gsVrai]) {
       </div>
       ${on("streak") && !exemple ? `
       <!-- pièce héros : le streak en numéral géant, décalé -->
-      <div class="streak-hero" aria-label="Streak : ${gs.streak} semaine(s)">
+      <div class="streak-hero" aria-label="${gs.streak} semaine${gs.streak > 1 ? "s" : ""} d'affilée">
         <span class="streak-num">${gs.streak}</span>
         <span class="streak-cap">${icon("flame")} semaine${gs.streak > 1 ? "s" : ""}<br>d'affilée</span>
       </div>` : ""}
@@ -410,13 +411,13 @@ function dessineAccueil(next, exemple, [pierre, gsVrai]) {
         <div class="op-stat"><span class="op-k">Volume</span>
           <span class="op-v"><span class="chrono-value">${Math.round(versAff(moisVolume)).toLocaleString("fr-FR")}</span>${moisVolume > precVolume ? '<i class="op-up">▲</i>' : moisVolume < precVolume ? '<i class="op-down">▼</i>' : ""}</span><span class="op-d">${uPoids()} ce mois</span></div>
       </div>
-      ${/* juste sous les trois chiffres, avant la semaine et les défis ajoutés ensuite dans ce bloc */ (exemple ? "" : bilanCarteHtml()) + (vacCarte || sauvCarte)}
+      ${/* juste sous les trois chiffres, avant la semaine et les défis ajoutés ensuite dans ce bloc */ suiteHaut + (exemple ? "" : bilanCarteHtml()) + (vacCarte || sauvCarte)}
     </section>
     ${completer + rendered.join("")}
-    <div class="home-maj">
+    ${Natif.estNatif() ? "" : `<div class="home-maj">
       <span class="home-maj-ver"><strong>${esc(typeof APP_VERSION !== "undefined" ? APP_VERSION : "")}</strong><span id="home-maj-etat"></span></span>
       <button class="btn-ic" id="home-maj" type="button" title="Mettre à jour" aria-label="Mettre à jour">${icon("refresh")}</button>
-    </div>
+    </div>`}
   `;
   if (vacCarte) vacancesLier(document.getElementById("home-content"));
   if (sauvCarte) sauvLier(document.getElementById("home-content"));
@@ -708,17 +709,17 @@ function renderTools() {
         <div class="tool">
           <p class="chrono-label">Estimateur de 1RM (formule d'Epley)${statInfo("rm1")}</p>
           <div class="weight-row">
-            <input type="number" id="rm-poids" placeholder="Poids (${uPoids()})" min="1" step="0.5">
-            <input type="number" id="rm-reps" placeholder="Reps" min="1" max="15" step="1">
+            <input type="number" id="rm-poids" aria-label="Poids soulevé" placeholder="Poids (${uPoids()})" min="1" step="0.5">
+            <input type="number" id="rm-reps" aria-label="Répétitions faites" placeholder="Reps" min="1" max="15" step="1">
           </div>
-          <p class="tool-result" id="rm-result"></p>
+          <p class="tool-result" id="rm-result" role="status"></p>
         </div>
         <div class="tool">
           <p class="chrono-label">Disques par côté (barre olympique ${materiel().barre} ${uPoids()})</p>
           <div class="weight-row">
-            <input type="number" id="plate-target" placeholder="Total (${uPoids()})" min="${materiel().barre}" step="0.5">
+            <input type="number" id="plate-target" aria-label="Poids total sur la barre" placeholder="Total (${uPoids()})" min="${materiel().barre}" step="0.5">
           </div>
-          <p class="tool-result" id="plate-result"></p>
+          <p class="tool-result" id="plate-result" role="status"></p>
         </div>
       </div>
     </div>`;

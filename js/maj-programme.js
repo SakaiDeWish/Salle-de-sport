@@ -200,8 +200,8 @@ function majProgrammeCarte(r) {
         </div>
       </div>`).join("")}
     <div class="program-actions">
-      <button class="btn btn-primary" id="maj-go" aria-label="Mettre le programme à jour">${icon("tick")} Mettre à jour</button>
-      <button class="btn btn-ghost" id="maj-non" aria-label="Ne rien changer au programme">${icon("x")} Ne rien changer</button>
+      <button class="btn btn-primary" id="maj-go">${icon("tick")} Valider ${items.length > 1 ? "ces choix" : "ce choix"}</button>
+      ${items.length > 1 ? `<button class="btn btn-ghost" id="maj-non" aria-label="Ne rien changer au programme">Ne rien changer</button>` : ""}
     </div></div>`;
 }
 

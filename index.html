@@ -24,7 +24,11 @@
       /* Coque (js/coque.js) : dans l'app installée, c'est <body> qui défile, pas le document. */
       var c = null; try { c = localStorage.getItem("gymcoach.coque"); } catch (e) {}
       var installee = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
-      if (c === "1" || (c !== "0" && installee)) document.documentElement.setAttribute("data-coque", "");
+      /* App native : même coque. Sa page descend jusqu'au bas de l'écran, sous la barre de geste : le fond du thème s'y prolonge,
+         et la marge vient de env(safe-area-inset-bottom). Le haut, lui, s'arrête sous la barre d'état (js/natif.js). */
+      var natif = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+      if (natif) { var v = document.querySelector('meta[name="viewport"]'); v.content += ", viewport-fit=cover"; }
+      if (c === "1" || (c !== "0" && (installee || natif))) document.documentElement.setAttribute("data-coque", "");
     })();
   </script>
   <!-- Polices : Barlow (texte) et une lettre de titre par thème (voir css/style.css) -->
@@ -170,16 +174,16 @@
   <!-- ==================== VUE BIBLIOTHÈQUE ==================== -->
   <main id="view-bibliotheque" class="view">
     <section class="hero">
-      <p class="hero-count" id="biblio-kicker">Bibliothèque</p>
       <h1 class="display">Tous les <br>exercices<span class="accent">.</span></h1>
       <p class="hero-sub">Technique, muscles ciblés, erreurs et vidéo pour chaque mouvement.</p>
     </section>
 
     <section class="filters" aria-label="Filtres">
       <!-- Filtres en chips : chaque rangée pilote le <select> caché correspondant -->
-      <div class="chip-row rang-loupe" data-for="filter-groupe" role="group" aria-label="Recherche et groupe musculaire">
+      <div class="rang-loupe lib-rang">
         <div class="loupe"><button type="button" class="loupe-b" aria-label="Rechercher un exercice" aria-expanded="false" aria-controls="search"><svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg></button>
           <div class="loupe-z"><svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg><input type="search" id="search" placeholder="Rechercher un exercice…" aria-label="Rechercher un exercice"><button type="button" class="loupe-x onde-non" aria-label="Fermer la recherche"><svg class="icon" aria-hidden="true"><use href="#ic-x"/></svg></button></div></div>
+        <div class="chip-row" data-for="filter-groupe" role="group" aria-label="Groupe musculaire">
         <button class="chip active" data-value="">Tous</button>
         <button class="chip" data-value="pectoraux">Pectoraux</button>
         <button class="chip" data-value="dos">Dos</button>
@@ -191,6 +195,7 @@
         <button class="chip" data-value="mollets">Mollets</button>
         <button class="chip" data-value="abdos">Abdos</button>
         <button class="chip" data-value="lombaires">Lombaires</button>
+        </div>
       </div>
       <!-- Filtres secondaires : repliés par défaut (le groupe musculaire suffit
            dans 90 % des cas) — plus rien ne déborde sur le côté -->
@@ -308,7 +313,7 @@
       <div class="form-grid">
         <label>
           Ton prénom
-          <input type="text" id="p-prenom" placeholder="Ex : Ethan (facultatif)">
+          <input type="text" id="p-prenom" placeholder="Facultatif">
         </label>
         <label>
           Ton objectif
@@ -414,11 +419,8 @@
       </section>
 
       <div class="card setup-card">
-        <div class="start-buttons">
-          <button class="btn btn-primary btn-lg" id="start-free">Démarrer une séance libre</button>
-        </div>
         <div id="program-day-buttons" class="start-buttons"></div>
-          <div class="sans-poids"><button type="button" class="btn btn-ghost" data-ci="ouvrir"><svg class="icon" aria-hidden="true"><use href="#ic-timer"/></svg> Circuit</button><button type="button" class="btn btn-ghost" data-fg="ouvrir"><svg class="icon" aria-hidden="true"><use href="#ic-arrow-up"/></svg> Figures</button></div>
+          <div class="sans-poids"><button type="button" class="btn btn-primary btn-lg" id="start-free">Démarrer une séance libre</button><button type="button" class="btn btn-ghost" id="start-sport"><svg class="icon" aria-hidden="true"><use href="#ic-swap"/></svg> Autre sport</button><button type="button" class="btn btn-ghost" data-ci="ouvrir"><svg class="icon" aria-hidden="true"><use href="#ic-timer"/></svg> Circuit</button><button type="button" class="btn btn-ghost" data-fg="ouvrir"><svg class="icon" aria-hidden="true"><use href="#ic-arrow-up"/></svg> Figures</button></div>
       </div>
 
       <section id="seance-history" class="custom-list"></section>
@@ -753,16 +755,7 @@
     </div>
   </div>
 
-  <!-- Bouton RÉGLAGES : remplace la bascule de thème de la barre du haut,
-       qui disparaît sur mobile (point 3). Ancré en bas à droite au-dessus
-       de la barre d'onglets.
-       >>> IL A LONGTEMPS PORTÉ UNE LUNE <<< En héritant de la bascule de
-       thème, il en avait gardé le glyphe : ☾ en sombre, ☀ en clair. Sur
-       un téléphone, où la barre du haut n'existe pas, c'était la SEULE
-       porte d'entrée des réglages — et elle annonçait « jour/nuit », pas
-       « réglages ». Elle porte maintenant un engrenage ET le mot, parce
-       qu'une icône seule laisse encore deviner. Le choix du thème, lui,
-       n'a pas bougé : il est dans le panneau. -->
+  <!-- Réglages : sur l'accueil, à côté du « + ». Sur téléphone, c'est la seule porte vers le panneau. -->
   <button id="settings-fab" class="settings-fab" aria-label="Réglages : thème, son de repos, version installée">
     <span class="sf-ico" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#ic-settings"/></svg></span>
     <span class="sf-lab">Réglages</span>
@@ -783,6 +776,7 @@
 
   <script src="js/coffre.js"></script>
   <script src="js/signaler.js"></script>
+  <script src="js/natif.js"></script>
   <script src="js/coque.js"></script>
   <script src="js/data.js"></script>
   <script src="js/data-extra.js"></script>
@@ -836,7 +830,6 @@
   <script src="js/depuis-seances.js"></script>
   <script src="js/retrouver.js"></script>
   <script src="js/maj-programme.js"></script>
-  <script src="js/natif.js"></script>
   <script src="js/club.js"></script>
   <script src="js/club-gens.js"></script>
   <script src="js/club-serveur.js"></script>
@@ -844,6 +837,7 @@
   <script src="js/ancrage.js"></script>
   <script src="js/premium.js"></script>
   <script src="js/paiement.js"></script>
+  <script src="js/achats.js"></script>
   <script src="js/analyses.js"></script>
   <script src="js/taille.js"></script>
   <script src="js/strates.js"></script>

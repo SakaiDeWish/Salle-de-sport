@@ -254,6 +254,11 @@ function renderSessionsPanel() {
 }
 const seBarreHtml = () => `<div class="se-barre rang-loupe${sessionsState.q ? " ouverte" : ""}">${loupeHtml("sessions-q", "Séance ou exercice", "Rechercher une séance", sessionsState.q)}
       <select id="sessions-tri" aria-label="Trier">${[["date", "Récentes"], ["volume", "Volume"], ["duree", "Durée"]].map(([v, n]) => `<option value="${v}"${v === sessionsState.tri ? " selected" : ""}>${n}</option>`).join("")}</select></div>`;
+function seLigneHtml(r, gains, parMois) {
+  const d = new Date(r.date);
+  return `<li class="se-ligne session-open" data-id="${esc(r.id)}" tabindex="0" role="button"><span class="se-jour"><b>${d.getDate()}</b>${parMois ? d.toLocaleDateString("fr-FR", { weekday: "short" }) : d.toLocaleDateString("fr-FR", { month: "short" })}</span>
+      <span class="se-txt"><strong>${esc(nomSeance(r.nom))} ${marqueProgres(gains.get(r.id ?? r.date))}</strong><small>${fmtClock(r.dureeMs)}, ${r.sport ? sportGroupes(r.groupes || []) : `${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""}, ${fmtPoids(r.volume, true)}`}</small></span>${typeChip(sessionType(r))}</li>`;
+}
 function dessineSeances() {
   const zone = document.getElementById("se-liste"), list = filteredSessions(), gains = caratsParSeance(), groupes = [];
   const parMois = sessionsState.tri === "date";
@@ -262,10 +267,7 @@ function dessineSeances() {
     if (!groupes.length || groupes[groupes.length - 1].nom !== nom) groupes.push({ nom, l: [] });
     groupes[groupes.length - 1].l.push(r);
   });
-  const ligne = r => { const d = new Date(r.date);
-    return `<li class="se-ligne session-open" data-id="${esc(r.id)}" tabindex="0" role="button"><span class="se-jour"><b>${d.getDate()}</b>${parMois ? d.toLocaleDateString("fr-FR", { weekday: "short" }) : d.toLocaleDateString("fr-FR", { month: "short" })}</span>
-      <span class="se-txt"><strong>${esc(nomSeance(r.nom))} ${marqueProgres(gains.get(r.id ?? r.date))}</strong><small>${fmtClock(r.dureeMs)}, ${r.sport ? sportGroupes(r.groupes || []) : `${r.nbSeries} série${r.nbSeries > 1 ? "s" : ""}, ${fmtPoids(r.volume, true)}`}</small></span>${typeChip(sessionType(r))}</li>`; };
-  zone.innerHTML = !list.length ? `<p class="video-hint">Aucune séance ne correspond.</p>` : groupes.slice(0, sessionsState.n).map(g => `<section class="se-mois"><h3>${esc(g.nom.charAt(0).toUpperCase() + g.nom.slice(1))}<span>${g.l.length} séance${g.l.length > 1 ? "s" : ""}, ${fmtPoids(g.l.reduce((s, r) => s + (r.volume || 0), 0), true)}</span></h3><ul>${g.l.map(ligne).join("")}</ul></section>`).join("")
+  zone.innerHTML = !list.length ? `<p class="video-hint">Aucune séance ne correspond.</p>` : groupes.slice(0, sessionsState.n).map(g => `<section class="se-mois"><h3>${esc(g.nom.charAt(0).toUpperCase() + g.nom.slice(1))}<span>${g.l.length} séance${g.l.length > 1 ? "s" : ""}, ${fmtPoids(g.l.reduce((s, r) => s + (r.volume || 0), 0), true)}</span></h3><ul>${g.l.map(r => seLigneHtml(r, gains, parMois)).join("")}</ul></section>`).join("")
     + (groupes.length > sessionsState.n ? `<button type="button" class="btn btn-ghost btn-sm se-suite">Voir plus</button>` : "");
   const suite = zone.querySelector(".se-suite"); if (!suite) return;
   const plus = () => { sessionsState.n += 2; dessineSeances(); };
@@ -499,7 +501,7 @@ function renderCalendar() {
       ${typeLegend()}
       ${disclosure("cal.legend", {
         summary: `<span class="disc-title">Ce mois</span>
-          <span class="disc-meta">objectif atteint ${monthOK}/${weeks.length} semaines, streak ${gs.streak}</span>`,
+          <span class="disc-meta">objectif atteint ${monthOK}/${weeks.length} semaines, ${gs.streak} d'affilée</span>`,
         what: `Chaque jour travaillé porte la <strong>couleur et l'initiale de son type de séance</strong> :
           la couleur donne la vue d'ensemble, l'initiale reste lisible même si tu distingues mal
           les couleurs. La colonne « Obj. » à droite indique si l'objectif de la semaine est atteint.`,

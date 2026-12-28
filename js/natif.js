@@ -88,18 +88,25 @@ const Natif = (function () {
     } catch (e) { return (e && e.name === "AbortError") || /cancel/i.test(String(e && e.message)) ? false : null; }
   }
 
-  /* Barre d'état et écran de démarrage : sobres, aux couleurs de l'app. */
+  /* La barre d'état prend la couleur du thème, et son heure reste lisible : chiffres blancs sur un thème sombre, noirs sur un clair.
+     Appelée à chaque changement de thème (applyTheme), et deux fois au lancement : le réglage de départ de l'enveloppe s'applique
+     quand l'écran apparaît, parfois après la page. */
+  function barre(couleur) {
+    const S = plugin("StatusBar"); if (!estNatif() || !S || !/^#[0-9a-f]{6}$/i.test(couleur || "")) return;
+    const [r, v, b] = [1, 3, 5].map(i => parseInt(couleur.slice(i, i + 2), 16)), clair = 0.299 * r + 0.587 * v + 0.114 * b > 140;
+    try { Promise.resolve(S.setBackgroundColor({ color: couleur })).catch(() => {}); Promise.resolve(S.setStyle({ style: clair ? "LIGHT" : "DARK" })).catch(() => {}); } catch { /* facultatif */ }
+  }
   function demarrer() {
     if (!estNatif()) return;
     document.documentElement.setAttribute("data-natif", "");         // attribut : changer de thème réécrit les classes
     /* Une page de l'app ne s'ouvre pas dans Safari : le lien mène à la version en ligne. */
     document.addEventListener("click", e => {
-      const l = e.target.closest && e.target.closest('a[href="confidentialite.html"]');
-      if (l) l.href = "https://sakaidewish.github.io/Salle-de-sport/confidentialite.html";
+      const l = e.target.closest && e.target.closest('a[href^="confidentialite.html"], a[href^="assistance.html"]');
+      if (l) l.href = "https://sakaidewish.github.io/Salle-de-sport/" + l.getAttribute("href");
     }, true);
-    const S = plugin("StatusBar");
-    try { if (S) { S.setStyle({ style: "DARK" }); } } catch { /* facultatif */ }
+    const meta = () => barre(document.querySelector('meta[name="theme-color"]')?.content);
+    window.addEventListener("load", () => { meta(); setTimeout(meta, 1200); });
   }
-  return { estNatif, haptique, notifPermission, notifProgrammer, notifAnnuler, exporterFichier, partagerLien, demarrer };
+  return { estNatif, haptique, notifPermission, notifProgrammer, notifAnnuler, exporterFichier, partagerLien, barre, demarrer };
 })();
 Natif.demarrer();

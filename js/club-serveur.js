@@ -148,7 +148,8 @@ async function clubBrancher() {
 let clubGuet = 0;
 function clubGuette() { if (Club.demo || !navigator.onLine || Date.now() - clubGuet < 9e5) return; clubGuet = Date.now(); ClubVrai.actualise().then(clubPoints, () => {}); }
 setTimeout(clubGuette, 5000); addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") clubGuette(); });
-function clubRedessine() { if (document.getElementById("view-club").classList.contains("active")) renderClub(); }
+/* Jamais pendant que la personne écrit dans la recherche : le champ perdrait le doigt. */
+function clubRedessine() { if (!document.getElementById("view-club").classList.contains("active")) return; if (document.activeElement?.id === "cl-cherche") { setTimeout(clubRedessine, 1500); return; } renderClub(); }
 
 /* ---------- Relire les signalements (réservé à l'équipe) ---------- */
 async function clubRelire() {

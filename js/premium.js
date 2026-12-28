@@ -1,16 +1,17 @@
 /* Carat — compte premium.
-   Rien n'est encore vendu : l'état premium est local et s'active en « mode essai ».
-   Le jour où les achats des stores sont branchés (StoreKit, Google Play Billing ou RevenueCat),
-   il suffit de remplacer `window.Facturation` par un adaptateur qui respecte la même interface :
+   Sur le site, rien n'est encore vendu : l'état premium est local et l'achat est simulé, ou passe par Stripe (js/paiement.js).
+   Dans l'app iPhone, l'achat est celui de l'App Store (js/achats.js) et les verrous sont posés d'office.
+   Chaque paiement remplace `window.Facturation` par un adaptateur qui respecte la même interface :
      Facturation.disponible            booléen : un vrai paiement existe-t-il ?
      Facturation.acheter(plan)         Promise<{ ok, jusqua? }>   plan : "mensuel" | "annuel" | "a-vie"
      Facturation.restaurer()           Promise<{ ok, jusqua? }>
    Le reste de l'app ne lit que estPremium() et exigePremium(). */
 
-/* Tant que l'app n'est pas publiée, rien n'est verrouillé : toutes les options sont ouvertes.
-   AU MOMENT DE PUBLIER : mettre `true` (ou brancher le vrai paiement). Pour tester les verrous sans modifier le code :
-   localStorage.setItem("gymcoach.verrou", "1") puis recharger. */
-const PREMIUM_VERROUILLE = (() => { try { return localStorage.getItem("gymcoach.verrou") === "1"; } catch { return false; } })();
+/* Le site reste la version de test : toutes les options y sont ouvertes. L'app native, elle, est toujours verrouillée :
+   on ne peut pas l'envoyer à Apple en oubliant de fermer. Pour voir les verrous sur le site : Réglages, À propos,
+   ou localStorage.setItem("gymcoach.verrou", "1") puis recharger. */
+const PREMIUM_NATIF = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());     // js/natif.js : même test, disponible avant lui
+const PREMIUM_VERROUILLE = PREMIUM_NATIF || (() => { try { return localStorage.getItem("gymcoach.verrou") === "1"; } catch { return false; } })();
 const PREMIUM_CLE = "gymcoach.premium";
 const LIMITE_PROGRAMMES_GRATUITS = 2;
 const THEMES_PREMIUM = ["figma", "mono"];
@@ -108,7 +109,8 @@ const PREMIUM_PLANS = {
 const PREMIUM_ESSAI_JOURS = 7;
 const ABONNE_CLE = "gymcoach.dejaAbonne";        // un abonnement a déjà été pris : plus d'offre de bienvenue
 const plansPremium = () => (window.Facturation && window.Facturation.catalogue) || PREMIUM_PLANS;
-const euros = n => n.toFixed(2).replace(".", ",") + " €";
+/* Un prix dans la monnaie de la boutique (euros par défaut). */
+const argent = (n, p) => p && p.devise && p.devise !== "EUR" ? new Intl.NumberFormat("fr-FR", { style: "currency", currency: p.devise }).format(n) : n.toFixed(2).replace(".", ",") + " €";
 /* Remise de l'annuel par rapport à 12 mois au prix mensuel, et remise de bienvenue. */
 const remiseAnnuel = () => { const P = plansPremium(); return Math.round((1 - P.annuel.prix / (12 * P.mensuel.prix)) * 100); };
 const remiseBienvenue = plan => { const p = plansPremium()[plan]; return Math.round((1 - p.bienvenue / p.prix) * 100); };
@@ -176,7 +178,7 @@ const cellule = v => v === true ? `<span class="po-oui" aria-label="inclus">${ic
 /* Phrase de prix d'une formule : « 23,99 € la 1re année, puis 39,99 €/an » ou « 39,99 €/an ». */
 function phrasePrix(plan, bienvenue) {
   const p = plansPremium()[plan];
-  return bienvenue ? `${euros(p.bienvenue)} ${p.premiere}, puis ${euros(p.prix)}/${p.periode}` : `${euros(p.prix)}/${p.periode}`;
+  return bienvenue ? `${argent(p.bienvenue, p)} ${p.premiere}, puis ${argent(p.prix, p)}/${p.periode}` : `${argent(p.prix, p)}/${p.periode}`;
 }
 
 function premiumOffreHtml(ctx = "fenetre", phares = true) {
@@ -187,21 +189,21 @@ function premiumOffreHtml(ctx = "fenetre", phares = true) {
   const id = (nom) => ctx === "fenetre" ? ` id="${nom}"` : "";
   const plan = k => {
     const p = P[k];
-    const mois = k === "annuel" ? `soit ${euros((bv ? p.bienvenue : p.prix) / 12)} par mois` : "sans engagement";
+    const mois = k === "annuel" ? `soit ${argent((bv ? p.bienvenue : p.prix) / 12, p)} par mois` : "sans engagement";
     return `
       <label class="po-plan${poPlan === k ? " choisi" : ""}">
         <input type="radio" name="po-plan-${ctx}" value="${k}" data-po-plan ${poPlan === k ? "checked" : ""}>
         <span class="po-plan-nom">${p.nom}${k === "annuel" ? ` <em class="po-badge">−${remiseAnnuel()} %</em>` : ""}</span>
-        <span class="po-plan-prix">${bv ? `<s>${euros(p.prix)}</s> <strong>${euros(p.bienvenue)}</strong> ${p.premiere}` : `<strong>${euros(p.prix)}</strong> par ${p.periode}`}</span>
-        <span class="po-plan-aide">${mois}${bv ? `, puis ${euros(p.prix)}/${p.periode}` : ""}</span>
+        <span class="po-plan-prix">${bv ? `<s>${argent(p.prix, p)}</s> <strong>${argent(p.bienvenue, p)}</strong> ${p.premiere}` : `<strong>${argent(p.prix, p)}</strong> par ${p.periode}`}</span>
+        <span class="po-plan-aide">${mois}${bv ? `, puis ${argent(p.prix, p)}/${p.periode}` : ""}</span>
       </label>`;
   };
   let action;
   const vrai = window.Facturation.disponible, moyens = window.Facturation.moyens ? `<p class="po-apres">${window.Facturation.moyens}</p>` : "";
-  if (vrai && actif && e.source === "stripe") action = `
+  if (vrai && actif && /^(stripe|store)$/.test(e.source)) action = `
       <p class="po-etat">${paiementEtatHtml(e)}</p>
       <button class="btn btn-ghost btn-sm" type="button" data-po="gerer">Gérer ou résilier</button>`;
-  else if (vrai && ctx === "parcours") action = `<p class="po-apres">Tu pourras commencer l'essai une fois dans l'app, dans Réglages.</p>`;      // payer fait quitter la page : les réponses d'abord
+  else if (vrai && ctx === "parcours" && !window.Facturation.surPlace) action = `<p class="po-apres">Tu pourras commencer l'essai une fois dans l'app, dans Réglages.</p>`;      // payer fait quitter la page : les réponses d'abord
   else if (enEssai) action = `
       <p class="po-etat">${icon("gem")} Essai gratuit actif jusqu'au ${new Date(e.jusqua).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.</p>
       <button class="btn btn-primary btn-lg" type="button" data-po="achat"${id("prem-achat")}>S'abonner, ${phrasePrix(poPlan, bv)}</button>
@@ -228,7 +230,7 @@ function premiumOffreHtml(ctx = "fenetre", phares = true) {
       ${actif && !enEssai ? "" : `<div class="po-plans" role="radiogroup" aria-label="Formule">${plan("annuel")}${plan("mensuel")}</div>`}
       <div class="po-action">${action}</div>
       ${!PREMIUM_VERROUILLE ? `<p class="po-legal">Version de test : tout est déjà débloqué, l'essai et l'abonnement sont simulés (aucun paiement).</p>` : ""}
-      <p class="po-legal">Abonnement renouvelé automatiquement à la fin de chaque période, sauf résiliation au moins 24 h avant, depuis les réglages de ton compte.
+      <p class="po-legal">Abonnement renouvelé automatiquement à la fin de chaque période, sauf résiliation au moins 24 h avant, depuis les réglages de ton compte.${PREMIUM_NATIF ? " Le paiement est débité sur ton compte Apple." : ""}
         <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a>
         <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Conditions</a>
         <button class="po-lien" type="button" data-po="restaurer"${id("prem-restaure")}>Restaurer mon achat</button></p>
@@ -257,7 +259,7 @@ function premiumOffreLier(racine, apres) {
     const a = b.dataset.po;
     if (a === "essai") {
       const r = await window.Facturation.essai(poPlan);
-      if (r && r.ok) { premiumSet({ actif: true, source: "essai", plan: poPlan, jusqua: r.jusqua }); if (typeof toast === "function") toast(`Essai gratuit de ${PREMIUM_ESSAI_JOURS} jours activé ✦`, 2500); }
+      if (r && r.ok) { if (!r.fait) premiumSet({ actif: true, source: "essai", plan: poPlan, jusqua: r.jusqua }); if (typeof toast === "function") toast(`Essai gratuit de ${PREMIUM_ESSAI_JOURS} jours activé ✦`, 2500); }
       else if (r && r.raison === "compte") return;                                   // la fenêtre de connexion a pris la place
       else if (!(r && /^(parti|dit)$/.test(r.raison))) toast("Ton essai gratuit a déjà été utilisé.", 2500);
     } else if (a === "achat") {
@@ -265,7 +267,7 @@ function premiumOffreLier(racine, apres) {
       const r = await window.Facturation.acheter(poPlan, { bienvenue: bv });
       if (r && r.ok) {
         try { localStorage.setItem(ABONNE_CLE, "1"); } catch { /* stockage indisponible */ }
-        premiumSet({ actif: true, source: r.source || "store", plan: poPlan, jusqua: r.jusqua || null, prix: bv ? plansPremium()[poPlan].bienvenue : plansPremium()[poPlan].prix });
+        if (!r.fait) premiumSet({ actif: true, source: r.source || "store", plan: poPlan, jusqua: r.jusqua || null, prix: bv ? plansPremium()[poPlan].bienvenue : plansPremium()[poPlan].prix });
         if (typeof toast === "function") toast("Premium activé ✦ Merci !", 2500);
       } else if (r && r.raison === "compte") return;
     } else if (a === "restaurer") {
@@ -324,10 +326,9 @@ if (typeof vacancesEnCours === "function" && vacancesEnCours() && !estPremium())
   if (typeof renderHome === "function") { try { renderHome(); } catch { /* accueil pas prêt */ } }
 }
 
-/* Mode développeur : 7 touchers sur le numéro de version, dans Réglages. À retirer avant la publication,
-   quand le vrai paiement existe. */
+/* Mode développeur, sur le site seulement : 7 touchers sur le numéro de version, dans Réglages. */
 document.addEventListener("click", e => {
-  if (!e.target.closest || !e.target.closest("#set-version")) return;
+  if (PREMIUM_NATIF || !e.target.closest || !e.target.closest("#set-version")) return;
   window.__devTaps = (window.__devTaps || 0) + 1;
   clearTimeout(window.__devT); window.__devT = setTimeout(() => { window.__devTaps = 0; }, 2500);
   if (window.__devTaps >= 7) {

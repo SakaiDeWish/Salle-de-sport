@@ -70,7 +70,7 @@ function lieuEstimeMot(ex) {
 /* Pose le lieu et la mémoire d'un exercice de séance, d'après la salle du moment. */
 function lieuPose(ex) {
   const l = lieuPour(ex.exId); if (l) ex.lieu = l; else delete ex.lieu;
-  ex.memoDepart = (getLastWeights()[exoCle(ex)] || []).map(s => s && { poids: s.poids, reps: s.reps, rir: s.rir, secondes: s.secondes ?? null });
+  ex.memoDepart = memoCharges(exoCle(ex)).map(s => s && { poids: s.poids, reps: s.reps, rir: s.rir, secondes: s.secondes ?? null });
   const e = lieuEstime(ex.exId, ex.lieu); if (e) ex.estime = e; else delete ex.estime; return ex;
 }
 

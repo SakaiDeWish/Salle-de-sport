@@ -3,9 +3,10 @@
   "appName": "Carat",
   "webDir": "www",
   "backgroundColor": "#070909",
-  "ios": { "contentInset": "always", "scrollEnabled": true },
+  "ios": { "contentInset": "never", "scrollEnabled": true },
   "plugins": {
     "SplashScreen": { "launchAutoHide": true, "backgroundColor": "#070909" },
-    "LocalNotifications": { "smallIcon": "ic_stat_icon", "iconColor": "#2fc4a4" }
+    "LocalNotifications": { "smallIcon": "ic_stat_icon", "iconColor": "#2fc4a4" },
+    "StatusBar": { "overlaysWebView": false, "style": "DARK", "backgroundColor": "#070909" }
   }
 }

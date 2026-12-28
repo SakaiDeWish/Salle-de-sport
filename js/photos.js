@@ -140,7 +140,7 @@ async function renderPhotos() {
       <button class="btn btn-primary" id="ph-ajout">${icon("camera")} Ajouter une photo</button>
       <input type="file" id="ph-file" accept="image/*" multiple class="visually-hidden" tabindex="-1" aria-hidden="true">
     </div>
-    <p class="ph-note">Tes photos restent sur cet appareil. Elles ne sont envoyées nulle part. Ton fichier de sauvegarde les contient aussi.</p>
+    <p class="ph-note">${typeof comptePhotosOn === "function" && compteSession() && comptePhotosOn() ? "Tes photos sont aussi gardées en ligne, visibles par toi seul : tu l'as choisi dans les réglages." : "Tes photos restent sur cet appareil. Elles ne sont envoyées nulle part."} Ton fichier de sauvegarde les contient aussi.</p>
     ${compare}
     ${photos.length ? `<ul class="ph-grille">${photos.slice().reverse().map(p => `
       <li><button type="button" class="ph-voir" data-id="${p.id}" aria-label="Photo du ${phDate(phQuand(p))} : voir et noter des infos"><img src="${url.get(p.id)}" alt="" loading="lazy">
