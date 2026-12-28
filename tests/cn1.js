@@ -6,7 +6,7 @@ const { chromium, EXE, servir } = require('./lib.js');
     await p.addInitScript(([natif, coque]) => { sessionStorage.setItem('gymcoach.intro', '1'); localStorage.setItem('gymcoach.onboarded', '1'); localStorage.setItem('gymcoach.completer', '{"vu":true}'); if (coque) localStorage.setItem('gymcoach.coque', '1'); if (natif) window.Capacitor = { isNativePlatform: () => true, Plugins: {} }; }, [natif, !!process.env.COQUE]);
     await p.goto(url); await p.waitForTimeout(500); return p; };
   const txt = (p, s) => p.evaluate(s => (document.querySelector(s)?.innerText || '').replace(/\s+/g, ' '), s), attend = (p, ms = 500) => p.waitForTimeout(ms), cap = async (p, n) => { if (CAP) { await attend(p, 500); await p.screenshot({ path: `${CAP}/cn-${n}.png` }); } };
-  const large = async (p, n) => verif(await p.evaluate(() => { const m = document.getElementById('modal-content'); return document.documentElement.scrollWidth <= innerWidth && ![...m.querySelectorAll('*')].some(e => !e.closest('.cl-tete-photo') && e.getBoundingClientRect().right > m.getBoundingClientRect().right + 1); }), 'trop large : ' + n);
+  const large = async (p, n) => verif(await p.evaluate(() => { const m = document.getElementById('modal-content'); return document.documentElement.scrollWidth <= innerWidth && ![...m.querySelectorAll('*')].some(e => !e.closest('.cl-tete-photo') && !e.getAnimations().length && e.getBoundingClientRect().right > m.getBoundingClientRect().right + 1); }), 'trop large : ' + n);   // un chevron qui tourne dépasse d'un pixel, le temps du mouvement
 
   /* Les données : exercices réels, aller-retour du partage, rien de vide. */
   const donnees = async () => { const p = await page();
