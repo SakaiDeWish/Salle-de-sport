@@ -37,7 +37,8 @@ class CaratViewController: CAPBridgeViewController {
     @MainActor
     private func jouer(_ nom: String, _ script: String) async {
         do {
-            print("\(nom) \(try await webView?.evaluateJavaScript(script) ?? "sans page")")
+            let retour = try await webView?.evaluateJavaScript(script)
+            print("\(nom) \(retour as? String ?? "sans retour")")
         } catch {
             print("\(nom) ERREUR \(error)")
         }
@@ -47,9 +48,11 @@ class CaratViewController: CAPBridgeViewController {
     private func comparer(_ geste: String) async {
         await Self.attendre(1.5)
         let iphone = Activity<SeanceAttributes>.activities.first.map { Int(($0.content.state.reposFin?.timeIntervalSince1970 ?? 0).rounded()) } ?? -1
-        let page = (try? await webView?.evaluateJavaScript("String(Math.round((Direct.etat().reposFin || 0) / 1000))")) as? String
+        let reponse = try? await webView?.evaluateJavaScript("String(Math.round((Direct.etat().reposFin || 0) / 1000))")
+        let page = reponse as? String
         let ecart = abs(iphone - (page.flatMap { Int($0) } ?? -100))
-        print("GESTE \(geste) : iPhone \(iphone), page \(page ?? "muette"), \(ecart <= 1 ? "ACCORD" : "DIFFÉRENT")")
+        let verdict = ecart <= 1 ? "ACCORD" : "DIFFÉRENT"
+        print("GESTE \(geste) : iPhone \(iphone), page \(page ?? "muette"), \(verdict)")
     }
     #endif
 }
