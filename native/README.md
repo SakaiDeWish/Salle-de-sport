@@ -4,7 +4,7 @@ L'app web est enveloppée dans une coquille native. Le dossier `ios/` et `androi
 il reste à les ouvrir dans Xcode / Android Studio sur ta machine.
 
 ## Pré-requis
-- **iOS** : un Mac (ou un Mac en ligne), Xcode 16 ou plus récent, CocoaPods (`sudo gem install cocoapods`), un compte Apple Developer (99 $ / an) pour tester sur iPhone et publier.
+- **iOS** : un Mac (ou un Mac en ligne), Xcode 26 ou plus récent (minimum exigé par l'App Store depuis avril 2026), CocoaPods (`sudo gem install cocoapods`), un compte Apple Developer (99 $ / an) pour tester sur iPhone et publier.
 - **Android** : Android Studio, un compte Google Play Console (25 $ une fois) pour publier.
 - Node 18+.
 
@@ -21,6 +21,9 @@ Dans Xcode : onglet *Signing & Capabilities* → choisis ton équipe, vérifie l
 ```bash
 cd native && npm run sync
 ```
+
+## Construction automatique
+À chaque changement dans `native/`, GitHub construit l'app sur un Mac et l'ouvre dans un iPhone simulé (`.github/workflows/iphone.yml`, onglet *Actions* du dépôt, « App iPhone »). Sans signature ni compte : cela vérifie que tout se compile, pas la publication.
 
 ## Ce que fait la coquille
 - Charge l'app depuis des fichiers embarqués (marche sans réseau, polices comprises).
