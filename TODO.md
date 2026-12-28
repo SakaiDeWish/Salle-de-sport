@@ -72,7 +72,8 @@ Fait, sans serveur ni compte développeur :
 - [ ] Compte Apple Developer, Mac + Xcode, signature, création de l'app dans App Store Connect, achats intégrés (`docs/app-store.md`).
 - [ ] Brancher le vrai paiement (`docs/feuille-de-route.md`, point 1) puis retirer l'essai gratuit local.
 - [ ] Décider de ce qui reste gratuit : les limites actuelles (2 programmes, 3 thèmes) sont des propositions.
-- [ ] Sauvegarde multi-appareils, Apple Santé, chrono sur écran verrouillé, Apple Watch, coach IA : voir la feuille de route ; ils demandent un serveur ou du code natif.
+- [x] Connexion par e-mail : le code arrive bien (confirmé le 28/12/2026). Avant d'ouvrir à beaucoup de monde : passer de Gmail à un vrai service d'envoi (serveur/README.md, étape 4).
+- [ ] Apple Santé, Apple Watch, coach IA : voir la feuille de route ; ils demandent un serveur ou du code natif.
 
 ## Préparation App Store, suite — v179
 
