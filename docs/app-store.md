@@ -15,7 +15,7 @@
 - **Sous-titre** (30 car.) : `Polis ta force à chaque séance`
 - **Catégorie principale** : Forme et santé · **secondaire** : Sports
 - **Langue** : français (France)
-- **Identifiant de l'app** : `fr.gymcoach.app` (ancien nom de l'app ; invisible sur l'App Store mais définitif une fois l'app créée : à choisir juste avant ; par exemple un identifiant avec « carat ». À changer dans `native/capacitor.config.json`, dans `PRODUCT_BUNDLE_IDENTIFIER` du projet Xcode et dans le projet Android)
+- **Identifiant de l'app** : `fr.gymcoach.app` (ancien nom de l'app ; invisible sur l'App Store mais définitif une fois l'app créée : à choisir juste avant ; par exemple un identifiant avec « carat ». À changer dans `native/capacitor.config.json`, dans `PRODUCT_BUNDLE_IDENTIFIER` du projet Xcode, deux fois (l'app, et l'extension `CaratWidget`, qui garde le même début suivi de `.widget`), et dans le projet Android)
 
 ## Texte promotionnel (170 car.)
 Tu es ta propre pierre. Brute au départ, elle se polit facette par facette à chaque séance. Programme, repos à la seconde, 205 exercices en 3D : à toi de briller.
@@ -114,7 +114,7 @@ Lancement sur iPhone seul (décidé en v180). Pour ajouter l'iPad plus tard : `T
 - Dans l'app iPhone, seule la connexion par e-mail est proposée (Google reste sur le site) : « Se connecter avec Apple » n'est donc pas exigé (règle 4.8). Il le deviendrait si Google était ajouté dans l'app.
 - Aucun membre inventé dans l'app iPhone : sans compte, l'onglet Club montre une page d'entrée.
 - Le premium est un abonnement auto-renouvelable (voir ci-dessous) ; « Restaurer mon achat » est dans la fenêtre Premium.
-- Fonctions natives utilisées : retour haptique à la validation d'une série, notifications locales de fin de repos, copie de secours des données dans les fichiers de l'app, appareil photo (photos de progression, import d'un programme papier).
+- Fonctions natives utilisées : séance en direct sur l'écran verrouillé et dans la Dynamic Island, avec les boutons « +15 s » et « Passer » (pour l'essayer : lancer une séance, valider une série, verrouiller l'iPhone), raccourcis de l'icône, Siri et app Raccourcis, retour haptique à la validation d'une série, notifications locales de fin de repos, copie de secours des données dans les fichiers de l'app, appareil photo (photos de progression, import d'un programme papier).
 - Tout fonctionne hors ligne, vue 3D comprise : les modèles sont embarqués.
 
 ## Achats intégrés (à créer dans App Store Connect)

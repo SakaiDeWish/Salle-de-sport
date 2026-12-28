@@ -28,6 +28,7 @@ cd native && npm run sync
 ## Ce que fait la coquille
 - Charge l'app depuis des fichiers embarqués (marche sans réseau, polices comprises).
 - `js/natif.js` détecte Capacitor : retours tactiles via le plugin Haptics, notifications de fin de repos **locales** (plus de Worker Cloudflare nécessaire).
+- `js/direct.js` décrit la séance en cours ; l'extension `CaratWidget` l'affiche sur l'écran verrouillé et dans la Dynamic Island. Les boutons « +15 s » et « Passer » (iOS 17) agissent sans ouvrir l'app, et la page rattrape le geste à son réveil. Même chemin pour l'appui long sur l'icône et pour Siri (`App/Direct/Raccourcis.swift`).
 - `js/coffre.js` garde une copie de secours des données et des photos dans les fichiers de l'app (plugin Filesystem) et la remet en place si le système a vidé le stockage de la page.
 - `scripts/build-web.sh` s'arrête si un fichier de l'app (ou un modèle 3D) manque dans le paquet.
 - `js/achats.js` : abonnements par StoreKit 2 (`@capgo/native-purchases`). iOS 16.4 au minimum. Sans boutique, l'achat s'excuse et n'ouvre rien.
@@ -41,6 +42,7 @@ cd native && npm run sync
 ## À vérifier sur un vrai iPhone
 - Achat en bac à sable : App Store Connect, Utilisateurs et accès, Sandbox, puis créer un testeur. Essai de 7 jours, renouvellement (accéléré), résiliation, restauration après réinstallation. Dans Xcode, un fichier StoreKit local permet aussi d'essayer sans compte.
 - Haut et bas de l'écran dans les cinq thèmes : couleur de la barre d'état, rien sous l'encoche ni sous la barre d'accueil.
+- Séance en direct : écran verrouillé, Dynamic Island, « +15 s » et « Passer », puis retour dans l'app. Appui long sur l'icône. « Dis Siri, commence ma séance avec Carat ».
 - Notification de fin de repos, téléphone verrouillé. Photo de progression. Partage d'une image.
 - VoiceOver sur une séance complète.
 

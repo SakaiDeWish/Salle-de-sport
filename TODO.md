@@ -138,7 +138,8 @@ Fait, sans serveur ni compte développeur :
       Club : la réponse du serveur ne redessine plus la page sous le doigt, et chaque rangée garde sa place (tests/pg1.js).
 - [x] v238, continuité : une fenêtre naît de l'objet touché et y retourne (js/ressort.js), se rattrape en plein vol, se tire vers le bas ou depuis le bord gauche. La barre du bas se balaie du doigt.
       Onglets plus rapides : l'historique n'est décodé que s'il a changé, Suivi et le club ne se redessinent que si quelque chose a bougé. Vibrations : relais pour iOS 26.5 et plus (js/haptique.js), à vérifier sur un vrai iPhone. Test : tests/fl1.js
-- [ ] App iPhone : repos dans la Dynamic Island et sur l'écran verrouillé, raccourcis de l'icône, Siri.
+- [x] v239, app iPhone : la séance sur l'écran verrouillé et dans la Dynamic Island (js/direct.js, native/ios/App/App/Direct, extension CaratWidget), « +15 s » et « Passer » sans ouvrir l'app (iOS 17), appui long sur l'icône, Siri. Sur le site aussi : une séance mise en pause pendant un repos ne sonne plus trop tôt. Test : tests/di1.js
+- [ ] Sur un vrai iPhone : séance en direct (écran verrouillé, Dynamic Island, les deux boutons), appui long sur l'icône, « Dis Siri, commence ma séance avec Carat »
 - [ ] Avant l'App Store : vérifier à l'INPI si « 5/3/1 » est une marque déposée (nom de deux programmes) ; sinon ou dans le doute, les renommer « Cinq, trois, un ».
 - [x] Compte dans l'app iPhone : connexion par e-mail seulement, « Se connecter avec Apple » n'est donc pas exigé
 - [x] v202 : club, onglets en objets 3D animés (la lumière suit le doigt, la barre se réduit en descendant) ; tout ce qu'on déplie se replie en quittant la page ; défis de la semaine déplaçables sur l'accueil ; bouton de séance droit
