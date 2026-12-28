@@ -21,7 +21,7 @@ concurrency:
 jobs:
   construction:
     runs-on: macos-26          # Xcode 26 : le minimum accepté par l'App Store depuis avril 2026
-    timeout-minutes: 45
+    timeout-minutes: 70
     defaults:
       run:
         shell: bash
@@ -78,10 +78,7 @@ jobs:
           B=$(plutil -extract CFBundleIdentifier raw "$A/Info.plist")
           xcrun simctl install "$I" "$A"
           mkdir -p "$RUNNER_TEMP/captures"
-          (xcrun simctl launch --console-pty "$I" "$B" > "$RUNNER_TEMP/captures/console.txt" 2>&1 &)
-          # Un Mac prêté peut être très lent : on attend que l'iPhone annonce l'app lancée (« identifiant: numéro »), 5 minutes au plus.
-          for i in $(seq 60); do grep -q "$B: [0-9]" "$RUNNER_TEMP/captures/console.txt" && break; sleep 5; done
-          grep -q "$B: [0-9]" "$RUNNER_TEMP/captures/console.txt" || { echo "TROP LENT : l'app n'a jamais été lancée"; exit 1; }
+          bash ../../scripts/lance-simule.sh "$I" "$B" "$RUNNER_TEMP/captures/console.txt" "Loading app at"
           for s in 5 15 30; do sleep $((s == 5 ? 5 : s == 15 ? 10 : 15)); xcrun simctl io "$I" screenshot "$RUNNER_TEMP/captures/ouverture-$s.png"; done
           tail -40 "$RUNNER_TEMP/captures/console.txt" || true
           # Les captures, réduites, dans le journal : elles se relisent sans télécharger l'archive.
@@ -98,11 +95,9 @@ jobs:
         continue-on-error: true
         run: |
           C="$RUNNER_TEMP/captures"
-          xcrun simctl terminate "$IPHONE" "$PAQUET" || true
           export SIMCTL_CHILD_CARAT_ESSAI="$(cat native/scripts/essai-direct.js)"
-          (xcrun simctl launch --console-pty "$IPHONE" "$PAQUET" > "$C/direct.txt" 2>&1 &)
-          # L'essai se termine par la ligne REPOS ; 5 minutes au plus si le Mac est lent.
-          for i in $(seq 60); do grep -q "^REPOS" "$C/direct.txt" && break; sleep 5; done
+          # L'essai se termine par la ligne REPOS.
+          bash native/scripts/lance-simule.sh "$IPHONE" "$PAQUET" "$C/direct.txt" "REPOS "
           grep -E "ESSAI|REPOS|GESTE|Séance en direct" "$C/direct.txt" || tail -60 "$C/direct.txt"
           xcrun simctl launch "$IPHONE" com.apple.Preferences
           sleep 5; xcrun simctl io "$IPHONE" screenshot "$C/ile.png"
