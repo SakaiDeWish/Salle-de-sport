@@ -1,12 +1,12 @@
-/* Carat — l'app vivante (thème Opale).
+/* Carat — l'app vivante (thème Labradorite).
    Le décor répond au toucher et raconte l'entraînement :
-   · l'opale de l'accueil s'oriente sous le doigt, vibre au tap, se charge en
+   · la pierre de l'accueil s'oriente sous le doigt, vibre au tap, se charge en
      la maintenant, et s'allume à mesure que l'objectif de la semaine avance ;
    · un ciel d'étoiles (canvas) qui scintille, dérive avec le défilement, fuit
      le doigt et laisse une poussière d'étoiles ;
    · une étoile filante passe de temps en temps : on peut l'attraper ;
    · la constellation de la semaine : une étoile par jour entraîné.
-   Tout s'éteint si le thème n'est pas Opale ou si l'appareil demande de
+   Tout s'éteint si le thème n'est pas Labradorite ou si l'appareil demande de
    réduire les animations. */
 const vivantOk = () => opaleThemeActif();
 const vivantReduit = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -63,7 +63,7 @@ function jaillit(conteneur, cx, cy, n = 10, dist = 40, fixe = false) {
   }
 }
 
-/* ---------- 1. L'opale de l'accueil ---------- */
+/* ---------- 1. La pierre de l'accueil ---------- */
 (function () {
   let g = null, taps = [], bulleT = null;
   const rectGem = gem => gem.getBoundingClientRect();
@@ -92,7 +92,7 @@ function jaillit(conteneur, cx, cy, n = 10, dist = 40, fixe = false) {
       const fait = gs.doneThisWeek, but = gs.goal;
       return [fait >= but ? "Objectif de la semaine atteint ✦" : `${fait} / ${but} séances cette semaine`,
               gs.streak ? `${gs.streak} semaine${gs.streak > 1 ? "s" : ""} d'affilée` : "Une série commence à la première semaine validée"];
-    } catch { return ["Ton opale est prête."]; }
+    } catch { return ["Ta pierre est prête."]; }
   };
   const onde = (gem) => {
     const o = document.createElement("span");
@@ -112,14 +112,14 @@ function jaillit(conteneur, cx, cy, n = 10, dist = 40, fixe = false) {
     if (taps.length === 1) { const e = maPierre(), gs = goalStatus(); bulle(gem, e.carats ? [`${e.nom}, ${palierPierre(e).toLowerCase()}`, `${suitePierre(e)}, +${e.etoiles} ★`, gs.vacances || gs.semainePause ? "Série en pause, elle t'attend" : seriePierre(gs).texte] : ["Tu es une pierre brute", "Ta première séance donne le premier éclat"]); }
     if (taps.length >= 5) { taps = []; fusion(gem, hero, r, h); }
   };
-  const fusion = (gem, hero, r, h) => {                          // cinq tap : l'opale s'emballe
+  const fusion = (gem, hero, r, h) => {                          // cinq tap : la pierre s'emballe
     haptique("succes");
     if (typeof sonDoux === "function") sonDoux("fusion");
     gem.animate([{ filter: "hue-rotate(0deg) brightness(1)" }, { filter: "hue-rotate(360deg) brightness(1.35)", offset: 0.6 }, { filter: "hue-rotate(360deg) brightness(1)" }],
       { duration: 1500 * vitV(), easing: "ease-in-out" });
     gem.animate([{ scale: 1 }, { scale: 1.12 }, { scale: 1 }], { duration: 1500 * vitV(), easing: "cubic-bezier(0.34, 1.5, 0.64, 1)" });
     jaillit(hero, r.left - h.left + r.width / 2, r.top - h.top + r.height / 2, 26, r.width * 0.95);
-    opaleToast("Opale en fusion ✦");
+    opaleToast("Pierre en fusion ✦");
   };
   const demarreCharge = gem => {
     if (!g || g.gem !== gem || g.bouge) return;
@@ -168,7 +168,7 @@ function jaillit(conteneur, cx, cy, n = 10, dist = 40, fixe = false) {
   window.addEventListener("pointerup", fin);
   window.addEventListener("pointercancel", fin);
 
-  /* L'opale s'allume avec l'objectif de la semaine ; complète, une étoile tourne autour. */
+  /* La pierre s'allume avec l'objectif de la semaine ; complète, une étoile tourne autour. */
   const majCharge = () => {
     const gem = document.querySelector(".op-gem-hero");
     if (!gem) return;
@@ -225,7 +225,7 @@ function constellationSemaine() {
   });
 }
 
-/* Accueil rendu (ou re-rendu) : on y branche la constellation et la charge de l'opale. */
+/* Accueil rendu (ou re-rendu) : on y branche la constellation et la charge de la pierre. */
 (function () {
   const cible = document.getElementById("home-content");
   if (!cible) return;
@@ -305,7 +305,7 @@ window.__meteores = [];
   const ctx = cv.getContext("2d");
   let W = 0, H = 0, etoiles = [], poussieres = [], ptr = { x: -999, y: -999, bas: false }, raf = 0, dernierEmis = 0;
   /* Les couleurs du ciel viennent du thème (--ciel-c1..4, --ciel-a, --meteore-rgb) : étoiles blanches
-     la nuit d'Opale, craie des lignes pour Émeraude, encre bleue pour Saphir, etc. */
+     la nuit de Labradorite, craie des lignes pour Émeraude, encre bleue pour Saphir, etc. */
   let COULEURS = ["#ffffff", "#cffff0", "#d9ccff", "#bfe9ff"], FACTEUR_THEME = 1;
   const litTheme = () => {
     const cs = getComputedStyle(document.documentElement);

@@ -1,4 +1,4 @@
-/* Les cinq thèmes : jetons lisibles sur chaque fond, texte lisible sur les écrans réels, couleur de barre système juste, tuiles du choix, aplats hors d'Opale. */
+/* Les cinq thèmes : jetons lisibles sur chaque fond, texte lisible sur les écrans réels, couleur de barre système juste, tuiles du choix, aplats hors de Labradorite. */
 const { chromium, EXE, servir } = require('./lib.js');
 const T = ['opale', 'gamifie', 'epure', 'figma', 'mono'], ECRANS = ['accueil', 'seance', 'suivi', 'programme', 'club', 'defis', 'reglages', 'fiche'];
 (async () => {
@@ -29,7 +29,7 @@ const T = ['opale', 'gamifie', 'epure', 'figma', 'mono'], ECRANS = ['accueil', '
           if (photo || op < .95) continue; f = C.rgba(getComputedStyle(document.body).backgroundColor); if (f[3] < 1) f = C.rgba(getComputedStyle(document.documentElement).getPropertyValue('--bg')); while (pile.length) f = C.sur(pile.pop(), f);
           const s = getComputedStyle(n), k = C.K(C.sur(C.rgba(s.color), f), f), gros = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.6 && +s.fontWeight >= 700); if (s.webkitTextStrokeWidth !== '0px' || s.backgroundClip === 'text') continue;
           nb++; if (k < (gros ? 3 : 4.5) - .05) o.add(`${n.className || n.tagName}:${n.textContent.trim().slice(0, 18)} ${k.toFixed(2)}`); } return { nb, l: [...o].slice(0, 6) }; }, e);
-      /* Aucun flou de verre, et l'irisation d'Opale (menthe vers lavande) seulement sur ce qui est gagné. */
+      /* Aucun flou de verre, et l'irisation de Labradorite (menthe vers lavande) seulement sur ce qui est gagné. */
       const matiere = await p.evaluate(() => { const o = new Set(); for (const n of document.querySelectorAll('body *')) { if (!n.offsetWidth) continue; const s = getComputedStyle(n); if (!/^(none|)$/.test(s.backdropFilter || '')) o.add('verre ' + n.className);
         if (/185, 168, 255/.test(s.backgroundImage) && !n.closest('.defi-btn, .home-bilan .home-cta-go, .df-piste b, .nait, .oth, .cl-objet, .balayage, .squelette')) o.add('irisé ' + n.className); } return [...o]; }); verif(!matiere.length, `${t} ${e} : ${matiere.slice(0, 5).join(' ; ')}`);
       verif(bas.nb > 5, `${t} ${e} : ${bas.nb} textes lus`); verif(!bas.l.length, `${t} ${e} : ${bas.l.join(' ; ')}`); lus += bas.nb;

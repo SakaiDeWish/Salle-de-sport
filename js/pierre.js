@@ -10,9 +10,9 @@
 (function () {
   const VERT = `
 attribute vec3 a_pos; attribute vec3 a_nrm; attribute vec3 a_etat;
-uniform mat3 u_rot; uniform float u_scale;
+uniform mat3 u_rot; uniform float u_scale; uniform float u_haut;
 varying vec3 v_n; varying vec3 v_o; varying vec3 v_etat;
-void main() { v_o = a_pos; v_n = a_nrm; v_etat = a_etat; vec3 p = u_rot * a_pos; gl_Position = vec4(p.xy * u_scale, -p.z * 0.4, 1.0); }`;
+void main() { v_o = a_pos; v_n = a_nrm; v_etat = a_etat; vec3 p = u_rot * a_pos; gl_Position = vec4(p.x * u_scale, (p.y + u_haut) * u_scale, -p.z * 0.4, 1.0); }`;
 
   /* Le nombre de plans et de rebonds est inscrit dans le programme : le téléphone déroule les boucles d'avance. */
   const PLANS = 96, REBONDS = 6;
@@ -42,40 +42,43 @@ float boite(vec3 d, vec3 c, vec3 u, vec2 t, float doux) {
   vec2 w = vec2(dot(d, u), dot(d, cross(c, u))) / k, q = abs(w) - t;
   return smoothstep(doux, -doux, max(q.x, q.y)) * (0.52 + 0.48 * dot(w / t, vec2(0.6, 0.8)));   // jamais uniforme : une facette plate garde un dégradé
 }
-/* Le studio : une pièce sombre, quatre boîtes à lumière, une couronne de petites lampes (le feu vient d'elles) et la
-   lampe qui suit le doigt. Le contraste entre le noir et les boîtes fait vivre les facettes. */
+/* Le studio : une pièce sombre, quatre boîtes à lumière et la
+   lampe qui suit le doigt, large et douce : un point net se recopiait en pastille blanche sur chaque facette. Le contraste entre le noir et les boîtes fait vivre les facettes. */
 vec3 studio(vec3 d) {
   vec3 c = mix(u_core * 0.10, mix(u_c2, u_core, 0.4) * 0.42, d.y * 0.5 + 0.5) + u_fond * (0.66 + 0.34 * d.y);
-  c += vec3(1.0, 0.98, 0.95) * boite(d, vec3(-0.451, 0.744, 0.493), vec3(0.855, 0.519, 0.0), vec2(0.46, 0.26), 0.06) * 4.8;
-  c += mix(u_c1, vec3(1.0), 0.55) * boite(d, vec3(0.922, 0.184, 0.341), vec3(0.0, 0.880, -0.475), vec2(0.75, 0.13), 0.04) * 4.2;
-  c += mix(u_c2, vec3(1.0), 0.35) * boite(d, vec3(0.224, 0.391, -0.893), vec3(0.970, 0.0, 0.243), vec2(0.80, 0.12), 0.05) * 3.4;
+  c += vec3(1.0, 0.98, 0.95) * boite(d, vec3(-0.451, 0.744, 0.493), vec3(0.855, 0.519, 0.0), vec2(0.46, 0.26), 0.12) * 3.4;
+  c += mix(u_c1, vec3(1.0), 0.55) * boite(d, vec3(0.922, 0.184, 0.341), vec3(0.0, 0.880, -0.475), vec2(0.75, 0.13), 0.07) * 3.0;
+  c += mix(u_c2, vec3(1.0), 0.35) * boite(d, vec3(0.224, 0.391, -0.893), vec3(0.970, 0.0, 0.243), vec2(0.80, 0.12), 0.07) * 2.8;
   c += mix(u_c3, vec3(1.0), 0.15) * boite(d, vec3(-0.788, -0.394, 0.473), vec3(0.0, 0.768, 0.640), vec2(0.42, 0.18), 0.08) * 2.0;
-  float a = atan(d.z, d.x) * 9.0, r = 1.0 - d.y * d.y;
-  vec2 q = vec2(sin(a * 0.5) * sqrt(r) * 0.22, d.y - 0.56 - 0.05 * sin(a * 0.111 * 3.0));
-  c += vec3(1.0, 0.97, 0.92) * smoothstep(0.0040, 0.0004, dot(q, q)) * 7.0;
   float l = max(dot(d, u_light), 0.0);
-  return c + vec3(1.0, 0.98, 0.94) * (pow(l, 14.0) * 0.7 + pow(l, 600.0) * 6.0);
+  return c + vec3(1.0, 0.98, 0.94) * (pow(l, 6.0) * 0.45 + pow(l, 30.0) * 0.55);
+}
+
+/* Les petites lampes : seule la lumière qui ressort de la pierre les voit, c'est le scintillement. En reflet sur une facette, elles faisaient des pastilles blanches. */
+float lampes(vec3 d) {
+  vec2 q = vec2(sin(atan(d.z, d.x) * 4.5) * sqrt(1.0 - d.y * d.y) * 0.22, d.y - 0.56 - 0.05 * sin(atan(d.z, d.x) * 3.0));
+  return smoothstep(0.0050, 0.0002, dot(q, q)) * 3.6;
 }
 
 /* Du feu au bleu : 0 rouge orangé, 0.25 or, 0.45 vert, 0.65 turquoise, 0.9 bleu. */
 vec3 spectre(float h) { h = clamp(h, 0.0, 1.0); return vec3(smoothstep(0.48, 0.10, h), 0.10 + 0.90 * smoothstep(0.0, 0.40, h) * smoothstep(1.05, 0.62, h), 0.03 + 0.97 * smoothstep(0.38, 0.74, h)); }
-/* Le jeu de couleurs de l'opale : des plages de billes de silice rangées, chacune dans son sens. Une plage ne s'allume
+/* Le chatoiement de la labradorite : des plages de fines lamelles, chacune dans son sens. Une plage ne s'allume
    que si la lumière la prend sous le bon angle, et sa couleur dépend de cet angle : elles s'éveillent quand la pierre tourne. */
 vec3 jeu(vec3 p, vec3 d, vec3 l, float large) {
   vec3 s = vec3(0.0), demi = normalize(l - d);
-  for (int k = 0; k < 3; k++) {
-    float e = float(k); vec3 q = (p + d * (0.05 + 0.30 * e)) * (2.7 + 1.5 * e) + 11.0 * e; q += 1.1 * (vec3(bruit(q * 0.9), bruit(q * 0.9 + 9.0), bruit(q * 0.9 + 21.0)) - 0.5);
+  for (int k = 0; k < 2; k++) {
+    float e = float(k); vec3 q = (p + d * (0.05 + 0.34 * e)) * (2.0 + 1.1 * e) + 11.0 * e; q += 1.3 * (vec3(bruit(q * 0.9), bruit(q * 0.9 + 9.0), bruit(q * 0.9 + 21.0)) - 0.5);
     vec3 i = floor(q), f = fract(q), id = vec3(0.0), centre = vec3(0.0); float m = 9.0, m2 = 9.0;
     for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
       vec3 g = vec3(float(x), float(y), float(z)), c = g + h33(i + g) - f; float dd = dot(c, c);
       if (dd < m) { m2 = m; m = dd; id = i + g; centre = c; } else if (dd < m2) m2 = dd;
     }
-    vec3 h = h33(id + 71.0), n = normalize(h33(id + 7.0) - 0.5), n2 = normalize(n + 0.22 * centre);          // la plage est un peu bombée : sa couleur glisse d'un bord à l'autre
+    vec3 h = h33(id + 71.0), n = normalize(h33(id + 7.0) - 0.5), n2 = normalize(n + 0.45 * centre);          // la plage est bombée : sa couleur glisse d'un bord à l'autre
     float a = abs(dot(n2, demi));
-    float feu = smoothstep(0.56, 0.96, a) * smoothstep(0.0, 0.34, sqrt(m2) - sqrt(m)) * (0.20 + 1.2 * h.x * h.x);
+    float feu = smoothstep(0.42, 1.0, a) * smoothstep(0.0, 0.62, sqrt(m2) - sqrt(m)) * (0.35 + 0.9 * h.x * h.x);   // elle s'éteint en douceur vers ses bords : des bords nets faisaient un vitrail
     float ton = h.y < 0.78 ? 0.46 + 0.34 * h.z : 0.10 + 0.16 * h.z;                                            // surtout vert et bleu, une plage sur cinq tire vers le feu
     ton = mix(ton, h.z, large);
-    s += spectre(ton + 0.6 * (a - 0.85)) * feu * 1.9 / (1.0 + 0.6 * e);
+    s += mix(spectre(ton + 0.6 * (a - 0.85)), vec3(0.55), 0.10) * feu * 1.35 / (1.0 + 0.5 * e);
   }
   return s;
 }
@@ -83,36 +86,36 @@ vec3 jeu(vec3 p, vec3 d, vec3 l, float large) {
 /* La couleur (linéaire) de la pierre en un point : p et ng dans son repère, bord : distance à l'arête, eclat : 0 brut, 0.45 mat, 1 poli, f : numéro de facette. */
 vec3 pierre(vec3 p, vec3 ng, float bord, float eclat, float f) {
   vec3 n = ng, dir = normalize(u_rot * p - vec3(0.0, 0.0, 3.4)) * u_rot, lum = u_light * u_rot;   // vecteur * matrice : retour dans le repère de la pierre
-  /* Matières : 0 cristal, 1 opale, 2 onyx, 3 émeraude et son jardin, 4 diamant. */
-  float opale = step(0.5, u_mat) - step(1.5, u_mat), onyx = step(1.5, u_mat) - step(2.5, u_mat), jardin = step(2.5, u_mat) - step(3.5, u_mat), clair = step(3.5, u_mat);
+  /* Matières : 0 cristal, 1 labradorite, 2 onyx, 3 émeraude et son jardin, 4 diamant. */
+  float labra = step(0.5, u_mat) - step(1.5, u_mat), onyx = step(1.5, u_mat) - step(2.5, u_mat), jardin = step(2.5, u_mat) - step(3.5, u_mat), clair = step(3.5, u_mat);
   /* Finitions : 0 poli, 1 prisme, 2 braise, 3 givre. */
   float prisme = step(0.5, u_fin) - step(1.5, u_fin), braise = step(1.5, u_fin) - step(2.5, u_fin), givre = step(2.5, u_fin), tf = u_time * u_vit;
 
-  /* Une facette fraîchement coupée est encore mate : sa surface part dans tous les sens. */
+  /* Une facette fraîchement coupée est encore mate : un satiné lisse. Pas de grain au hasard, il scintillait comme du sable. */
   float mate = 1.0 - smoothstep(0.45, 1.0, eclat);
-  vec3 grain3 = h33(floor(p * 230.0)) - 0.5;
-  n = normalize(n + grain3 * 0.17 * mate + (h33(floor(p * 90.0)) - 0.5) * 0.10 * givre);
+  n = normalize(n + (vec3(bruit(p * 9.0), bruit(p * 9.0 + 13.0), bruit(p * 9.0 + 29.0)) - 0.5) * 0.10 * givre);
   if (dot(n, dir) > -0.02) n = normalize(n - dir * (dot(n, dir) + 0.03));
 
-  float ior = mix(mix(2.05, 1.62, opale), 2.35, clair), r0 = pow((ior - 1.0) / (ior + 1.0), 2.0);
-  float fres = r0 + (1.0 - r0) * pow(1.0 - clamp(-dot(n, dir), 0.0, 1.0), 5.0);
-  /* Les facettes sont bombées d'un rien pour le reflet seulement : un dégradé y passe, au lieu d'un carton gris uniforme. */
-  vec3 nr = normalize(n + 0.30 * (p - n * dot(p, n))), refl = studio(u_rot * reflect(dir, nr)) * 0.62;
+  float ior = mix(mix(2.05, 1.62, labra), 2.35, clair), r0 = pow((ior - 1.0) / (ior + 1.0), 2.0);
+  float fres = r0 * 0.8 + 0.30 * pow(1.0 - clamp(-dot(n, dir), 0.0, 1.0), 5.0);   // retenu de côté : la table rasante restait grise de reflet
+  /* Le reflet reste dans sa facette, à peine bombée : trop bombée, il coulait d'une facette à l'autre comme un film plastique. */
+  vec3 nr = normalize(n + 0.10 * (p - n * dot(p, n))), refl = studio(u_rot * reflect(dir, nr)) * 0.34;
 
   /* La teinte change un peu du haut vers le bas de la pierre, comme dans les vraies. */
-  vec3 teinte = mix(u_c2, u_c1, smoothstep(-0.55, 0.35, p.y + 0.25 * p.x)), mange = -log(clamp(teinte / pow(max(teinte.r, max(teinte.g, teinte.b)), 0.72), 0.04, 0.97)) * mix(mix(mix(0.56, 0.36, jardin), 0.30, opale), 0.10, clair);
+  vec3 teinte = mix(u_c2, u_c1, smoothstep(-0.55, 0.35, p.y + 0.25 * p.x)), mange = -log(clamp(teinte / pow(max(teinte.r, max(teinte.g, teinte.b)), 0.72), 0.04, 0.97)) * mix(mix(mix(0.56, 0.36, jardin), 0.30, labra), 0.10, clair);
   /* La couleur la plus vive de la teinte traverse presque sans perte : la pierre est colorée, pas assombrie. */
   float jourFond = dot(u_fond, vec3(0.3333));                               // thème clair : la pierre est posée sur du papier, elle boit plus de lumière
+  refl *= mix(vec3(1.0), teinte / max(teinte.r, max(teinte.g, teinte.b)), 0.45 + 0.45 * min(1.0, jourFond));
   vec3 col = vec3(0.0);
   if (onyx < 0.5) {
-    vec3 o = p, d = refract(dir, n, 1.0 / ior), T = (1.0 - fres) * exp(-mange * 2.4 * jourFond); float feu = 0.030 + 0.110 * prisme + 0.022 * clair;
+    vec3 o = p, d = refract(dir, n, 1.0 / ior), T = (1.0 - fres) * exp(-mange * 1.5 * jourFond); float feu = 0.030 + 0.110 * prisme + 0.022 * clair;
     for (int b = 0; b < ${REBONDS}; b++) {
       float t = 9.0; vec3 pn = vec3(0.0, 1.0, 0.0);
       for (int i = 0; i < ${PLANS}; i++) { if (i >= u_np) break; vec4 q = u_pl[i]; float k = dot(q.xyz, d); if (k > 1e-4) { k = (q.w - dot(q.xyz, o)) / k; if (k < t) { t = k; pn = q.xyz; } } }
       t = max(t, 0.0); vec3 mi = o + d * t * 0.5; o += d * t; T *= exp(-mange * t);
       /* Jardin : les givres d'une émeraude, des voiles clairs qui flottent dedans. */
       if (jardin > 0.5) { float g = smoothstep(0.60, 0.92, bruit(mi * vec3(5.0, 9.0, 5.0) + 3.0)) * (0.4 + 0.6 * bruit(mi * 23.0)); col += T * teinte * g * 0.55; T *= 1.0 - 0.35 * g; }
-      col += mix(vec3(dot(T, vec3(0.3333))), T, 0.25) * braise * (1.0 + 1.6 * opale) * vec3(4.2, 0.80, 0.08) * exp(-dot(mi, mi) * 7.0) * t * (0.35 + 0.65 * pow(0.5 + 0.5 * sin(tf * 1.3 - dot(mi, mi) * 5.0), 2.0));
+      col += mix(vec3(dot(T, vec3(0.3333))), T, 0.25) * braise * (1.0 + 0.3 * labra) * vec3(2.3, 0.42, 0.05) * exp(-dot(mi, mi) * 10.0) * t * (0.35 + 0.65 * pow(0.5 + 0.5 * sin(tf * 1.3 - dot(mi, mi) * 5.0), 2.0));
       float poli = length(pn) - 1.0; pn /= poli + 1.0;                        // la longueur du plan porte l'éclat de sa facette
       if (poli < 0.3) { col += T * teinte * (0.10 + 0.30 * max(dot(-pn, lum), 0.0) + 0.16 * bruit(o * 9.0)); T *= 0.35; }
       float c = dot(d, pn), s2 = ior * ior * (1.0 - c * c), F = 1.0;
@@ -120,7 +123,7 @@ vec3 pierre(vec3 p, vec3 ng, float bord, float eclat, float f) {
         F = r0 + (1.0 - r0) * pow(1.0 - sqrt(1.0 - s2), 5.0);
         for (int k = 0; k < 3; k++) {                                            // rouge, vert, bleu sortent chacun sous leur angle
           vec3 r = refract(d, -pn, ior * (1.0 + feu * (float(k) - 1.0))); if (dot(r, r) < 0.5) r = refract(d, -pn, ior);
-          col += T * (1.0 - F) * vec3(k == 0, k == 1, k == 2) * studio(u_rot * r);
+          col += T * (1.0 - F) * vec3(k == 0, k == 1, k == 2) * (studio(u_rot * r) + lampes(u_rot * r));
         }
       }
       T *= F; if (max(T.r, max(T.g, T.b)) < 0.02) break;
@@ -128,7 +131,7 @@ vec3 pierre(vec3 p, vec3 ng, float bord, float eclat, float f) {
     }
     col *= mix(vec3(1.0), teinte / max(teinte.r, max(teinte.g, teinte.b)), min(1.0, 1.25 * jourFond));
     col += T * teinte * 0.35;                                                 // ce qui tourne encore dedans
-    if (opale > 0.5) { vec3 dd = refract(dir, n, 1.0 / ior); float lait = bruit(p * 2.6 + dd * 0.6); col = col * 0.62 + mix(u_core, u_c2, 0.30 + 0.4 * lait) * (0.05 + 0.16 * max(dot(n, lum), 0.0)) + jeu(p, dd, lum, prisme) * (1.0 + 0.5 * prisme); }
+    if (labra > 0.5) { vec3 dd = refract(dir, n, 1.0 / ior); float lait = bruit(p * 2.6 + dd * 0.6); col = col * 0.62 + mix(u_core, u_c2, 0.30 + 0.4 * lait) * (0.05 + 0.16 * max(dot(n, lum), 0.0)) + jeu(p, dd, lum, prisme) * (1.0 + 0.5 * prisme); }
   } else {
     /* Onyx : opaque. Un noir profond, des bandes blanches bien droites, et tout le reste est du reflet. */
     float y = dot(p, vec3(0.34, 0.90, 0.26)) + 0.035 * bruit(p * 2.2) + 0.008 * bruit(p * 14.0);
@@ -137,12 +140,13 @@ vec3 pierre(vec3 p, vec3 ng, float bord, float eclat, float f) {
     col = corps * (0.16 + 0.95 * max(dot(n, lum), 0.0)); fres = 0.055 + 0.945 * pow(1.0 - clamp(-dot(n, dir), 0.0, 1.0), 5.0); refl *= 1.15;
   }
   /* Prisme : une fine pellicule irise la surface. Mate, la facette ne renvoie qu'une lueur diffuse. */
-  refl *= mix(vec3(1.0), 0.45 + 1.1 * spectre(dot(n, dir) * 1.6 + f * 0.071 + tf * 0.03), prisme * 0.9);
+  refl *= mix(vec3(1.0), 0.8 + 2.0 * spectre(dot(n, dir) * 1.6 + f * 0.071 + tf * 0.03), prisme * 0.9);
   vec3 poudre = mix(teinte, vec3(1.0), 0.22) * (0.10 + 0.42 * max(dot(n, lum), 0.0));
   col = mix(col + refl * fres, col * 0.50 + poudre * 0.62, mate * 0.74);
+  col *= 0.62 + 0.70 * max(dot(n, lum), 0.0);                                // chaque facette prend le jour selon son orientation : le relief se lit sans reflet blanc
 
   /* L'arête : un fil de lumière d'un pixel, là où deux facettes se rejoignent. */
-  col += mix(teinte, vec3(1.0), 0.6) * (1.0 - smoothstep(0.35 * u_pix, 1.5 * u_pix, bord)) * (0.02 + 0.12 * max(dot(n, lum), 0.0)) * eclat * (1.0 - 0.6 * onyx);
+  col += mix(teinte, vec3(1.0), 0.6) * (1.0 - smoothstep(0.35 * u_pix, 1.5 * u_pix, bord)) * (0.01 + 0.05 * max(dot(n, lum), 0.0)) * eclat * (1.0 - 0.6 * onyx);
 
   /* Givre : un voile blanc qui part des arêtes, et des paillettes. */
   float voile = givre * clamp(0.10 + 0.55 * smoothstep(0.16, 0.0, bord + 0.10 * bruit(p * 14.0)) + 0.25 * bruit(p * 5.0), 0.0, 1.0);
@@ -168,13 +172,16 @@ uniform float u_charge; varying vec3 v_n; varying vec3 v_o; varying vec3 v_etat;
 void main() {
   vec3 col = pierre(v_o, normalize(v_n), v_etat.x, clamp(v_etat.y, 0.0, 1.0), floor(v_etat.z + 0.5));
   /* L'objectif de la semaine allume la pierre. */
-  col *= mix(0.42, 1.0, u_charge);
+  col *= mix(0.72, 1.18, u_charge);
   gl_FragColor = vec4(ecran(col), 1.0);
 }`;
 
   /* ---------- Des facettes aux triangles ---------- */
   /* Un éventail depuis le milieu de chaque facette : la distance à l'arête s'en déduit d'elle-même. Les plans du rondiste
      dessinent le contour mais ne servent pas au trajet de la lumière : trop fins pour y changer quelque chose. */
+  /* D'où on regarde chaque taille (radians au-dessus de l'horizon, dans l'ordre de js/taille.js) : assez pour voir la table, assez
+     peu pour garder la silhouette et la pointe. Trop haut, toutes les pierres se ressemblaient et paraissaient écrasées. */
+  const VUES = [.27, .28, .32, .30, .35, .14, .29, .27, .25, .33, .28, .29, .35, .28, .30, .38];
   function maille(forme, poli) {
     const P = Taille.etat(forme, poli), S = Taille.solide(P), out = []; let R2 = 1; S.forEach(x => x.p.forEach(p => { R2 = Math.max(R2, p[0] * p[0] + p[1] * p[1] + p[2] * p[2]); })); const k = 1 / Math.sqrt(R2);
     for (const { i, n, p } of S) {
@@ -183,7 +190,9 @@ void main() {
         for (const [q, x] of [[m, h], [a, 0], [b, 0]]) out.push(q[0] * k, q[1] * k, q[2] * k, n[0], n[1], n[2], x * k, e, i); });
     }
     const L = P.filter(x => !x.rond).slice(0, PLANS).map(x => ({ ...x, d: x.d * k }));
-    return { d: new Float32Array(out), n: out.length / 9, pl: plansDe(L), np: L.length };
+    /* Le milieu de ce qu'on voit, quel que soit le tour de la pierre : elle reste au centre de son cadre, sans tanguer. */
+    const vue = VUES[forme] === undefined ? VUES[0] : VUES[forme], c = Math.cos(vue), q = Math.sin(vue); let h = -9, b = 9; S.forEach(x => x.p.forEach(p => { const r = Math.hypot(p[0], p[2]) * q; h = Math.max(h, p[1] * c + r); b = Math.min(b, p[1] * c - r); }));
+    return { d: new Float32Array(out), n: out.length / 9, pl: plansDe(L), np: L.length, vue, haut: -(h + b) / 2 * k };
   }
 
   /* ---------- Le moteur : un contexte pour toutes les pierres ---------- */
@@ -232,11 +241,11 @@ void main() {
       const gl = toile(cv); if (!gl) return R;
       const r = { gl, cv, U: {}, n: (R0 += 1), va: false };
       /* Une vraie pierre en petit : elle rode le programme, puis donne la vitesse du téléphone. */
-      r.essai = c => { const { U } = r, m = maille(0, 1); gl.bufferData(gl.ARRAY_BUFFER, m.d, gl.STATIC_DRAW); gl.uniformMatrix3fv(U.u_rot, false, rotation(0.46, 0.3)); gl.uniform1f(U.u_scale, 0.94); gl.uniform1f(U.u_pix, 0.02); gl.uniform4fv(U.u_pl, m.pl); gl.uniform1i(U.u_np, m.np); gl.uniform3f(U.u_light, -0.42, 0.62, 0.66); gl.uniform1f(U.u_charge, 1); teinte(gl, U, palette(document.documentElement)); gl.viewport(0, 0, c, c); r.nb = m.n; gl.drawArrays(gl.TRIANGLES, 0, m.n); };
+      r.essai = c => { const { U } = r, m = maille(0, 1); gl.bufferData(gl.ARRAY_BUFFER, m.d, gl.STATIC_DRAW); gl.uniformMatrix3fv(U.u_rot, false, rotation(0.46, 0.3)); gl.uniform1f(U.u_scale, 0.94); gl.uniform1f(U.u_haut, 0); gl.uniform1f(U.u_pix, 0.02); gl.uniform4fv(U.u_pl, m.pl); gl.uniform1i(U.u_np, m.np); gl.uniform3f(U.u_light, -0.42, 0.62, 0.66); gl.uniform1f(U.u_charge, 1); teinte(gl, U, palette(document.documentElement)); gl.viewport(0, 0, c, c); r.nb = m.n; gl.drawArrays(gl.TRIANGLES, 0, m.n); };
       r.pret = programme(gl, VERT, FRAG, (pr, b) => {
         const attr = [["a_pos", 3, 0], ["a_nrm", 3, 12], ["a_etat", 3, 24]].map(([nom, n, off]) => { const loc = gl.getAttribLocation(pr, nom); gl.enableVertexAttribArray(loc); return [loc, n, off]; });
         r.lie = b => { gl.bindBuffer(gl.ARRAY_BUFFER, b); attr.forEach(([loc, n, off]) => gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 36, off)); };
-        ["u_rot", "u_scale", "u_pl", "u_np", "u_pix", "u_c1", "u_c2", "u_c3", "u_core", "u_fond", "u_light", "u_time", "u_charge", "u_fin", "u_vit", "u_mat"].forEach(k => { r.U[k] = gl.getUniformLocation(pr, k); });
+        ["u_rot", "u_scale", "u_haut", "u_pl", "u_np", "u_pix", "u_c1", "u_c2", "u_c3", "u_core", "u_fond", "u_light", "u_time", "u_charge", "u_fin", "u_vit", "u_mat"].forEach(k => { r.U[k] = gl.getUniformLocation(pr, k); });
         r.lie(b); r.essai(ESSAI);
       });
       cv.addEventListener("webglcontextlost", e => { e.preventDefault(); R = null; });
@@ -345,7 +354,7 @@ void main() {
     const cle = r.n + "|" + pal.forme + "|" + Math.round(p.poli * 400);
     if (p.cle !== cle) { p.cle = cle; p.m = maille(pal.forme, p.poli); if (p.ctxn !== r.n) { p.ctxn = r.n; p.buf = gl.createBuffer(); } gl.bindBuffer(gl.ARRAY_BUFFER, p.buf); gl.bufferData(gl.ARRAY_BUFFER, p.m.d, gl.DYNAMIC_DRAW); }
     gl.viewport(0, 0, s, s); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.uniformMatrix3fv(U.u_rot, false, rotation(0.46 + tilt, t * vit + p.phase));
+    gl.uniformMatrix3fv(U.u_rot, false, rotation(p.m.vue + tilt, t * vit + p.phase)); gl.uniform1f(U.u_haut, p.m.haut);
     gl.uniform1f(U.u_scale, 0.94); gl.uniform1f(U.u_pix, 2 / (s * 0.94));
     gl.uniform4fv(U.u_pl, p.m.pl); gl.uniform1i(U.u_np, p.m.np); teinte(gl, U, pal);
     gl.uniform3f(U.u_light, L[0] / ll, L[1] / ll, L[2] / ll);

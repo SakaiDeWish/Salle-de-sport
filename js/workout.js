@@ -2453,7 +2453,7 @@ function lancerRepos(i, ex, setIndex, cible, now, titre) {
   saveLive();
   renderLiveExercises();
   if (!grand) return;
-  /* Thème Opale : on laisse l'onde de validation se jouer à l'écran avant que le minuteur ne le recouvre (0,55 s). */
+  /* On laisse l'onde de validation se jouer à l'écran avant que le minuteur ne le recouvre (0,55 s). */
   const ref = rest, delai = typeof estOpale === "function" && estOpale() && typeof opaleOn === "function" && opaleOn() ? 550 : 0;
   if (!delai) elRestOverlay.classList.remove("hidden");
   else setTimeout(() => { if (rest === ref && !restMinimized) elRestOverlay.classList.remove("hidden"); }, delai);

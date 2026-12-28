@@ -27,7 +27,7 @@ function signalInfos() {
   const u = navigator.userAgent, ios = /(?:iPhone )?OS (\d+)[_.](\d+)/.exec(u), lignes = [
     `Version : ${APP_VERSION}${Natif.estNatif() ? " (app)" : navigator.standalone || matchMedia("(display-mode: standalone)").matches ? " (écran d'accueil)" : " (navigateur)"}`,
     `Appareil : ${/iPhone|iPad/.test(u) ? RegExp.lastMatch + (ios ? ` iOS ${ios[1]}.${ios[2]}` : "") : /Android [\d.]+/.test(u) ? RegExp.lastMatch : "ordinateur"}, écran ${innerWidth} × ${innerHeight}`,
-    `Thème : ${currentTheme()}${matchMedia("(prefers-reduced-motion: reduce)").matches ? ", animations réduites" : ""}${typeof live !== "undefined" && live ? ", séance en cours" : ""}`];
+    `Thème : ${THEME_NOMS[currentTheme()]}${matchMedia("(prefers-reduced-motion: reduce)").matches ? ", animations réduites" : ""}${typeof live !== "undefined" && live ? ", séance en cours" : ""}`];
   const err = signalLire().slice(-5).reverse();
   if (err.length) lignes.push("Erreurs notées :", ...err.map(e => `- ${new Date(e.t).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} ${e.v || ""} ${e.o || ""} ${e.m}${e.n > 1 ? ` (${e.n} fois)` : ""}`));
   return lignes.join("\n");

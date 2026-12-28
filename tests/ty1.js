@@ -6,7 +6,7 @@ const PERMIS = { 'app.js': /const (nomSeance|titreSeul|listeMuscles) =/, 'club.j
 const blanc = m => m.replace(/[^\n]/g, ' ');
 for (const f of [...fs.readdirSync(R + '/js').filter(f => f.endsWith('.js') && f !== 'vue3d-moteur.js').map(f => 'js/' + f), 'sw.js', 'index.html', 'confidentialite.html', 'assistance.html']) {
   const s = fs.readFileSync(path.join(R, f), 'utf8').replace(/<!--[\s\S]*?-->/g, blanc).replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, blanc).replace(/\/\*(?:(?!\*\/)[^\n`])*\*\//g, blanc);
-  s.split('\n').forEach((l, i) => { const x = l.replace(/(^|\s)\/\/.*$/, ''); if (/[—–·]/.test(x) && !(PERMIS[path.basename(f)] || /^$/).test(x)) pb.push(`${f}:${i + 1} ${x.trim().slice(0, 90)}`); });
+  s.split('\n').forEach((l, i) => { const x = l.replace(/(^|\s)\/\/.*$/, ''); if (/[—–·]/.test(x) && !(PERMIS[path.basename(f)] || /^$/).test(x)) pb.push(`${f}:${i + 1} ${x.trim().slice(0, 90)}`); if (/\bOpales?\b|(?:l'|d'|ton |une |la )opale/.test(x)) pb.push(`${f}:${i + 1} ancien nom du thème : ${x.trim().slice(0, 90)}`); });
 }
 fs.readFileSync(R + '/css/style.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^{}]*)\{([^{}]*)\}/g, (m, q, c) => { const e = /letter-spacing\s*:\s*([\d.]+)em/.exec(c); if (/text-transform\s*:\s*uppercase/.test(c) && e && +e[1] >= .04) pb.push('capitales espacées : ' + q.trim().slice(0, 60)); });
 /* 2. L'app, avec un historique à l'ancienne écriture. */

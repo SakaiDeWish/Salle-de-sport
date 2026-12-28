@@ -128,12 +128,12 @@ function volPct() {
   return typeof restVolume === "function" ? restVolume() : 70;
 }
 function restVibrateOn() { return localStorage.getItem(STORAGE_KEYS.restVibrate) !== "0"; }
-/* Cinq thèmes, cinq pierres, Opale par défaut. Les identifiants restent ceux déjà en mémoire
+/* Cinq thèmes, cinq pierres, Labradorite par défaut (identifiant : opale). Les identifiants restent ceux déjà en mémoire
    sur les téléphones, plus vieux que les noms. Citrine se construit SUR Saphir (structure
-   claire), Opale et Onyx SUR Émeraude (structure sombre) : d'où les deux classes sur <html>.
+   claire), Labradorite et Onyx SUR Émeraude (structure sombre) : d'où les deux classes sur <html>.
    Un thème = une pierre + la matière sur laquelle on la pose (voir l'en-tête de css/style.css). */
 const THEMES = ["opale", "gamifie", "epure", "figma", "mono"];
-const THEME_NOMS = { opale: "Opale", gamifie: "Émeraude", epure: "Saphir", figma: "Citrine", mono: "Onyx" };
+const THEME_NOMS = { opale: "Labradorite", gamifie: "Émeraude", epure: "Saphir", figma: "Citrine", mono: "Onyx" };
 const THEME_MATIERES = { opale: "la nuit", gamifie: "le gazon de la piste", epure: "le papier du lapidaire", figma: "le disque de 15 kg", mono: "noir et blanc" };
 const THEME_COULEURS = { gamifie: "#10382a", epure: "#c6d8e6", figma: "#f5c637", mono: "#000000", opale: "#070909" };
 function themeClasses(theme) {
@@ -189,7 +189,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v234";
+const APP_VERSION = "v235";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la

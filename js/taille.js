@@ -82,7 +82,7 @@ const Taille = (() => {
 
   /* Dans l'ordre de --gem-forme, les douze tailles de l'Atelier : brillant, ovale, navette, poire, émeraude, cristal, trillion,
      coussin, princesse, hexagone, rose, écusson ; puis celles des thèmes : carrée à degrés (Émeraude), coussin carré (Saphir),
-     damier (Citrine), chevalière (Onyx). Opale garde le brillant. */
+     damier (Citrine), chevalière (Onyx). Labradorite garde le brillant. */
   const cotes = (n, D) => Array.from({ length: n }, (_, i) => [i * 360 / n, D]);
   const TAILLES = [
     () => brillant(ovale(1, 1)),
