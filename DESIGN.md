@@ -3,7 +3,7 @@ name: Carat
 description: Coach de salle sur téléphone, lu en une seconde entre deux séries. Une pierre par thème, posée sur une matière réelle.
 theme-defaut: opale
 themes:
-  opale:    { nom: "Opale",    matiere: "la nuit",                 fond: "#070909", carte: "#111817", texte: "#f1f6f5", accent: "#a8f0dc", titres: "B612 700" }
+  opale:    { nom: "Labradorite",matiere: "la nuit",                 fond: "#070909", carte: "#111817", texte: "#f1f6f5", accent: "#a8f0dc", titres: "B612 700" }
   gamifie:  { nom: "Émeraude", matiere: "le gazon de la piste",    fond: "#10382a", carte: "#164434", texte: "#f3f7ee", accent: "#ffd75e", titres: "Anton" }
   epure:    { nom: "Saphir",   matiere: "le papier du lapidaire",  fond: "#c6d8e6", carte: "#edf3f6", texte: "#0d2137", accent: "#1b3f94", titres: "Besley 600" }
   figma:    { nom: "Citrine",  matiere: "le disque de 15 kg",      fond: "#f5c637", carte: "#fff1b8", texte: "#17150c", accent: "#17150c", titres: "Archivo élargie 700" }
@@ -28,17 +28,17 @@ Chaque thème est une pierre et la matière sur laquelle on la pose. La matière
 
 Les identifiants enregistrés sur les téléphones (`gymcoach.theme`) sont plus vieux que les noms : ne jamais les renommer.
 
-- **Opale** (`opale`, par défaut) : la nuit. Menthe en aplat pour l'action et ce qui est fait, blanc cassé (`--choisi`) pour l'endroit où l'on est, ambre pour la série. Le dégradé de la pierre (`--opale`, menthe vers lavande) est réservé à ce qui est gagné : étoiles à récupérer, paliers atteints, ton année. Surfaces opaques. Titres en B612, dessinée pour les écrans de cockpit d'Airbus.
+- **Labradorite** (`opale` dans le code, par défaut) : la nuit. Menthe en aplat pour l'action et ce qui est fait, blanc cassé (`--choisi`) pour l'endroit où l'on est, ambre pour la série. Le dégradé de la pierre (`--opale`, menthe vers lavande) est réservé à ce qui est gagné : étoiles à récupérer, paliers atteints, ton année. Surfaces opaques. Titres en B612, dessinée pour les écrans de cockpit d'Airbus.
 - **Émeraude** (`gamifie`) : le vert du gazon de la piste de traîneau, le blanc de ses lignes, le jaune du marquage. Taille émeraude : boutons actifs à pans coupés (`--pans`), rayons de 4 et 6 px.
 - **Saphir** (`epure`, clair) : le papier bleu dans lequel les lapidaires plient leurs pierres, des feuilles blanches posées dessus, l'encre du registre. Taille coussin : rayons de 10 à 16 px. Titres en Clarendon (Besley), la lettre des vieilles étiquettes et des poids.
 - **Citrine** (`figma`, clair, premium) : le jaune du disque de 15 kg (code couleur de l'haltérophilie) et le noir du caoutchouc. Deux couleurs, des formes rondes. Titres en Archivo élargie, comme les lettres moulées.
 - **Onyx** (`mono`, premium) : noir franc (sur un écran OLED, les pixels s'éteignent) et le blanc de la veine. Règle d'état : plein = fait ou actif, contour = en attente, pointillé = hors période. L'écran de repos s'inverse.
 
-Dans `css/style.css`, Émeraude porte les valeurs de départ, Opale et Onyx se posent dessus, Citrine se pose sur Saphir. Les barres, voiles et badges se calculent à partir des variables : un thème ne redéfinit que ses jetons, puis ce qui change vraiment de forme.
+Dans `css/style.css`, Émeraude porte les valeurs de départ, Labradorite et Onyx se posent dessus, Citrine se pose sur Saphir. Les barres, voiles et badges se calculent à partir des variables : un thème ne redéfinit que ses jetons, puis ce qui change vraiment de forme.
 
 ## Colors
 
-- **La grande pierre suit le thème** : couleurs (`--gem-1/2/3`, `--gem-core`), matière (`--gem-matiere` : 0 cristal, 1 opale, 2 onyx, 3 émeraude, 4 diamant) et taille (`--gem-forme`, seize tailles dans `js/taille.js`), sauf teinte choisie dans l'Atelier. Son éclat vient du trajet de la lumière, jamais d'un halo ou d'un filtre de couleur ajouté.
+- **La grande pierre suit le thème** : couleurs (`--gem-1/2/3`, `--gem-core`), matière (`--gem-matiere` : 0 cristal, 1 labradorite, 2 onyx, 3 émeraude, 4 diamant) et taille (`--gem-forme`, seize tailles dans `js/taille.js`), sauf teinte choisie dans l'Atelier. Son éclat vient du trajet de la lumière, jamais d'un halo ou d'un filtre de couleur ajouté.
 - **Types de séance** (`--t-*`) : sept teintes par thème, validées sur la carte de ce thème (clarté, chroma, daltonisme, contraste). La couleur ne porte jamais l'info seule.
 - **Contrastes** : texte, texte discret, accent, validation, attention et danger à 4,5:1 au moins sur le fond, la carte et la carte douce de chaque thème.
 - Un accent en aplat. Le seul dégradé de l'app est `--opale`, et il veut dire « gagné ».

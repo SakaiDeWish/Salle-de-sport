@@ -399,7 +399,7 @@ function dessineAccueil(next, exemple, [pierre, gsVrai]) {
       </div>` : ""}
     </section>
     ${exemple ? exempleTete() : ""}
-    <!-- Hero du thème Opale : joyau + trois colonnes. Invisible dans les autres thèmes. -->
+    <!-- Hero de l'accueil : joyau + trois colonnes. -->
     <section class="op-hero"${defisHaut ? " data-defis" : ""}${exemple ? ' data-exemple aria-label="Ton accueil, encore vide"' : ' aria-label="Résumé de ton entraînement"'}>
       <div class="op-gem op-gem-hero" style="--poli:${pierre.poli.toFixed(4)}" aria-hidden="true">${pierreAuraHtml(pierre, gsVrai)}</div>
       ${pierreLigneHtml(pierre, gsVrai)}

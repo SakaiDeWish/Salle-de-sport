@@ -1,6 +1,6 @@
 /* =========================================================
    Carat. Une pierre par thème, chacune posée sur une matière réelle :
-   Opale (la nuit), Émeraude (le gazon de la piste de traîneau), Saphir (le
+   Labradorite (la nuit), Émeraude (le gazon de la piste de traîneau), Saphir (le
    papier bleu des lapidaires), Citrine (le disque de 15 kg), Onyx (noir franc).
    Les identifiants gardés en mémoire sont plus vieux que ces noms :
    gamifie = Émeraude, epure = Saphir, figma = Citrine, mono = Onyx.
@@ -9,7 +9,7 @@
 /* =========================================================
    ÉMERAUDE : le vert du gazon, le blanc de ses lignes, le jaune du marquage.
    Ce sont aussi les valeurs de départ : les autres thèmes redéfinissent
-   ce qui change. Les accents sont des aplats, sauf dans Opale.
+   ce qui change. Les accents sont des aplats, sauf dans Labradorite.
    ========================================================= */
 :root, .theme-gamifie {
   --fs-label: 0.75rem;      /* plancher des libellés : 12 px */
@@ -4648,7 +4648,7 @@ body.intro-on .view.active { opacity: 0; }
 .set-card .set-row:has(.seg-mini) { flex-direction: column; align-items: stretch; gap: 8px; }
 .set-card .set-row:has(.seg-mini) .seg-mini { justify-content: flex-start; }
 
-/* Cases à cocher d'Opale : fond sombre au repos, menthe cochée (plus de carré blanc). */
+/* Cases à cocher de Labradorite : fond sombre au repos, menthe cochée (plus de carré blanc). */
 .theme-opale input[type="checkbox"] {
   -webkit-appearance: none; appearance: none; flex: none; width: 26px; height: 26px; min-width: 26px; min-height: 26px;
   max-width: 26px; padding: 0; border-radius: 9px; margin: 0;
@@ -4708,7 +4708,7 @@ body.intro-on .view.active { opacity: 0; }
 .view.active { animation-duration: calc(0.62s * var(--vit, 1.45)); animation-timing-function: var(--amorti); }
 .view.partant { animation-duration: calc(0.28s * var(--vit, 1.45)); }
 
-/* Cascade d'entrée pour tous les thèmes (Opale garde la sienne, avec le flou). */
+/* Cascade d'entrée pour tous les thèmes (Labradorite garde la sienne, avec le flou). */
 .view.active > :not(.hidden):not(section):not(#home-content), .view.active #home-content > * {
   animation: cascade-douce calc(0.7s * var(--vit, 1.45)) var(--amorti) backwards;
   animation-delay: calc(var(--i, 0) * 55ms * var(--vit, 1.45));
@@ -4751,7 +4751,7 @@ body.intro-on .view.active { opacity: 0; }
 .tab.active .icon, .tab.active svg { animation-duration: calc(0.7s * var(--vit, 1.45)); }
 .reordering > .live-ex, .reordering > .ss-group { transition-duration: calc(0.38s * var(--vit, 1.45)), 0.25s, 0.25s, 0.25s; }
 
-/* Opale */
+/* Labradorite */
 @media (max-width: 760px) {
   .theme-opale .nav-pill { transition: transform calc(0.7s * var(--vit, 1.45)) var(--ressort-doux), width calc(0.75s * var(--vit, 1.45)) var(--ressort-doux), height 0.3s ease; }
   .theme-opale .opale-menu { animation-duration: calc(0.55s * var(--vit, 1.45)); }
@@ -4921,6 +4921,7 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
 .at-scene { margin: 26px 0 34px; }
 .at-taille { margin: 10px 0 0; text-align: center; font-size: 0.85rem; color: var(--text-soft); }
 .op-gem-atelier { width: 150px; height: 150px; }
+html:root .op-gem-atelier::after { display: none; }      /* son ombre tombait sur le nom de la taille */
 .at-solde { color: var(--text-soft); font-size: 0.9rem; }
 .at-solde b { color: var(--accent); font-weight: 700; margin-left: 4px; font-variant-numeric: tabular-nums; }
 .at-nuancier { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; width: 100%; max-width: 380px; margin: 18px 0 22px; }
@@ -5019,7 +5020,7 @@ body.atelier-ouvert .sheet { z-index: 400; }
    LES FONCTIONS D'OPALE DANS TOUS LES THÈMES
    L'opale interactive, le ciel, la constellation, les défis, l'atelier, les jalons, le menu « + »,
    la barre à trois onglets et la saisie en pilules existent maintenant partout. Chaque thème leur donne
-   ses couleurs par des variables ; Opale garde ses propres règles (plus haut), inchangées.
+   ses couleurs par des variables ; Labradorite garde ses propres règles (plus haut), inchangées.
    ========================================================= */
 :root, .theme-gamifie {
   --gem-1: #1fb877; --gem-2: #0a6b49; --gem-3: #ffd75e; --gem-core: #052418; --gem-matiere: 3; --gem-forme: 12;
@@ -6989,7 +6990,7 @@ body.ci-ouvert { overflow: hidden; }
 /* Un titre s'écrit d'une seule encre, son point compris ; un numéro de séance est plein, pas en contour. */
 :root:not(.theme-opale) .display .accent { color: inherit; }
 :root:not(.theme-opale) .day-num { color: var(--text); -webkit-text-stroke: 0; }
-/* « Séance en cours » tient sur une ligne, comme dans Opale. */
+/* « Séance en cours » tient sur une ligne, comme dans Labradorite. */
 .live-minibar { white-space: nowrap; max-width: calc(100vw - 24px); }
 /* Le programme est une feuille posée sur le fond, ses séances des encarts dans cette feuille. */
 .theme-epure .prog-folder { background: var(--card); }
@@ -7007,7 +7008,7 @@ body.ci-ouvert { overflow: hidden; }
 /* Cartes mises en avant : une bordure suffit, pas de voile dégradé dans le fond. */
 :is(.warmup-band, .home-cta) { background: var(--card); }
 .home-cta:active { background: var(--card-hover); }
-/* Les objets du club sont moulés aux couleurs d'Opale : ailleurs ils passent en plâtre, comme les mannequins,
+/* Les objets du club sont moulés aux couleurs de Labradorite : ailleurs ils passent en plâtre, comme les mannequins,
    et leur ombre se fond avant le bord de l'image. */
 :root:not(.theme-opale) .cl-objet { filter: grayscale(1); -webkit-mask: radial-gradient(closest-side, #000 74%, transparent); mask: radial-gradient(closest-side, #000 74%, transparent); }
 :root:not(.theme-opale) .cl-onglet.active .cl-objet { filter: grayscale(1) contrast(1.12); }

@@ -10,7 +10,7 @@ const crCle = () => { try { return localStorage.getItem(CREATEUR_CLE) || ""; } c
 let crDonnees = null, crOuvert = null;
 
 /* Exemples de l'aperçu : en mémoire, rien n'est envoyé ni gardé. */
-const crExemples = () => { const h = 36e5, t = Date.now(), v = "Version : v198 (écran d'accueil)\nAppareil : iPhone iOS 19.1, écran 390 × 844\nThème : opale", b = (id, etat, il, ecran, texte, proposition = null, mot = "") => ({ id, etat, date: t - il * h, maj: t - il * h, ecran, texte, infos: v, version: "v198", proposition, mot }); return [
+const crExemples = () => { const h = 36e5, t = Date.now(), v = "Version : v198 (écran d'accueil)\nAppareil : iPhone iOS 19.1, écran 390 × 844\nThème : Labradorite", b = (id, etat, il, ecran, texte, proposition = null, mot = "") => ({ id, etat, date: t - il * h, maj: t - il * h, ecran, texte, infos: v, version: "v198", proposition, mot }); return [
   b("ex1", "propose", 5, "Séance", "Quand je valide ma troisième série, le chrono de repos ne démarre pas.", { cause: "Le temps de repos de l'exercice était vide. L'app attendait un nombre et s'arrêtait là.", correction: "Sans temps choisi, l'app prend 90 secondes.", touche: "Le chrono de repos, dans la séance et en plein écran.", verifie: "Repos vide, repos choisi, superset : les trois démarrent. Toute la vérification de l'app est passée." }),
   b("ex2", "nouveau", 2, "Suivi", "Le poids du 12 s'affiche en double sur la courbe."),
   b("ex3", "enligne", 70, "Programme", "Impossible de renommer une séance avec un accent.", { cause: "Les accents étaient refusés à l'enregistrement.", correction: "Tous les caractères sont acceptés.", touche: "Le nom des séances.", verifie: "" })]; };

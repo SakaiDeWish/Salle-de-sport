@@ -1,5 +1,5 @@
-/* Carat — le monde de l'opale : ciel de l'heure, lune du streak, atelier de teintes,
-   sons doux, aurore des records et défis de la semaine. Thème Opale uniquement. */
+/* Carat — le monde de la pierre : ciel de l'heure, lune du streak, atelier de teintes,
+   sons doux, aurore des records et défis de la semaine. Tous les thèmes. */
 
 /* ---------- 1. Le ciel suit l'heure ---------- */
 const CIELS = {
@@ -86,7 +86,7 @@ function monteLune() {
   stat.appendChild(b);
 }
 
-/* ---------- 4. Atelier : choisir la teinte de l'opale avec ses étoiles ---------- */
+/* ---------- 4. Atelier : choisir la teinte de la pierre avec ses étoiles ---------- */
 const TEINTES = [
   { id: "opale",    nom: "Classique", cout: 0 },
   { id: "saphir",   nom: "Saphir",    cout: 3, forme: 1, taille: "Taille ovale", c: ["#3d7bff", "#35c3ff", "#9ab4ff", "#0b1d4d"] },

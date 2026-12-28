@@ -1,10 +1,10 @@
-/* Carat — animations du thème « Opale ».
+/* Carat — animations du thème « Labradorite » (identifiant interne : opale, gardé pour ne pas perdre le réglage de chacun).
    Une seule idée, déclinée partout : la lumière. Elle arrive en cascade, elle
    glisse d'un onglet à l'autre, elle suit le doigt, elle onde quand on valide,
    elle respire pendant le repos. Rien ne bouge sans raison, et tout s'éteint si
-   le thème n'est pas Opale ou si l'appareil demande de réduire les animations. */
+   le thème n'est pas Labradorite ou si l'appareil demande de réduire les animations. */
 const opaleOn = () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-/* Les fonctions nées avec Opale (opale interactive, ciel, défis, atelier, jalons, sons) sont
+/* Les fonctions nées avec ce thème (opale interactive, ciel, défis, atelier, jalons, sons) sont
    disponibles dans TOUS les thèmes : seul leur habillage change, via des variables CSS. */
 const opaleThemeActif = () => true;
 const estOpale = () => document.documentElement.classList.contains("theme-opale");
@@ -173,7 +173,7 @@ if (localStorage.getItem(OPALE_TILT_CLE) === "1" && !(typeof DeviceOrientationEv
   menu.className = "opale-menu hidden";
   menu.setAttribute("role", "menu");
   const ITEMS = [["ajouter", "plus", "Ajouter un exercice"], ["sport", "swap", "J'ai fait un autre sport"],
-                 ["bibliotheque", "book", "Bibliothèque"], ["nutrition", "apple", "Nutrition"], ["defis", "target", "Défis"], ["atelier", "gem", "Atelier de l'opale"],
+                 ["bibliotheque", "book", "Bibliothèque"], ["nutrition", "apple", "Nutrition"], ["defis", "target", "Défis"], ["atelier", "gem", "Atelier de la pierre"],
                  ["vacances", "sun", "Mode vacances"], ["decouvrir", "bulb", "Découvrir Carat"]];
   const item = (attr, ic, lab) => `<button type="button" role="menuitem" ${attr}>${icon(ic)}<span>${lab}</span></button>`;
   /* Le libellé du mode vacances suit son état : on reconstruit le menu à chaque ouverture. */
