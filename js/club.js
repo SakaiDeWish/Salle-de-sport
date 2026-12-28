@@ -159,7 +159,9 @@ const ClubDemo = (function () {
   };
 })();
 let Club = ClubDemo;                                                       // js/club-serveur.js le remplace par le vrai quand il répond
-const clubOuvert = () => !Club.demo || !Natif.estNatif();
+/* Dans l'app de l'App Store, pas de membres inventés : sans compte, l'onglet montre une porte d'entrée (clubPorte). */
+const clubFerme = () => Club.demo && Natif.estNatif();
+const clubOuvert = () => !clubFerme() || (typeof comptePossible === "function" && comptePossible());
 document.documentElement.toggleAttribute("data-sans-club", !clubOuvert());          // attribut : changer de thème réécrit les classes
 
 /* ---------- L'écran ---------- */
@@ -328,8 +330,15 @@ function clubPlaces(v) { v.querySelectorAll("[data-rang]").forEach(z => { z.scro
 /* « Tout voir » et la recherche prennent tout l'écran : l'en-tête et les objets s'effacent. */
 const clubSous = () => !clubVue.cherche.trim() && clubVue.onglet === "programmes" && !!clubVue.cat;
 function clubMode(v) { v.classList.toggle("sous", clubSous()); v.classList.toggle("cherche", !!clubVue.cherche.trim()); }
+const clubPorte = () => `<div class="cl-tete"><h1 class="display">Le club<span class="accent">.</span></h1></div>
+    <p class="cl-porte-mot">S'entraîner avec les autres, sans se comparer à des inconnus.</p>
+    <ul class="cl-porte">${[["programmes", "Des programmes à prendre", "Notés et commentés par ceux qui les suivent"], ["fil", "Le fil de tes amis", "Leurs séances, leurs photos, leurs records"], ["classement", "Un classement entre amis", "Les carats, la force, la semaine"]].map(([k, n, t]) =>
+      `<li><span class="cl-objet" style="background-image:url(images/club/onglet-${k}.webp)"></span><span><strong>${n}</strong><small>${t}</small></span></li>`).join("")}</ul>
+    ${compteSession() ? `<p class="cl-porte-note" role="status">${navigator.onLine ? "Le club s'ouvre…" : "Pas de réseau. Le club s'ouvrira dès qu'il revient."}</p>` : `<button type="button" class="btn btn-primary btn-lg cl-large" data-compte="ouvrir">Me connecter pour entrer</button>`}
+    <p class="cl-porte-note">Un e-mail suffit, il n'est jamais montré. Dès 15 ans. <a href="assistance.html#club" target="_blank" rel="noopener">Les règles du club</a></p>`;
 function renderClub() {
   const v = document.getElementById("club-contenu"); if (!v) return;
+  if (clubFerme()) { v.classList.remove("sous", "cherche"); v.innerHTML = clubPorte(); return; }
   const e = clubEtat();
   v.innerHTML = `<div class="cl-tete cl-barre rang-loupe${clubVue.cherche ? " ouverte" : ""}"><h1 class="display">Le club<span class="accent">.</span></h1>
       ${loupeHtml("cl-cherche", "Pseudo, salle ou programme", "Chercher dans le club", clubVue.cherche, `maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"`)}
@@ -450,7 +459,7 @@ function clubProfil() {
       <h3 class="cl-bloques-titre">Qui peut voir</h3>${[["records", "Mes records"], ["programme", "Mon programme"], ["salle", "Ma salle"]].map(([k, n]) => `<label class="cl-voit"><span>${n}</span><select name="voit-${k}" class="set-select">${CLUB_VOIT.map(([v, t]) => `<option value="${v}"${e.voit[k] === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>`).join("")}`}
       <label class="set-row set-check"><span class="set-lab">Apparaître au classement<span class="set-sub">Ton pseudo, tes carats et tes séances</span></span><input type="checkbox" name="rang"${e.rang ? " checked" : ""}></label>
       <label class="set-row set-check"><span class="set-lab">Profil privé<span class="set-sub">Seules les personnes que tu acceptes voient ton fil</span></span><input type="checkbox" name="prive"${e.prive ? " checked" : ""}></label>
-      ${neuf ? `<label class="set-row set-check"><span class="set-lab">J'ai 15 ans ou plus, et je respecte les règles<span class="set-sub">Pas de nudité, pas d'insultes, pas de produits dopants, et seulement tes propres photos</span></span><input type="checkbox" class="coche" name="regles"></label>` : ""}
+      ${neuf ? `<label class="set-row set-check"><span class="set-lab">J'ai 15 ans ou plus, et je respecte les règles<span class="set-sub">Pas de nudité, pas d'insultes, pas de produits dopants, et seulement tes propres photos. Un abus, et c'est l'exclusion. <a href="assistance.html#club" target="_blank" rel="noopener">Tout lire</a></span></span><input type="checkbox" class="coche" name="regles"></label>` : ""}
       <p class="part-etat" id="cl-etat" role="status"></p>
       <button type="submit" class="btn btn-primary cl-large">${neuf ? "Rejoindre" : "Enregistrer"}</button></form>
       ${e.bloques.length ? `<h3 class="cl-bloques-titre">Personnes bloquées</h3><ul class="cl-gens">${e.bloques.map(n => `<li><strong>${esc(n)}</strong><button type="button" class="cl-suivre" data-cl="debloquer" data-nom="${esc(n)}">Débloquer</button></li>`).join("")}</ul>` : ""}
@@ -580,8 +589,9 @@ async function clubTente(f, form) {
   try { await f(); return true; } catch (e) { const t = clubMotErreur(e.mot), z = form && document.getElementById("cl-etat"); if (z) z.textContent = t; else toast(t, 3500); return false; } finally { if (b) b.disabled = false; }
 }
 async function clubInvite() {
-  const url = location.origin + location.pathname, text = `Rejoins-moi sur Carat${clubEtat().pseudo ? `. Mon pseudo : ${clubEtat().pseudo}` : ""}.`;
-  try { if (navigator.share) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); toast("Invitation copiée.", 2500); } } catch (e) { if (e.name !== "AbortError") toast("Le partage n'a pas abouti.", 3000); }
+  const url = Natif.estNatif() ? PARTAGE_SITE : location.origin + location.pathname, text = `Rejoins-moi sur Carat${clubEtat().pseudo ? `. Mon pseudo : ${clubEtat().pseudo}` : ""}.`;
+  if (await Natif.partagerLien({ title: "Inviter sur Carat", text, url }) !== null) return;
+  try { await navigator.clipboard.writeText(`${text} ${url}`); toast("Invitation copiée.", 2500); } catch { toast("Le partage n'a pas abouti.", 3000); }
 }
 document.getElementById("modal-content").addEventListener("submit", async e => {
   const f = e.target, dit = t => { document.getElementById("cl-etat").textContent = t; };

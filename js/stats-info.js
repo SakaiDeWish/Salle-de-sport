@@ -73,8 +73,8 @@ const STAT_INFO = {
     nom: "Streak",
     quoi: "Le nombre de semaines d'affilée où tu as atteint ton objectif.",
     calcul: "= semaines consécutives validées, en remontant depuis aujourd'hui",
-    sert: "La semaine en cours ne compte que si elle est déjà validée : le streak ne se casse donc pas un lundi matin. C'est l'indicateur d'assiduité le plus parlant.",
-    exemple: "Un streak de 6 veut dire six semaines de suite à l'objectif. Une semaine ratée le remet à zéro, pas les précédentes."
+    sert: "La semaine en cours ne compte que si elle est déjà validée : ta série ne se casse donc pas un lundi matin. C'est l'indicateur d'assiduité le plus parlant.",
+    exemple: "Une série de 6 veut dire six semaines de suite à l'objectif. Une semaine ratée le remet à zéro, pas les précédentes."
   },
   carats: {
     nom: "Carats",

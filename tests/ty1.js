@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), { ouvrir } = require('./lib.js
 /* 1. Le code : hors commentaires et expressions de lecture (elles acceptent ces signes dans ce qu'on importe). */
 const PERMIS = { 'app.js': /const (nomSeance|titreSeul|listeMuscles) =/, 'club.js': /···/, 'conseils.js': /fourchette =/, 'depuis-seances.js': /listeMuscles\(/, 'programs.js': /listeMuscles\(/, 'workout.js': /listeMuscles\(|\.match\(/, 'plein-ecran.js': /\.exec\(/, 'import-programme.js': /_RE\b|_MOTIF|_NU|SPLIT_MOTS|\.replace\(|\.match\(/ };
 const blanc = m => m.replace(/[^\n]/g, ' ');
-for (const f of [...fs.readdirSync(R + '/js').filter(f => f.endsWith('.js') && f !== 'vue3d-moteur.js').map(f => 'js/' + f), 'sw.js', 'index.html', 'confidentialite.html']) {
+for (const f of [...fs.readdirSync(R + '/js').filter(f => f.endsWith('.js') && f !== 'vue3d-moteur.js').map(f => 'js/' + f), 'sw.js', 'index.html', 'confidentialite.html', 'assistance.html']) {
   const s = fs.readFileSync(path.join(R, f), 'utf8').replace(/<!--[\s\S]*?-->/g, blanc).replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, blanc).replace(/\/\*(?:(?!\*\/)[^\n`])*\*\//g, blanc);
   s.split('\n').forEach((l, i) => { const x = l.replace(/(^|\s)\/\/.*$/, ''); if (/[—–·]/.test(x) && !(PERMIS[path.basename(f)] || /^$/).test(x)) pb.push(`${f}:${i + 1} ${x.trim().slice(0, 90)}`); });
 }

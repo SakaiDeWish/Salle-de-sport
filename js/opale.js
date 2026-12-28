@@ -94,7 +94,7 @@ function opaleValidation(cb) {
 
 /* ---------- 6. Lueur qui suit le doigt ---------- */
 (function () {
-  const SEL = ".card, .ex-card, .btn-ghost, .chip";
+  const SEL = ".card, .btn-ghost, .chip";
   let actif = null, minuteur = null;
   const pose = e => {
     if (!opaleOn()) return;
@@ -200,7 +200,7 @@ if (localStorage.getItem(OPALE_TILT_CLE) === "1" && !(typeof DeviceOrientationEv
   /* « Ajouter un exercice » et « Défis » s'ouvrent en pleine page, sans onglet à elles : la croix ramène à l'écran d'avant. */
   const pages = ["ajouter", "defis"].map(v => document.getElementById("view-" + v)); let avant = "accueil";
   const surPage = () => pages.some(p => p.classList.contains("active") && !p.classList.contains("as-panel"));
-  const croix = () => { const f = !!fiche() || surPage(); bouton.classList.toggle("croix", f); bouton.setAttribute("aria-label", f ? "Fermer la fenêtre" : "Plus d'écrans"); };
+  const croix = () => { const f = !!fiche() || surPage(); bouton.classList.toggle("croix", f); bouton.classList.toggle("page", f && !fiche()); bouton.setAttribute("aria-label", f ? "Fermer la fenêtre" : "Plus d'écrans"); };
   [...fiches, ...pages].forEach(f => new MutationObserver(croix).observe(f, { attributes: true, attributeFilter: ["class"] }));
   bouton.addEventListener("click", e => {
     e.stopPropagation();
@@ -239,6 +239,14 @@ if (localStorage.getItem(OPALE_TILT_CLE) === "1" && !(typeof DeviceOrientationEv
   /* composedPath : un clic sur une entrée remplacée entre-temps (sous-menu) reste « dans » le menu. */
   document.addEventListener("click", e => { if (!e.composedPath().includes(menu) && e.target !== bouton) ferme(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") ferme(); });
+  /* « + » et Réglages flottent sur l'écran : ils s'effacent quand on descend, pour ne rien recouvrir, et reviennent quand on remonte. */
+  let repere = 0;                                          // un attribut, pas une classe : js/pierre.js redessine tout quand les classes de <html> changent
+  window.addEventListener("scroll", () => {
+    const y = window.scrollY, d = y - repere, fin = defileur().scrollHeight - innerHeight - y < 40;     // tout en bas, le rebond d'iOS n'est pas une remontée
+    if (y < 60) { document.documentElement.removeAttribute("data-haut-cache"); repere = y; return; }
+    if (Math.abs(d) < 14 || (d < 0 && fin)) return;
+    repere = y; document.documentElement.toggleAttribute("data-haut-cache", d > 0); if (d > 0) ferme();
+  }, { passive: true });
 })();
 
 /* ---------- Jalons : un badge, un écran ---------- */

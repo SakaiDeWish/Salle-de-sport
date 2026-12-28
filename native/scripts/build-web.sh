@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 W="${CARAT_WWW:-native/www}"          # les tests fabriquent le paquet dans un dossier à eux
 rm -rf "$W" && mkdir -p "$W"
-cp index.html manifest.webmanifest icon.svg confidentialite.html "$W/"
+cp index.html manifest.webmanifest icon.svg confidentialite.html assistance.html "$W/"
 cp -R css js "$W/"
 cp -R fonts 3d images "$W/"
 cp icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png "$W/"

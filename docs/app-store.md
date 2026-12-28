@@ -1,13 +1,21 @@
-# Fiche App Store — Carat
+# Fiche App Store : Carat
 
 À relire et adapter. Les limites de caractères sont celles d'App Store Connect (à confirmer au moment de la saisie).
+
+## Ce qu'il reste à faire, dans l'ordre
+1. Créer le compte Apple Developer (99 $ par an).
+2. Vérifier le nom « Carat : Carnet de muscu » : App Store, puis INPI et EUIPO, classes 9 et 41.
+3. Choisir l'identifiant définitif de l'app (aujourd'hui `fr.gymcoach.app`) et le changer aux trois endroits indiqués plus bas.
+4. Créer l'app dans App Store Connect, signer le contrat « Applications payantes » (sans lui, les abonnements ne se chargent pas), puis créer les deux abonnements.
+5. Construire l'app (`native/README.md`), l'envoyer dans TestFlight, essayer sur un vrai iPhone : achat en bac à sable, notification de fin de repos, photos, VoiceOver.
+6. Remplir la fiche avec les textes ci-dessous, puis envoyer en validation.
 
 ## Identité
 - **Nom** (30 car. max) : `Carat : Carnet de muscu` (« Carat » seul est déjà porté par une app d'images par IA ; sous l'icône, le nom affiché reste « Carat »)
 - **Sous-titre** (30 car.) : `Polis ta force à chaque séance`
 - **Catégorie principale** : Forme et santé · **secondaire** : Sports
 - **Langue** : français (France)
-- **Identifiant de l'app** : `fr.gymcoach.app` (ancien nom de l'app ; invisible sur l'App Store mais définitif une fois l'app créée : à choisir juste avant, dans `native/capacitor.config.json` et les projets iOS et Android)
+- **Identifiant de l'app** : `fr.gymcoach.app` (ancien nom de l'app ; invisible sur l'App Store mais définitif une fois l'app créée : à choisir juste avant ; par exemple un identifiant avec « carat ». À changer dans `native/capacitor.config.json`, dans `PRODUCT_BUNDLE_IDENTIFIER` du projet Xcode et dans le projet Android)
 
 ## Texte promotionnel (170 car.)
 Tu es ta propre pierre. Brute au départ, elle se polit facette par facette à chaque séance. Programme, repos à la seconde, 205 exercices en 3D : à toi de briller.
@@ -43,8 +51,19 @@ PROGRESSION
 • Ton bilan de fin d'année, une étape par chiffre
 • Calendrier, historique de chaque série, notes et récapitulatif de séance
 
+SANS POIDS AUSSI
+• Circuits au poids du corps, chronométrés pour toi
+• Figures de street workout, étape par étape : muscle-up, front lever, planche
+
+LE CLUB (facultatif)
+• Des programmes proposés par les membres, notés et commentés
+• Le fil de tes amis et un classement entre vous
+• Signalement et blocage en deux touchers
+
 TES DONNÉES T'APPARTIENNENT
-• Aucun compte, aucune publicité. Sauvegarde et restauration en un geste.
+• Aucun compte obligatoire, aucune publicité, aucun traceur
+• Un compte facultatif garde tout en ligne et te suit d'un téléphone à l'autre
+• Importe tes séances depuis Strong ou Hevy, exporte ta sauvegarde en un geste
 
 PREMIUM (optionnel)
 • Les 205 exercices en 3D
@@ -53,6 +72,10 @@ PREMIUM (optionnel)
 • Mode plein écran, voix du décompte, mode vacances
 • Photos de progression et mensurations
 • Programmes illimités, thèmes et pierres exclusifs, accueil personnalisé, export CSV
+
+Deux abonnements : 4,99 € par mois ou 39,99 € par an, avec 7 jours gratuits la première fois. Le paiement est débité sur ton compte Apple. L'abonnement se renouvelle tout seul, sauf résiliation au moins 24 heures avant la fin de la période, dans les réglages de ton compte Apple.
+Conditions d'utilisation : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Confidentialité : https://sakaidewish.github.io/Salle-de-sport/confidentialite.html
 
 Carat est un outil de suivi, pas un avis médical. Consulte un professionnel de santé en cas de doute.
 
@@ -69,10 +92,17 @@ Lancement sur iPhone seul (décidé en v180). Pour ajouter l'iPad plus tard : `T
 
 ## URL
 - **Politique de confidentialité** : `https://sakaidewish.github.io/Salle-de-sport/confidentialite.html`
-- **Assistance** : à renseigner (page ou adresse e-mail).
+- **Assistance** : `https://sakaidewish.github.io/Salle-de-sport/assistance.html` (aide, règles du club, contact)
 
 ## Classification d'âge
-Si le club est ouvert dans l'app publiée : déclare les contenus publiés par les membres, avec filtre, signalement et blocage. L'âge minimum montera sans doute (à lire dans le questionnaire d'App Store Connect). Pour le reste, réponds « Non », sauf mention médicale/santé : « Conseils médicaux ou de santé » → « Non » (l'app ne donne pas de conseil médical, seulement des repères d'entraînement et un avertissement).
+- Contenu créé par les membres : **Oui** (club : photos, commentaires, programmes), avec filtre des mots, signalement, blocage et masquage automatique après trois signalements. L'âge minimum vient du questionnaire ; l'app demande 15 ans pour créer un compte.
+- Le reste : **Non**. « Conseils médicaux ou de santé » : Non (repères d'entraînement et avertissement, aucun conseil médical).
+
+### Ce qu'Apple exige pour un club (règle 1.2)
+- Règles acceptées avant d'entrer, tolérance zéro : fait (`js/club.js`, `assistance.html#club`).
+- Signaler un contenu, bloquer une personne : fait.
+- Une adresse de contact visible : fait.
+- **À tenir par toi** : relire chaque signalement en moins de 24 heures. La liste est dans le club, bouton « signalements à relire », visible avec ton compte.
 
 ## Confidentialité de l'app (étiquettes « nutrition »)
 - **Collecte de données**, seulement si la personne crée un compte : adresse e-mail, santé et forme, contenu utilisateur (notes, photos si l'option est activée, publications du club), identifiant. Toutes « liées à toi », usage « fonctionnement de l'app ».
@@ -80,7 +110,9 @@ Si le club est ouvert dans l'app publiée : déclare les contenus publiés par l
 - Si tu ajoutes Apple Santé : déclarer l'accès à HealthKit et l'usage (affichage dans l'app, pas de partage).
 
 ## Notes pour l'équipe de validation
-- Compte facultatif : tout se teste sans identifiant. Suppression du compte dans Réglages, Compte. Avant l'envoi : activer « Se connecter avec Apple », exigé dès que Google est proposé.
+- Compte facultatif : tout se teste sans identifiant, sauf le club. Pour le club, la connexion se fait par un code envoyé par e-mail : l'équipe d'Apple peut utiliser sa propre adresse. Suppression du compte dans Réglages, Compte et sauvegarde.
+- Dans l'app iPhone, seule la connexion par e-mail est proposée (Google reste sur le site) : « Se connecter avec Apple » n'est donc pas exigé (règle 4.8). Il le deviendrait si Google était ajouté dans l'app.
+- Aucun membre inventé dans l'app iPhone : sans compte, l'onglet Club montre une page d'entrée.
 - Le premium est un abonnement auto-renouvelable (voir ci-dessous) ; « Restaurer mon achat » est dans la fenêtre Premium.
 - Fonctions natives utilisées : retour haptique à la validation d'une série, notifications locales de fin de repos, copie de secours des données dans les fichiers de l'app, appareil photo (photos de progression, import d'un programme papier).
 - Tout fonctionne hors ligne, vue 3D comprise : les modèles sont embarqués.
@@ -88,19 +120,17 @@ Si le club est ouvert dans l'app publiée : déclare les contenus publiés par l
 ## Achats intégrés (à créer dans App Store Connect)
 Apple Pay ne peut pas servir ici : pour débloquer des options dans l'app, Apple impose l'achat intégré (règle 3.1.1). Le paiement par Stripe (`js/paiement.js`) ne concerne que le site et s'efface dans l'app native.
 
-| Référence | Type | Durée | Prix indicatif |
-|---|---|---|---|
-| `gymcoach.premium.mensuel` | Abonnement auto-renouvelable | 1 mois | 4,99 € (bienvenue : 2,99 € le 1er mois) |
-| `gymcoach.premium.annuel` | Abonnement auto-renouvelable | 1 an | 39,99 € (−33 % face au mensuel ; bienvenue : 23,99 € la 1re année) |
-| `gymcoach.premium.vie` | Non consommable | — | à tester |
+Le code est prêt (`js/achats.js`, StoreKit 2 par l'extension `@capgo/native-purchases`). Il lit les prix dans la monnaie du compte Apple, l'état de l'abonnement, les résiliations et les remboursements. Il ne manque que les deux produits, dans un même groupe d'abonnements :
 
-Ces prix sont ceux affichés par l'app (`PREMIUM_PLANS`, js/premium.js) tant que la boutique ne fournit pas les siens via `Facturation.catalogue`.
+| Identifiant du produit | Durée | Prix | Offre de lancement |
+|---|---|---|---|
+| `carat.premium.annuel` | 1 an | 39,99 € | 7 jours gratuits |
+| `carat.premium.mensuel` | 1 mois | 4,99 € | 7 jours gratuits |
+
+Les identifiants doivent être exactement ceux-là (ou changer `ACHATS_IDS` dans `js/achats.js`). Place l'annuel et le mensuel au même niveau du groupe.
 
 ### Essai gratuit et offre de bienvenue
-L'app propose : **7 jours gratuits**, puis la **1re période remisée d'environ 40 %** (offre de bienvenue, une seule fois), puis le prix normal. Un réabonnement se fait toujours au prix normal.
-- **Google Play** : une même offre peut enchaîner plusieurs phases (7 jours gratuits, puis 1re période remisée), réservée aux nouveaux abonnés.
-- **App Store** : une seule « offre de lancement » (introductory offer) par groupe d'abonnements et par client. Elle est soit un essai gratuit, soit un prix réduit, pas les deux à la suite. À trancher dans App Store Connect : soit l'essai de 7 jours comme offre de lancement et la remise de bienvenue par une offre promotionnelle ou un code d'offre, soit la remise seule (sans essai). Vérifier les règles en vigueur au moment de la configuration.
-- Le parcours de bienvenue montre l'offre (comparatif gratuit / premium, formules, essai), et la page Premium la reprend.
+Apple n'accepte qu'une offre de lancement par groupe et par client : essai gratuit ou prix réduit, pas les deux. Choix fait pour l'app iPhone : **7 jours gratuits**, puis le prix normal. La remise de bienvenue (23,99 € la 1re année, 2,99 € le 1er mois) reste réservée au site.
 
 ### Réservé au premium
 Vue 3D (sauf 10 exercices, `VUE3D_GRATUITS`), analyses avancées, programmes au-delà de 2, thèmes Citrine / Onyx, pierres exclusives, export CSV, mode vacances, voix du décompte, mensurations, photos de progression, mode plein écran de l'exercice, accueil personnalisé.

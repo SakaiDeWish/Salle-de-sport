@@ -575,7 +575,7 @@ const EXERCISES = [
     niveau: "intermediaire",
     type: "poly",
     muscles: "Quadriceps, fessiers, ischios, gainage",
-    description: "Le roi des exercices jambes. Force, masse, hormones : rien ne remplace le squat.",
+    description: "Le roi des exercices jambes. Force, masse, équilibre : tout travaille à la fois.",
     execution: [
       "Barre posée sur les trapèzes, pieds largeur d'épaules, pointes légèrement ouvertes.",
       "Inspire, gaine, descends en poussant les hanches en arrière et en pliant les genoux.",

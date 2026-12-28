@@ -162,6 +162,8 @@ function activateView(view) {
   window.scrollTo({ top: 0 });
   /* Le suivi se dessine à chaque arrivée, quel que soit le chemin (onglet, lien, jalon). */
   if (view === "suivi" && typeof renderSuivi === "function") renderSuivi();
+  if (view === "bibliotheque" && !nouvelle.classList.contains("as-panel")) renderLibrary();
+  if (view === "seance" && typeof renderProgramDayButtons === "function" && !document.getElementById("seance-setup").classList.contains("hidden")) { renderProgramDayButtons(); renderHistory(); }
   if (view === "accueil" && typeof rallumeAccueil === "function") rallumeAccueil();
 }
 
@@ -195,16 +197,12 @@ function exerciseCardHTML(ex) {
   return `
     <article class="ex-card grad-${esc(ex.groupe)}" data-id="${esc(ex.id)}">
       <button type="button" class="ex-card-open" aria-label="${esc(ex.nom)}"></button>
-      <span class="ex-card-bg" aria-hidden="true">${GROUP_ICONS[ex.groupe] || icon("dumbbell")}</span>
-      <div class="ex-card-top">
-        <span class="badge badge-${esc(ex.niveau)}">${LABELS.niveaux[ex.niveau]}</span>
-        ${ex.custom ? '<span class="tag tag-custom">Perso</span>' : ""}
-        ${typeof favButton === "function" ? favButton(ex.id, "fav-card") : ""}
-      </div>
+      ${typeof figDessin === "function" ? figDessin(ex.id) : ""}
       <div class="ex-card-info">
-        <p class="ex-card-group">${LABELS.materiel[ex.materiel]}</p>
         <h3>${esc(ex.nom)}</h3>
+        <p class="ex-card-group">${LABELS.materiel[ex.materiel]}, <span class="ex-niv ex-niv-${esc(ex.niveau)}">${LABELS.niveaux[ex.niveau].toLowerCase()}</span>${ex.custom ? ', <span class="ex-perso">à toi</span>' : ""}</p>
       </div>
+      ${typeof favButton === "function" ? favButton(ex.id, "fav-card") : ""}
     </article>`;
 }
 
@@ -223,9 +221,10 @@ function bindCardClicks(container) {
 const LIB_PAGE = 48;
 const libState = { favOnly: false, shown: LIB_PAGE };
 
+/* Une ligne par exercice, avec son schéma en petit. Rien n'est dessiné tant que la bibliothèque n'est pas à l'écran :
+   au lancement, c'était 48 cartes pour personne. */
 function renderLibrary() {
-  const kicker = document.getElementById("biblio-kicker");
-  if (kicker) kicker.textContent = "Bibliothèque, " + allExercisesForUI().length + " mouvements";
+  if (!document.getElementById("view-bibliotheque").classList.contains("active")) return;
   const q = normalize(searchInput.value.trim());
   const g = filterGroupe.value, m = filterMateriel.value, n = filterNiveau.value;
 
@@ -240,7 +239,7 @@ function renderLibrary() {
   // les favoris passent devant (G1)
   if (typeof favoritesFirst === "function") list = favoritesFirst(list);
 
-  resultCount.textContent = String(list.length);
+  resultCount.textContent = `${list.length} exercice${list.length > 1 ? "s" : ""}`;
   const visibles = list.slice(0, libState.shown);
   grid.innerHTML = list.length
     ? visibles.map(exerciseCardHTML).join("") + (list.length > visibles.length
@@ -315,13 +314,14 @@ function openExercise(id) {
   if (!ex) return;
 
   const videoId = getVideoIdFor(ex);
+  /* Dans l'app native, YouTube refuse de se lire à l'intérieur de la fiche (erreur 153) : la vidéo s'ouvre dans YouTube. */
   const videoBlock = videoId
-    ? `<div class="video-wrap">
+    ? `${Natif.estNatif() ? `<a class="btn btn-primary" href="https://www.youtube.com/watch?v=${esc(videoId)}" target="_blank" rel="noopener">${icon("play")} Voir ta vidéo sur YouTube</a>` : `<div class="video-wrap">
          <iframe src="https://www.youtube-nocookie.com/embed/${esc(videoId)}"
                  title="Vidéo de démonstration : ${esc(ex.nom)}"
                  allowfullscreen loading="lazy"></iframe>
-       </div>
-       <p class="video-hint">Vidéo intégrée.
+       </div>`}
+       <p class="video-hint">
          <button class="linklike" id="video-change">Changer la vidéo</button> ou
          <a class="linklike" href="${youtubeSearchUrl(ex)}" target="_blank" rel="noopener">voir d'autres vidéos</a></p>`
     : `<div class="video-placeholder">

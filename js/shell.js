@@ -168,6 +168,7 @@ function applyTheme(theme) {
      accès. Il porte un engrenage fixe. */
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", THEME_COULEURS[theme]);
+  if (typeof Natif !== "undefined") Natif.barre(THEME_COULEURS[theme]);
 }
 
 /* ==================== NUMÉRO DE VERSION ====================
@@ -188,7 +189,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v233";
+const APP_VERSION = "v234";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -394,7 +395,7 @@ function settingsHtml() {
         <span class="set-version" id="set-version">${esc(APP_VERSION)}</span>
       </div>
       <p class="set-sub">Échauffe-toi avant chaque séance. En cas de doute, consulte un professionnel de santé.</p>
-      <p class="set-sub"><a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p>
+      <p class="set-sub set-liens"><a href="assistance.html" target="_blank" rel="noopener">Aide et règles du club</a> <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>
       ${(() => { let n = 0; try { n = (JSON.parse(localStorage.getItem("gymcoach.diag")) || []).length; } catch { /* rien */ } return n
         ? `<div class="set-row"><span class="set-lab">Anomalies d'affichage<span class="set-sub">${n} relevé${n > 1 ? "s" : ""} (barre du bas décalée)</span></span>
            <button class="btn btn-ghost btn-sm" id="set-diag" aria-label="Copier le relevé d'anomalies">${icon("copy")}</button></div>` : ""; })()}

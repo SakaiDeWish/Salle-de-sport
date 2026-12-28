@@ -6,10 +6,11 @@ const { chromium, EXE, servir } = require('./lib.js');
   await p.addInitScript(coque => { sessionStorage.setItem('gymcoach.intro', '1'); localStorage.setItem('gymcoach.onboarded', '1'); localStorage.setItem('gymcoach.exemple', '"non"'); if (coque) localStorage.setItem('gymcoach.coque', '1'); }, !!process.env.COQUE);
   await p.goto(u); await p.waitForTimeout(500); await p.evaluate(() => { registerGeneratedProgram(generateProgram({ prenom: 'T', objectif: 'masse', niveau: 'debutant', jours: 3, materiel: 'salle', priorite: null, split: 'auto' })); renderHome(); }); await p.waitForTimeout(700);
   const ou = () => p.evaluate(() => { const d = document.querySelectorAll('#home-content .op-defis'), c = document.querySelector('.home-cta').getBoundingClientRect(); return { n: d.length, lignes: document.querySelectorAll('.op-defis .defi').length, hero: !!document.querySelector('.op-hero .op-defis'), avant: d[0] ? d[0].getBoundingClientRect().top < c.top : null }; });
-  let o = await ou(); verif(o.n === 1 && o.lignes === 4 && o.hero && o.avant, 'par défaut ' + JSON.stringify(o));
+  let o = await ou(); verif(o.n === 1 && o.lignes === 4 && !o.hero && o.avant === false, 'par défaut ' + JSON.stringify(o));
   verif(await p.evaluate(() => { const c = document.querySelector('.home-cta'), r = c.getBoundingClientRect(); return getComputedStyle(c).transform === 'none' && Math.abs(r.height - c.offsetHeight) < 1; }), 'bouton penché');
-  /* par les réglages : descendre, puis masquer */
-  await p.evaluate(() => openSettings()); await p.waitForTimeout(500); verif(await p.evaluate(() => document.querySelector('.hc-list .hc-item').textContent.includes('Défis')), 'absent des réglages');
+  /* par les réglages : monter en tête (dans le bloc de la pierre), redescendre, puis masquer */
+  await p.evaluate(() => openSettings()); await p.waitForTimeout(500); verif(await p.evaluate(() => document.querySelectorAll('.hc-list .hc-item')[1].textContent.includes('Défis')), 'absent des réglages');
+  await p.evaluate(() => document.querySelector('.hc-up[data-key="defis"]').click()); await p.waitForTimeout(500); o = await ou(); verif(o.n === 1 && o.lignes === 4 && o.hero && o.avant, 'en tête ' + JSON.stringify(o));
   await p.evaluate(() => document.querySelector('.hc-down[data-key="defis"]').click()); await p.waitForTimeout(500); o = await ou(); verif(o.n === 1 && o.lignes === 4 && !o.hero && o.avant === false, 'descendu ' + JSON.stringify(o));
   await p.evaluate(() => { document.querySelector('.hc-up[data-key="defis"]').click(); }); await p.waitForTimeout(500); o = await ou(); verif(o.hero && o.n === 1, 'remonté ' + JSON.stringify(o));
   await p.evaluate(() => { const c = document.querySelector('.hc-on[data-key="defis"]'); c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(500); o = await ou(); verif(o.n === 0, 'masqué ' + JSON.stringify(o));

@@ -53,7 +53,7 @@ function ciPeintChoix() {
     <div class="ci-tete"><h3>${dit}</h3><button type="button" class="btn-ic" data-ci="melange" aria-label="Changer tous les exercices">${icon("refresh")}</button></div>
     <ol class="ci-liste">${ciL.map((x, i) => `<li><button type="button" data-ci="change" data-i="${i}" aria-label="${esc(ciEx(x.id).nom)}. Toucher pour en changer">${figDessin(x.id)}<span>${esc(ciEx(x.id).nom)}</span><b>${ciClair(o, x)}</b>${icon("swap")}</button></li>`).join("")}</ol>
     ${m ? `<p class="ci-record">Ton record sur ce circuit : <b>${m} tour${m > 1 ? "s" : ""}</b></p>` : ""}
-    <button type="button" class="btn btn-primary btn-lg ci-lance" data-ci="lance">${icon("play")} Commencer</button></div>`;
+    <div class="ci-pied"><button type="button" class="btn btn-primary btn-lg ci-lance" data-ci="lance">${icon("play")} Commencer</button></div></div>`;
   const s = el.closest(".sheet-scroll"); if (s) s.scrollTop = y;
 }
 /* Le record d'un circuit « max de tours » : mêmes exercices, même durée. */

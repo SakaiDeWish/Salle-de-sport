@@ -166,7 +166,7 @@
             </div>
             <p class="of-imp-etat" id="of-imp-etat" aria-live="polite"></p>
           </div>
-          <p class="of-aide of-in" style="--d:3">Fichiers lus : texte (.txt, .md, .csv) et programme exporté par Carat (.json). Pour une photo, copie son texte avec Live Text sur iPhone ou Google Lens sur Android, puis colle-le ici.</p>
+          <p class="of-aide of-in" style="--d:3">Fichiers lus : texte (.txt, .md, .csv) et programme exporté par Carat (.json). Pour une photo, ouvre-la, garde le doigt sur le texte, copie-le, puis colle-le ici.</p>
         </div>` },
     { id: "materiel", titre: "Avec quel matériel t'entraînes-tu ?", si: rep => rep.voie === "generer",
       html: rep => `
@@ -271,7 +271,6 @@
       <div class="of-fenetre"><div class="of-piste" style="width:${N * 100}%">
         ${ETAPES.map((e, k) => `
         <section class="of-page${e.intro ? " of-intro" : ""}" aria-label="${e.titre}" style="width:${100 / N}%">
-          <span class="of-num" aria-hidden="true">${String(k + 1).padStart(2, "0")}</span>
           ${e.html(rep)}
         </section>`).join("")}
       </div></div>
@@ -403,10 +402,9 @@
     };
   }
 
-  /* Barre d'avancement et grands numéros : comptés sur le chemin choisi, pas sur toute la piste. */
+  /* Barre d'avancement : comptée sur le chemin choisi, pas sur toute la piste. */
   function majProgres() {
     const route = chemin();
-    route.forEach((k, r) => { pages[k].querySelector(".of-num").textContent = String(r + 1).padStart(2, "0"); });
     const rang = route.indexOf(i) + 1;
     racine.querySelector(".of-rempli").style.width = (rang / route.length * 100) + "%";
     const barre = racine.querySelector(".of-barre");
@@ -537,7 +535,7 @@
 
   function lireFichier(f) {
     const el = document.getElementById("of-imp-etat");
-    if (/^image\//.test(f.type)) { el.textContent = "Une photo n'est pas lisible ici. Copie son texte avec Live Text (iPhone) ou Google Lens (Android), puis colle-le."; return; }
+    if (/^image\//.test(f.type)) { el.textContent = "Une photo n'est pas lisible ici. Ouvre-la, garde le doigt sur le texte, copie-le, puis colle-le."; return; }
     if (f.size > 1000000) { el.textContent = "Ce fichier est trop gros pour un programme."; return; }
     const fr = new FileReader();
     fr.onerror = () => { el.textContent = "Ce fichier n'a pas pu être lu."; };

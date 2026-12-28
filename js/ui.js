@@ -506,12 +506,12 @@ function exerciseStatsBlock(ex) {
 /* 7 types, chacun avec une couleur ET une initiale : la couleur ne porte
    jamais l'information seule (l'initiale + la légende la doublent). */
 const SESSION_TYPES = {
-  push:   { nom: "Push",   court: "PS", desc: "Poussée : pectoraux, épaules, triceps" },
-  pull:   { nom: "Pull",   court: "PL", desc: "Tirage : dos, biceps" },
+  push:   { nom: "Poussée", court: "P", desc: "Poussée : pectoraux, épaules, triceps" },
+  pull:   { nom: "Tirage", court: "T",  desc: "Tirage : dos, biceps" },
   jambes: { nom: "Jambes", court: "J",  desc: "Quadriceps, ischios, fessiers, mollets" },
   haut:   { nom: "Haut",   court: "H",  desc: "Haut du corps complet" },
   bas:    { nom: "Bas",    court: "B",  desc: "Bas du corps complet" },
-  full:   { nom: "Full",   court: "F",  desc: "Full body : haut et bas dans la même séance" },
+  full:   { nom: "Complet", court: "C", desc: "Tout le corps dans la même séance" },
   libre:  { nom: "Libre",  court: "L",  desc: "Séance libre, hors modèle de split" }
 };
 
@@ -559,8 +559,8 @@ function typeLegend() {
 /* ==================== CONFIGURATION DE L'ACCUEIL ==================== */
 /* Ordre ET visibilité choisis par l'utilisateur, mémorisés. */
 const HOME_CARDS_DEFAULT = [
-  { key: "defis", on: true },
   { key: "next", on: true },
+  { key: "defis", on: true },
   { key: "acces", on: false },
   { key: "objectif", on: false },
   { key: "pr", on: false },
@@ -578,7 +578,7 @@ const HOME_CARD_LABELS = {
   objectif: "Objectif de la semaine",
   pr: "Dernier record",
   mois: "Résumé du mois",
-  streak: "Streak (semaines d'affilée)",
+  streak: "Semaines d'affilée",
   serieCard: "Carte série (calendrier + records)",
   poids: "Poids de corps",
   liens: "Liens rapides"

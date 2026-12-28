@@ -130,7 +130,8 @@ Fait, sans serveur ni compte développeur :
 - [x] v231, le street workout en 3D : les 23 mouvements (tractions négatives, explosives, archer et à un bras, front lever et back lever à chaque étape, planche sur les mains, équilibre, pompes claquées, archer et à un bras, V-sit, drapeau) ont leur mannequin, leur angle et leurs consignes ; 205 exercices sur 205 en 3D. Positions vérifiées par outils/3d/controle.py (prise dans les poings, rien ne traverse le corps, appuis au sol). La scène 3D prend la couleur de la pierre choisie, « Maintien » remplace « Isolation » sur les positions tenues, sans bouton pause inutile
 - [x] v232, Opale épurée : surfaces opaques (plus aucun flou de verre, dans aucun thème), menthe en aplat pour les actions, blanc cassé pour l'onglet choisi, le dégradé de la pierre gardé pour ce qui est gagné (étoiles, paliers, ton année), titres en B612 à la place d'Inter ; `tests/th2.js` vérifie qu'il n'y a ni verre ni irisation ailleurs
 - [x] v233, pierres refaites en 3D : la lumière entre vraiment dans la pierre et rebondit de facette en facette (js/pierre.js), seize tailles aux vrais angles (js/taille.js), une matière et une taille par thème (opale et son jeu de couleurs, émeraude et son jardin, saphir coussin, citrine en damier, onyx à bandes blanches), un bloc brut que la progression taille facette par facette, la même lumière dans la pierre ouverte du Suivi, finesse qui s'adapte au téléphone. Test : tests/pi1.js
-- [ ] Compte : Apple et connexion dans l'app native à la publication
+- [x] v234, relecture complète avant publication : charges de la dernière fois retrouvées après un import Strong ou Hevy (l'app disait « Première fois ») ; accueil avec la prochaine séance juste sous les chiffres et les réglages en haut ; bibliothèque en liste, un schéma par exercice ; écran Séance recentré sur la séance du programme ; achat intégré de l'App Store (js/achats.js, tests/ach1.js), app iPhone toujours en version gratuite sans abonnement ; club sans membre inventé dans l'app iPhone ; page d'aide et règles du club (assistance.html) ; barre d'état à la couleur du thème ; fiche App Store refaite (docs/app-store.md)
+- [x] Compte dans l'app iPhone : connexion par e-mail seulement, « Se connecter avec Apple » n'est donc pas exigé
 - [x] v202 : club, onglets en objets 3D animés (la lumière suit le doigt, la barre se réduit en descendant) ; tout ce qu'on déplie se replie en quittant la page ; défis de la semaine déplaçables sur l'accueil ; bouton de séance droit
 - [x] v201 : club, programmes en rangées qui défilent par catégorie, phrase « Je veux… » qui réorganise les propositions, carte en relief au défilement, éclats sur les favoris
 - [x] v200 : club en vraies photos (façon Nike Training Club), notes et commentaires sur chaque programme et fil façon Strava ; espace créateur pour les bugs (#createur), serveur prêt dans bugs-worker, à mettre en place
@@ -197,7 +198,7 @@ Fait, sans serveur ni compte développeur :
 
 À faire :
 - [x] Dégressive et échec : `set.type` sur la série de travail (absent = normale). L'échauffement est rangé à part dans `ex.echauffements` (live et historique), pas dans `ex.sets` : tous les calculs qui lisent `sets` l'ignorent sans modification. Choix du type : pastilles de la liste (`typesChips`, `js/workout.js`), bouton « type » du pied du plein écran (`peTypeSuivant`). Un échauffement validé n'ouvre pas de repos.
-- [x] Décision d'Ethan le 12/12/2026 : l'échauffement ne compte ni dans le volume, ni dans les records, ni dans les stats.
+- [x] Décision prise le 12/12/2026 : l'échauffement ne compte ni dans le volume, ni dans les records, ni dans les stats.
 - [x] L'import reprend les échauffements (à part) et convertit `dropset` et `failure`.
 - [x] Vérifié le 18/12/2026 sous Windows (Chromium de Playwright dans `CHROME`) : 42 scripts sur 42, aussi en `COQUE=1`. `tests/ts1.js` couvre les types de série, `tests/ts2.js` la modification d'un échauffement, `tests/ci1.js` l'import.
 - [x] v139 : un échauffement validé se modifie comme une série (poids, reps ou temps ; toucher sa ligne). L'historique affichait déjà les échauffements dans le détail de la séance, et il n'existe pas de modification d'une séance passée.
@@ -216,7 +217,7 @@ Fait, sans serveur ni compte développeur :
 
 - [x] Étape « Va plus loin » dans le parcours de bienvenue (avant « Ton programme est prêt ») : comparatif gratuit / premium, formules annuelle (−33 %) et mensuelle, essai de 7 jours, offre de bienvenue (−40 % sur la 1re période du 1er abonnement, puis prix normal). La page Premium reprend la même présentation.
 - [x] Réservés au premium en plus : mode vacances, voix du décompte, mensurations, accueil personnalisé. Sans premium, les données sont gardées et reviennent avec le premium ; des vacances en cours s'arrêtent (les semaines déjà couvertes restent protégées).
-- [ ] Au moment de brancher les boutiques : configurer l'essai et l'offre de bienvenue (voir `docs/app-store.md`, l'App Store n'enchaîne pas essai gratuit et prix réduit dans une même offre de lancement), et remplacer l'achat simulé de `Facturation` par le vrai paiement.
+- [x] Boutique branchée en v234 (js/achats.js), 7 jours gratuits dans l'app, remise de bienvenue sur le site seulement. Ancienne note : configurer l'essai et l'offre de bienvenue (voir `docs/app-store.md`, l'App Store n'enchaîne pas essai gratuit et prix réduit dans une même offre de lancement), et remplacer l'achat simulé de `Facturation` par le vrai paiement.
 
 ## Unité kg ou lb : fait en v147
 
@@ -261,7 +262,7 @@ Fait, sans serveur ni compte développeur :
 - [x] v166 : tête de mannequin sans visage, corps plus naturel, deux styles « Lisse » et « Anatomie » dans la vue 3D
 - [x] v170 : style « Anatomie » retenu, tête ovale et corps moyen (« enrobe-2 »)
 - [x] Essai sur iPhone : fluide ; choix fait : la 3D
-- [ ] Convertir les 179 autres exercices, famille par famille, une fois le rendu choisi
+- [x] Les 205 exercices sont en 3D (v231)
 - [x] v171 : tirage vertical avec sa poulie haute complète ; fond foncé dans les thèmes sombres, blanc dans les clairs
 - [x] v172 : 8 exercices à la poulie de plus (tirages, face pull, triceps, curls) ; `outils/3d/controle.py` mesure les contacts
 - [x] v173 : famille poulie complète (22 exercices)
@@ -269,5 +270,4 @@ Fait, sans serveur ni compte développeur :
 - [x] v175 : exercices aux haltères et kettlebell (38)
 - [x] v176 : exercices sur machine (42)
 - [x] v177 : exercices au poids du corps (55)
-- [ ] Ensuite : les autres exercices famille par famille
 - [x] v178 : 3D gratuite pour les 10 exercices les plus connus (`VUE3D_GRATUITS`, js/vue3d.js), réservée au premium pour les 172 autres (diamant, exemple dans la fiche, bouton Débloquer). Le verrou ne s'applique qu'avec `PREMIUM_VERROUILLE`
