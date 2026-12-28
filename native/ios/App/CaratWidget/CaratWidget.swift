@@ -105,7 +105,14 @@ struct EcranVerrouille: View {
         case .serie: return seance
         case .pause: return moment.titre
         case .repos, .reposFini:
-            return etat.detail.isEmpty ? moment.titre : "\(moment.titre), \(etat.detail.prefix(1).lowercased())\(etat.detail.dropFirst())"
+            // « Série 2 sur 4, avant 60 kg » : la charge n'a pas la place ici.
+            let detail = etat.detail.prefix { $0 != "," && $0 != "(" }.trimmingCharacters(in: .whitespaces)
+            guard !detail.isEmpty else { return moment.titre }
+            let suite = detail.prefix(1).lowercased() + detail.dropFirst()
+            // iOS redessine parfois ce bandeau bien après la fin du repos : le texte doit rester vrai une fois à 0:00.
+            var aVenir = false
+            if case .repos = moment { aVenir = detail.hasPrefix("Série") || detail.hasPrefix("Échauffement") }
+            return "\(moment.titre), \(aVenir ? "puis " : "")\(suite)"
         }
     }
 
