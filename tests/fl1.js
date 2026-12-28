@@ -48,6 +48,14 @@ const { ouvrir } = require('./lib.js');
   verif(await p.evaluate(() => { const a = getHistory(); a.length = 0; return getHistory().length === 13 && getHistory()[0].id === 'neuf'; }), 'historique partagé');
   await passe('club'); await p.evaluate(() => { document.querySelector('.cl-mini').__meme = 1; }); await passe('accueil'); await passe('club'); verif(await p.evaluate(() => document.querySelector('.cl-mini').__meme === 1), 'club redessiné pour rien'); await p.click('[data-cl=onglet][data-k=classement]'); await att(300); await passe('accueil'); await passe('club'); verif(await p.evaluate(() => (clubVue.onglet === 'classement') === !!document.querySelector('.cl-onglet.active[data-k=classement]')), 'club : onglet');
 
+  /* Pendant le trajet d'une fenêtre, la pierre et le ciel attendent ; sous le doigt et après, ils repartent. */
+  await p.evaluate(() => { activateView('accueil'); window.dessins = { pierre: 0, ciel: 0 }; const f = CanvasRenderingContext2D.prototype.clearRect; CanvasRenderingContext2D.prototype.clearRect = function (...a) { this.canvas.closest('.op-gem-hero') ? dessins.pierre++ : this.canvas.closest('.op-gem') || dessins.ciel++; return f.apply(this, a); }; }); await att(1200);
+  const compte = (ms, geste) => p.evaluate(([ms, geste]) => new Promise(ok => { if (geste) eval(geste); requestAnimationFrame(() => { const a = { ...dessins }, t0 = performance.now(), v0 = feuillesVole.length; const f = () => { if (performance.now() - t0 < ms) return requestAnimationFrame(f); ok({ pierre: dessins.pierre - a.pierre, ciel: dessins.ciel - a.ciel, vol: v0 && feuillesVole.length }); }; f(); }); }), [ms, geste]);
+  let q = await compte(500); verif(q.pierre > 3 && q.ciel > 3 && !q.vol, 'pierre et ciel au repos ' + JSON.stringify(q));
+  q = await compte(260, 'openSettings()'); verif(q.vol && !q.pierre && !q.ciel, 'pierre ou ciel dessinés pendant le trajet ' + JSON.stringify(q));
+  await calme('#panel-box'); await att(500); q = await compte(400); verif(!q.ciel, 'ciel dessiné sous une fenêtre entière ' + JSON.stringify(q));
+  await p.evaluate(() => closeViewPanel()); await calme('#panel-box'); await att(900); q = await compte(500); verif(q.pierre > 3 && q.ciel > 3 && !q.vol, 'pierre et ciel ne repartent pas ' + JSON.stringify(q));
+
   /* La 3D se prépare une fois la fenêtre posée, et passer d'une fiche à l'autre ne la fait pas bouger. */
   const trajet = id => p.evaluate(id => new Promise(ok => {
     const box = document.getElementById('sheet-box'), ys = [], t0 = performance.now(); window.__monte = null; vue3dChargerMoteur = () => Promise.resolve();

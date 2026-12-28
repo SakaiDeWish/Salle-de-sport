@@ -65,7 +65,12 @@ function ressortRetrouve(s) {
   return [...document.querySelectorAll(q)].filter(la).sort((a, b) => loin(a) - loin(b))[0] || null;
 }
 
-/* ---------- Une fenêtre ---------- */
+/* ---------- Une fenêtre ----------
+   Pendant qu'une fenêtre voyage, la pierre et le ciel attendent : le téléphone ne s'occupe que du trajet. Sous le doigt, ils vivent.
+   Le ciel attend aussi sous une fenêtre qui le couvre en entier. */
+const feuillesVole = document.getElementsByClassName("vole");                      // liste tenue à jour par le navigateur
+const enVoyage = () => feuillesVole.length > 0 && !feuillesVole[0].classList.contains("tire");
+const cielCouvert = () => enVoyage() || !feuillesVole.length && document.body.classList.contains("fenetre-pleine");
 const FEUILLE_PRETE = { p: 1, x: 0, y: 0, s: 1, b: 0 };                            // p : de la source (0) à sa place (1) ; x, y, s : le doigt ; b : 1, elle part par le côté
 function feuilleVie(box) {
   if (box._vie) return box._vie;
