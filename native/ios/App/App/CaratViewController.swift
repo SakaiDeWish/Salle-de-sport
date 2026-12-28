@@ -17,20 +17,32 @@ class CaratViewController: CAPBridgeViewController {
     private func essai() {
         guard let script = ProcessInfo.processInfo.environment["CARAT_ESSAI"] else { return }
         Task { @MainActor [weak self] in
-            await Self.attendre(8)
+            await self?.pagePrete()
             await self?.jouer("ESSAI", script)
             guard #available(iOS 17.0, *) else { return }
             await Self.attendre(2)
+            let avant = Self.finSurIphone()
             _ = try? await RallongerRepos().perform()
-            await self?.comparer("+15 s")
+            await self?.comparer("+15 s", attendu: avant + 15)
             _ = try? await PasserRepos().perform()
-            await self?.comparer("Passer")
+            await self?.comparer("Passer", attendu: 0)
             await self?.jouer("REPOS", "lancerRepos(0, live.exercises[0], -1, 90, Date.now(), 'Essai'); 'relancé'")
         }
     }
 
     private static func attendre(_ secondes: Double) async {
         try? await Task.sleep(nanoseconds: UInt64(secondes * 1_000_000_000))
+    }
+
+    /// La page est prête quand elle sait décrire une séance (60 secondes au plus : le Mac de vérification peut être lent).
+    @MainActor
+    private func pagePrete() async {
+        for _ in 0..<60 {
+            await Self.attendre(1)
+            let reponse = try? await webView?.evaluateJavaScript("document.readyState === 'complete' && typeof Direct === 'object' ? 'oui' : 'non'")
+            if reponse as? String == "oui" { break }
+        }
+        await Self.attendre(3)
     }
 
     /// Le script doit rendre un texte.
@@ -44,15 +56,27 @@ class CaratViewController: CAPBridgeViewController {
         }
     }
 
+    /// La fin du repos affichée par l'iPhone, en secondes ; 0 sans repos, -1 sans séance affichée.
+    private static func finSurIphone() -> Int {
+        guard let seance = Activity<SeanceAttributes>.activities.first else { return -1 }
+        guard let fin = seance.content.state.reposFin else { return 0 }
+        return Int(fin.timeIntervalSince1970.rounded())
+    }
+
+    /// Après un geste, l'iPhone et la page doivent tous les deux arriver à la valeur attendue (15 secondes au plus).
     @MainActor
-    private func comparer(_ geste: String) async {
-        await Self.attendre(1.5)
-        let iphone = Activity<SeanceAttributes>.activities.first.map { Int(($0.content.state.reposFin?.timeIntervalSince1970 ?? 0).rounded()) } ?? -1
-        let reponse = try? await webView?.evaluateJavaScript("String(Math.round((Direct.etat().reposFin || 0) / 1000))")
-        let page = reponse as? String
-        let ecart = abs(iphone - (page.flatMap { Int($0) } ?? -100))
-        let verdict = ecart <= 1 ? "ACCORD" : "DIFFÉRENT"
-        print("GESTE \(geste) : iPhone \(iphone), page \(page ?? "muette"), \(verdict)")
+    private func comparer(_ geste: String, attendu: Int) async {
+        var iphone = -1
+        var page = -1
+        for _ in 0..<15 {
+            await Self.attendre(1)
+            iphone = Self.finSurIphone()
+            let reponse = try? await webView?.evaluateJavaScript("String(Math.round((Direct.etat().reposFin || 0) / 1000))")
+            page = Int(reponse as? String ?? "") ?? -1
+            if abs(iphone - attendu) <= 1, abs(page - attendu) <= 1 { break }
+        }
+        let accord = abs(iphone - attendu) <= 1 && abs(page - attendu) <= 1
+        print("GESTE \(geste) : attendu \(attendu), iPhone \(iphone), page \(page), \(accord ? "ACCORD" : "DIFFÉRENT")")
     }
     #endif
 }

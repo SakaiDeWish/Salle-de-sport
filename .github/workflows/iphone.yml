@@ -79,6 +79,9 @@ jobs:
           xcrun simctl install "$I" "$A"
           mkdir -p "$RUNNER_TEMP/captures"
           (xcrun simctl launch --console-pty "$I" "$B" > "$RUNNER_TEMP/captures/console.txt" 2>&1 &)
+          # Un Mac prêté peut être très lent : on attend que l'iPhone annonce l'app lancée (« identifiant: numéro »), 5 minutes au plus.
+          for i in $(seq 60); do grep -q "$B: [0-9]" "$RUNNER_TEMP/captures/console.txt" && break; sleep 5; done
+          grep -q "$B: [0-9]" "$RUNNER_TEMP/captures/console.txt" || { echo "TROP LENT : l'app n'a jamais été lancée"; exit 1; }
           for s in 5 15 30; do sleep $((s == 5 ? 5 : s == 15 ? 10 : 15)); xcrun simctl io "$I" screenshot "$RUNNER_TEMP/captures/ouverture-$s.png"; done
           tail -40 "$RUNNER_TEMP/captures/console.txt" || true
           # Les captures, réduites, dans le journal : elles se relisent sans télécharger l'archive.
@@ -98,7 +101,8 @@ jobs:
           xcrun simctl terminate "$IPHONE" "$PAQUET" || true
           export SIMCTL_CHILD_CARAT_ESSAI="$(cat native/scripts/essai-direct.js)"
           (xcrun simctl launch --console-pty "$IPHONE" "$PAQUET" > "$C/direct.txt" 2>&1 &)
-          sleep 26
+          # L'essai se termine par la ligne REPOS ; 5 minutes au plus si le Mac est lent.
+          for i in $(seq 60); do grep -q "^REPOS" "$C/direct.txt" && break; sleep 5; done
           grep -E "ESSAI|REPOS|GESTE|Séance en direct" "$C/direct.txt" || tail -60 "$C/direct.txt"
           xcrun simctl launch "$IPHONE" com.apple.Preferences
           sleep 5; xcrun simctl io "$IPHONE" screenshot "$C/ile.png"
@@ -124,5 +128,5 @@ jobs:
         if: always()
         run: |
           if grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/iphone.txt" 2>/dev/null; then echo "## L'app iPhone se compile" >> "$GITHUB_STEP_SUMMARY"; else echo "## L'app iPhone ne se compile pas" >> "$GITHUB_STEP_SUMMARY"; (grep -E "error:" "$RUNNER_TEMP/iphone.txt" 2>/dev/null | sort -u | head -20) >> "$GITHUB_STEP_SUMMARY" || true; fi
-          echo "Séance dans la Dynamic Island : ${{ steps.direct.outcome == 'success' && 'affichée' || 'pas concluant' }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Séance dans la Dynamic Island : ${{ steps.direct.outcome == 'success' && 'affichée, les deux boutons répondent' || steps.direct.outcome == 'skipped' && 'PAS JOUÉE' || 'ÉCHEC' }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Essai dans un iPhone simulé : ${{ steps.simule.outcome == 'success' && 'l’app s’ouvre et reste ouverte' || 'pas concluant' }}" >> "$GITHUB_STEP_SUMMARY"
