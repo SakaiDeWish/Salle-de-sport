@@ -31,3 +31,21 @@ Adresse d'origine : `https://images.unsplash.com/photo-<numéro>`
 | garage | 1590487988256-9ed24133863e |
 | epaule | 1434682881908-b43d0467b798 |
 | aube | 1544367567-0f2fcb009e0b |
+
+## Photos de jour (`clair/`), pour les thèmes clairs
+
+Même licence, mêmes noms de fichiers. Noirs relevés et couleurs un peu calmées pour former une série. Là non plus, aucun visage reconnaissable.
+
+| Fichier | Numéro |
+|---|---|
+| force, garage | 1596357395217-80de13130e92 |
+| epaules | 1520334363269-c1b342d17261 |
+| barre | 1620188467120-5042ed1eb5da |
+| dos | 1597347316205-36f6c451902a |
+| salle | 1540497077202-7c8a3999166f |
+| squat | 1567598508481-65985588e295 |
+| mains | 1586401100295-7a8096fd231a |
+| sol | 1616803689943-5601631c7fec |
+| course | 1607962837359-5e7e89f86776 |
+| epaule | 1609899537878-88d5ba429bdb |
+| tapis, cordes, soir, aube, rack, halteres, disques | les mêmes que ci-dessus, éclaircies |

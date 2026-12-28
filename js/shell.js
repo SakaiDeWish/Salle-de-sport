@@ -134,8 +134,8 @@ function restVibrateOn() { return localStorage.getItem(STORAGE_KEYS.restVibrate)
    Un thème = une pierre + la matière sur laquelle on la pose (voir l'en-tête de css/style.css). */
 const THEMES = ["opale", "gamifie", "epure", "figma", "mono"];
 const THEME_NOMS = { opale: "Labradorite", gamifie: "Émeraude", epure: "Saphir", figma: "Citrine", mono: "Onyx" };
-const THEME_MATIERES = { opale: "la nuit", gamifie: "le gazon de la piste", epure: "le papier du lapidaire", figma: "le disque de 15 kg", mono: "noir et blanc" };
-const THEME_COULEURS = { gamifie: "#10382a", epure: "#c6d8e6", figma: "#f5c637", mono: "#000000", opale: "#070909" };
+const THEME_MATIERES = { opale: "la nuit", gamifie: "l'écrin vert et l'or", epure: "clair, encre bleue", figma: "clair, touche de jaune", mono: "noir et blanc" };
+const THEME_COULEURS = { gamifie: "#0c1512", epure: "#f1f3f6", figma: "#f1f0ec", mono: "#000000", opale: "#070909" };
 function themeClasses(theme) {
   return theme === "figma" ? "theme-figma theme-epure"
     : theme === "mono" ? "theme-mono theme-gamifie"
@@ -169,6 +169,9 @@ function applyTheme(theme) {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", THEME_COULEURS[theme]);
   if (typeof Natif !== "undefined") Natif.barre(THEME_COULEURS[theme]);
+  /* Les photos du club ont une version de jour et une de nuit. */
+  const clair = document.documentElement.classList.contains("theme-epure");
+  document.querySelectorAll('img[src^="images/club/"]').forEach(i => { const s = i.getAttribute("src").replace("club/clair/", "club/"), n = clair && !/club\/v\d/.test(s) ? s.replace("club/", "club/clair/") : s; if (n !== i.getAttribute("src")) i.src = n; });
 }
 
 /* ==================== NUMÉRO DE VERSION ====================
@@ -189,7 +192,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v236";
+const APP_VERSION = "v237";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la

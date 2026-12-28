@@ -1,34 +1,38 @@
 /* =========================================================
    Carat. Une pierre par thème, chacune posée sur une matière réelle :
-   Labradorite (la nuit), Émeraude (le gazon de la piste de traîneau), Saphir (le
-   papier bleu des lapidaires), Citrine (le disque de 15 kg), Onyx (noir franc).
+   Labradorite (la nuit), Émeraude (l'écrin vert, l'or de la monture), Saphir (le
+   papier blanc du lapidaire, son encre bleue), Citrine (la craie, le caoutchouc noir,
+   le jaune du disque de 15 kg), Onyx (noir franc).
+   Règle commune : le fond et les cartes sont presque neutres, la couleur de la pierre
+   ne sert qu'à l'action et à ce qui est choisi. Jamais une teinte du sol au plafond.
    Les identifiants gardés en mémoire sont plus vieux que ces noms :
    gamifie = Émeraude, epure = Saphir, figma = Citrine, mono = Onyx.
    ========================================================= */
 
 /* =========================================================
-   ÉMERAUDE : le vert du gazon, le blanc de ses lignes, le jaune du marquage.
+   ÉMERAUDE : un écrin vert presque noir, l'or doux de la monture pour l'action,
+   le vert de la pierre pour ce qui est fait.
    Ce sont aussi les valeurs de départ : les autres thèmes redéfinissent
    ce qui change. Les accents sont des aplats, sauf dans Labradorite.
    ========================================================= */
 :root, .theme-gamifie {
   --fs-label: 0.75rem;      /* plancher des libellés : 12 px */
-  --bg: #10382a;
-  --bg-soft: #1a4a39;
-  --card: #164434;
-  --card-hover: #1c5341;
-  --border: #356a56;
-  --text: #f3f7ee;           /* la peinture des lignes */
-  --text-soft: #afcabb;
-  --accent: #ffd75e;
-  --accent-2: #ffd75e;
-  --accent-grad: linear-gradient(#ffd75e, #ffd75e);
-  --accent-soft: rgba(255, 215, 94, 0.13);
-  --accent-contrast: #14251c;
+  --bg: #0c1512;
+  --bg-soft: #1a2722;
+  --card: #131f1a;
+  --card-hover: #1c2b25;
+  --border: #2c3f37;
+  --text: #f1f3ec;
+  --text-soft: #a3b3aa;
+  --accent: #e2c17c;
+  --accent-2: #e2c17c;
+  --accent-grad: linear-gradient(#e2c17c, #e2c17c);
+  --accent-soft: rgba(226, 193, 124, 0.12);
+  --accent-contrast: #17140a;
   --glow: transparent;
-  --green: #86e3ad;
-  --yellow: #ffd75e;
-  --red: #ffa597;
+  --green: #6fd3a1;
+  --yellow: #e9c46a;
+  --red: #ff9c8c;
   --radius: 6px;             /* taille émeraude : des pans coupés, presque pas de rond */
   --radius-sm: 4px;
   --font-display: "Anton", "Arial Narrow", Impact, sans-serif;
@@ -37,7 +41,7 @@
      simulée en capitales + letter-spacing ; une vraie mono le
      fait mieux, et aligne les chiffres au passage. */
   --font-mono: var(--font-body); /* plus de mono pour les libellés : chiffres alignés par tabular-nums */
-  --shadow: 0 14px 30px rgba(3, 20, 13, 0.4);
+  --shadow: 0 14px 30px rgba(0, 0, 0, 0.42);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -1085,32 +1089,32 @@ textarea { min-height: 90px; resize: vertical; }
 .cal-session:last-child { border-bottom: none; }
 
 /* =========================================================
-   SAPHIR, clair : le papier bleu dans lequel les lapidaires plient leurs
-   pierres, des feuilles blanches posées dessus, l'encre bleue du registre.
+   SAPHIR, clair : le papier blanc du lapidaire, une page à peine bleutée, l'encre
+   bleue du registre pour l'action seulement. Le texte est à l'encre noire.
    Titres en Clarendon, la lettre des vieilles étiquettes et des poids.
    ========================================================= */
 .theme-epure {
-  --bg: #c6d8e6;
-  --bg-soft: #dbe6ee;
-  --card: #edf3f6;
-  --card-hover: #f6fafb;
-  --border: #a5bccd;
-  --text: #0d2137;
-  --text-soft: #40586e;
+  --bg: #f1f3f6;
+  --bg-soft: #e5e9ef;
+  --card: #ffffff;
+  --card-hover: #f8fafc;
+  --border: #d2d9e1;
+  --text: #17202b;
+  --text-soft: #56616d;
   --font-display: "Besley", Rockwell, Georgia, serif;
-  --accent: #1b3f94;
-  --accent-2: #17367f;
-  --accent-grad: linear-gradient(#1b3f94, #1b3f94);
-  --accent-soft: rgba(27, 63, 148, 0.09);
-  --accent-contrast: #f2f7fa;
+  --accent: #264a9c;
+  --accent-2: #1f3f88;
+  --accent-grad: linear-gradient(#264a9c, #264a9c);
+  --accent-soft: rgba(38, 74, 156, 0.08);
+  --accent-contrast: #ffffff;
   --glow: transparent;
-  --green: #14603a;
-  --yellow: #724a00;
-  --red: #a81d1c;
+  --green: #17663f;
+  --yellow: #7a5200;
+  --red: #b0241f;
   --radius: 16px;            /* taille coussin : un carré aux angles adoucis */
   --radius-sm: 10px;
-  --shadow: 0 10px 24px rgba(20, 50, 80, 0.16);
-  --ombre: 20, 50, 80;
+  --shadow: 0 8px 22px rgba(23, 32, 43, 0.09);
+  --ombre: 23, 32, 43;
 }
 
 /* La Clarendon se porte en bas de casse */
@@ -4002,32 +4006,33 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 
 
 /* =========================================================
-   CITRINE, clair : le jaune du disque de 15 kg, le noir du caoutchouc et de
-   ses lettres moulées. Deux couleurs, des formes rondes, rien d'autre.
+   CITRINE, clair : la craie pour le fond, le noir du caoutchouc pour le texte
+   et l'action, le jaune du disque de 15 kg pour ce qui est choisi. Des formes rondes.
    Posée SUR Saphir (classes `theme-figma theme-epure`) : elle en garde la
    structure et ne redéfinit que ce qui change.
    ========================================================= */
 .theme-figma {
-  --bg: #f5c637;
-  --bg-soft: #ffe58f;
-  --card: #fff1b8;
-  --card-hover: #fff7d6;
-  --border: #d2a41c;
-  --text: #17150c;
-  --text-soft: #5a4a10;
-  --accent: #17150c;
-  --accent-2: #17150c;
-  --accent-grad: linear-gradient(#17150c, #17150c);
-  --accent-soft: rgba(23, 21, 12, 0.09);
-  --accent-contrast: #f5c637;
-  --green: #0f5a34;
-  --yellow: #6d4300;
-  --red: #a01a10;
+  --bg: #f1f0ec;
+  --bg-soft: #e4e2db;
+  --card: #fdfcf9;
+  --card-hover: #ffffff;
+  --border: #d3d0c6;
+  --text: #1b1a16;
+  --text-soft: #605c51;
+  --jaune: #f3c73f;           /* le disque de 15 kg : seulement ce qui est choisi */
+  --accent: #1b1a16;
+  --accent-2: #1b1a16;
+  --accent-grad: linear-gradient(#1b1a16, #1b1a16);
+  --accent-soft: rgba(27, 26, 22, 0.07);
+  --accent-contrast: #fdfcf9;
+  --green: #17663f;
+  --yellow: #765200;
+  --red: #ab2318;
   --radius: 20px;
   --radius-sm: 12px;
   --font-display: "Archivo Large", "Arial Black", sans-serif;
-  --shadow: 0 10px 24px rgba(80, 55, 0, 0.22);
-  --ombre: 80, 55, 0;
+  --shadow: 0 8px 22px rgba(27, 26, 22, 0.1);
+  --ombre: 27, 26, 22;
   --t-push: #3d61b1;   --t-push-ink: #ffffff;
   --t-pull: #cf3a12;   --t-pull-ink: #ffffff;
   --t-jambes: #079478; --t-jambes-ink: #17150c;
@@ -4523,7 +4528,7 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 .opale-jalon.hidden { display: none; }
 .oj-close {
   align-self: flex-start; width: 46px; height: 46px; border-radius: 50%; padding: 0; cursor: pointer; color: var(--text);
-  display: flex; align-items: center; justify-content: center; border: 1px solid rgba(168, 240, 220, 0.2);
+  display: flex; align-items: center; justify-content: center; border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
   background: #141c1a;
 }
 .oj-scene { margin: 5vh 0 46px; touch-action: pan-y; }
@@ -4534,23 +4539,23 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 .oj-titre { font-size: 2.3rem; font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; }
 .oj-pill {
   margin-top: 12px; padding: 6px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; color: var(--text-soft);
-  border: 1px solid rgba(168, 240, 220, 0.18); background: rgba(16, 24, 22, 0.7);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); background: rgba(16, 24, 22, 0.7);
 }
-.oj-pill.ok { color: var(--accent); border-color: rgba(168, 240, 220, 0.45); box-shadow: 0 0 22px -8px rgba(168, 240, 220, 0.6); }
+.oj-pill.ok { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); box-shadow: 0 0 22px -8px color-mix(in srgb, var(--accent) 60%, transparent); }
 .oj-desc { margin: 22px 0 auto; max-width: 30ch; color: var(--text-soft); font-size: 1.05rem; line-height: 1.5; }
 .oj-gain { display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 0; font-weight: 700; color: var(--accent); }
 .oj-gain .icon, .oj-gain svg { width: 1rem; height: 1rem; }
 .oj-barre {
   position: relative; width: 100%; max-width: 420px; height: 54px; margin: 26px 0 16px; border-radius: 999px; overflow: hidden;
-  border: 1px solid rgba(168, 240, 220, 0.18); background: rgba(16, 24, 22, 0.85);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); background: rgba(16, 24, 22, 0.85);
 }
-.oj-fill { position: absolute; inset: 0 auto 0 0; background: rgba(168, 240, 220, 0.35); transition: width 0.7s var(--ressort, ease); }
+.oj-fill { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--accent) 35%, transparent); transition: width 0.7s var(--ressort, ease); }
 .oj-val { position: relative; display: flex; align-items: center; justify-content: center; height: 100%; font-weight: 600; font-size: 1.05rem; }
 .oj-nav { display: flex; align-items: center; gap: 18px; }
 .oj-compte { min-width: 64px; color: var(--text-soft); font-variant-numeric: tabular-nums; font-size: 0.9rem; }
 .oj-fleche {
   width: 46px; height: 46px; border-radius: 50%; padding: 0; cursor: pointer; color: var(--text); display: flex; align-items: center; justify-content: center;
-  border: 1px solid rgba(168, 240, 220, 0.2); background: rgba(16, 24, 22, 0.8);
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); background: rgba(16, 24, 22, 0.8);
   transition: transform 0.38s var(--ressort, ease);
 }
 .oj-fleche:active { transform: scale(0.86); transition-duration: 0.08s; }
@@ -4652,7 +4657,7 @@ body.intro-on .view.active { opacity: 0; }
 .theme-opale input[type="checkbox"] {
   -webkit-appearance: none; appearance: none; flex: none; width: 26px; height: 26px; min-width: 26px; min-height: 26px;
   max-width: 26px; padding: 0; border-radius: 9px; margin: 0;
-  border: 1.5px solid rgba(168, 240, 220, 0.4); background: rgba(255, 255, 255, 0.04);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 40%, transparent); background: rgba(255, 255, 255, 0.04);
   display: inline-grid; place-content: center; cursor: pointer;
   transition: background 0.2s ease, border-color 0.2s ease, transform 0.38s var(--ressort, ease);
 }
@@ -4801,7 +4806,7 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
   opacity: 0.85;
 }
 .theme-opale .op-gem-hero .gem-onde, .gem-onde {
-  position: absolute; inset: 0; border-radius: 50%; pointer-events: none; border: 2px solid rgba(168, 240, 220, 0.8);
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none; border: 2px solid color-mix(in srgb, var(--accent) 80%, transparent);
 }
 @property --cg { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 .gem-charge {
@@ -4818,13 +4823,13 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
 }
 .gem-orbite::after {
   content: "✦"; position: absolute; top: -6px; left: 50%; margin-left: -8px; font-size: 16px; line-height: 1; color: #fff;
-  text-shadow: 0 0 8px rgba(168, 240, 220, 0.9);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 90%, transparent);
 }
 @keyframes gem-orbite { to { transform: rotate(360deg); } }
 .op-bulle {
   position: absolute; left: 50%; top: 4px; translate: -50% 0; z-index: 5; display: flex; flex-direction: column; gap: 2px; text-align: center;
   padding: 10px 18px; border-radius: 22px; pointer-events: none; font-size: 0.88rem; font-weight: 600; width: max-content; max-width: 86%;
-  background: linear-gradient(165deg, rgba(26, 38, 35, 0.95), rgba(12, 18, 17, 0.96)); border: 1px solid rgba(168, 240, 220, 0.25);
+  background: linear-gradient(165deg, rgba(26, 38, 35, 0.95), rgba(12, 18, 17, 0.96)); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
   opacity: 0; transform: translateY(10px) scale(0.92); transition: opacity 0.35s ease, transform calc(0.5s * var(--vit, 1.45)) var(--ressort-doux, ease);
 }
 .op-bulle span:last-child { color: var(--text-soft); font-weight: 500; }
@@ -4836,7 +4841,7 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
 .op-const-tete { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px; }
 .op-etoiles { font-size: 0.85rem; color: var(--accent-2); font-variant-numeric: tabular-nums; }
 .op-const svg { display: block; width: 100%; height: auto; overflow: visible; }
-.cj-lignes line { stroke: rgba(168, 240, 220, 0.4); stroke-width: 1; stroke-dasharray: 3 3; }
+.cj-lignes line { stroke: color-mix(in srgb, var(--accent) 40%, transparent); stroke-width: 1; stroke-dasharray: 3 3; }
 .cj { cursor: pointer; outline: none; }
 .cj-zone { fill: transparent; }
 .cj-pt { fill: rgba(255, 255, 255, 0.16); transform-box: fill-box; transform-origin: center; transition: fill 0.4s ease; }
@@ -4844,7 +4849,7 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
 .cj.on .cj-pt { animation: cj-scintille calc(3.4s * var(--vit, 1.45)) steps(6) infinite; }   /* dans un dessin, chaque image se repeint : douze suffisent */
 .cj:nth-child(odd).on .cj-pt { animation-delay: -1.3s; }
 @keyframes cj-scintille { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
-.cj-auj { fill: none; stroke: rgba(168, 240, 220, 0.5); stroke-width: 1.2; stroke-dasharray: 2 3; transform-box: fill-box; transform-origin: center; }   /* immobile : un trait qui tourne dans un dessin le repeint sans arrêt */
+.cj-auj { fill: none; stroke: color-mix(in srgb, var(--accent) 50%, transparent); stroke-width: 1.2; stroke-dasharray: 2 3; transform-box: fill-box; transform-origin: center; }   /* immobile : un trait qui tourne dans un dessin le repeint sans arrêt */
 .cj text { fill: var(--text-soft); font-size: 9px; font-weight: 600; letter-spacing: 0.06em; }
 .cj.auj text { fill: var(--accent); }
 .cj:focus-visible .cj-pt { stroke: #fff; stroke-width: 1.5; }
@@ -4876,7 +4881,7 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
 
 /* La lune du streak */
 .op-lune { display: inline-flex; margin-top: 8px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--text-soft); -webkit-tap-highlight-color: transparent; }
-.op-lune .lune-fond { fill: rgba(255, 255, 255, 0.1); stroke: rgba(168, 240, 220, 0.3); stroke-width: 0.8; }
+.op-lune .lune-fond { fill: rgba(255, 255, 255, 0.1); stroke: color-mix(in srgb, var(--accent) 30%, transparent); stroke-width: 0.8; }
 .op-lune .lune-clair { fill: #e6fff8; }
 .op-lune .lune-pleine { fill: #f4fffb; }
 .op-lune.pleine svg { filter: drop-shadow(0 0 3px rgba(230, 255, 248, 0.5)); }
@@ -4887,23 +4892,23 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
 .defis-place:empty { display: none; }
 .defis-place .op-defis { margin-top: 0; }
 .op-defis-liste { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.defi { padding: 12px 14px; border-radius: 18px; border: 1px solid rgba(168, 240, 220, 0.12); background: rgba(255, 255, 255, 0.025); }
+.defi { padding: 12px 14px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--accent) 12%, transparent); background: rgba(255, 255, 255, 0.025); }
 .defi-haut { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 30px; }
 .defi-nom { font-weight: 600; font-size: 0.92rem; }
 .defi-etat { white-space: nowrap; font-size: 0.8rem; color: var(--text-soft); font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 4px; }
 .defi.pris .defi-etat { color: var(--accent); }
-.defi.pris .defi-nom { color: var(--text-soft); text-decoration: line-through; text-decoration-color: rgba(168, 240, 220, 0.4); }
+.defi.pris .defi-nom { color: var(--text-soft); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); }
 .defi-btn {
   padding: 6px 12px; border-radius: 999px; border: 0; cursor: pointer; font: 700 0.8rem var(--font-body);
   color: var(--accent-contrast); background: var(--accent-grad); transition: transform calc(0.5s * var(--vit, 1.45)) var(--ressort-doux, ease);
 }
 .defi-btn:active { transform: scale(0.92); }
-.defi.pret { border-color: rgba(168, 240, 220, 0.45); }
+.defi.pret { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .defi-barre { height: 5px; margin-top: 9px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .defi-barre span { display: block; height: 100%; border-radius: inherit; background: var(--accent-grad); transition: width calc(0.8s * var(--vit, 1.45)) var(--amorti, ease); }
 .op-atelier-btn {
   display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; cursor: pointer;
-  border: 1px solid rgba(168, 240, 220, 0.25); background: rgba(168, 240, 220, 0.06); color: var(--accent); font: 600 0.78rem var(--font-body);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); background: color-mix(in srgb, var(--accent) 6%, transparent); color: var(--accent); font: 600 0.78rem var(--font-body);
 }
 .op-atelier-btn .icon { width: 0.95rem; height: 0.95rem; }
 
@@ -4928,11 +4933,11 @@ html:root .op-gem-atelier::after { display: none; }      /* son ombre tombait su
 .at-sw, .at-fin { font-family: inherit; }
 .at-sw {
   grid-column: span 2; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px 10px; cursor: pointer; border-radius: 20px;
-  border: 1px solid rgba(168, 240, 220, 0.14); background: rgba(255, 255, 255, 0.025); color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, transparent); background: rgba(255, 255, 255, 0.025); color: var(--text);
   transition: transform calc(0.5s * var(--vit, 1.45)) var(--ressort-doux, ease), border-color 0.3s ease, background 0.3s ease;
 }
 .at-sw:active { transform: scale(0.94); }
-.at-sw.sel { border-color: rgba(168, 240, 220, 0.65); background: rgba(168, 240, 220, 0.08); }
+.at-sw.sel { border-color: color-mix(in srgb, var(--accent) 65%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .at-dot {
   width: 42px; height: 42px; border-radius: 50%;
   background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.75), transparent 24%),
@@ -4950,11 +4955,11 @@ body.atelier-ouvert .sheet { z-index: 400; }
 .at-fins { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
 .at-fin {
   display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 11px 4px 9px; cursor: pointer; border-radius: 16px;
-  border: 1px solid rgba(168, 240, 220, 0.14); background: rgba(255, 255, 255, 0.025); color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, transparent); background: rgba(255, 255, 255, 0.025); color: var(--text);
   transition: transform calc(0.5s * var(--vit, 1.45)) var(--ressort-doux, ease), border-color 0.3s ease, background 0.3s ease;
 }
 .at-fin:active { transform: scale(0.94); }
-.at-fin.sel { border-color: rgba(168, 240, 220, 0.65); background: rgba(168, 240, 220, 0.08); }
+.at-fin.sel { border-color: color-mix(in srgb, var(--accent) 65%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .at-fin.sel .at-prix { color: var(--accent); }
 .at-fin.verrou .at-prix { color: var(--accent); font-weight: 600; }
 .at-nom { font-weight: 600; font-size: 0.85rem; }
@@ -5023,25 +5028,25 @@ body.atelier-ouvert .sheet { z-index: 400; }
    ses couleurs par des variables ; Labradorite garde ses propres règles (plus haut), inchangées.
    ========================================================= */
 :root, .theme-gamifie {
-  --gem-1: #1fb877; --gem-2: #0a6b49; --gem-3: #ffd75e; --gem-core: #052418; --gem-matiere: 3; --gem-forme: 12;
-  --op-verre: linear-gradient(#1c5341, #1c5341);
-  --op-bord: rgba(243, 247, 238, 0.28); --op-fond: rgba(243, 247, 238, 0.06);
+  --gem-1: #1fb877; --gem-2: #0a6b49; --gem-3: #ffd98a; --gem-core: #052418; --gem-matiere: 3; --gem-forme: 12;
+  --op-verre: linear-gradient(#1c2b25, #1c2b25);
+  --op-bord: rgba(241, 243, 236, 0.18); --op-fond: rgba(241, 243, 236, 0.05);
   --meteore-rgb: 243, 247, 238;
-  --ciel-c1: #f3f7ee; --ciel-c2: #ffd75e; --ciel-c3: #86e3ad; --ciel-c4: #afcabb; --ciel-a: 0.55;
+  --ciel-c1: #f3f7ee; --ciel-c2: #e2c17c; --ciel-c3: #6fd3a1; --ciel-c4: #a3b3aa; --ciel-a: 0.55;
 }
 .theme-epure {
   --gem-1: #2a62d8; --gem-2: #14368c; --gem-3: #8fc0ee; --gem-core: #0f2559; --gem-matiere: 0; --gem-forme: 13;
-  --op-verre: linear-gradient(#f6fafb, #f6fafb);
-  --op-bord: rgba(27, 63, 148, 0.32); --op-fond: rgba(13, 33, 55, 0.05);
-  --meteore-rgb: 27, 63, 148;
-  --ciel-c1: #1b3f94; --ciel-c2: #40586e; --ciel-c3: #6f8ea8; --ciel-c4: #8aa6bc; --ciel-a: 0.4;
+  --op-verre: linear-gradient(#ffffff, #ffffff);
+  --op-bord: rgba(23, 32, 43, 0.16); --op-fond: rgba(23, 32, 43, 0.045);
+  --meteore-rgb: 38, 74, 156;
+  --ciel-c1: #264a9c; --ciel-c2: #56616d; --ciel-c3: #8794a2; --ciel-c4: #a5b0bc; --ciel-a: 0.4;
 }
 .theme-figma {
   --gem-1: #f0a000; --gem-2: #b85a00; --gem-3: #fff0a0; --gem-core: #6b3a00; --gem-matiere: 0; --gem-forme: 14;
-  --op-verre: linear-gradient(#fff7d6, #fff7d6);
-  --op-bord: rgba(23, 21, 12, 0.5); --op-fond: rgba(23, 21, 12, 0.06);
-  --meteore-rgb: 23, 21, 12;
-  --ciel-c1: #17150c; --ciel-c2: #5a4a10; --ciel-c3: #8a690a; --ciel-c4: #a27c0c; --ciel-a: 0.35;
+  --op-verre: linear-gradient(#fdfcf9, #fdfcf9);
+  --op-bord: rgba(27, 26, 22, 0.18); --op-fond: rgba(27, 26, 22, 0.05);
+  --meteore-rgb: 27, 26, 22;
+  --ciel-c1: #1b1a16; --ciel-c2: #b98a00; --ciel-c3: #8f8a7c; --ciel-c4: #b3ad9d; --ciel-a: 0.35;
 }
 .theme-mono {
   --gem-1: #f7f6f2; --gem-2: #7d7d7a; --gem-3: #cfcec9; --gem-core: #161616; --gem-matiere: 2; --gem-forme: 15;
@@ -6112,11 +6117,15 @@ body:not(:has(.opale-plus)) .cl-tete { padding-right: 0; } body:not(:has(.opale-
 .cl-tris { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 14px; padding: 0 16px; }
 .cl-tris::-webkit-scrollbar { display: none; }
 .cl-tris .chip { flex: none; min-height: 44px; }
-/* Programmes : l'image remplit la carte, le texte se lit sur son bas assombri. Ces cartes restent sombres dans tous les thèmes. */
+/* Programmes : l'image remplit la carte et se fond en bas dans la couleur du texte à lire : nuit dans les thèmes sombres,
+   papier dans les thèmes clairs, qui ont aussi leurs propres photos (images/club/clair). */
+:root { --cl-voile: 6, 9, 9; --cl-encre: #f4f7f6; --cl-pastille: rgba(6, 9, 9, .58); }
+.theme-epure { --cl-voile: 255, 255, 255; --cl-encre: var(--text); --cl-pastille: rgba(255, 255, 255, .9); }
+.theme-figma { --cl-voile: 253, 252, 249; }
 .cl-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.cl-prog, .cl-banniere, .cl-carte { position: relative; overflow: hidden; isolation: isolate; border-radius: 18px; background: #0b1010; color: #f4f7f6; }
+.cl-prog, .cl-banniere, .cl-carte { position: relative; overflow: hidden; isolation: isolate; border-radius: 18px; background: rgb(var(--cl-voile)); color: var(--cl-encre); }
 .cl-fond { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
-.cl-prog::after, .cl-banniere::after, .cl-carte::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(6, 9, 9, .10) 20%, rgba(6, 9, 9, .62) 58%, rgba(6, 9, 9, .94)); }
+.cl-prog::after, .cl-banniere::after, .cl-carte::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(var(--cl-voile), .10) 20%, rgba(var(--cl-voile), .62) 58%, rgba(var(--cl-voile), .94)); }
 .cl-prog { aspect-ratio: 3 / 4; }
 .cl-prog.cl-une { grid-column: 1 / -1; aspect-ratio: 4 / 5; max-height: 52vh; width: 100%; }
 .cl-une .cl-fond { object-position: 50% 25%; }
@@ -6124,20 +6133,20 @@ body:not(:has(.opale-plus)) .cl-tete { padding-right: 0; } body:not(:has(.opale-
 .cl-corps strong { font-size: 1rem; line-height: 1.2; }
 .cl-une .cl-corps { gap: 6px; padding: 18px; }
 .cl-une .cl-corps strong { font-size: clamp(1.7rem, 8vw, 2.3rem); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
-.cl-tag { font-size: .84rem; font-weight: 600; color: #a8f0dc; }
-.cl-prog .cl-sous { font-size: .8rem; color: rgba(244, 247, 246, .82); }
+.cl-tag { font-size: .84rem; font-weight: 600; color: var(--accent); }
+.cl-prog .cl-sous { font-size: .8rem; color: color-mix(in srgb, var(--cl-encre) 82%, transparent); }
 .cl-une .cl-sous { font-size: .92rem; }
 .cl-mot { font-size: .92rem; line-height: 1.4; }
 .cl-une .cl-fans { margin-top: 6px; }
-.cl-prog .cl-pile .cl-visage { box-shadow: 0 0 0 2px #0b1010; }
+.cl-prog .cl-pile .cl-visage { box-shadow: 0 0 0 2px rgb(var(--cl-voile)); }
 .cl-qui { display: flex; align-items: center; gap: 6px; max-width: 100%; margin-top: 4px; font-size: .8rem; }
 .cl-prog .cl-qui .cl-visage { width: 22px; height: 22px; }
-.cl-coeur { position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 5px; min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(6, 9, 9, .58); color: #f4f7f6; font: inherit; font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.cl-coeur { position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 5px; min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--cl-pastille); color: var(--cl-encre); font: inherit; font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
 .cl-coeur .icon { width: 19px; height: 19px; }
-.cl-coeur[aria-pressed="true"] { color: #a8f0dc; }
+.cl-coeur[aria-pressed="true"] { color: var(--accent); }
 .cl-coeur[aria-pressed="true"] .icon { fill: currentColor; }
-.cl-prog .cl-plus { position: absolute; top: 8px; right: 8px; background: rgba(6, 9, 9, .58); color: #f4f7f6; }
-.cl-corps:focus-visible { outline: 2px solid #a8f0dc; outline-offset: -4px; border-radius: 18px; }
+.cl-prog .cl-plus { position: absolute; top: 8px; right: 8px; background: var(--cl-pastille); color: var(--cl-encre); }
+.cl-corps:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 18px; }
 .cl-large { width: 100%; margin-top: 16px; }
 .cl-vide, .cl-note { margin: 18px 0; font-size: .92rem; line-height: 1.5; color: var(--text-soft); text-align: center; }
 /* Classement */
@@ -6236,7 +6245,7 @@ body:not(:has(.opale-plus)) .cl-tete { padding-right: 0; } body:not(:has(.opale-
 .cl-chiffres dt { font-size: .78rem; color: var(--text-soft); }
 .cl-chiffres dd { margin: 2px 0 0; font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cl-chiffres .ct { color: var(--accent-2, var(--accent)); }
-.cl-image { display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; object-position: 50% 45%; margin-top: 12px; border-radius: 16px; background: #0b1010; }
+.cl-image { display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; object-position: 50% 45%; margin-top: 12px; border-radius: 16px; background: var(--bg-soft); }
 .cl-carte { display: flex; align-items: flex-end; justify-content: space-between; width: 100%; min-height: 150px; margin-top: 10px; padding: 14px; border: 0; font: inherit; font-size: 1.1rem; text-align: left; cursor: pointer; }
 .cl-carte .icon { width: 20px; height: 20px; }
 .cl-palier { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
@@ -6269,12 +6278,12 @@ body:not(:has(.opale-plus)) .cl-tete { padding-right: 0; } body:not(:has(.opale-
 .cl-toi .cl-corps strong { font-size: clamp(1.45rem, 6.6vw, 1.8rem); font-weight: 800; line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
 .cl-tag.presque { color: #f3d9a0; }
 .cl-semaine { display: flex; gap: 5px; margin-top: 6px; }
-.cl-semaine i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(244, 247, 246, .12); font-size: .72rem; font-style: normal; font-weight: 700; color: rgba(244, 247, 246, .66); }
-.cl-semaine i.on { background: #a8f0dc; color: #06201a; }
+.cl-semaine i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, var(--cl-encre) 12%, transparent); font-size: .72rem; font-style: normal; font-weight: 700; color: color-mix(in srgb, var(--cl-encre) 72%, transparent); }
+.cl-semaine i.on { background: var(--accent); color: var(--accent-contrast); }
 .cl-file { gap: 12px; padding: 4px 16px; scroll-padding-inline: 16px; scroll-snap-type: x proximity; }
 .cl-file li { flex: none; width: 148px; scroll-snap-align: start; }
 .cl-mini { display: grid; gap: 3px; align-content: start; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.cl-mini-img { display: block; aspect-ratio: 4 / 5; margin-bottom: 6px; overflow: hidden; border-radius: 16px; background: #0b1010; }
+.cl-mini-img { display: block; aspect-ratio: 4 / 5; margin-bottom: 6px; overflow: hidden; border-radius: 16px; background: var(--bg-soft); }
 .cl-mini-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cl-mini strong { font-size: .95rem; line-height: 1.25; }
 .cl-mini > span:not(.cl-mini-img) { font-size: .8rem; line-height: 1.35; color: var(--text-soft); }
@@ -7018,15 +7027,20 @@ body.ci-ouvert { overflow: hidden; }
 .theme-epure .v3-cadre:not(.v3-sombre), .theme-epure .v3-plein:not(.v3-sombre) { background: var(--card); }
 .theme-epure .v3-plein .v3-cadre, .theme-epure .pe-scene .v3-cadre { background: none; }
 /* Même idée la nuit : la scène garde un fond foncé, dans la couleur de la pierre. */
-.theme-emeraude { --v3-a: #2b6350; --v3-b: #123c2d; --v3-c: #0b281e; } .theme-mono { --v3-a: #3b3b3a; --v3-b: #1b1b1b; --v3-c: #0c0c0c; }
+.theme-emeraude { --v3-a: #2b4238; --v3-b: #15241d; --v3-c: #0b1511; } .theme-mono { --v3-a: #3b3b3a; --v3-b: #1b1b1b; --v3-c: #0c0c0c; }
 /* Onyx écrit ses titres dans la police du texte : ils ont besoin de graisse. */
 :is(.theme-mono, .theme-opale) :is(.pe-name, .pe-ensuite strong, .pe-guide h3, .pe-monte-liste strong) { font-weight: 700; letter-spacing: -0.02em; }
 
-/* Le jaune du marquage ne sert qu'à l'action et à l'exercice en cours : les chiffres et les noms sont à la peinture blanche. */
+/* L'or ne sert qu'à l'action et à l'exercice en cours : les chiffres et les noms sont blancs. */
 .theme-emeraude .linklike { color: var(--text); text-decoration-color: var(--accent); }
 
-/* Citrine : le bouton « + » est un disque, avec sa gorge. */
-.theme-figma .opale-plus { box-shadow: inset 0 0 0 5px var(--accent), inset 0 0 0 6.5px color-mix(in srgb, var(--accent-contrast) 70%, transparent); }
+/* Citrine : trois tons, chacun son rôle. L'encre fait agir, le jaune montre ce qui est choisi, le reste est à la craie.
+   Le bouton « + » est un disque, avec sa gorge. */
+.theme-figma :is(.segm.active, .seg.active, .chip.active, .pe-vue.on, .opale-plus, .home-cta-go, .jour-go) { background: var(--jaune); color: var(--text); }
+/* Dans un dessin tout à l'encre, le muscle qui travaille se perdait : il prend un ambre assez foncé pour se voir sur la craie. */
+.theme-figma .mo-muscle { fill: #b97d00; } .theme-figma .motion-wrap:not(.v3-fig) .mo-leg-item::before { background: #b97d00; }
+.theme-figma .oth-vue em { background: linear-gradient(90deg, var(--accent) 62%, var(--jaune) 0); }
+.theme-figma .opale-plus { box-shadow: inset 0 0 0 5px var(--jaune), inset 0 0 0 6.5px color-mix(in srgb, var(--text) 45%, transparent); }
 
 /* Les programmes connus (js/programmes-connus.js) et leurs séries en pourcentages (js/paliers.js) */
 .cl-mini-img { position: relative; }
@@ -7047,7 +7061,7 @@ body.ci-ouvert { overflow: hidden; }
 .cn-liste button > span:nth-child(2) > span { font-size: .9rem; line-height: 1.35; }
 .cn-liste small { font-size: .84rem; color: var(--text-soft); }
 .cn-liste button > .icon { flex: none; width: 18px; height: 18px; color: var(--text-soft); }
-.cn-vignette { position: relative; flex: none; width: 76px; height: 76px; overflow: hidden; border-radius: 14px; background: #0b1010; }
+.cn-vignette { position: relative; flex: none; width: 76px; height: 76px; overflow: hidden; border-radius: 14px; background: var(--bg-soft); }
 .cn-vignette img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cn-vignette b { left: 7px; right: 4px; bottom: 7px; font-size: 1.02rem; }
 .cn-haut > p { margin: 0 0 16px; font-size: 1.02rem; line-height: 1.5; }
@@ -7093,6 +7107,20 @@ body.ci-ouvert { overflow: hidden; }
 .cn-entree strong { font-size: 1.02rem; line-height: 1.25; }
 .cn-entree > span:nth-child(2) > span { font-size: .88rem; line-height: 1.35; color: var(--text-soft); }
 .cn-entree > .icon { flex: none; width: 18px; height: 18px; color: var(--text-soft); }
-.cn-entree-img { position: relative; flex: none; display: flex; flex-direction: column; justify-content: center; gap: 3px; width: 92px; height: 92px; padding-left: 10px; overflow: hidden; border-radius: 14px; background: #0b1010; color: #f4f7f6; }
+.cn-entree-img { position: relative; flex: none; display: flex; flex-direction: column; justify-content: center; gap: 3px; width: 92px; height: 92px; padding-left: 10px; overflow: hidden; border-radius: 14px; background: rgb(var(--cl-voile)); color: var(--cl-encre); }
 .cn-entree-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .45; }
 .cn-entree-img b { position: relative; font-size: 1.12rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
+
+/* ---------- Le club dans les thèmes clairs ----------
+   La photo reste entière en haut, le bas devient du papier : le texte y est à l'encre, jamais sur l'image. */
+.theme-epure :is(.cl-prog, .cl-banniere, .cl-carte) { box-shadow: inset 0 0 0 1px var(--border); }
+.theme-epure :is(.cl-prog, .cl-banniere, .cl-carte)::after { background: linear-gradient(180deg, rgba(var(--cl-voile), 0) 24%, rgba(var(--cl-voile), .8) 47%, rgba(var(--cl-voile), .96) 60%, rgb(var(--cl-voile)) 74%); }
+.theme-epure .cl-tag.presque { color: var(--yellow); }
+/* Le sigle d'un programme connu est une étiquette collée sur la photo. */
+.theme-epure :is(.cl-mini-img:has(.cl-sigle), .cn-vignette)::after { content: none; }
+.theme-epure :is(.cl-sigle, .cl-file .rang .cl-sigle, .cn-vignette b) { padding: 6px 9px; border-radius: 9px; background: var(--card); color: var(--text); text-shadow: none; }
+.theme-epure .cn-vignette b { left: 6px; right: auto; bottom: 6px; padding: 4px 6px; border-radius: 7px; }
+.theme-epure .cn-entree-img img { opacity: .3; }
+.theme-epure .cl-tete-photo { -webkit-mask: linear-gradient(#000 25%, transparent 92%); mask: linear-gradient(#000 25%, transparent 92%); }
+/* Les éclats d'un favori sont ceux de la pierre du thème. */
+:root:not(.theme-opale) .cl-eclats i { background: linear-gradient(140deg, var(--gem-3), var(--gem-1) 55%, var(--gem-2)); }

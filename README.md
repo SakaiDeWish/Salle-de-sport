@@ -50,7 +50,7 @@ Prochaine séance du programme en un tap, anneau d'objectif hebdo, streak, derni
 Besoins caloriques (TDEE, Mifflin-St Jeor) et macros calculés depuis ton profil et ton objectif, conseils fondés (timing, hydratation, collations, compléments sans survente) et exemples de repas.
 
 ### 🎨 Cinq thèmes, cinq pierres
-- **Labradorite** (par défaut) : la nuit, menthe et lavande. **Émeraude** : le gazon de la piste, pans coupés. **Saphir** : le papier bleu des lapidaires, clair. **Citrine** : le jaune du disque de 15 kg, clair. **Onyx** : noir franc et blanc.
+- **Labradorite** (par défaut) : la nuit, menthe et lavande. **Émeraude** : vert presque noir et or doux, pans coupés. **Saphir** : clair, papier blanc et encre bleue. **Citrine** : clair, craie, noir et une touche de jaune. **Onyx** : noir franc et blanc.
 - La grande pierre, la police des titres et la forme des boutons suivent le thème. Mêmes fonctions et mêmes données partout. Le choix se fait à la première ouverture ou dans Réglages, Apparence.
 
 ### 📋 Créateur de programmes

@@ -4,9 +4,9 @@ description: Coach de salle sur téléphone, lu en une seconde entre deux série
 theme-defaut: opale
 themes:
   opale:    { nom: "Labradorite",matiere: "la nuit",                 fond: "#070909", carte: "#111817", texte: "#f1f6f5", accent: "#a8f0dc", titres: "B612 700" }
-  gamifie:  { nom: "Émeraude", matiere: "le gazon de la piste",    fond: "#10382a", carte: "#164434", texte: "#f3f7ee", accent: "#ffd75e", titres: "Anton" }
-  epure:    { nom: "Saphir",   matiere: "le papier du lapidaire",  fond: "#c6d8e6", carte: "#edf3f6", texte: "#0d2137", accent: "#1b3f94", titres: "Besley 600" }
-  figma:    { nom: "Citrine",  matiere: "le disque de 15 kg",      fond: "#f5c637", carte: "#fff1b8", texte: "#17150c", accent: "#17150c", titres: "Archivo élargie 700" }
+  gamifie:  { nom: "Émeraude", matiere: "l'écrin vert et l'or",    fond: "#0c1512", carte: "#131f1a", texte: "#f1f3ec", accent: "#e2c17c", titres: "Anton" }
+  epure:    { nom: "Saphir",   matiere: "clair, encre bleue",      fond: "#f1f3f6", carte: "#ffffff", texte: "#17202b", accent: "#264a9c", titres: "Besley 600" }
+  figma:    { nom: "Citrine",  matiere: "clair, touche de jaune",  fond: "#f1f0ec", carte: "#fdfcf9", texte: "#1b1a16", accent: "#1b1a16", choix: "#f3c73f", titres: "Archivo élargie 700" }
   mono:     { nom: "Onyx",     matiere: "noir et blanc",           fond: "#000000", carte: "#131313", texte: "#f3f2ee", accent: "#f7f6f2", titres: "Barlow 700" }
 typography:
   body: { fontFamily: "Barlow, Segoe UI, system-ui, sans-serif", fontSize: "1rem", fontWeight: 400, lineHeight: 1.6 }
@@ -22,16 +22,18 @@ spacing: { xs: "8px", sm: "12px", md: "16px", lg: "clamp(20px, 4vw, 30px)" }
 
 On regarde Carat une seconde entre deux séries, une main libre, les doigts moites. Les chiffres (chrono, poids, répétitions) sont grands. Tout le reste est calme et lisible. L'accent est un signal, pas une peinture : il marque l'action et l'exercice en cours.
 
-Chaque thème est une pierre et la matière sur laquelle on la pose. La matière vient du monde de la salle ou de celui du lapidaire, jamais d'une galerie d'interfaces. L'audace est dépensée à un seul endroit : le champ de couleur du fond. Le reste reste sobre.
+Chaque thème est une pierre et la matière sur laquelle on la pose. La matière vient du monde de la salle ou de celui du lapidaire, jamais d'une galerie d'interfaces. L'audace est dépensée à un seul endroit : la pierre elle-même, avec la lettre des titres et la forme des boutons. Le fond et les cartes restent presque neutres.
 
 ## Les cinq pierres
 
 Les identifiants enregistrés sur les téléphones (`gymcoach.theme`) sont plus vieux que les noms : ne jamais les renommer.
 
 - **Labradorite** (`opale` dans le code, par défaut) : la nuit. Menthe en aplat pour l'action et ce qui est fait, blanc cassé (`--choisi`) pour l'endroit où l'on est, ambre pour la série. Le dégradé de la pierre (`--opale`, menthe vers lavande) est réservé à ce qui est gagné : étoiles à récupérer, paliers atteints, ton année. Surfaces opaques. Titres en B612, dessinée pour les écrans de cockpit d'Airbus.
-- **Émeraude** (`gamifie`) : le vert du gazon de la piste de traîneau, le blanc de ses lignes, le jaune du marquage. Taille émeraude : boutons actifs à pans coupés (`--pans`), rayons de 4 et 6 px.
-- **Saphir** (`epure`, clair) : le papier bleu dans lequel les lapidaires plient leurs pierres, des feuilles blanches posées dessus, l'encre du registre. Taille coussin : rayons de 10 à 16 px. Titres en Clarendon (Besley), la lettre des vieilles étiquettes et des poids.
-- **Citrine** (`figma`, clair, premium) : le jaune du disque de 15 kg (code couleur de l'haltérophilie) et le noir du caoutchouc. Deux couleurs, des formes rondes. Titres en Archivo élargie, comme les lettres moulées.
+- **Émeraude** (`gamifie`) : un écrin vert presque noir, l'or doux de la monture pour l'action, le vert de la pierre pour ce qui est fait. Taille émeraude : boutons actifs à pans coupés (`--pans`), rayons de 4 et 6 px.
+- **Saphir** (`epure`, clair) : une page blanche à peine bleutée, le texte à l'encre noire, l'encre bleue du registre pour l'action seulement. Taille coussin : rayons de 10 à 16 px. Titres en Clarendon (Besley), la lettre des vieilles étiquettes.
+- **Citrine** (`figma`, clair, premium) : trois tons, chacun son rôle. La craie pour le fond, le noir du caoutchouc pour le texte et l'action, le jaune du disque de 15 kg (`--jaune`) pour ce qui est choisi. Des formes rondes. Titres en Archivo élargie, comme les lettres moulées.
+- **Règle commune (v237)** : `--bg`, `--card` et `--bg-soft` restent presque neutres (écart entre canaux de 14 au plus, vérifié par `tests/th2.js`). La couleur de la pierre ne remplit jamais l'écran.
+- **Photos du club** : deux jeux, de nuit (`images/club`) et de jour (`images/club/clair`), choisis par `clubImg()`. La photo se fond dans `--cl-voile` : nuit ou papier. Le texte est à l'encre du thème.
 - **Onyx** (`mono`, premium) : noir franc (sur un écran OLED, les pixels s'éteignent) et le blanc de la veine. Règle d'état : plein = fait ou actif, contour = en attente, pointillé = hors période. L'écran de repos s'inverse.
 
 Dans `css/style.css`, Émeraude porte les valeurs de départ, Labradorite et Onyx se posent dessus, Citrine se pose sur Saphir. Les barres, voiles et badges se calculent à partir des variables : un thème ne redéfinit que ses jetons, puis ce qui change vraiment de forme.
