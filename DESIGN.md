@@ -65,6 +65,7 @@ Mobile d'abord, une colonne, barre d'onglets en bas à 5 entrées dont Accueil a
 
 - **D'où ça vient, où ça va.** Une fenêtre part de l'objet touché et y retourne. Si l'objet n'est plus là, elle monte du bas et y redescend.
 - **Le doigt commande.** Tout mouvement ouvert au doigt passe par `js/ressort.js` : il s'arrête quand on le touche, suit le doigt, repart avec sa vitesse. Jamais de durée fixe pour un geste.
+- **Un mouvement à la fois.** Pendant le trajet d'une fenêtre, rien d'autre ne travaille : la 3D se prépare une fois la fenêtre posée, la pierre et le ciel attendent (`enVoyage()` dans `js/ressort.js`).
 - **Un ressort sans rebond** par défaut (amorti 1). Un rebond léger seulement après un geste lancé.
 - **Au bout, ça résiste** (`elastique`) : rien ne se bloque net.
 - **On répond au toucher, pas au lâcher.** L'état pressé s'affiche dès que le doigt se pose.
