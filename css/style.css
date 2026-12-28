@@ -4380,10 +4380,9 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
     inset 10px 12px 26px rgba(255, 255, 255, 0.2),
     0 30px 60px -20px rgba(47, 196, 164, 0.45);
   opacity: 0.5;
-  animation: opale-flotte 9s ease-in-out infinite, opale-teinte 14s ease-in-out infinite alternate;
+  animation: opale-flotte 9s ease-in-out infinite;
 }
 @keyframes opale-flotte { 0%, 100% { translate: 0 0; } 50% { translate: -6px 12px; } }
-@keyframes opale-teinte { from { filter: hue-rotate(-28deg); } to { filter: hue-rotate(34deg); } }
 
 @media (prefers-reduced-motion: reduce) {
   .theme-opale #view-accueil::before { animation: none; opacity: 0; }
@@ -4501,7 +4500,7 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
     inset -22px -26px 46px rgba(0, 0, 0, 0.55),
     inset 10px 12px 26px rgba(255, 255, 255, 0.2),
     0 30px 70px -22px rgba(47, 196, 164, 0.55);
-  animation: opale-flotte 9s ease-in-out infinite, opale-teinte 14s ease-in-out infinite alternate;
+  animation: opale-flotte 9s ease-in-out infinite;
 }
 .theme-opale .op-gem::after {                      /* le socle : une ombre elliptique sous la sphère */
   content: ""; position: absolute; left: 10%; right: 10%; bottom: -34px; height: 26px; border-radius: 50%;
@@ -4643,7 +4642,7 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
 .theme-opale .summary-card { text-align: center; }
 .theme-opale .op-gem-recompense {
   width: 148px; height: 148px; margin: 6px auto 40px;
-  animation: opale-allume 1.8s ease-out both, opale-flotte 9s ease-in-out 1.8s infinite, opale-teinte 14s ease-in-out infinite alternate;
+  animation: opale-allume 1.8s ease-out both, opale-flotte 9s ease-in-out 1.8s infinite;
 }
 @keyframes opale-allume {
   from { filter: brightness(0.25) saturate(0.3); scale: 0.78; }
@@ -4958,12 +4957,6 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
 .theme-opale .view::before { background: radial-gradient(60% 70% at 50% 0%, var(--glow-vue, var(--ciel-1, rgba(120, 220, 200, 0.08))), transparent 70%); }
 .theme-opale #view-accueil::before { background: radial-gradient(60% 70% at 50% 0%, var(--ciel-1, rgba(120, 220, 200, 0.09)), transparent 70%); }
 
-/* La teinte choisie à l'atelier s'ajoute au lent changement de reflet. */
-@keyframes opale-teinte {
-  from { filter: hue-rotate(calc(-28deg * var(--gem-irise, 1))); }
-  to   { filter: hue-rotate(calc(34deg * var(--gem-irise, 1))); }
-}
-
 /* La lune du streak */
 .op-lune { display: inline-flex; margin-top: 8px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--text-soft); -webkit-tap-highlight-color: transparent; }
 .op-lune .lune-fond { fill: rgba(255, 255, 255, 0.1); stroke: rgba(168, 240, 220, 0.3); stroke-width: 0.8; }
@@ -5015,6 +5008,7 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
 .at-solde { color: var(--text-soft); font-size: 0.9rem; }
 .at-solde b { color: var(--accent); font-weight: 700; margin-left: 4px; font-variant-numeric: tabular-nums; }
 .at-nuancier { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; width: 100%; max-width: 380px; margin: 18px 0 22px; }
+.at-sw, .at-fin { font-family: inherit; }
 .at-sw {
   grid-column: span 2; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px 10px; cursor: pointer; border-radius: 20px;
   border: 1px solid rgba(168, 240, 220, 0.14); background: rgba(255, 255, 255, 0.025); color: var(--text);
@@ -5112,35 +5106,35 @@ body.atelier-ouvert .sheet { z-index: 400; }
    ses couleurs par des variables ; Opale garde ses propres règles (plus haut), inchangées.
    ========================================================= */
 :root, .theme-gamifie {
-  --gem-1: #1fb877; --gem-2: #0a6b49; --gem-3: #ffd75e; --gem-core: #052418;
+  --gem-1: #1fb877; --gem-2: #0a6b49; --gem-3: #ffd75e; --gem-core: #052418; --gem-matiere: 3; --gem-forme: 12;
   --op-verre: linear-gradient(#1c5341, #1c5341);
   --op-bord: rgba(243, 247, 238, 0.28); --op-fond: rgba(243, 247, 238, 0.06);
   --meteore-rgb: 243, 247, 238;
   --ciel-c1: #f3f7ee; --ciel-c2: #ffd75e; --ciel-c3: #86e3ad; --ciel-c4: #afcabb; --ciel-a: 0.55;
 }
 .theme-epure {
-  --gem-1: #2a62d8; --gem-2: #14368c; --gem-3: #8fc0ee; --gem-core: #0f2559;
+  --gem-1: #2a62d8; --gem-2: #14368c; --gem-3: #8fc0ee; --gem-core: #0f2559; --gem-matiere: 0; --gem-forme: 13;
   --op-verre: linear-gradient(#f6fafb, #f6fafb);
   --op-bord: rgba(27, 63, 148, 0.32); --op-fond: rgba(13, 33, 55, 0.05);
   --meteore-rgb: 27, 63, 148;
   --ciel-c1: #1b3f94; --ciel-c2: #40586e; --ciel-c3: #6f8ea8; --ciel-c4: #8aa6bc; --ciel-a: 0.4;
 }
 .theme-figma {
-  --gem-1: #e39a00; --gem-2: #a35c00; --gem-3: #fff0a0; --gem-core: #6b3a00;
+  --gem-1: #f0a000; --gem-2: #b85a00; --gem-3: #fff0a0; --gem-core: #6b3a00; --gem-matiere: 0; --gem-forme: 14;
   --op-verre: linear-gradient(#fff7d6, #fff7d6);
   --op-bord: rgba(23, 21, 12, 0.5); --op-fond: rgba(23, 21, 12, 0.06);
   --meteore-rgb: 23, 21, 12;
   --ciel-c1: #17150c; --ciel-c2: #5a4a10; --ciel-c3: #8a690a; --ciel-c4: #a27c0c; --ciel-a: 0.35;
 }
 .theme-mono {
-  --gem-1: #f7f6f2; --gem-2: #7d7d7a; --gem-3: #cfcec9; --gem-core: #161616;
+  --gem-1: #f7f6f2; --gem-2: #7d7d7a; --gem-3: #cfcec9; --gem-core: #161616; --gem-matiere: 2; --gem-forme: 15;
   --op-verre: linear-gradient(#1e1e1e, #1e1e1e);
   --op-bord: rgba(247, 246, 242, 0.24); --op-fond: rgba(247, 246, 242, 0.06);
   --meteore-rgb: 247, 246, 242;
   --ciel-c1: #f7f6f2; --ciel-c2: #d0cfca; --ciel-c3: #9a9996; --ciel-c4: #6b6b69; --ciel-a: 0.8;
 }
 .theme-opale {
-  --gem-1: #2fc4a4; --gem-2: #2a6fd0; --gem-3: #e9a64c; --gem-core: #14403c;
+  --gem-1: #2fc4a4; --gem-2: #2a6fd0; --gem-3: #e9a64c; --gem-core: #14403c; --gem-matiere: 1; --gem-forme: 0;
   --op-verre: linear-gradient(#182220, #182220);
   --op-bord: #2d3d39; --op-fond: #18211f;
   --meteore-rgb: 190, 230, 255;
@@ -5160,7 +5154,7 @@ body.atelier-ouvert .sheet { z-index: 400; }
     radial-gradient(circle at 50% 50%, var(--gem-core), color-mix(in srgb, var(--gem-core) 60%, #000));
   box-shadow: inset -22px -26px 46px rgba(0, 0, 0, 0.45), inset 10px 12px 26px rgba(255, 255, 255, 0.22),
     0 24px 50px -28px color-mix(in srgb, var(--gem-1) 45%, transparent);
-  animation: opale-flotte 9s ease-in-out infinite, opale-teinte 14s ease-in-out infinite alternate;
+  animation: opale-flotte 9s ease-in-out infinite;
 }
 :root:not(.theme-opale) .op-gem::after {
   content: ""; position: absolute; left: 10%; right: 10%; bottom: -34px; height: 26px; border-radius: 50%;
@@ -5182,7 +5176,7 @@ body.atelier-ouvert .sheet { z-index: 400; }
 }
 :root:not(.theme-opale) .op-gem-hero.pret { filter: brightness(1.2); }
 :root:not(.theme-opale) .op-gem-recompense { width: 148px; height: 148px; margin: 6px auto 40px;
-  animation: opale-allume 1.8s ease-out both, opale-flotte 9s ease-in-out 1.8s infinite, opale-teinte 14s ease-in-out infinite alternate; }
+  animation: opale-allume 1.8s ease-out both, opale-flotte 9s ease-in-out 1.8s infinite; }
 :root:not(.theme-opale) .op-gem-jalon:not(.allume) { filter: grayscale(0.9) brightness(0.55); animation: opale-flotte 9s ease-in-out infinite; }
 :root:not(.theme-opale) .summary-card { text-align: center; }
 :root:not(.theme-opale) .streak-hero, :root:not(.theme-opale) #home-content .stat-tiles:not(.nutri-tiles) { display: none; }   /* doublons du hero */

@@ -49,7 +49,7 @@ const VUES = [
 (async () => {
   const { b, p } = await ouvrir(); await p.close();
   const c = await b.newContext({ viewport: F.app, deviceScaleFactor: F.k, serviceWorkers: 'block', locale: 'fr-FR', timezoneId: 'Europe/Paris', isMobile: true, hasTouch: true });
-  await c.addInitScript(() => { try { localStorage.setItem('gymcoach.onboarded', '1'); sessionStorage.setItem('gymcoach.intro', '1'); } catch (e) { /* page vide */ } });
+  await c.addInitScript(() => { window.PIERRE_FINE = true; try { localStorage.setItem('gymcoach.onboarded', '1'); sessionStorage.setItem('gymcoach.intro', '1'); } catch (e) { /* page vide */ } });
   const a = await c.newPage(), url = await require('../tests/lib.js').servir(); await a.goto(url); await pause(a, 800); await a.evaluate(exemple);
   const m = await (await b.newContext({ viewport: { width: F.l, height: F.h }, deviceScaleFactor: F.k })).newPage();
   for (const [i, [titre, theme, aller]] of VUES.entries()) {

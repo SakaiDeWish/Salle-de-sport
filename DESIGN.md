@@ -38,7 +38,7 @@ Dans `css/style.css`, Émeraude porte les valeurs de départ, Opale et Onyx se p
 
 ## Colors
 
-- **La grande pierre suit le thème** (`--gem-1/2/3`, `--gem-core`), sauf teinte choisie dans l'Atelier.
+- **La grande pierre suit le thème** : couleurs (`--gem-1/2/3`, `--gem-core`), matière (`--gem-matiere` : 0 cristal, 1 opale, 2 onyx, 3 émeraude, 4 diamant) et taille (`--gem-forme`, seize tailles dans `js/taille.js`), sauf teinte choisie dans l'Atelier. Son éclat vient du trajet de la lumière, jamais d'un halo ou d'un filtre de couleur ajouté.
 - **Types de séance** (`--t-*`) : sept teintes par thème, validées sur la carte de ce thème (clarté, chroma, daltonisme, contraste). La couleur ne porte jamais l'info seule.
 - **Contrastes** : texte, texte discret, accent, validation, attention et danger à 4,5:1 au moins sur le fond, la carte et la carte douce de chaque thème.
 - Un accent en aplat. Le seul dégradé de l'app est `--opale`, et il veut dire « gagné ».
