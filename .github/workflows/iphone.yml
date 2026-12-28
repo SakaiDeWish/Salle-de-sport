@@ -98,8 +98,8 @@ jobs:
           xcrun simctl terminate "$IPHONE" "$PAQUET" || true
           export SIMCTL_CHILD_CARAT_ESSAI="$(cat native/scripts/essai-direct.js)"
           (xcrun simctl launch --console-pty "$IPHONE" "$PAQUET" > "$C/direct.txt" 2>&1 &)
-          sleep 18
-          grep -E "ESSAI|Séance en direct" "$C/direct.txt" || tail -60 "$C/direct.txt"
+          sleep 26
+          grep -E "ESSAI|REPOS|GESTE|Séance en direct" "$C/direct.txt" || tail -60 "$C/direct.txt"
           xcrun simctl launch "$IPHONE" com.apple.Preferences
           sleep 5; xcrun simctl io "$IPHONE" screenshot "$C/ile.png"
           # L'écran verrouillé : par le menu du simulateur, si la machine l'autorise.
@@ -108,6 +108,8 @@ jobs:
           sleep 4; xcrun simctl io "$IPHONE" screenshot "$C/verrou.png"
           for s in ile verrou; do sips -Z 900 -s format jpeg -s formatOptions 60 "$C/$s.png" --out "$RUNNER_TEMP/petite-$s.jpg" >/dev/null && echo "CAPTURE $s DEBUT" && base64 -i "$RUNNER_TEMP/petite-$s.jpg" | fold -w 2000 && echo "CAPTURE $s FIN"; done
           grep -q "Séance en direct affichée" "$C/direct.txt"
+          # Les deux boutons : l'iPhone et la page doivent dire la même chose.
+          test "$(grep -c "GESTE.*ACCORD" "$C/direct.txt")" = 2
 
       - name: Garder les captures
         if: always()

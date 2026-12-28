@@ -30,7 +30,7 @@ struct SeanceWidget: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Exercice(etat: etat, moment: moment)
+                        Exercice(etat: etat, lignes: 1)
                         if case .repos(let duree) = moment { BarreRepos(duree: duree, couleur: couleur) }
                         if moment.enRepos { Boutons(couleur: couleur) }
                     }
@@ -43,7 +43,7 @@ struct SeanceWidget: Widget {
                 Compteur(etat: etat, moment: moment)
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
                     .foregroundStyle(moment.enRepos ? couleur : .white)
-                    .frame(maxWidth: 48, alignment: .trailing)
+                    .frame(maxWidth: moment.enRepos ? 38 : 54, alignment: .trailing)
             } minimal: {
                 if case .repos(let duree) = moment {
                     ProgressView(timerInterval: duree, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
@@ -108,13 +108,14 @@ struct EcranVerrouille: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(moment.enRepos ? couleur : .white.opacity(0.7))
                         .lineLimit(1)
-                    Exercice(etat: etat, moment: moment)
+                    Exercice(etat: etat, lignes: 2)
                 }
-                Spacer(minLength: 8)
+                .layoutPriority(1)
+                Spacer(minLength: 4)
                 Compteur(etat: etat, moment: moment)
                     .font(.system(size: 38, weight: .semibold, design: .rounded))
                     .foregroundStyle(moment.enRepos ? couleur : .white)
-                    .frame(maxWidth: 132, alignment: .trailing)
+                    .frame(width: moment.enRepos ? 92 : 108, alignment: .trailing)
             }
             if case .repos(let duree) = moment { BarreRepos(duree: duree, couleur: couleur) }
             if moment.enRepos { Boutons(couleur: couleur) }
@@ -127,11 +128,11 @@ struct EcranVerrouille: View {
 /// L'exercice, et la série qui arrive.
 struct Exercice: View {
     let etat: SeanceAttributes.ContentState
-    let moment: Moment
+    let lignes: Int
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(etat.exercice).font(.headline).foregroundStyle(.white).lineLimit(1)
+            Text(etat.exercice).font(.headline).foregroundStyle(.white).lineLimit(lignes).minimumScaleFactor(0.85)
             if !etat.detail.isEmpty {
                 Text(etat.detail).font(.subheadline).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
             }
