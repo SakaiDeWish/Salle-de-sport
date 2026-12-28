@@ -93,7 +93,7 @@ Fait, sans serveur ni compte développeur :
 - [x] « GymCoach » est déjà pris sur l'App Store ; l'app s'appelle Carat partout où le nom se voit (app, icône, exports, politique de confidentialité, fiche, projets natifs)
 - [x] Les clés de stockage gardent le préfixe `gymcoach.` et les anciens fichiers de sauvegarde ou de programme s'importent toujours : ne pas les renommer
 - [ ] Vérifier « Carat » dans l'App Store sur iPhone, et sur data.inpi.fr et EUIPO en classes 9 (logiciels) et 41 (sport)
-- [ ] Choisir l'identifiant définitif de l'app juste avant de la créer chez Apple
+- [x] Identifiant définitif de l'app : `fr.crescit.carat` (extension : `fr.crescit.carat.widget`)
 
 ## Autre sport et 3D en plein écran — v187
 

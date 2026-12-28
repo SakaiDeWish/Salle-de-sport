@@ -1,4 +1,4 @@
-package fr.gymcoach.app;
+package fr.crescit.carat;
 
 import com.getcapacitor.BridgeActivity;
 

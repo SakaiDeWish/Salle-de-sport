@@ -15,7 +15,7 @@ npm install
 npm run sync          # copie l'app web dans www/ puis dans les projets natifs
 npm run ios           # ouvre Xcode
 ```
-Dans Xcode : onglet *Signing & Capabilities* → choisis ton équipe, vérifie l'identifiant (`fr.gymcoach.app`, modifiable dans `capacitor.config.json` *avant* de créer l'app dans App Store Connect), puis lance sur ton iPhone.
+Dans Xcode : onglet *Signing & Capabilities* → choisis ton équipe, vérifie l'identifiant (`fr.crescit.carat`, définitif dès le premier envoi à Apple), puis lance sur ton iPhone.
 
 ## À chaque modification de l'app web
 ```bash

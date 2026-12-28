@@ -5,7 +5,7 @@
 ## Ce qu'il reste à faire, dans l'ordre
 1. Créer le compte Apple Developer (99 $ par an).
 2. Vérifier le nom « Carat : Carnet de muscu » : App Store, puis INPI et EUIPO, classes 9 et 41.
-3. Choisir l'identifiant définitif de l'app (aujourd'hui `fr.gymcoach.app`) et le changer aux trois endroits indiqués plus bas.
+3. Enregistrer l'identifiant de l'app, `fr.crescit.carat` (choisi le 28/12/2026, déjà en place partout), et celui de l'extension, `fr.crescit.carat.widget`, sur developer.apple.com.
 4. Créer l'app dans App Store Connect, signer le contrat « Applications payantes » (sans lui, les abonnements ne se chargent pas), puis créer les deux abonnements.
 5. Construire l'app (`native/README.md`), l'envoyer dans TestFlight, essayer sur un vrai iPhone : achat en bac à sable, notification de fin de repos, photos, VoiceOver.
 6. Remplir la fiche avec les textes ci-dessous, puis envoyer en validation.
@@ -15,7 +15,7 @@
 - **Sous-titre** (30 car.) : `Polis ta force à chaque séance`
 - **Catégorie principale** : Forme et santé · **secondaire** : Sports
 - **Langue** : français (France)
-- **Identifiant de l'app** : `fr.gymcoach.app` (ancien nom de l'app ; invisible sur l'App Store mais définitif une fois l'app créée : à choisir juste avant ; par exemple un identifiant avec « carat ». À changer dans `native/capacitor.config.json`, dans `PRODUCT_BUNDLE_IDENTIFIER` du projet Xcode, deux fois (l'app, et l'extension `CaratWidget`, qui garde le même début suivi de `.widget`), et dans le projet Android)
+- **Identifiant de l'app** : `fr.crescit.carat`. Invisible sur l'App Store, et définitif dès le premier envoi à Apple. Il est écrit dans `native/capacitor.config.json`, dans `PRODUCT_BUNDLE_IDENTIFIER` du projet Xcode (l'app, et l'extension `CaratWidget`, qui garde le même début suivi de `.widget`) et dans le projet Android.
 
 ## Texte promotionnel (170 car.)
 Tu es ta propre pierre. Brute au départ, elle se polit facette par facette à chaque séance. Programme, repos à la seconde, 205 exercices en 3D : à toi de briller.
