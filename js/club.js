@@ -25,7 +25,7 @@ const clubMemeSalle = (a, b) => { const x = t => clubPlat(t || "").replace(/[^a-
 const clubChezMoi = m => { const s = typeof salleFavorite === "function" && salleFavorite(); return !!m.salle && (!!(m.osm && s && s.osm === m.osm) || clubMemeSalle(m.salle, clubEtat().salle)); };
 const clubForce = s => s.p ? s.p * (1 + s.r / 30) : s.r;                    // charge et répétitions en un seul nombre, comme les records de l'app
 const CLUB_VOIT = [["amis", "Mes amis"], ["tous", "Tout le monde"], ["personne", "Personne"]];
-const clubImg = n => `images/club/${n}.webp`;
+const clubImg = n => `images/club/${!/^v\d/.test(n) && document.documentElement.classList.contains("theme-epure") ? "clair/" : ""}${n}.webp`;      // thèmes clairs : photos de jour
 const clubEtat = () => Club.demo ? clubIci() : Club.etat(clubIci());
 const clubIci = () => { const o = loadJSON(CLUB_CLE, null) || {}, l = v => Array.isArray(v) ? v : [];
   return { pseudo: typeof o.pseudo === "string" ? o.pseudo : "", photo: clubPhotoOk(o.photo) ? o.photo : "", visage: Number.isInteger(o.visage) && o.visage >= 0 && o.visage < CLUB_VISAGES || o.visage === "photo" && clubPhotoOk(o.photo) ? o.visage : null, rang: o.rang !== false, prive: !!o.prive, salle: typeof o.salle === "string" ? o.salle.slice(0, 60) : "", voit: Object.fromEntries(["records", "programme", "salle"].map(k => [k, o.voit && ["tous", "personne"].includes(o.voit[k]) ? o.voit[k] : "amis"])), suivis: l(o.suivis), attente: [], favoris: l(o.favoris), bravos: l(o.bravos), masques: l(o.masques), bloques: l(o.bloques), miens: l(o.miens).filter(m => m && m.c), avis: l(o.avis).filter(a => a && typeof a.id === "string" && a.n >= 1 && a.n <= 5) }; };

@@ -20,6 +20,8 @@ const T = ['opale', 'gamifie', 'epure', 'figma', 'mono'], ECRANS = ['accueil', '
       if (C.K(v('--accent-contrast'), v('--accent')) < 4.5) o.push('bouton'); const hexa = c => '#' + c.slice(0, 3).map(x => x.toString(16).padStart(2, '0')).join('');
       if (hexa(v('--bg')) !== THEME_COULEURS[currentTheme()]) o.push('barre système ' + hexa(v('--bg'))); const g = cs.getPropertyValue('--accent-grad').match(/#[0-9a-f]{6}/gi); if (new Set(g).size > 1) o.push('dégradé ' + g); return o; });
     verif(!jetons.length, `${t} jetons : ${jetons.join(', ')}`);
+    /* Le fond, les cartes et les creux restent presque neutres : la couleur d'un thème ne remplit plus l'écran. */
+    const teinte = await p.evaluate(() => { const cs = getComputedStyle(document.documentElement); return ['--bg', '--card', '--bg-soft'].map(k => { const c = C.rgba(cs.getPropertyValue(k).trim()).slice(0, 3); return Math.max(...c) - Math.min(...c); }); }); verif(Math.max(...teinte) <= 14, `${t} fond trop teinté ${teinte}`);
     for (const e of ECRANS) {
       await p.evaluate(e => { closeSheet(); if (e === 'reglages') openSettings('apparence'); else if (e === 'fiche') openExercise('squat-barre'); else if (e === 'seance') { const d = loadJSON(STORAGE_KEYS.program).days[0]; startSession(d.titre, exercicesDuJour(d)); activateView('seance'); } else activateView(e); }, e); await p.waitForTimeout(700);
       if (e === 'reglages') verif(await p.evaluate(() => { const l = [...document.querySelectorAll('.set-card .oth')]; return l.length === 5 && l.every(x => x.offsetHeight >= 44 && x.scrollWidth <= x.clientWidth + 1) && l.filter(x => x.getAttribute('aria-pressed') === 'true').map(x => x.dataset.theme).join() === currentTheme(); }), t + ' tuiles');
@@ -34,6 +36,12 @@ const T = ['opale', 'gamifie', 'epure', 'figma', 'mono'], ECRANS = ['accueil', '
         if (/185, 168, 255/.test(s.backgroundImage) && !n.closest('.defi-btn, .home-bilan .home-cta-go, .df-piste b, .nait, .oth, .cl-objet, .balayage, .squelette')) o.add('irisé ' + n.className); } return [...o]; }); verif(!matiere.length, `${t} ${e} : ${matiere.slice(0, 5).join(' ; ')}`);
       verif(bas.nb > 5, `${t} ${e} : ${bas.nb} textes lus`); verif(!bas.l.length, `${t} ${e} : ${bas.l.join(' ; ')}`); lus += bas.nb;
     }
+    /* Le club : photos de jour dans les thèmes clairs, de nuit ailleurs, toutes présentes, et elles suivent un changement de thème. */
+    const photos = () => p.evaluate(async () => { const l = [...new Set([...document.querySelectorAll('img[src^="images/club/"]')].map(i => i.getAttribute('src')).filter(s => !/v\d\.webp/.test(s)))]; return { n: l.length, clair: l.filter(s => s.includes('/clair/')).length, manque: (await Promise.all(l.map(s => fetch(s).then(r => r.ok ? '' : s)))).filter(Boolean) }; });
+    await p.evaluate(() => { closeSheet(); clearLive(); activateView('club'); }); await p.waitForTimeout(500); const clair = ['epure', 'figma'].includes(t), ph = await photos(); verif(ph.n > 6 && ph.clair === (clair ? ph.n : 0) && !ph.manque.length, `${t} photos ${JSON.stringify(ph)}`);
+    await p.evaluate(x => applyTheme(x), clair ? 'gamifie' : 'epure'); const ph2 = await photos(); verif(ph2.clair === (clair ? 0 : ph2.n) && !ph2.manque.length, `${t} photos après changement ${JSON.stringify(ph2)}`); await p.evaluate(x => applyTheme(x), t);
+    /* Le texte d'une carte se lit sur la couleur dans laquelle la photo se fond. */
+    const carte = await p.evaluate(() => { const c = document.querySelector('.cl-prog.cl-toi'), f = C.rgba(getComputedStyle(c).backgroundColor); return [...c.querySelectorAll('.cl-tag, strong, .cl-mot, .cl-semaine i.on')].map(n => { const s = getComputedStyle(n), b = C.rgba(s.backgroundColor); return +C.K(C.rgba(s.color), b[3] ? b : f).toFixed(1); }); }); verif(carte.length > 3 && Math.min(...carte) >= 4.5, `${t} carte du club ${carte}`);
   }));
   console.log(lus, 'textes mesurés'); console.log('PROBLÈMES', pb.length, '\n' + pb.join('\n')); console.log('ERR', JSON.stringify(err)); await b.close(); process.exit();
 })();

@@ -20,7 +20,7 @@ const ClubVrai = (function () {
   let v = null, uid = null, quand = 0, cours = null, file = Promise.resolve(), attente = 0, dernier = "", q = { t: "", l: null, n: 0 };
   const photos = new Map(), details = new Map(), fiches = new Map(), images = new Map(), nb = x => Number(x) || 0;
   const rpc = async (nom, corps = {}) => { try { return await compteDonnees("/rest/v1/rpc/" + nom, { methode: "POST", corps }); } catch (e) { if (e.code === "reseau") e.mot = "reseau"; throw e; } };
-  const redessine = () => { if (typeof renderClub === "function" && document.getElementById("view-club").classList.contains("active") && document.activeElement?.id !== "cl-cherche") renderClub(); };
+  const redessine = () => clubRedessine();
 
   /* ---------- Ce qui arrive : complété et vérifié, jamais cru sur parole ---------- */
   const pers = p => p && { ...p, nom: String(p.nom || ""), carats: nb(p.carats), visage: p.visage === "photo" ? photos.has(p.nom) ? "photo" : null : Number.isInteger(p.visage) && p.visage < CLUB_VISAGES ? p.visage : null, photo: photos.get(p.nom) || "", teSuit: !!p.teSuit, abonnes: nb(p.abonnes), suit: nb(p.suit), mois: nb(p.mois), semaine: nb(p.semaine), semaines: nb(p.semaines), jours: nb(p.jours), but: CLUB_BUTS[p.but] ? p.but : "", salle: p.salle || "", records: p.records || null };
@@ -148,8 +148,19 @@ async function clubBrancher() {
 let clubGuet = 0;
 function clubGuette() { if (Club.demo || !navigator.onLine || Date.now() - clubGuet < 9e5) return; clubGuet = Date.now(); ClubVrai.actualise().then(clubPoints, () => {}); }
 setTimeout(clubGuette, 5000); addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") clubGuette(); });
-/* Jamais pendant que la personne écrit dans la recherche : le champ perdrait le doigt. */
-function clubRedessine() { if (!document.getElementById("view-club").classList.contains("active")) return; if (document.activeElement?.id === "cl-cherche") { setTimeout(clubRedessine, 1500); return; } renderClub(); }
+/* Le serveur a répondu : on redessine, mais jamais sous le doigt. Tant que la personne écrit dans la recherche, touche la page ou la fait glisser, ça attend.
+   Et chaque rangée revient là où elle était, même si une ligne s'est ajoutée au-dessus. */
+let clubDoigt = false, clubBouge = 0, clubPlusTard = 0;
+{ const v = document.getElementById("view-club"), o = { passive: true, capture: true }, note = d => () => { clubDoigt = d; clubBouge = Date.now(); };
+  v.addEventListener("touchstart", note(true), o); for (const t of ["touchend", "touchcancel"]) addEventListener(t, note(false), o); addEventListener("scroll", () => { clubBouge = Date.now(); }, o); }
+function clubRedessine() {
+  clearTimeout(clubPlusTard); if (typeof renderClub !== "function" || !document.getElementById("view-club").classList.contains("active")) return;
+  if (document.activeElement?.id === "cl-cherche" || clubDoigt || Date.now() - clubBouge < 500) { clubPlusTard = setTimeout(clubRedessine, 600); return; }
+  const rangs = () => [...document.querySelectorAll("#club-contenu :is(.cl-pont, .cl-file, .cl-tris)")].map(x => [x.className + (x.closest(".cl-rangee")?.querySelector("h2")?.textContent || ""), x]), haut = () => document.querySelector("#club-contenu .cl-zone")?.getBoundingClientRect().top;
+  const avant = new Map(rangs().map(([k, x]) => [k, x.scrollLeft])), h = haut(); renderClub();
+  for (const [k, x] of rangs()) if (avant.get(k)) x.scrollTo({ left: avant.get(k), behavior: "instant" });
+  const d = haut() - h; if (h < 0 && d) scrollTo({ top: scrollY + d, behavior: "instant" });
+}
 
 /* ---------- Relire les signalements (réservé à l'équipe) ---------- */
 async function clubRelire() {
