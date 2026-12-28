@@ -583,6 +583,7 @@ function saveLive() {
   if (rest && restEx) { const k = live ? live.exercises.indexOf(restEx) : -1; rest.setRef = k < 0 ? { exIndex: 0, setIndex: -1 } : { ...rest.setRef, exIndex: k }; }
   if (live) live.restSauve = rest ? { ...rest, min: restMinimized } : null;
   saveJSON(STORAGE_KEYS.live, live);
+  if (typeof Direct !== "undefined") Direct.maj();                  // écran verrouillé et Dynamic Island (js/direct.js)
 }
 let restSigSauve = "";
 /* Fin de séance : DÉMONTAGE COMPLET, en un seul endroit.
@@ -607,6 +608,7 @@ function clearLive() {
   if (rest && typeof pushAnnuler === "function") pushAnnuler();     // plus de repos : plus de notification de reprise
   rest = null; restEx = null;
   restMinimized = false;
+  if (typeof Direct !== "undefined") Direct.maj();
   if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
   libererEcran();           // plus de séance, plus de raison de garder l'écran
   if (elRestOverlay) elRestOverlay.classList.add("hidden");
@@ -991,6 +993,7 @@ function exerciseElapsed(ex) {
 function pauseSession() {
   if (!live || live.pausedAt) return;
   live.pausedAt = Date.now();
+  if (rest && typeof pushAnnuler === "function") pushAnnuler();     // le repos s'arrête avec la séance : rien ne doit sonner
   saveLive();
   renderPauseState();
 }
@@ -1003,6 +1006,7 @@ function resumeSession() {
   if (cur && cur.startedAt && !cur.endedAt) cur.startedAt += d; // le chrono d'exo ignore la pause
   if (rest) rest.startAt += d;                                   // le repos aussi
   live.pausedAt = null;
+  if (rest) armeRepos();
   saveLive();
   renderPauseState();
 }
@@ -2486,6 +2490,7 @@ function lancerRepos(i, ex, setIndex, cible, now, titre) {
 }
 /* La notification de reprise et le bip d'arrière-plan : tick() dort quand la page est masquée. */
 function armeRepos() {
+  if (live && live.pausedAt) return;                                   // séance en pause : la reprise le relancera
   const ref = rest, reste = Math.max(0, ref.targetSec - (nowRef() - ref.startAt) / 1000);
   if (reste > 0 && typeof pushProgrammer === "function") pushProgrammer(Math.max(1, Math.ceil(reste)), ref.exName);
   setTimeout(() => { if (rest === ref && !ref.beeped && nowRef() - ref.startAt >= ref.targetSec * 1000 - 200) { ref.beeped = true; beep(); notifierReprise(ref.exName); } }, reste * 1000 + 100);
@@ -2498,23 +2503,24 @@ function coupeRepos() {
   if (typeof pushAnnuler === "function") pushAnnuler();
   elRestOverlay.classList.add("hidden");
 }
-/* Le repos est fini : sa durée réelle est rangée sur la série qui l'a déclenché. */
-function soldeRepos() {
+/* Le repos est fini : sa durée réelle est rangée sur la série qui l'a déclenché. `quand` : l'heure du geste, s'il a été fait
+   sur l'écran verrouillé et n'arrive ici qu'au réveil de la page (js/direct.js). */
+function soldeRepos(quand = nowRef()) {
   if (!rest) return;
   const s = restEx && restEx.sets[rest.setRef.setIndex];
-  if (s) s.restAfter = Math.round((nowRef() - rest.startAt) / 1000);
+  if (s) s.restAfter = Math.round((quand - rest.startAt) / 1000);
   coupeRepos();
 }
-function endRest() {
+function endRest(quand) {                                            // branchée sur un bouton, elle reçoit un évènement
   if (!rest) return;
-  soldeRepos();
+  soldeRepos(typeof quand === "number" ? quand : undefined);
   saveLive();
   renderLiveExercises();
 }
 /* Plus ou moins de repos, sans descendre sous cinq secondes. */
-function ajouteRepos(sec) {
+function ajouteRepos(sec, quand = nowRef()) {
   if (!rest) return;
-  const reste = rest.targetSec - (nowRef() - rest.startAt) / 1000;
+  const reste = rest.targetSec - (quand - rest.startAt) / 1000;
   /* Repos déjà dépassé : « +15 » donne quinze secondes à partir de maintenant, pas quinze de moins de retard. */
   rest.targetSec = sec > 0 && reste < 0 ? Math.round(rest.targetSec - reste + sec) : Math.max(5, rest.targetSec + sec);
   if (rest.targetSec - (nowRef() - rest.startAt) / 1000 > 0) { rest.beeped = false; rest.preavis = 0; }
