@@ -105,7 +105,9 @@ jobs:
           open -a Simulator --args -CurrentDeviceUDID "$IPHONE"; sleep 10
           osascript -e 'tell application "Simulator" to activate' -e 'delay 1' -e 'tell application "System Events" to keystroke "l" using command down' -e 'delay 3' -e 'tell application "System Events" to keystroke "h" using {command down, shift down}' || echo "verrouillage impossible"
           sleep 4; xcrun simctl io "$IPHONE" screenshot "$C/verrou.png"
-          for s in ile verrou; do sips -Z 900 -s format jpeg -s formatOptions 60 "$C/$s.png" --out "$RUNNER_TEMP/petite-$s.jpg" >/dev/null && echo "CAPTURE $s DEBUT" && base64 -i "$RUNNER_TEMP/petite-$s.jpg" | fold -w 2000 && echo "CAPTURE $s FIN"; done
+          # Le repos est fini depuis un moment : le bandeau doit dire « On reprend ».
+          sleep 45; xcrun simctl io "$IPHONE" screenshot "$C/reprise.png"
+          for s in ile verrou reprise; do sips -Z 900 -s format jpeg -s formatOptions 60 "$C/$s.png" --out "$RUNNER_TEMP/petite-$s.jpg" >/dev/null && echo "CAPTURE $s DEBUT" && base64 -i "$RUNNER_TEMP/petite-$s.jpg" | fold -w 2000 && echo "CAPTURE $s FIN"; done
           grep -q "Séance en direct affichée" "$C/direct.txt"
           # Les deux boutons : l'iPhone et la page doivent dire la même chose.
           test "$(grep -c "GESTE.*ACCORD" "$C/direct.txt")" = 2
