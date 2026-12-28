@@ -61,6 +61,15 @@ Mobile d'abord, une colonne, barre d'onglets en bas à 5 entrées dont Accueil a
 - Une surface est plate au repos. L'ombre signale ce qui flotte au-dessus du défilement et prend la teinte du papier dans les thèmes clairs (`--ombre`).
 - Jamais de liseré coloré sur un seul côté : l'exercice en cours prend une bordure complète.
 
+## Motion
+
+- **D'où ça vient, où ça va.** Une fenêtre part de l'objet touché et y retourne. Si l'objet n'est plus là, elle monte du bas et y redescend.
+- **Le doigt commande.** Tout mouvement ouvert au doigt passe par `js/ressort.js` : il s'arrête quand on le touche, suit le doigt, repart avec sa vitesse. Jamais de durée fixe pour un geste.
+- **Un ressort sans rebond** par défaut (amorti 1). Un rebond léger seulement après un geste lancé.
+- **Au bout, ça résiste** (`elastique`) : rien ne se bloque net.
+- **On répond au toucher, pas au lâcher.** L'état pressé s'affiche dès que le doigt se pose.
+- **Rien ne se redessine pour rien** : un écran dont les données n'ont pas bougé (`cleEcran`) reste tel quel.
+
 ## Components
 
 - **Bouton principal** : aplat d'accent, texte `--accent-contrast`, 48 px au moins, 52 à 56 px en séance. Un seul par écran.

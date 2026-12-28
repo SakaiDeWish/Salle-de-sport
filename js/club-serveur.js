@@ -100,7 +100,7 @@ const ClubVrai = (function () {
     /* null : la réponse arrive, et la liste se redessinera. */
     chercher(t) {
       if (clubPlat(t).length < 2) return []; if (q.t === t) return q.l && q.l.map(p => ({ ...pers(p), raison: p.raison ? esc(p.raison) : "" })); const n = ++q.n; q = { t, l: null, n };
-      setTimeout(async () => { if (q.n !== n) return; let l = []; try { l = await rpc("club_chercher", { texte: t }); } catch (e) { toast(clubMotErreur(e.mot), 3000); } if (q.n !== n) return; q.l = l; const z = document.getElementById("cl-liste"); if (z && clubVue.cherche.trim() === t) z.innerHTML = clubTrouve(); }, 300); return null;
+      setTimeout(async () => { if (q.n !== n) return; let l = []; try { l = await rpc("club_chercher", { texte: t }); } catch (e) { toast(clubMotErreur(e.mot), 3000); } if (q.n !== n) return; q.l = l; const z = document.getElementById("cl-liste"); if (z && clubVue.cherche.trim() === t) { z.innerHTML = clubTrouve(); document.getElementById("club-contenu")._net = false; } }, 300); return null;
     },
     decouvrir() { return ClubDemo.decouvrir.call({ membres: () => api.membres().filter(m => !m.suivi && (!m.prive || m.teSuit)) }); },
     pris: () => false,                                                     // seul le serveur le sait : il répond à l'enregistrement

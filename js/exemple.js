@@ -75,8 +75,8 @@ const ETEINT_CLE = "gymcoach.eteint";                                          /
 const eteints = () => { const l = loadJSON(ETEINT_CLE, []); return Array.isArray(l) ? l : []; };
 const eteintNote = (quoi, oui = true) => { const l = eteints(), a = l.includes(quoi); if (a !== oui) saveJSON(ETEINT_CLE, oui ? [...l, quoi] : l.filter(x => x !== quoi)); };
 function rallume(quoi, cases) {
-  cases = [...cases].filter(c => c && c.offsetParent);
-  if (!eteints().includes(quoi) || !cases.length) return;       // pas à l'écran : ce sera à la prochaine arrivée
+  if (!eteints().includes(quoi)) return;
+  cases = [...cases].filter(c => c && c.offsetParent); if (!cases.length) return;       // pas à l'écran : ce sera à la prochaine arrivée
   eteintNote(quoi, false);
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const retours = cases.map((c, k) => { c.style.setProperty("--k", k); c.classList.add("allume"); return fantTextes(c); });

@@ -51,6 +51,30 @@ function hapIOS() {
   } catch { /* sans effet */ }
 }
 
+/* ---------- iPhone, dans Safari ou sur l'écran d'accueil ----------
+   Depuis iOS 26.5, un tic déclenché par le code est ignoré : il faut un vrai toucher, tombé sur une étiquette reliée à un
+   interrupteur. On en pose donc une, invisible, sur le bouton touché, au moment où le doigt se lève. Le toucher la traverse :
+   elle donne le tic, et le bouton reçoit son clic comme d'habitude, une seule fois. Elle s'en va aussitôt. */
+let hapPont = null;
+const hapPontUtile = () => !navigator.vibrate && ("switch" in HTMLInputElement.prototype || window.__hapPont) && !(typeof Natif !== "undefined" && Natif.estNatif && Natif.estNatif());
+function hapPontRetire() { if (!hapPont) return; clearTimeout(hapPont.t); hapPont.l.remove(); hapPont = null; }
+addEventListener("pointerup", e => {
+  hapPontRetire(); if (e.pointerType !== "touch" || !e.isPrimary || !haptiqueOn() || !hapPontUtile()) return;
+  const b = e.target.closest?.("button, [role=button]"); if (!b || !b.matches(SEL_HAP) || b.disabled || b.type === "submit" && b.form || b.closest("label, summary, a")) return;
+  const l = document.createElement("label"), i = document.createElement("input"); i.type = "checkbox"; i.setAttribute("switch", ""); i.tabIndex = -1; i.style.display = "none"; l.append(i);
+  l.setAttribute("aria-hidden", "true"); l.style.cssText = "position:absolute;inset:0;display:block;margin:0;padding:0;opacity:0;z-index:9;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none";
+  if (getComputedStyle(b).position === "static") b.classList.add("onde-place");
+  b.append(l); hapPont = { l, i, cible: e.target, t: setTimeout(hapPontRetire, 450) };
+}, { capture: true, passive: true });
+addEventListener("pointercancel", hapPontRetire, { capture: true, passive: true });
+addEventListener("click", e => {
+  const h = hapPont; if (!h) return;
+  if (e.target === h.i) { e.stopImmediatePropagation(); return; }                                             // le clic que l'étiquette transmet à l'interrupteur
+  if (e.target !== h.l) return;
+  try { Object.defineProperty(e, "target", { configurable: true, get: () => h.cible }); } catch { /* le bouton reste trouvé par closest() */ }
+  derniereHap = performance.now(); clearTimeout(h.t); h.t = setTimeout(hapPontRetire, 0);
+}, true);
+
 /* Un effleurement sur tout ce qui se touche. Android au pointerdown (au plus près du doigt) ;
    iPhone au click, seul instant où le système accepte le tic. */
 const SEL_HAP = ".btn, .chip, .tab, .segm, .cb, .step-btn, .step-pas, .pave-k, .pave-disque, .pave-chip, .cb-nb-btn, .mv, .live-ex-head, .badge-tile, .opale-plus, .opale-menu button, .oj-fleche, .disc-toggle";

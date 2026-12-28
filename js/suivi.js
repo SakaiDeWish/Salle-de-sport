@@ -358,6 +358,13 @@ function renderDashboard() {
   p.innerHTML = svRythmeHtml(gs) + svCorpsHtml() + svForceHtml() + svLibreHtml() + svPierreHtml(gs) + svMesuresHtml();
   svDessineRythme(); svPeintCorps(); svPeintForce();
   rallume("suivi", p.querySelectorAll(".sv-bloc, .sv-corps, .sv-force"));
+  svCle = cleEcran(); svPret = JSON.stringify(svEtat);
+}
+/* Le tableau de bord déjà dessiné est-il encore juste ? Rien n'a changé, et on l'avait quitté tel qu'il s'ouvre. */
+let svCle = "", svPret = "";
+function suiviAJour() {
+  const oui = svCle === cleEcran() && !document.getElementById("panel-dashboard").classList.contains("hidden") && !!document.getElementById("sv-graph");
+  if (oui) Object.assign(svEtat, JSON.parse(svPret)); return oui;
 }
 document.addEventListener("click", e => {
   const c = e.target.closest && e.target.closest("[data-sv-per],[data-sv-mes],[data-sv-corps],[data-sv-liste],[data-sv-muscle],[data-sv-ex],[data-sv-mens]"); if (!c) return;
@@ -386,5 +393,5 @@ function svRefaitCorps() { document.querySelector(".sv-corps").outerHTML = svCor
     else if (c.matches && c.matches("path[data-sv-muscle]") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); c.dispatchEvent(new MouseEvent("click", { bubbles: true })); }
   });
   /* En quittant la page, tout revient à l'état de départ. */
-  document.addEventListener("remballe", e => { if (e.target.id !== "view-suivi" && e.target.id !== "panel-dashboard") return; svRangePierre(); Object.assign(svEtat, { mesure: "seances", periode: "trimestre", i: -1, corps: "volume", muscle: "", liste: false, ex: "", mens: "poids" }); sessionsState.n = 2; });
+  document.addEventListener("remballe", e => { if (e.target.id !== "view-suivi" && e.target.id !== "panel-dashboard") return; if (JSON.stringify(svEtat) !== svPret) svCle = ""; svRangePierre(); Object.assign(svEtat, { mesure: "seances", periode: "trimestre", i: -1, corps: "volume", muscle: "", liste: false, ex: "", mens: "poids" }); sessionsState.n = 2; });
 })();

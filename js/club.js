@@ -314,7 +314,7 @@ function clubFil() {
 }
 /* Seule la liste se redessine pendant la frappe : le champ garde le clavier ouvert. */
 document.addEventListener("input", e => { if (e.target.id !== "cl-cherche") return; const v = document.getElementById("club-contenu"), avant = !!clubVue.cherche.trim(); clubVue.cherche = e.target.value; const la = !!clubVue.cherche.trim();
-  if (la && !avant) { clubVue.haut = scrollY; scrollTo({ top: 0, behavior: "instant" }); } clubMode(v); const z = v.querySelector(".cl-zone"); z.innerHTML = clubZone(); clubImages(z); if (!la && avant) { clubPlaces(v); scrollTo({ top: clubVue.haut, behavior: "instant" }); } });
+  if (la && !avant) { clubVue.haut = scrollY; scrollTo({ top: 0, behavior: "instant" }); } clubMode(v); const z = v.querySelector(".cl-zone"); z.innerHTML = clubZone(); v._net = false; clubImages(z); if (!la && avant) { clubPlaces(v); scrollTo({ top: clubVue.haut, behavior: "instant" }); } });
 document.addEventListener("keydown", e => { if (e.target.id === "cl-cherche" && e.key === "Enter") e.target.blur(); });
 /* Suivre se change sur place, partout où la personne apparaît : rien ne saute sous le doigt, et un oubli se rattrape. */
 function clubSuivre(nom) {
@@ -344,14 +344,16 @@ function renderClub() {
   const v = document.getElementById("club-contenu"); if (!v) return;
   if (clubFerme()) { v.classList.remove("sous", "cherche"); v.innerHTML = clubPorte(); return; }
   const e = clubEtat();
-  v.innerHTML = `<div class="cl-tete cl-barre rang-loupe${clubVue.cherche ? " ouverte" : ""}"><h1 class="display">Le club<span class="accent">.</span></h1>
+  const page = `<div class="cl-tete cl-barre rang-loupe${clubVue.cherche ? " ouverte" : ""}"><h1 class="display">Le club<span class="accent">.</span></h1>
       ${loupeHtml("cl-cherche", "Pseudo, salle ou programme", "Chercher dans le club", clubVue.cherche, `maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"`)}
       <button type="button" class="cl-moi" data-cl="profil" aria-label="Mon profil${e.pseudo ? `, ${esc(e.pseudo)}` : ""}">${clubVisage(clubMoi(), "grand")}</button></div>
     ${clubOngletsHtml(clubVue.onglet)}
     ${Club.demo ? `<p class="cl-demo">Aperçu : ces membres sont inventés, les photos sont des illustrations, et rien n'est envoyé.</p>${clubLeVrai ? `<button type="button" class="btn btn-primary cl-large" data-cl="entrer">Entrer dans le vrai club</button>` : ""}` : ""}
     ${e.suspendu ? `<p class="cl-demo">Ton profil est suspendu après des signalements. Tu peux nous écrire à crescit.apps@gmail.com.</p>` : ""}${!Club.demo && Club.equipe() ? `<button type="button" class="btn btn-ghost cl-large" data-cl="relire">${Club.equipe()} signalement${Club.equipe() > 1 ? "s" : ""} à relire</button>` : ""}
     <div class="cl-zone">${clubZone()}</div>`;
-  clubMode(v); clubPlaces(v); clubImages(v); clubPoints();
+  /* La même page qu'à l'écran : on n'y touche pas, ni les photos ni les rangées ne clignotent. */
+  if (v._page !== page || !v._net) { v.innerHTML = page; v._page = page; v._net = true; clubImages(v); }
+  clubMode(v); clubPlaces(v); clubPoints();
 }
 /* De 0 (grands objets) à 1 (barre réduite, collée en haut) : au rythme du doigt, sans changer la hauteur de la page. */
 function clubReduit() {
@@ -366,7 +368,7 @@ function clubOnglet(k) {
   n.style.setProperty("--i", i); n.querySelectorAll(".cl-onglet").forEach(b => { const on = b.dataset.k === k; b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on)); if (on) clubJoue(b); });
   const colle = clubReduit() > .98, racine = k === clubVue.onglet && !clubVue.cat;
   if (racine) { delete clubVue.ys[k]; scrollTo({ top: 0, behavior: clubCalme() ? "auto" : "smooth" }); return; }                                                    // retoucher l'onglet ouvert remonte en haut
-  clubVue.ys[clubVue.onglet] = scrollY; clubVue.onglet = k; clubVue.cat = null; clubMode(v); z.innerHTML = clubZone(); clubPlaces(v); clubImages(z); clubPoints();
+  clubVue.ys[clubVue.onglet] = scrollY; clubVue.onglet = k; clubVue.cat = null; clubMode(v); z.innerHTML = clubZone(); v._net = false; clubPlaces(v); clubImages(z); clubPoints();
   /* Barre réduite : on retrouve l'endroit où l'on avait laissé cet onglet, ou le début de son contenu. */
   if (colle) scrollTo({ top: Math.max(clubVue.ys[k] || 0, scrollY + n.previousElementSibling.getBoundingClientRect().top - (parseFloat(getComputedStyle(n).top) || 0)), behavior: "instant" });
   if (!clubCalme() && i !== avant) z.animate([{ opacity: 0, transform: `translateX(${i > avant ? 40 : -40}px)` }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.22, 1, .36, 1)" });
