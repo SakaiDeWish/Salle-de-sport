@@ -92,21 +92,23 @@ jobs:
       - name: Séance dans la Dynamic Island et sur l'écran verrouillé
         id: direct
         if: steps.simule.outcome == 'success'
+        timeout-minutes: 20
         continue-on-error: true
         run: |
           C="$RUNNER_TEMP/captures"
           export SIMCTL_CHILD_CARAT_ESSAI="$(cat native/scripts/essai-direct.js)"
-          # L'essai se termine par la ligne REPOS.
-          bash native/scripts/lance-simule.sh "$IPHONE" "$PAQUET" "$C/direct.txt" "REPOS "
+          # Ouvert dès maintenant : il lui faut du temps avant d'écouter le clavier.
+          open -a Simulator --args -CurrentDeviceUDID "$IPHONE"
+          # L'essai se termine par la ligne REPOS, et lance alors un repos de 90 secondes.
+          bash native/scripts/lance-simule.sh "$IPHONE" "$PAQUET" "$C/direct.txt" "REPOS "; T0=$(date +%s)
           grep -E "ESSAI|REPOS|GESTE|Séance en direct" "$C/direct.txt" || tail -60 "$C/direct.txt"
           xcrun simctl launch "$IPHONE" com.apple.Preferences
           sleep 5; xcrun simctl io "$IPHONE" screenshot "$C/ile.png"
-          # L'écran verrouillé : par le menu du simulateur, si la machine l'autorise.
-          open -a Simulator --args -CurrentDeviceUDID "$IPHONE"; sleep 10
-          osascript -e 'tell application "Simulator" to activate' -e 'delay 1' -e 'tell application "System Events" to keystroke "l" using command down' -e 'delay 3' -e 'tell application "System Events" to keystroke "h" using {command down, shift down}' || echo "verrouillage impossible"
-          sleep 4; xcrun simctl io "$IPHONE" screenshot "$C/verrou.png"
+          # Verrouillé à 45 secondes du début, relu 20 secondes après la fin : plus tôt, l'écran s'éteindrait avant la seconde capture.
+          jusqua() { local r=$((T0 + $1 - $(date +%s))); if [ $r -gt 0 ]; then sleep $r; fi; }
+          jusqua 45; bash native/scripts/verrouille-simule.sh "$IPHONE" "$C/ile.png" "$C/verrou.png" || true
           # Le repos est fini depuis un moment : ce que dit le bandeau doit rester vrai, même si iOS ne l'a pas redessiné.
-          sleep 45; xcrun simctl io "$IPHONE" screenshot "$C/reprise.png"
+          jusqua 110; xcrun simctl io "$IPHONE" screenshot "$C/reprise.png"
           for s in ile verrou reprise; do sips -Z 900 -s format jpeg -s formatOptions 60 "$C/$s.png" --out "$RUNNER_TEMP/petite-$s.jpg" >/dev/null && echo "CAPTURE $s DEBUT" && base64 -i "$RUNNER_TEMP/petite-$s.jpg" | fold -w 2000 && echo "CAPTURE $s FIN"; done
           grep -q "Séance en direct affichée" "$C/direct.txt"
           # Les deux boutons : l'iPhone et la page doivent dire la même chose.
