@@ -18,7 +18,8 @@ a, b = pixels(sys.argv[1]), pixels(sys.argv[2])
 autre = sum(abs(x - y) > 24 for x, y in zip(a, b)) / len(b); clair = sum(y > 64 for y in b) / len(b)
 print(f"autre {autre:.2f}, clair {clair:.2f}", file=sys.stderr)
 # L'heure et le chrono changent seuls : un autre écran, c'est au moins un quart de l'image.
-print("ouvert" if autre < .25 else "sombre" if clair < .3 else "bon")
+# L'écran toujours allumé d'un iPhone Pro, assombri, convient : le bandeau s'y lit (0,25 de clair).
+print("ouvert" if autre < .25 else "sombre" if clair < .1 else "bon")
 PY
 )
 }
