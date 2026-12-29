@@ -99,7 +99,7 @@ jobs:
           export SIMCTL_CHILD_CARAT_ESSAI="$(cat native/scripts/essai-direct.js)"
           # Ouvert dès maintenant : il lui faut du temps avant d'écouter le clavier.
           open -a Simulator --args -CurrentDeviceUDID "$IPHONE"
-          # L'essai se termine par la ligne REPOS, et lance alors un repos de 90 secondes.
+          # L'essai se termine par la ligne REPOS, et lance alors un repos de 3 minutes.
           bash native/scripts/lance-simule.sh "$IPHONE" "$PAQUET" "$C/direct.txt" "REPOS "; T0=$(date +%s)
           grep -E "ESSAI|REPOS|GESTE|Séance en direct" "$C/direct.txt" || tail -60 "$C/direct.txt"
           xcrun simctl launch "$IPHONE" com.apple.Preferences
@@ -108,7 +108,7 @@ jobs:
           jusqua() { local r=$((T0 + $1 - $(date +%s))); if [ $r -gt 0 ]; then sleep $r; fi; }
           jusqua 45; bash native/scripts/verrouille-simule.sh "$IPHONE" "$C/ile.png" "$C/verrou.png" || true
           # Le repos est fini depuis un moment : ce que dit le bandeau doit rester vrai, même si iOS ne l'a pas redessiné.
-          jusqua 110; xcrun simctl io "$IPHONE" screenshot "$C/reprise.png"
+          jusqua 200; xcrun simctl io "$IPHONE" screenshot "$C/reprise.png"
           for s in ile verrou reprise; do sips -Z 900 -s format jpeg -s formatOptions 60 "$C/$s.png" --out "$RUNNER_TEMP/petite-$s.jpg" >/dev/null && echo "CAPTURE $s DEBUT" && base64 -i "$RUNNER_TEMP/petite-$s.jpg" | fold -w 2000 && echo "CAPTURE $s FIN"; done
           grep -q "Séance en direct affichée" "$C/direct.txt"
           # Les deux boutons : l'iPhone et la page doivent dire la même chose.
