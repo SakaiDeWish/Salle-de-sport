@@ -26,7 +26,7 @@ class CaratViewController: CAPBridgeViewController {
             await self?.comparer("+15 s", attendu: avant + 15)
             _ = try? await PasserRepos().perform()
             await self?.comparer("Passer", attendu: 0)
-            await self?.jouer("REPOS", "lancerRepos(0, live.exercises[0], -1, 90, Date.now(), 'Essai'); 'relancé'")
+            await self?.jouer("REPOS", "lancerRepos(0, live.exercises[0], -1, 180, Date.now(), 'Essai'); 'relancé'")
         }
     }
 
