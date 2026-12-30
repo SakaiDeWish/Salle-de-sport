@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé — Importer un programme depuis un texte
+   Cisele — Importer un programme depuis un texte
 
    POURQUOI PAS DIRECTEMENT UNE PHOTO.
    Lire une photo demande de la reconnaissance de texte. Trois voies
@@ -1106,7 +1106,7 @@ function impLitFichier(file) {
   if (file.type.startsWith("image/")) { impAfficheImage(file); return; }
   const fr = new FileReader();
   fr.onload = () => {
-    if (/^\s*\{/.test(fr.result)) { partageRecevoir(fr.result); return; }       // fichier de programme Ciselé
+    if (/^\s*\{/.test(fr.result)) { partageRecevoir(fr.result); return; }       // fichier de programme Cisele
     const zone = document.getElementById("imp-txt");
     zone.value = String(fr.result || "");
     toast(`« ${file.name} » chargé. Touche Analyser.`);

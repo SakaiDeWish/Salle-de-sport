@@ -1,4 +1,4 @@
-/* Ciselé — le monde de la pierre : ciel de l'heure, lune du streak, atelier de teintes,
+/* Cisele — le monde de la pierre : ciel de l'heure, lune du streak, atelier de teintes,
    sons doux, aurore des records et défis de la semaine. Tous les thèmes. */
 
 /* ---------- 1. Le ciel suit l'heure ---------- */

@@ -1,4 +1,4 @@
--- Ciselé : le club (Supabase). À coller en une fois dans Supabase > SQL Editor > New query, puis Run.
+-- Cisele : le club (Supabase). À coller en une fois dans Supabase > SQL Editor > New query, puis Run.
 -- Peut être relancé sans rien casser ni effacer. Demande que serveur/schema.sql ait déjà été lancé.
 --
 -- Les tables sont dans un schéma à part, « club », que l'API n'expose pas : on n'y touche que par les fonctions club_… ci-dessous.
@@ -59,7 +59,7 @@ create table if not exists club.programmes (
 );
 create index if not exists programmes_auteur on club.programmes (auteur);
 
--- Favoris et avis portent sur un programme proposé (son uuid) ou sur un programme Ciselé livré avec l'app ('d1', 'd2'…).
+-- Favoris et avis portent sur un programme proposé (son uuid) ou sur un programme Cisele livré avec l'app ('d1', 'd2'…).
 create table if not exists club.favoris (
   qui uuid not null references club.profils (id) on delete cascade,
   prog text not null, cree timestamptz not null default now(),
@@ -527,5 +527,5 @@ end $$;
 grant execute on function public.club_ouvert() to anon;
 notify pgrst, 'reload schema';
 
--- Pour relire les signalements depuis l'app, ajoute ton compte à l'équipe (une seule fois, avec l'adresse de ton compte Ciselé) :
+-- Pour relire les signalements depuis l'app, ajoute ton compte à l'équipe (une seule fois, avec l'adresse de ton compte Cisele) :
 --   insert into club.equipe select id from auth.users where email = 'TON ADRESSE' on conflict do nothing;

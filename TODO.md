@@ -293,11 +293,15 @@ Fait, sans serveur ni compte développeur :
 - [x] Nom changé partout où il se voit (app, logo d'entrée, exports, pages légales, fiche, projets natifs, pseudo réservé)
 - [x] Identifiant de l'app : `fr.crescit.cisele` (extension : `fr.crescit.cisele.widget`), abonnements `cisele.premium.annuel` et `cisele.premium.mensuel`
 - [x] Inchangés exprès : clés `gymcoach.*` et `carat.*` (données enregistrées), noms de code (`CaratWidget`, `CaratViewController`)
-- [ ] Supabase > SQL Editor : repasser `serveur/club.sql` (le pseudo « Ciselé » est réservé)
-- [ ] Supabase > Authentication : modèles d'e-mail recollés depuis `serveur/mail-code.html`, sujet « Ton code Ciselé », expéditeur « Ciselé »
-- [ ] Google Auth Platform : nom de l'écran de consentement « Ciselé » ; Stripe : produit « Ciselé Premium » s'il a été créé
+- [x] Supabase > SQL Editor : `serveur/club.sql` repassé le 30/12 (le pseudo est réservé)
+- [ ] Supabase > Authentication : modèles d'e-mail recollés depuis `serveur/mail-code.html`, sujet « Ton code Cisele », expéditeur « Cisele »
+- [ ] Google Auth Platform : nom de l'écran de consentement « Cisele » ; Stripe : produit « Cisele Premium » s'il a été créé
 
 ## Bilans des années — v243
 
 - [x] Carte du bilan sur l'accueil du 15 décembre au 15 janvier, et elle reste après l'avoir vu
 - [x] Onglet « Bilans » dans le Suivi (trophée) : toutes les années ; les boutons sous le graphique « Année » sont retirés
+
+## Nom sans accent : Cisele — v244
+
+- [x] Le nom affiché s'écrit « Cisele » partout (app, logo, pages, e-mail, fiche, projets natifs) ; Google refusait l'accent

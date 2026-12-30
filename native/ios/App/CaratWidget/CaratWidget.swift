@@ -223,7 +223,7 @@ struct Boutons: View {
     }
 }
 
-/// La pierre de Ciselé, en facettes.
+/// La pierre de Cisele, en facettes.
 struct Pierre: View {
     let couleur: Color
 

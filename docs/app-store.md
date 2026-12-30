@@ -1,17 +1,17 @@
-# Fiche App Store : Ciselé
+# Fiche App Store : Cisele
 
 À relire et adapter. Les limites de caractères sont celles d'App Store Connect (à confirmer au moment de la saisie).
 
 ## Ce qu'il reste à faire, dans l'ordre
 1. Créer le compte Apple Developer (99 $ par an).
-2. Nom « Ciselé : Carnet de muscu » : vérifié le 30/12/2026 (aucune app de ce nom sur l'App Store France, aucune marque vivante « Ciselé » en France ou dans l'UE en classes 9, 41, 42). Ni Google Play ni les noms de domaine n'ont été regardés.
+2. Nom « Cisele : Carnet de muscu » : vérifié le 30/12/2026 (aucune app de ce nom sur l'App Store France, aucune marque vivante « Cisele » en France ou dans l'UE en classes 9, 41, 42). Ni Google Play ni les noms de domaine n'ont été regardés.
 3. Enregistrer l'identifiant de l'app, `fr.crescit.cisele` (choisi le 28/12/2026, déjà en place partout), et celui de l'extension, `fr.crescit.cisele.widget`, sur developer.apple.com.
 4. Créer l'app dans App Store Connect, signer le contrat « Applications payantes » (sans lui, les abonnements ne se chargent pas), puis créer les deux abonnements.
 5. Construire l'app (`native/README.md`), l'envoyer dans TestFlight, essayer sur un vrai iPhone : achat en bac à sable, notification de fin de repos, photos, VoiceOver.
 6. Remplir la fiche avec les textes ci-dessous, puis envoyer en validation.
 
 ## Identité
-- **Nom** (30 car. max) : `Ciselé : Carnet de muscu` (sous l'icône, le nom affiché est « Ciselé »)
+- **Nom** (30 car. max) : `Cisele : Carnet de muscu` (sous l'icône, le nom affiché est « Cisele »)
 - **Sous-titre** (30 car.) : `Polis ta force à chaque séance`
 - **Catégorie principale** : Forme et santé · **secondaire** : Sports
 - **Langue** : français (France)
@@ -25,7 +25,7 @@ Tu es ta propre pierre. À toi de la polir.
 
 Au premier jour, la pierre de ton accueil est brute. Chaque séance lui donne des carats, chaque progrès aussi, et chaque semaine tenue d'affilée de plus en plus. Palier après palier, sur des mois et des années, elle devient taillée, polie, éclatante… et elle ne perd jamais son éclat, même pendant une pause. Il ne s'achète pas : il se gagne à l'entraînement.
 
-Pour y arriver, Ciselé t'accompagne pendant toute ta séance de musculation.
+Pour y arriver, Cisele t'accompagne pendant toute ta séance de musculation.
 
 SÉANCE EN DIRECT
 • Chrono de séance, repos calculé par exercice, juste sous la série que tu viens de cocher
@@ -77,7 +77,7 @@ Deux abonnements : 4,99 € par mois ou 39,99 € par an, avec 7 jours gratuits 
 Conditions d'utilisation : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Confidentialité : https://sakaidewish.github.io/Salle-de-sport/confidentialite.html
 
-Ciselé est un outil de suivi, pas un avis médical. Consulte un professionnel de santé en cas de doute.
+Cisele est un outil de suivi, pas un avis médical. Consulte un professionnel de santé en cas de doute.
 
 ## Captures d'écran
 Prêtes dans `docs/captures/` : 7 pour iPhone 6,9 pouces (1320 × 2868). Les tailles demandées changent parfois : à confirmer dans App Store Connect.

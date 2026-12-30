@@ -1,4 +1,4 @@
-/* Ciselé : retrouver un programme perdu.
+/* Cisele : retrouver un programme perdu.
    Trois sources, de la plus sûre à la plus approchée : les versions que l'app garde toute seule (programme supprimé ou
    modifié), un fichier de sauvegarde (seuls ses programmes sont lus), et les séances déjà faites, qui gardent leurs
    exercices. Le programme retrouvé s'AJOUTE : rien n'est jamais écrit à la place d'un autre. */

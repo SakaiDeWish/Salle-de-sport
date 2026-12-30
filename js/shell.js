@@ -188,7 +188,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v243";
+const APP_VERSION = "v244";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -226,7 +226,7 @@ function settingsHtml() {
     <div class="rg-accueil" id="rg-accueil">
       <div class="card rg-groupe">${va("compte", "user")}${ligne('id="set-premium"', "gem", "Premium", !PREMIUM_VERROUILLE ? "Version de test" : estPremium() ? "Actif" : "Gratuit")}</div>
       <div class="card rg-groupe">${va("entrainement", "target")}${va("seance", "timer")}${va("sons", "volume")}${va("apparence", "palette")}</div>
-      <div class="card rg-groupe">${faits < COMPLETER.length ? ligne('id="set-completer"', "tick", "Compléter mon app", `${faits} sur ${COMPLETER.length}`) : ""}${ligne('id="set-decouvrir"', "bulb", "Découvrir Ciselé")}${ligne('id="set-signaler"', "alert", "Signaler un bug")}${crCle() ? ligne('id="set-createur"', "settings", "Espace créateur") : ""}${va("apropos", "info")}</div>
+      <div class="card rg-groupe">${faits < COMPLETER.length ? ligne('id="set-completer"', "tick", "Compléter mon app", `${faits} sur ${COMPLETER.length}`) : ""}${ligne('id="set-decouvrir"', "bulb", "Découvrir Cisele")}${ligne('id="set-signaler"', "alert", "Signaler un bug")}${crCle() ? ligne('id="set-createur"', "settings", "Espace créateur") : ""}${va("apropos", "info")}</div>
     </div>
     <section class="rg-page" data-rg-page="compte" hidden>
     ${compteReglagesHtml()}

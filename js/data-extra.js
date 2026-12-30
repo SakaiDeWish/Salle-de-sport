@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé — Extension de la base d'exercices
+   Cisele — Extension de la base d'exercices
    Chargé après data.js : complète EXERCISES avec les
    variantes classiques de salle pour tous les groupes.
    ========================================================= */

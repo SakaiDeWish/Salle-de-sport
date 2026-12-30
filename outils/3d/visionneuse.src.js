@@ -1,4 +1,4 @@
-/* Ciselé — moteur de la vue 3D (three.js). Source ; le fichier servi est js/vue3d-moteur.js,
+/* Cisele — moteur de la vue 3D (three.js). Source ; le fichier servi est js/vue3d-moteur.js,
    produit par `bash outils/3d/construire.sh moteur`. Expose window.Vue3D.monter(), et window.TROIS pour la salle et le bilan. */
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Vector3, DirectionalLight, HemisphereLight, PMREMGenerator, AnimationMixer,

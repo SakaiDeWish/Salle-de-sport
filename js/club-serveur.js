@@ -1,9 +1,9 @@
 /* =========================================================
-   Ciselé, le Club, côté serveur : la vraie source, avec les mêmes fonctions que ClubDemo (js/club.js).
+   Cisele, le Club, côté serveur : la vraie source, avec les mêmes fonctions que ClubDemo (js/club.js).
    L'écran lit une photo du club gardée ici (`v`), rafraîchie quand on ouvre l'onglet : il se dessine tout de suite, même sans réseau.
    Chaque geste change d'abord cette photo, puis part ; refusé, on redemande l'état au serveur.
    Ce qu'on a le droit de voir est décidé là-bas (serveur/club.sql), jamais ici. Aucune personne inventée : seuls les programmes
-   de l'app, signés Ciselé, sont là d'avance.
+   de l'app, signés Cisele, sont là d'avance.
    Hors du préfixe « gymcoach. », donc propres à l'appareil : carat.club (la photo du club), carat.clubEnvoi (ce qui a déjà été envoyé), carat.clubVu (la dernière publication vue).
    ========================================================= */
 const CLUB_GARDE = "carat.club", CLUB_ENVOI = "carat.clubEnvoi";
@@ -15,7 +15,7 @@ function clubIl(d) {
 }
 
 const ClubVrai = (function () {
-  const MAISON = { nom: "Ciselé", visage: null, carats: 0, maison: true }, IMGS = ["force", "epaules", "barre", "dos", "halteres", "rack", "tapis", "disques", "cordes", "soir", "course", "garage", "epaule", "aube"];
+  const MAISON = { nom: "Cisele", visage: null, carats: 0, maison: true }, IMGS = ["force", "epaules", "barre", "dos", "halteres", "rack", "tapis", "disques", "cordes", "soir", "course", "garage", "epaule", "aube"];
   const GROUPES = { quadriceps: "squat", "ischios-fessiers": "sol", mollets: "squat", dos: "dos", lombaires: "sol", pectoraux: "barre", epaules: "epaules", biceps: "halteres", triceps: "mains", "avant-bras": "mains", abdominaux: "tapis" };
   let v = null, uid = null, quand = 0, cours = null, file = Promise.resolve(), attente = 0, dernier = "", q = { t: "", l: null, n: 0 };
   const photos = new Map(), details = new Map(), fiches = new Map(), images = new Map(), nb = x => Number(x) || 0;

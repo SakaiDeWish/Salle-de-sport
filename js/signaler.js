@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé — signaler un bug
+   Cisele — signaler un bug
    Les erreurs de l'app sont notées sur l'appareil (les 10 dernières). Le message, lui, ne part que si la personne
    l'envoie, et elle voit avant tout ce qu'il contient : ni nom, ni séances, ni charges.
    SIGNAL_MAIL : l'adresse qui reçoit. Vide, le menu de partage du téléphone laisse choisir où l'envoyer.
@@ -91,7 +91,7 @@ document.getElementById("modal-content").addEventListener("click", async e => {
     } catch { dit("Pas de connexion. Ton message est gardé, réessaie plus tard."); }
     x.disabled = false; return;
   }
-  const t = signalMessage(), titre = `Bug Ciselé ${APP_VERSION}`;
+  const t = signalMessage(), titre = `Bug Cisele ${APP_VERSION}`;
   if (x.dataset.sg === "copier") { if (await partageCopier(titre + "\n" + t, "Message copié.")) signalFini(); return; }
   if (SIGNAL_MAIL) { signalMail(titre, t); return; }
   const r = await Natif.partagerLien({ title: titre, text: titre + "\n" + t });

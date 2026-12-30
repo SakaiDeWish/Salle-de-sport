@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé — séries en pourcentages, semaine par semaine
+   Cisele — séries en pourcentages, semaine par semaine
    Les programmes de force les plus suivis (5/3/1, Texas, Madcow, nSuns…) ne donnent pas une fourchette mais une
    charge par série, qui change chaque semaine. Une ligne de programme peut porter le nom d'une vague (`onde`) :
    la séance calcule alors chaque série à partir du max d'entraînement, soit 90 % de ce qu'on soulèverait une fois.
@@ -88,7 +88,7 @@ function ondeConseilHtml(ex, i) {
   const bloc = (ic, t, b = "") => `<div class="progress-hint cy-conseil">${icon(ic)}<div><p>${t}</p>${b}</div></div>`;
   if (!l.some(x => x.pc)) return "";
   if (o.auto) return bloc("bolt", ex.max ? "Séries rapides : la charge est légère exprès. Descends sous contrôle, remonte le plus vite possible." : "Séries rapides : prends environ les deux tiers de ta charge de force, et remonte le plus vite possible.");
-  if (ondeSansMax(ex)) return bloc("trend", "Ce programme calcule chaque série à partir de ce que tu sais soulever. Donne une série récente, Ciselé fait le reste.", bouton("Donner mon repère", true));
+  if (ondeSansMax(ex)) return bloc("trend", "Ce programme calcule chaque série à partir de ce que tu sais soulever. Donne une série récente, Cisele fait le reste.", bouton("Donner mon repère", true));
   const ou = o.s.length > 1 ? `Semaine ${ex.semaine + 1} sur ${o.s.length}${ondeLegere(o)(l) ? ", légère exprès" : ""}. ` : "";
   return bloc("trend", `${ou}Max d'entraînement : <strong>${fmtPoids(ex.max)}</strong>.${l.some(x => x.plus) ? " Sur la série marquée +, continue tant que le geste reste propre." : ""}`, exerciseProgress(ex).fini ? "" : bouton("Corriger mon max"));
 }

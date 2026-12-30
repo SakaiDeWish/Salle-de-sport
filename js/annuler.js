@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé : défaire plutôt que demander.
+   Cisele : défaire plutôt que demander.
    annulable() : l'action est déjà faite, un bouton « Annuler » reste six secondes.
    demande()   : pour les rares actions sans retour (restaurer, abandonner une séance).
                  La question se pose en bas, sous le pouce, et rien d'autre ne se bloque.

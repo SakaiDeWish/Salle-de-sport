@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé — « Ta salle », une vue du Suivi : tes records posés dans une salle, mois par mois
+   Cisele — « Ta salle », une vue du Suivi : tes records posés dans une salle, mois par mois
    Les trois barres, la poulie et le râtelier portent les vraies charges (disques de compétition), l'ardoise les records sans
    charge ; une plante pousse avec la série, une ampoule par séance de la semaine, la pierre sur son socle.
    Chaque poste montre l'exercice qu'on veut, et tout le décor se change en le touchant, avec les étoiles de l'Atelier.

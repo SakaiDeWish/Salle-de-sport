@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé — ton année en étapes, la scène 3D : la caméra part de ta pierre vue de dehors, entre dedans, s'arrête devant chaque
+   Cisele — ton année en étapes, la scène 3D : la caméra part de ta pierre vue de dehors, entre dedans, s'arrête devant chaque
    chiffre (un cristal par séance autour), puis ressort : la pierre entière, tes séances allumées dedans.
    js/bilan.js commande : il dit à chaque image où en est la caméra. Chargée à l'ouverture, après le moteur (window.TROIS).
    ========================================================= */

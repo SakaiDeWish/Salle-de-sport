@@ -1,8 +1,8 @@
 /* =========================================================
-   Ciselé — les programmes les plus suivis au monde, les mieux soutenus par les études, et leurs variantes
+   Cisele — les programmes les plus suivis au monde, les mieux soutenus par les études, et leurs variantes
    Toujours là, avec ou sans membres dans le club, avec ou sans réseau. Aucun chiffre inventé : ni favoris, ni avis.
    L'ordre des plus suivis vient des visites de Lift Vault (septembre 2025 à août 2026) et des inscrits de Boostcamp.
-   Tout est réécrit avec les mots de Ciselé ; les noms d'auteurs disent d'où vient la méthode, sans lien avec eux.
+   Tout est réécrit avec les mots de Cisele ; les noms d'auteurs disent d'où vient la méthode, sans lien avec eux.
    Une ligne : « exercice SÉRIESxRÉPÉTITIONS repos options | note ». Options : + enchaîné avec le suivant, * prioritaire,
    r1-2 répétitions en réserve, ~a,b remplaçants. À la place des séries, @nom : une vague de js/paliers.js.
    ========================================================= */
@@ -64,7 +64,7 @@ const CONNUS = [
     mot: "Lundi du volume, mercredi léger, vendredi un record.", dif: "Pour quand ça ne monte plus à chaque séance", etudes: ["ondule", "force"],
     pour: "Tu ne peux plus ajouter du poids à chaque séance, mais une fois par semaine, si.",
     monter: "Le vendredi, une série de 5 plus lourde que la semaine d'avant. Réussie, ton max monte de 2,5 kg et la semaine suivante est recalculée.",
-    coince: "Deux vendredis ratés de suite : Ciselé enlève 10 %. Si le lundi t'épuise, retire une série.",
+    coince: "Deux vendredis ratés de suite : Cisele enlève 10 %. Si le lundi t'épuise, retire une série.",
     vient: "La méthode Texas, née dans la salle de Mark Rippetoe avec l'entraîneur Glenn Pendlay.",
     adapte: "Les pourcentages sont donnés d'après ton max d'entraînement, et l'épaulé devient un rowing explosif.",
     d: [["Volume", "5×5 à charge moyenne", "squat-barre @texas-volume 4m*;developpe-couche-barre @texas-volume 3m;souleve-de-terre 1x5 3m"], ["Léger", "Récupérer en bougeant", "squat-barre @texas-leger 2m;developpe-militaire 3x5 3m;tractions-supination 3xmax 2m ~tirage-vertical;extension-lombaire-banc 3x10-15 90s"], ["Record", "Une série de cinq, la plus lourde", "squat-barre @texas-record 4m*;developpe-couche-barre @texas-record 4m*;rowing-pendlay 5x5 2m ~rowing-barre"]] },
@@ -72,7 +72,7 @@ const CONNUS = [
     mot: "Cinq séries de plus en plus lourdes, et un nouveau sommet chaque semaine.", dif: "Une seule série lourde par exercice", etudes: ["ondule", "force"],
     pour: "Tu viens du 5×5 et répéter cinq fois la même charge te fatigue trop.",
     monter: "Les séries montent jusqu'à ta charge du jour. Le vendredi, un triplé un peu plus lourd : réussi, il devient ta série de 5 du lundi suivant.",
-    coince: "Triplé raté : tu gardes la même semaine. Raté deux fois, Ciselé enlève 10 %.",
+    coince: "Triplé raté : tu gardes la même semaine. Raté deux fois, Cisele enlève 10 %.",
     vient: "Un internaute surnommé Madcow l'a mis en tableau dans les années 2000, d'après le livre de Bill Starr, 1976.",
     adapte: "Les hausses de 2,5 % sont arrondies à ce que tu peux charger. Prends une minute de plus avant la série la plus lourde.",
     d: [["Lundi, le sommet", "Squat, couché, rowing", "squat-barre @rampe 2m*;developpe-couche-barre @rampe 2m;rowing-barre @rampe 2m;extension-lombaire-banc 2x10-15 90s+;crunch 3x12-20 90s"], ["Mercredi, plus léger", "Squat, militaire, soulevé", "squat-barre @rampe-legere 2m;developpe-militaire @rampe-quatre 2m;souleve-de-terre @rampe-quatre 3m*;releve-jambes-suspendu 3x10-15 90s ~releve-jambes-sol"], ["Vendredi, le triplé", "Le record de la semaine", "squat-barre @rampe-record 2m*;developpe-couche-barre @rampe-record 2m;rowing-barre @rampe-record 2m;dips-pectoraux 3x5-8 90s;curl-barre 3x8-12 60s+;extension-poulie 3x8-12 60s"]] },
@@ -82,7 +82,7 @@ const CONNUS = [
     mot: "Un grand mouvement par jour : du lourd d'abord, puis du volume sur le même exercice.", dif: "Le plus suivi de tous", etudes: ["force", "volume"],
     pour: "Tu as au moins un an d'entraînement et tu veux progresser des années, pas des semaines.",
     monter: "Trois semaines qui montent, une légère. À la fin du cycle, ton max gagne 2,5 kg en haut du corps, 5 kg en bas. C'est lent exprès.",
-    coince: "Si tu rates le minimum de la série marquée +, Ciselé baisse ton max de 10 % et le cycle repart.",
+    coince: "Si tu rates le minimum de la série marquée +, Cisele baisse ton max de 10 % et le cycle repart.",
     vient: "Jim Wendler, ancien compétiteur de force athlétique, 2009. Cette version s'appelle Boring But Big.",
     adapte: "Les cinq séries de dix sont dans le même exercice, à 50 % : la barre reste au même endroit.",
     d: [["Militaire", "Épaules, puis dos", "developpe-militaire @531bbb 2m*;tractions 5x6-10 90s ~tirage-vertical;face-pull 3x15-20 60s"], ["Soulevé de terre", "Dos et arrière des cuisses", "souleve-de-terre @531bbb 3m*;releve-jambes-suspendu 5x10-15 60s ~releve-jambes-sol"], ["Couché", "Pectoraux, puis dos", "developpe-couche-barre @531bbb 2m*;rowing-haltere 5x10-12 90s;curl-barre 3x8-12 60s"], ["Squat", "Cuisses", "squat-barre @531bbb 3m*;leg-curl 5x10-12 60s ~leg-curl-assis;mollets-debout 4x10-15 60s"]] },
@@ -130,7 +130,7 @@ const CONNUS = [
     mot: "Trois séances, trois charges différentes sur les mêmes mouvements.", dif: "L'ordre testé en laboratoire", etudes: ["ordre", "ondule"], direct: true,
     pour: "Tu t'entraînes depuis plus d'un an et tu vises un meilleur max au squat et au couché.",
     monter: "Le jour de force se termine par une série ouverte : chaque répétition au-dessus de quatre fait monter ton max.",
-    coince: "Deux jours de force ratés de suite : Ciselé enlève 10 %. Le jour de vitesse ne doit jamais être dur.",
+    coince: "Deux jours de force ratés de suite : Cisele enlève 10 %. Le jour de vitesse ne doit jamais être dur.",
     vient: "La périodisation ondulée, dans l'ordre volume, vitesse, force étudié par Michael Zourdos.",
     adapte: "Le tirage et l'arrière des cuisses sont ajoutés ; l'étude ne portait que sur trois mouvements.",
     d: [["Volume", "Huit répétitions", "squat-barre @ondule-volume 2m*;developpe-couche-barre @ondule-volume 2m;rowing-barre 3x8-12 90s;leg-curl 3x8-12 90s"], ["Vitesse", "Deux répétitions rapides", "squat-barre @ondule-vitesse 2m*;developpe-couche-barre @ondule-vitesse 2m;souleve-de-terre 3x3 3m;tirage-vertical 3x8-12 90s"], ["Force", "Quatre répétitions lourdes", "squat-barre @ondule-force 4m*;developpe-couche-barre @ondule-force 3m;rowing-pendlay 3x5-8 2m;crunch-poulie 3x10-15 60s ~crunch"]] },
@@ -208,7 +208,7 @@ const CONNUS = [
     mot: "Pectoraux avec dos, épaules avec bras, puis jambes. Deux tours par semaine.", dif: "Muscles opposés ensemble", etudes: ["dose", "volume"],
     pour: "Tu as six jours, une bonne récupération, et envie de travailler les bras à part.",
     monter: "Alterne une poussée et un tirage. Tout en haut de la fourchette : un peu plus lourd.",
-    coince: "Passe de six à cinq séances et laisse le cycle glisser d'une semaine sur l'autre : Ciselé reprend où tu en étais.",
+    coince: "Passe de six à cinq séances et laisse le cycle glisser d'une semaine sur l'autre : Cisele reprend où tu en étais.",
     vient: "Le découpage des culturistes des années 1970, rendu célèbre par Arnold Schwarzenegger.",
     adapte: "Environ deux fois moins de séries que les routines d'époque, au-delà de ce qu'une personne naturelle récupère.",
     d: [["Pectoraux et dos", "Une poussée, un tirage", "developpe-couche-barre 3x6-10 2m*;tractions 3x6-10 2m* ~tirage-vertical;developpe-incline-halteres 3x8-12 2m;rowing-barre 3x8-12 2m;pull-over 3x10-15 60s;crunch 3x15-20 60s"], ["Épaules et bras", "Biceps contre triceps", "developpe-militaire 3x6-10 2m*;elevations-laterales 4x12-20 60s;oiseau-halteres 3x12-20 60s;curl-barre 3x8-12 60s+;barre-au-front 3x8-12 60s;curl-incline 2x10-15 60s+;extension-nuque-haltere 2x10-15 60s"], ["Jambes", "Cuisses et mollets", "squat-barre 3x6-10 3m*;souleve-terre-jambes-tendues 3x8-12 2m;fentes-marchees 2x10-12 90s;leg-curl 3x10-15 60s;mollets-debout 4x10-15 60s;releve-jambes-suspendu 3x10-15 60s ~releve-jambes-sol"]] },
@@ -301,7 +301,7 @@ const CONNUS = [
 ];
 
 /* ---------- Une ligne écrite court → la version du partage ---------- */
-const CONNUS_NOM = { nom: "Ciselé", visage: null, carats: 0, maison: true };
+const CONNUS_NOM = { nom: "Cisele", visage: null, carats: 0, maison: true };
 function connuLigne(t) {
   const [tete, note = ""] = t.split(" | "), [id, sr, repos, ...o] = tete.trim().split(" "), onde = sr[0] === "@" ? sr.slice(1) : "", v = ondeDe(onde), [s, r] = onde ? [ondeLit(v.s[0]).length, v.t] : [Number(sr.split("x")[0]), sr.slice(sr.indexOf("x") + 1).replace("_", " ")];
   const fin = (/[+*]+$/.exec(repos) || [""])[0], rir = o.find(x => /^r\d/.test(x)), alt = o.find(x => x[0] === "~");
@@ -343,7 +343,7 @@ function connuFiche(z, id) {
     ${sem ? plus(plan ? "Semaine par semaine" : "Série par série", `<p class="cn-mot">En pourcentage de ton max d'entraînement. Le signe + veut dire : autant de répétitions propres que possible.</p>${sem}`) : ""}
     ${plus("Séries par muscle et par semaine", `<div class="cn-volume">${renderVolumeTable(weeklyVolumeByMuscle(pr).filter(v => v.fractionnel).sort((a, b) => b.fractionnel - a.fractionnel))}</div><p class="cn-mot">Le trait marque un bon repère. Un exercice compte pour moitié sur les muscles qui aident.</p>`)}
     ${plus("Ce que disent les études", `<ul class="cn-etudes">${p.etudes.map(k => CONNUS_ETUDES[k]).map(([x, ref]) => `<li><p>${esc(x)}</p><small>${esc(ref)}</small></li>`).join("")}</ul>${p.direct ? "" : `<p class="cn-mot">Ces études portent sur la méthode. Ce programme précis n'a pas été testé.</p>`}`)}
-    ${plus("D'où il vient", t(p.vient) + `<p class="cn-mot"><strong>Ce que Ciselé a adapté.</strong> ${esc(p.adapte)}</p><p class="cn-mot">Ciselé n'est lié à aucun auteur ni à aucune marque cités ici.</p>`)}
+    ${plus("D'où il vient", t(p.vient) + `<p class="cn-mot"><strong>Ce que Cisele a adapté.</strong> ${esc(p.adapte)}</p><p class="cn-mot">Cisele n'est lié à aucun auteur ni à aucune marque cités ici.</p>`)}
     <h3>${esc(CONNUS_FAMILLES[p.fam][0])}, les variantes</h3>${connusListeHtml(autres)}</section>`);
 }
 document.addEventListener("click", e => { const x = e.target.closest && e.target.closest("[data-cn]"); if (!x) return; if (x.dataset.cn === "tous") { ppMenu(false); connusOuvrir(); } else if (x.dataset.cn === "max") { const p = x.dataset.id && getPrograms().find(q => q.id === x.dataset.id) || loadJSON(STORAGE_KEYS.program, null); maxOuvrir(ondeBases(p)); } });

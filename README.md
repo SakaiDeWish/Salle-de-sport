@@ -1,4 +1,4 @@
-# 🏋️ Ciselé — Salle de sport
+# 🏋️ Cisele — Salle de sport
 
 Application web de musculation : bibliothèque d'exercices complète, programmes personnalisés selon tes objectifs, et vidéo de démonstration pour chaque exercice.
 

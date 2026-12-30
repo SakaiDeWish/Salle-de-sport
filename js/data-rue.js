@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé : street workout. Les exercices sans charge qui mènent aux figures (js/figures.js) et leurs schémas.
+   Cisele : street workout. Les exercices sans charge qui mènent aux figures (js/figures.js) et leurs schémas.
    `figure: true` : une figure s'apprend, on ne la reçoit pas au hasard dans un programme de salle (js/program.js).
 
    Les schémas sont CALCULÉS, pas dessinés à l'œil : mêmes longueurs que le L-sit (tronc 29, cuisse 26, tibia 26, bras 18 + 18),
