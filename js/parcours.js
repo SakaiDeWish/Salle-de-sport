@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé — parcours de bienvenue
+   Cisele — parcours de bienvenue
    Plein écran, une étape par page, les pages glissent de côté.
    D'abord la porte : « J'ai déjà un compte » ramène ses données sans rien
    demander d'autre. Sinon quatre pages de présentation (qu'on peut passer
@@ -32,7 +32,7 @@
   const VOIES = [
     ["importer", "J'ai déjà un programme", "Fait dans une autre appli, une note ou un fichier : tu l'importes."],
     ["construire", "J'ai mon idée", "Tu pars d'une semaine vide et tu choisis toi-même tes exercices."],
-    ["generer", "Génère-le pour moi", "Ciselé le construit d'après tes réponses. Le plus simple pour commencer."],
+    ["generer", "Génère-le pour moi", "Cisele le construit d'après tes réponses. Le plus simple pour commencer."],
     ["aucun", "Plus tard", "Tu ajouteras un programme depuis l'onglet Programme."]
   ];
   /* Les noms de séances d'un programme à construire, répétés sur la semaine. */
@@ -69,7 +69,7 @@
           <h2 class="of-titre display of-in" style="--d:1">Bienvenue<span class="accent">.</span></h2>
           <p class="of-sous of-in" style="--d:2" id="of-porte-etat" role="status">Déjà un compte ? Tes séances reviennent toutes seules.</p>
         </div>` },
-    { id: "accueil", intro: true, titre: "Bienvenue sur Ciselé",
+    { id: "accueil", intro: true, titre: "Bienvenue sur Cisele",
       html: () => `
         <div class="of-texte">
           <h2 class="of-titre display of-in" style="--d:0">Tu es une pierre brute<span class="accent">.</span></h2>
@@ -96,7 +96,7 @@
       html: () => `
         <div class="of-texte">
           <h2 class="of-titre display of-in" style="--d:0">Chaque série est un coup de ciseau</h2>
-          <p class="of-sous of-in" style="--d:1">Note le poids et les répétitions d'un pouce. Ciselé s'occupe du chrono et de ton repos.</p>
+          <p class="of-sous of-in" style="--d:1">Note le poids et les répétitions d'un pouce. Cisele s'occupe du chrono et de ton repos.</p>
         </div>
         <div class="of-visuel of-in" style="--d:2" aria-hidden="true">
           <ol class="of-series">
@@ -110,7 +110,7 @@
         <div class="of-texte">
           <h2 class="of-titre display of-in" style="--d:0">Vois-toi prendre forme</h2>
           <p class="of-sous of-in" style="--d:1">Volume, records, poids de corps et séries par muscle, calculés sur ce que tu as vraiment fait.</p>
-          <p class="of-sous of-in" style="--d:2">Envie de tout voir ? « Découvrir Ciselé » t'attend dans les réglages.</p>
+          <p class="of-sous of-in" style="--d:2">Envie de tout voir ? « Découvrir Cisele » t'attend dans les réglages.</p>
         </div>
         <div class="of-visuel of-in" style="--d:2" aria-hidden="true">
           <div class="of-barres">${[38, 52, 46, 64, 58, 72, 66, 84].map((h, k) => `<span style="--h:${h};--k:${k}"></span>`).join("")}</div>
@@ -156,7 +156,7 @@
       html: rep => `
         <div class="of-texte of-centre">
           <h2 class="of-titre display of-in" style="--d:0">Importe ton programme</h2>
-          <p class="of-sous of-in" style="--d:1">Colle le texte de ton programme, ou choisis un fichier. Ciselé retrouve les jours et rapproche chaque nom de sa bibliothèque.</p>
+          <p class="of-sous of-in" style="--d:1">Colle le texte de ton programme, ou choisis un fichier. Cisele retrouve les jours et rapproche chaque nom de sa bibliothèque.</p>
           <div class="of-import of-in" style="--d:2">
             <textarea id="of-imp-txt" data-champ="texteImport" rows="7" aria-label="Texte de ton programme" placeholder="Jour 1, Push&#10;Développé couché 4x8&#10;Développé incliné haltères 3x10&#10;Élévations latérales 3x15">${esc(rep.texteImport)}</textarea>
             <div class="of-import-actions">
@@ -166,7 +166,7 @@
             </div>
             <p class="of-imp-etat" id="of-imp-etat" aria-live="polite"></p>
           </div>
-          <p class="of-aide of-in" style="--d:3">Fichiers lus : texte (.txt, .md, .csv) et programme exporté par Ciselé (.json). Pour une photo, ouvre-la, garde le doigt sur le texte, copie-le, puis colle-le ici.</p>
+          <p class="of-aide of-in" style="--d:3">Fichiers lus : texte (.txt, .md, .csv) et programme exporté par Cisele (.json). Pour une photo, ouvre-la, garde le doigt sur le texte, copie-le, puis colle-le ici.</p>
         </div>` },
     { id: "materiel", titre: "Avec quel matériel t'entraînes-tu ?", si: rep => rep.voie === "generer",
       html: rep => `
@@ -430,10 +430,10 @@
     suite.classList.toggle("btn-primary", !(e.id === "premium" && !premiumActifIci()));
     const second = racine.querySelector(".of-second"), deux = e.id === "porte" || e.id === "compte";
     second.hidden = !deux; second.textContent = e.id === "porte" ? "J'ai déjà un compte" : "Rester anonyme";
-    suite.innerHTML = e.id === "porte" ? "Je découvre Ciselé"
+    suite.innerHTML = e.id === "porte" ? "Je découvre Cisele"
       : e.id === "compte" ? (compteGoogle() ? COMPTE_G + " Continuer avec Google" : "Créer mon compte")
       : e.final && voisine(i, 1) !== i ? "Continuer"
-      : e.final ? (rep.voie === "construire" ? "Choisir mes exercices" : "Entrer dans Ciselé")
+      : e.final ? (rep.voie === "construire" ? "Choisir mes exercices" : "Entrer dans Cisele")
       : i === NB_INTRO - 1 ? "Commencer"
       : e.id === "importer" && !(importe && importe.nbOk) ? "Je le ferai plus tard"
       : e.id === "premium" ? (premiumActifIci() ? "Continuer" : "Continuer sans premium")
@@ -521,14 +521,14 @@
     majSuite();
   }
 
-  /* Lien ou fichier d'un programme Ciselé (js/partage.js) */
+  /* Lien ou fichier d'un programme Cisele (js/partage.js) */
   async function importeRecu(brut) {
     const dire = t => { const el = document.getElementById("of-imp-etat"); if (el) el.textContent = t; };
     try {
       const r = await partageLire(brut), p = r.programme, nbOk = p.days.reduce((n, d) => n + d.exercices.length, 0);
       if (r.nouveaux.length) saveJSON(STORAGE_KEYS.custom, [...getCustomExercises(), ...r.nouveaux]);
       importe = { programme: p, nbOk, nbLignes: nbOk + r.inconnus, nbFlous: 0, nbSansSeries: 0 };
-      dire(`Programme Ciselé « ${p.nom} » : ${pluriel(p.days.length, "jour")}, ${pluriel(nbOk, "exercice")}.`);
+      dire(`Programme Cisele « ${p.nom} » : ${pluriel(p.days.length, "jour")}, ${pluriel(nbOk, "exercice")}.`);
     } catch (e) { importe = null; dire(e.message); }
     majSuite();
   }

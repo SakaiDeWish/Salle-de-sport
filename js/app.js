@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé — Logique de l'interface
+   Cisele — Logique de l'interface
    (design NTC : chips, cartes-posters, collections)
    ========================================================= */
 

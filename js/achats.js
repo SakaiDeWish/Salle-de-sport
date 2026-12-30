@@ -1,4 +1,4 @@
-/* Ciselé — l'achat intégré de l'App Store, dans l'app iPhone seulement (extension Capacitor NativePurchases, StoreKit 2).
+/* Cisele — l'achat intégré de l'App Store, dans l'app iPhone seulement (extension Capacitor NativePurchases, StoreKit 2).
 
    L'interface est celle de window.Facturation (js/premium.js). La vérité vient de l'historique d'achats d'Apple :
    il est relu à l'ouverture, au retour dans l'app et à chaque transaction. Rien n'est simulé ici : sans boutique, l'achat s'excuse et n'ouvre rien.

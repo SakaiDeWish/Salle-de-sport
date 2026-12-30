@@ -1,4 +1,4 @@
-/* Ciselé — construire ou compléter un programme à partir de séances déjà réalisées.
+/* Cisele — construire ou compléter un programme à partir de séances déjà réalisées.
    On coche une ou plusieurs séances de l'historique : chacune devient une séance du
    programme (ses exercices, son nombre de séries, ses répétitions, et en note les
    dernières charges). La destination est au choix : un programme existant

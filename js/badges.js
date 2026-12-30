@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé — les badges
+   Cisele — les badges
    Chaque badge porte sa mesure et sa cible : un badge verrouillé dit
    toujours où tu en es. Rangés par famille, d'un métal qui suit leur
    difficulté. Un badge obtenu l'est pour toujours, même si la série

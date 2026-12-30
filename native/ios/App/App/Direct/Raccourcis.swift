@@ -1,9 +1,9 @@
 import AppIntents
 
-/// « Dis Siri, commence ma séance avec Ciselé », l'app Raccourcis et la recherche de l'iPhone.
+/// « Dis Siri, commence ma séance avec Cisele », l'app Raccourcis et la recherche de l'iPhone.
 struct CommencerSeance: AppIntent {
     static var title: LocalizedStringResource = "Commencer ma séance"
-    static var description = IntentDescription("Ouvre Ciselé et lance la prochaine séance de ton programme.")
+    static var description = IntentDescription("Ouvre Cisele et lance la prochaine séance de ton programme.")
     static var openAppWhenRun: Bool = true
 
     @MainActor

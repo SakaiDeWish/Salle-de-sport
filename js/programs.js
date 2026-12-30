@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé — Créateur & gestionnaire de programmes
+   Cisele — Créateur & gestionnaire de programmes
    - Plusieurs programmes enregistrés (générés, persos,
      modèles, créés depuis une séance passée)
    - Un programme ACTIF : c'est lui qui alimente l'accueil,
@@ -287,7 +287,7 @@ function renderProjection(p) {
   return `
     <div class="card">
       <h3 class="panel-title">${icon("trend")} ${s ? `Semaine ${s.n} sur ${s.sur}` : "Ta progression, semaine par semaine"}</h3>
-      <p class="video-hint">${s ? "Le rappel s'affiche en haut de tes séances, avec un bouton pour adapter tes charges." : "Suis ces semaines et Ciselé te propose, en séance, quand monter un poids et quand l'alléger."}</p>
+      <p class="video-hint">${s ? "Le rappel s'affiche en haut de tes séances, avec un bouton pour adapter tes charges." : "Suis ces semaines et Cisele te propose, en séance, quand monter un poids et quand l'alléger."}</p>
       ${plateaux.length ? `<p class="proj-plateau">${icon("trend")} <span>Charge stable depuis plusieurs séances sur
         <strong>${plateaux.map(esc).join(", ")}</strong>. Une semaine de deload peut aider à repartir.</span></p>` : ""}
       <div class="proj-track">

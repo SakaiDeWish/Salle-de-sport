@@ -1,4 +1,4 @@
-/* Ciselé — rappel de sauvegarde.
+/* Cisele — rappel de sauvegarde.
 
    Les données ne vivent que sur l'appareil : supprimer l'app, ou changer de téléphone, efface tout. L'accueil propose
    donc d'enregistrer un fichier hors de l'app, à intervalle réglable (Réglages > Sauvegarde), et seulement s'il y a de
@@ -152,9 +152,9 @@ document.getElementById("import-file").addEventListener("change", async e => {
   let data;
   try { data = JSON.parse(await file.text()); } catch { /* data reste vide */ }
   e.target.value = "";
-  if (!data || typeof data !== "object") { toast("Fichier illisible : ce n'est pas une sauvegarde de Ciselé."); return; }
+  if (!data || typeof data !== "object") { toast("Fichier illisible : ce n'est pas une sauvegarde de Cisele."); return; }
   const keys = Object.keys(data).filter(k => k.startsWith("gymcoach.") && !sauvExclue(k));
-  if (!keys.length) { toast("Aucune donnée Ciselé dans ce fichier."); return; }
+  if (!keys.length) { toast("Aucune donnée Cisele dans ce fichier."); return; }
   const n = Array.isArray(data[SAUV_PHOTOS]) ? data[SAUV_PHOTOS].length : 0;
   if (!await demande(`Restaurer cette sauvegarde ? Tes séances, programmes et réglages actuels seront remplacés.${n ? ` ${n > 1 ? `Les ${n} photos du fichier s'ajouteront` : "La photo du fichier s'ajoutera"} aux tiennes.` : ""}`, { oui: "Restaurer" })) return;
   try { await sauvPhotosRemettre(data[SAUV_PHOTOS]); }

@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé — la pierre ouverte en tranches : une tranche = un mois (année du Suivi, js/suivi.js)
+   Cisele — la pierre ouverte en tranches : une tranche = un mois (année du Suivi, js/suivi.js)
    Même lumière (js/pierre.js) et mêmes tailles (js/taille.js) que la pierre de l'accueil. Ici elle est coupée par des plans, chaque
    coupe est refermée par une face d'agate, et chaque tranche bouge seule. WebGL seul, sans bibliothèque.
    ========================================================= */

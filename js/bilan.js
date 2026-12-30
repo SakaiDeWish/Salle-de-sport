@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé — ton année en étapes : un bilan à chaque fin d'année, dans ta pierre
+   Cisele — ton année en étapes : un bilan à chaque fin d'année, dans ta pierre
    Une étape, un chiffre. On touche à droite pour avancer, à gauche pour revenir (ou on glisse, ou on touche un trait en haut),
    et chaque étape attend : rien ne défile tout seul. D'une étape à l'autre, la caméra traverse la pierre, un cristal par séance.
    Ici : les chiffres, les mots, les petits dessins et les commandes. La scène est dans js/bilan3d.js, chargée à l'ouverture.
@@ -109,12 +109,12 @@ async function bilanImage(D, k, vue) {
     g.font = `500 47px ${corps}`; g.fillStyle = "#dbe6e3"; let y = 1318, l = ""; const mots = (e.moi || e.p).split(" ");
     for (const m of mots) { const essai = l ? l + " " + m : m; if (l && g.measureText(essai).width > 800) { g.fillText(l, W / 2, y); y += 62; l = m; } else l = essai; } g.fillText(l, W / 2, y);
     if (e.dessin) blToile(g, e.dessin, W / 2 - 390, y + 56, 2.6, `rgb(${bilanVif()})`, corps);
-    g.textAlign = "center"; g.fillStyle = "#a9bab6"; g.font = `600 40px ${corps}`; g.fillText(`Mon année ${D.an} avec Ciselé`, W / 2, 1812, W - 120);
+    g.textAlign = "center"; g.fillStyle = "#a9bab6"; g.font = `600 40px ${corps}`; g.fillText(`Mon année ${D.an} avec Cisele`, W / 2, 1812, W - 120);
   } else {
     g.fillStyle = "#f1f6f5"; g.font = `800 92px ${disp}`; g.fillText(`Mon année ${D.an}`, W / 2, 250, W - 120);
     const bloc = [[String(D.n), D.n > 1 ? "séances" : "séance"], D.kg >= 1000 ? [enLb() ? Math.round(versAff(D.kg) / 1000) + "k" : (D.kg < 1e4 ? fmtNb(Math.round(D.kg / 100) / 10) : Math.round(D.kg / 1000).toLocaleString("fr-FR")) + " t", enLb() ? "livres" : "soulevées"] : D.ms > 36e5 ? [Math.round(D.ms / 36e5) + " h", "de sport"] : null, D.serie > 1 ? [String(D.serie), "semaines d'affilée"] : null].filter(Boolean);
     bloc.forEach(([v, l], i) => { const x = W * (i + .5) / bloc.length; g.fillStyle = "#f1f6f5"; g.font = "150px Anton"; g.fillText(v, x, 1540, W / bloc.length - 30); g.fillStyle = "#a9bab6"; g.font = `500 38px ${corps}`; g.fillText(l, x, 1602, W / bloc.length - 20); });
-    g.fillStyle = "#a9bab6"; g.font = `600 40px ${corps}`; g.fillText(`Ciselé, pierre ${etatPierre(D.carats).nom.toLowerCase()} de ${enCarats(D.carats)}`, W / 2, 1772, W - 120);
+    g.fillStyle = "#a9bab6"; g.font = `600 40px ${corps}`; g.fillText(`Cisele, pierre ${etatPierre(D.carats).nom.toLowerCase()} de ${enCarats(D.carats)}`, W / 2, 1772, W - 120);
   }
   return new Promise(ok => c.toBlob(ok, "image/png"));
 }

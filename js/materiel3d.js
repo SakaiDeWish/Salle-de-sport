@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé, ta salle : le matériel de chaque exercice, modélisé pour de vrai (js/salle3d.js le pose, js/salle.js dit lequel).
+   Cisele, ta salle : le matériel de chaque exercice, modélisé pour de vrai (js/salle3d.js le pose, js/salle.js dit lequel).
    Barre droite, coudée ou hexagonale, bancs, poulies et leurs poignées, presses, machines guidées, haltères à la bonne taille,
    barre de traction… Cotes en mètres, prises sur du matériel courant. Un modèle est fondu par matière : une dizaine de pièces
    à dessiner, pas cent. Origine au sol, au milieu ; on se place côté +z, face à la caméra.

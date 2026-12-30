@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé : les boutons répondent
+   Cisele : les boutons répondent
    Une onde part du doigt sur tous les boutons, et neuf gestes précis : le bouton devient la séance, la série validée en
    éclats de pierre, le poids qui roule, pause et lecture fondues, le mot qui roule, la loupe qui s'ouvre, la goutte entre
    les onglets, le refus, la suppression qui se casse. Rien ne bloque : l'action est toujours faite avant l'animation.

@@ -1,4 +1,4 @@
-/* Ciselé — la boîte à bugs.
+/* Cisele — la boîte à bugs.
    Tout le monde peut déposer un message. Deux clés seulement permettent de lire :
      · CLE_CREATEUR : lit, accepte, renvoie à revoir, supprime ;
      · CLE_ATELIER  : lit, propose une correction, signale qu'elle est en ligne. Elle ne peut PAS accepter.

@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé — Accueil, onboarding, nutrition & outils
+   Cisele — Accueil, onboarding, nutrition & outils
    - Écran d'accueil : prochaine séance, anneau d'objectif,
      streak, dernier PR, résumé du mois, accroche motivante
    - Onboarding au premier lancement (pré-remplit le profil
@@ -284,7 +284,7 @@ function dessineAccueil(next, exemple, [pierre, gsVrai]) {
       <button class="btn-ic home-apercu-btn" id="home-apercu" title="Voir le programme" aria-label="Voir le programme et choisir une autre séance">${icon("stack")}</button></div>` : `
       <button class="card home-cta" id="home-configurer">
         <div>
-          <h2 class="display-sm">Configure Ciselé</h2>
+          <h2 class="display-sm">Configure Cisele</h2>
           <p class="day-focus">Quelques questions, et ton accueil se remplit.</p>
         </div>
         <span class="home-cta-go">${icon("play")}</span>
@@ -384,7 +384,7 @@ function dessineAccueil(next, exemple, [pierre, gsVrai]) {
 
   const vacCarte = !exemple && typeof vacancesCarteHtml === "function" ? vacancesCarteHtml(gs) : "";
   const sauvCarte = vacCarte || exemple ? "" : sauvCarteHtml();          // une seule demande à la fois
-  const completer = vacCarte || sauvCarte || !next && on("next") ? "" : completerCarteHtml(exemple);      // sans programme, « Configure Ciselé » dit déjà par où commencer
+  const completer = vacCarte || sauvCarte || !next && on("next") ? "" : completerCarteHtml(exemple);      // sans programme, « Configure Cisele » dit déjà par où commencer
   document.getElementById("home-content").innerHTML = `
     <section class="hero home-hero">
       <div class="home-hero-text">
@@ -690,7 +690,7 @@ function renderNutriResult(d) {
       cibles: { kcal: cible, proteines_g: protG, lipides_g: lipG, glucides_g: glucG },
       poids: loadJSON(STORAGE_KEYS.weights, []).slice(-12)
     };
-    location.href = `mailto:${dest}?subject=${encodeURIComponent("Ciselé : export nutrition")}&body=${encodeURIComponent(JSON.stringify(data))}`;
+    location.href = `mailto:${dest}?subject=${encodeURIComponent("Cisele : export nutrition")}&body=${encodeURIComponent(JSON.stringify(data))}`;
   });
 }
 

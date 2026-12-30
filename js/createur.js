@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé — l'espace du créateur : les bugs reçus, la correction proposée, et sa décision.
+   Cisele — l'espace du créateur : les bugs reçus, la correction proposée, et sa décision.
    Rien ne passe en ligne sans « Accepter » : le serveur (bugs-worker) le refuse, cet écran ne fait que le montrer.
    S'ouvre par l'adresse #createur, ou en touchant 5 fois le titre « Signaler un bug ». Il faut la clé du créateur.
    Tant que BUGS_URL est vide, l'écran montre des exemples et le dit.
@@ -32,7 +32,7 @@ const crDate = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 6
 
 async function ouvrirCreateur() {
   crOuvert = null;
-  if (BUGS_URL && !crCle()) { crFeuille(`<div class="modal-header"><div><h2>Espace créateur</h2><p class="day-focus">Réservé à la personne qui fait Ciselé.</p></div></div>
+  if (BUGS_URL && !crCle()) { crFeuille(`<div class="modal-header"><div><h2>Espace créateur</h2><p class="day-focus">Réservé à la personne qui fait Cisele.</p></div></div>
       <form id="cr-entree"><label class="sg-champ">Ta clé<input type="password" name="cle" autocomplete="current-password" required></label><p class="part-etat" id="cr-etat" role="status"></p><button type="submit" class="btn btn-primary cl-large">Ouvrir</button></form>`); return; }
   crFeuille(`<div class="modal-header"><div><h2>Espace créateur</h2></div></div><p class="part-etat" role="status">Chargement…</p>`);
   let l; try { l = (await crAppel("GET", "/bugs")).bugs; } catch (e) { if (e.cle) { await ouvrirCreateur(); document.getElementById("cr-etat").textContent = e.message; } else crFeuille(`<div class="modal-header"><div><h2>Espace créateur</h2></div></div><p class="part-etat" role="status">${esc(e.message)}</p><button type="button" class="btn btn-ghost cl-large" data-cr="liste">Réessayer</button>`); return; }

@@ -1,4 +1,4 @@
-/* Ciselé — compte premium.
+/* Cisele — compte premium.
    Sur le site, rien n'est encore vendu : l'état premium est local et l'achat est simulé, ou passe par Stripe (js/paiement.js).
    Dans l'app iPhone, l'achat est celui de l'App Store (js/achats.js) et les verrous sont posés d'office.
    Chaque paiement remplace `window.Facturation` par un adaptateur qui respecte la même interface :

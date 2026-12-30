@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé — ce qu'on note avec une photo de progression
+   Cisele — ce qu'on note avec une photo de progression
    Date, angle, pose, poids, masse grasse, forme, mensurations, note ;
    l'app y joint toute seule les séances, le volume et les charges.
    Rangé dans localStorage, une entrée par photo (clé : sa date d'origine, qui ne

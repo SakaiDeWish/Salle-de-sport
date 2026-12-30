@@ -1,6 +1,6 @@
 {
   "appId": "fr.crescit.cisele",
-  "appName": "Ciselé",
+  "appName": "Cisele",
   "webDir": "www",
   "backgroundColor": "#070909",
   "ios": { "contentInset": "never", "scrollEnabled": true },

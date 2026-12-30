@@ -1,4 +1,4 @@
-/* Ciselé — une séance remplacée par un autre sport.
+/* Cisele — une séance remplacée par un autre sport.
 
    Un match de foot a déjà fait travailler les jambes : la séance prévue peut sauter sans casser la semaine. Le sport
    entre dans l'historique comme une séance sans exercices :

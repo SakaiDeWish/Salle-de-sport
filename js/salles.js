@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé : tes salles de sport, et ce que chacune change vraiment.
+   Cisele : tes salles de sport, et ce que chacune change vraiment.
    Une barre et un haltère pèsent pareil partout. Une poulie, non : selon son montage, 40 kg affichés en font 40 ou 20 à tirer.
    Une machine non plus. Pour ces deux familles, et elles seules, les charges, les records et les conseils sont gardés
    salle par salle, et poulie par poulie s'il y en a plusieurs au même endroit.

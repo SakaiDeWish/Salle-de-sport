@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé. Une pierre par thème, chacune posée sur une matière réelle :
+   Cisele. Une pierre par thème, chacune posée sur une matière réelle :
    Labradorite (la nuit), Émeraude (l'écrin vert, l'or de la monture), Saphir (le
    papier blanc du lapidaire, son encre bleue), Citrine (la craie, le caoutchouc noir,
    le jaune du disque de 15 kg), Onyx (noir franc).
@@ -2761,7 +2761,7 @@ body.hors-accueil .settings-fab { display: none; }
    place.
 
    LE PROBLÈME DU COMPOSANT D'ORIGINE, et ce qui est corrigé ici :
-   tout l'effet repose sur :hover. Or Ciselé s'utilise au téléphone,
+   tout l'effet repose sur :hover. Or Cisele s'utilise au téléphone,
    où le survol n'existe pas — l'animation ne se serait jamais jouée
    pour la grande majorité des séances. Pire, sur tactile :hover
    « colle » après un tap et laisse le bouton allumé.
@@ -5800,7 +5800,7 @@ html:root .op-gem.pierre-3d { background: none; box-shadow: none; }
 .pierre-guide details p { margin: 0 0 14px; color: var(--text-soft); font-size: 0.9rem; line-height: 1.5; }
 .of-texte .pierre-gains { margin-top: 14px; }
 
-/* Découvrir Ciselé (js/decouvrir.js) */
+/* Découvrir Cisele (js/decouvrir.js) */
 .dc-themes { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 6px; }
 .dc-liste { list-style: none; margin: 0; padding: 0; }
 .dc-liste li + li { border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }

@@ -1,4 +1,4 @@
-/* Ciselé — analyses avancées (premium).
+/* Cisele — analyses avancées (premium).
    Calculées sur l'historique local : courbe du 1RM estimé par exercice, plateaux détectés. Affichées par js/suivi.js. */
 
 const e1rmDe = s => (s && s.poids > 0 && s.reps > 0) ? s.poids * (1 + s.reps / 30) : null;      // formule d'Epley

@@ -24,7 +24,7 @@ const IDS = { compte: 'set-export set-import set-csv-in set-csv sauv-etat', entr
   await p.evaluate(() => openSettings('sons')); await att(400); verif(await page() === 'sons', 'ouverture directe'); await p.click('#panel-close'); await p.evaluate(() => openSettings()); await att(500); verif(await page() === 'rg-accueil', 'pas repartie de la liste : ' + await page());
   /* le même panneau sert à la bibliothèque : pas de flèche de retour ailleurs */
   await p.evaluate(() => { rgVa('sons'); activateView('bibliotheque'); }); await att(700); verif(!await p.isVisible('#panel-retour') && await titre() !== 'Sons et vibrations', 'flèche restée sur la bibliothèque'); await p.keyboard.press('Escape'); await att(500); verif(!await p.isVisible('#panel'), 'Échap sur la bibliothèque');
-  /* « Découvrir Ciselé » mène au bon réglage */
+  /* « Découvrir Cisele » mène au bon réglage */
   for (const [c, k] of [['#set-voice', 'sons'], ['#set-vacances', 'entrainement'], ['[data-theme]', 'apparence'], ['#set-csv', 'compte'], ['#hc-mount', 'apparence'], ['#set-astuces', 'seance']]) { await p.evaluate(c => reglageMontrer(c), c); await att(200); verif(await page() === k && await p.evaluate(c => { const r = document.querySelector('#panel-host ' + c).getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }, c), 'découvrir ' + c + ' : ' + await page()); }
   console.log('PROBLÈMES', pb.length, pb.join(' | ')); console.log('ERR', JSON.stringify(err)); await b.close(); process.exit(pb.length || err.length ? 1 : 0);
 })();

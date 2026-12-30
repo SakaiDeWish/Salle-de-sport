@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé — « Découvrir Ciselé » : toutes les fonctions, rangées par thème.
+   Cisele — « Découvrir Cisele » : toutes les fonctions, rangées par thème.
    Une phrase chacune, une pastille si elle est premium, et un appui
    pour y aller. Ouvert depuis les réglages et le menu « + ».
    Une fonction ajoutée à l'app s'ajoute ici.
@@ -68,7 +68,7 @@ function ouvrirDecouvrir(theme = "seance") {
   const dessiner = () => {
     const lignes = DECOUVRIR.find(t => t[0] === decouvrirTheme)[2];
     box.innerHTML = `
-      <div class="modal-header"><div><h2>Découvrir Ciselé</h2>
+      <div class="modal-header"><div><h2>Découvrir Cisele</h2>
         <p class="day-focus">Touche une fonction pour l'essayer.</p></div></div>
       <div class="dc-themes" role="group" aria-label="Thème">${DECOUVRIR.map(([id, nom]) =>
         `<button type="button" class="chip${id === decouvrirTheme ? " active" : ""}" data-dc="${id}" aria-pressed="${id === decouvrirTheme}">${nom}</button>`).join("")}</div>

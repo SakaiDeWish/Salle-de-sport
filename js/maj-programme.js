@@ -1,4 +1,4 @@
-/* Ciselé — mettre le programme à jour d'après la séance réalisée.
+/* Cisele — mettre le programme à jour d'après la séance réalisée.
    À la fin d'une séance du programme, on compare ce qui a été fait à la séance
    prévue : exercices ajoutés, retirés, nombre de séries ou répétitions différents,
    ordre changé. Deux entrées : une question rapide quand des exercices ont été

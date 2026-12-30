@@ -1,5 +1,5 @@
 /* =========================================================
-   Ciselé — Séance en direct (style Nike Training Club)
+   Cisele — Séance en direct (style Nike Training Club)
    Chronomètre global, chrono par exercice, minuteur de repos
    avec anneau de progression, journal exact et historique.
    Tous les temps sont basés sur des horodatages réels
@@ -247,7 +247,7 @@ async function garderEcranAllume() {
     verrouEcran.addEventListener("release", () => { verrouEcran = null; });
   } catch (e) {
     verrouEcran = null;
-    console.info("Ciselé : écran allumé refusé par le navigateur", e && e.name);
+    console.info("Cisele : écran allumé refusé par le navigateur", e && e.name);
   }
 }
 function libererEcran() {
