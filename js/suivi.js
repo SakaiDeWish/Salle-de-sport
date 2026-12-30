@@ -66,8 +66,7 @@ function svRythmeHtml(gs) {
     <div class="sv-bloc"><div class="sv-lecture"><div class="sv-tete"><p class="sv-quand" id="sv-quand"></p><p class="sv-gros"><strong id="sv-n"></strong> <span id="sv-u"></span><span id="sv-i"></span></p><p class="sv-ecart" id="sv-ecart"></p></div>
     <div class="sv-cadre"><div class="sv-graph" id="sv-graph" role="slider" tabindex="0" aria-label="Graphique : glisse pour lire chaque barre"></div></div></div>
     <div class="sv-per" role="group" aria-label="Période">${SV_PERIODES.map(([k, nom]) => `<button type="button" data-sv-per="${k}">${nom}${k === "annee" && !estPremium() ? icon("gem") : ""}</button>`).join("")}</div>
-    <div class="sv-mes" role="group" aria-label="Mesure">${Object.entries(SV_MESURES).map(([k, m]) => `<button type="button" class="chip" data-sv-mes="${k}">${m.nom}</button>`).join("")}</div>
-    <div class="sv-bilans" hidden>${bilanLiensHtml()}</div></div>
+    <div class="sv-mes" role="group" aria-label="Mesure">${Object.entries(SV_MESURES).map(([k, m]) => `<button type="button" class="chip" data-sv-mes="${k}">${m.nom}</button>`).join("")}</div></div>
   </section>`;
 }
 let svData = null;
@@ -195,7 +194,6 @@ function svDessineRythme() {
   });
   const lb = g.querySelector(".sv-but"); lb.style.bottom = `calc(22px + (100% - 22px) * ${but / max})`; lb.classList.toggle("on", !!but); lb.dataset.but = but ? `Objectif ${but}` : "";
   document.querySelectorAll("[data-sv-per]").forEach(b => { const on = b.dataset.svPer === svEtat.periode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
-  document.querySelector(".sv-bilans").hidden = svEtat.periode !== "annee";
   document.querySelectorAll("[data-sv-mes]").forEach(b => { const on = b.dataset.svMes === svEtat.mesure; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on); });
   document.getElementById("sv-i").innerHTML = statInfo(svEtat.mesure);
   const z = lect, ferme = svFerme(); z.classList.toggle("ferme", ferme); z.classList.remove("net"); z.querySelector(".sv-verrou")?.remove();
