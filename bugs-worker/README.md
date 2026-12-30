@@ -1,4 +1,4 @@
-# Carat — la boîte à bugs
+# Ciselé — la boîte à bugs
 
 Les bugs signalés dans l'app arrivent ici. Claude les lit et propose une correction. Le créateur accepte ou renvoie à revoir, dans l'app.
 Rien n'est mis en ligne sans son accord : le serveur refuse le contraire.

@@ -44,6 +44,6 @@ const { ouvrir } = require('./lib.js'), fs = require('fs'), path = require('path
   await q.addInitScript(() => { localStorage.setItem('gymcoach.onboarded', '1'); sessionStorage.setItem('gymcoach.intro', '1'); window.parts = []; navigator.canShare = () => true; navigator.share = async o => { parts.push(o.files[0].name); if (window.refus) throw new DOMException('x', window.refus); }; });
   await q.goto(await servir()); await q.waitForTimeout(700); const fait = () => q.evaluate(async () => { await exportData(); return sauvLire().date > 0; });
   await q.evaluate(() => { window.refus = 'AbortError'; }); verif(!(await fait()), 'annulé compté comme fait'); const [d2] = await Promise.all([q.waitForEvent('download', { timeout: 4000 }).catch(() => null), q.evaluate(() => { window.refus = 'NotAllowedError'; return exportData(); })]); verif(d2, 'refus du système : pas de téléchargement');
-  await q.evaluate(() => { localStorage.removeItem('gymcoach.sauvegarde'); window.refus = null; }); verif(await fait() && await q.evaluate(() => /^carat-sauvegarde-.*json$/.test(parts[2])), 'partage'); await b2.close();
+  await q.evaluate(() => { localStorage.removeItem('gymcoach.sauvegarde'); window.refus = null; }); verif(await fait() && await q.evaluate(() => /^cisele-sauvegarde-.*json$/.test(parts[2])), 'partage'); await b2.close();
   console.log('PROBLÈMES', pb.length, pb.join(' | ')); console.log('ERR', JSON.stringify(err));
 })();

@@ -1,10 +1,10 @@
-/* Carat — l'achat intégré de l'App Store, dans l'app iPhone seulement (extension Capacitor NativePurchases, StoreKit 2).
+/* Ciselé — l'achat intégré de l'App Store, dans l'app iPhone seulement (extension Capacitor NativePurchases, StoreKit 2).
 
    L'interface est celle de window.Facturation (js/premium.js). La vérité vient de l'historique d'achats d'Apple :
    il est relu à l'ouverture, au retour dans l'app et à chaque transaction. Rien n'est simulé ici : sans boutique, l'achat s'excuse et n'ouvre rien.
    Les deux abonnements sont à créer dans App Store Connect avec ces identifiants, même groupe, et la même offre de lancement :
    7 jours gratuits (docs/app-store.md). Apple n'accepte qu'une offre de lancement : la remise de bienvenue n'existe donc pas dans l'app. */
-const ACHATS_IDS = { annuel: "carat.premium.annuel", mensuel: "carat.premium.mensuel" };
+const ACHATS_IDS = { annuel: "cisele.premium.annuel", mensuel: "cisele.premium.mensuel" };
 const ACHATS_SURSIS = 3 * 864e5;                                         // sans réponse d'Apple (téléphone hors ligne au renouvellement), le premium tient encore un peu
 const achatsIci = () => PREMIUM_NATIF;
 const achatsPlugin = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.NativePurchases) || null;

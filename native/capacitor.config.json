@@ -1,6 +1,6 @@
 {
-  "appId": "fr.crescit.carat",
-  "appName": "Carat",
+  "appId": "fr.crescit.cisele",
+  "appName": "Ciselé",
   "webDir": "www",
   "backgroundColor": "#070909",
   "ios": { "contentInset": "never", "scrollEnabled": true },

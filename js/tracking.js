@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — Suivi et gamification
+   Ciselé — Suivi et gamification
    - Tableau de bord : stats, ta pierre (js/polissage.js), badges, PR + graphes
    - Mes séances : liste/tableau, recherche, éditer/dupliquer
    - Calendrier mensuel + objectif hebdo vérifié + streak

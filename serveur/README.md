@@ -11,8 +11,8 @@ Si `COMPTE_URL` est vide, l'app n'affiche rien et n'envoie rien.
 
 ## 2. Google (15 min)
 
-1. Sur console.cloud.google.com, crée un projet `Carat`.
-2. Ouvre **Google Auth Platform** (écran de consentement) : nom `Carat`, type **External**, puis publie-le. Garde seulement les accès de base : adresse e-mail et profil.
+1. Sur console.cloud.google.com, crée un projet `Ciselé`.
+2. Ouvre **Google Auth Platform** (écran de consentement) : nom `Ciselé`, type **External**, puis publie-le. Garde seulement les accès de base : adresse e-mail et profil.
 3. **Clients**, **Create client**, type **Web application**.
 4. Dans **Authorized redirect URIs**, colle l'adresse que Supabase affiche dans **Authentication > Sign In / Providers > Google**. Elle finit par `/auth/v1/callback`.
 5. Google donne un identifiant et un secret : colle-les tous les deux dans cette même page de Supabase, active Google, enregistre. Le secret ne va nulle part ailleurs.
@@ -35,15 +35,15 @@ Fait le 26 décembre 2026, avec la page `confidentialite.html` mise à jour le m
 L'e-mail marche avec un code à taper, pas avec un lien : sur iPhone, un lien ouvrirait Safari et pas l'app de l'écran d'accueil.
 L'envoi inclus dans Supabase n'écrit qu'aux membres de ton équipe et se limite à 2 e-mails par heure. Il faut donc une adresse qui envoie les codes.
 
-Le plus simple au départ, sans nom de domaine : une adresse Gmail créée exprès pour Carat. N'utilise pas ton adresse personnelle, tout le monde la verrait.
+Le plus simple au départ, sans nom de domaine : une adresse Gmail créée exprès pour Ciselé. N'utilise pas ton adresse personnelle, tout le monde la verrait.
 
 1. Crée l'adresse sur accounts.google.com/signup, puis active la **validation en deux étapes** (myaccount.google.com/security).
 2. Crée un **mot de passe d'application** (myaccount.google.com/apppasswords), nommé `Supabase`. Google affiche 16 lettres, une seule fois.
 3. Dans Supabase, **Authentication > Emails > SMTP Settings**, active **Custom SMTP** :
-   - Sender email : l'adresse Gmail de Carat. Sender name : `Carat`.
+   - Sender email : l'adresse Gmail de Ciselé. Sender name : `Ciselé`.
    - Host : `smtp.gmail.com`. Port : `465`.
    - Username : la même adresse. Password : les 16 lettres, sans espaces. Elles ne vont nulle part ailleurs.
-4. Dans **Authentication > Emails > Templates**, ouvre **Magic link or OTP** puis **Confirm sign up**. Dans les deux, mets le sujet `Ton code Carat`, efface tout le texte de **Body** et colle le contenu de `serveur/mail-code.html`. L'onglet **Preview** montre le résultat.
+4. Dans **Authentication > Emails > Templates**, ouvre **Magic link or OTP** puis **Confirm sign up**. Dans les deux, mets le sujet `Ton code Ciselé`, efface tout le texte de **Body** et colle le contenu de `serveur/mail-code.html`. L'onglet **Preview** montre le résultat.
 5. Passe `COMPTE_MAIL` à `true` dans `js/compte.js` (fait depuis la v215).
 
 Limites : 30 e-mails par heure par défaut (**Authentication > Rate Limits**), et Gmail plafonne aussi les envois par jour. Au-delà, il faudra un vrai service d'envoi (Resend, Brevo…) et un nom de domaine.
@@ -62,7 +62,7 @@ Le code est prêt et éteint (`PAIEMENT_PRET` dans `js/paiement.js`). Stripe aff
 Pour essayer sans argent réel, tout se fait d'abord dans le **mode test** de Stripe : Apple Pay y accepte ta vraie carte sans la débiter.
 
 1. Crée un compte sur stripe.com et reste en mode test.
-2. **Catalogue de produits** : un produit `Carat Premium`, avec deux prix récurrents : 39,99 € par an et 4,99 € par mois. Copie leurs identifiants (`price_…`).
+2. **Catalogue de produits** : un produit `Ciselé Premium`, avec deux prix récurrents : 39,99 € par an et 4,99 € par mois. Copie leurs identifiants (`price_…`).
 3. **Coupons** : `-40 %`, durée **plusieurs mois**, **1 mois**. Il ne touche ainsi que le premier paiement, même après l'essai de 7 jours. Copie son identifiant.
 4. Dans Supabase, **SQL Editor** : relance tout `serveur/schema.sql` (il ajoute la table des abonnements, sans toucher au reste).
 5. **Edge Functions**, nouvelle fonction nommée `paiement` : colle `serveur/paiement/index.ts`, puis désactive **Verify JWT** dans ses réglages. La fonction vérifie elle-même chaque demande.
@@ -84,9 +84,9 @@ Tant que cette étape n'est pas faite, l'onglet Club montre l'aperçu avec des m
 
 1. Ouvre `serveur/club.sql` sur GitHub et copie tout son contenu (bouton « Copy raw file »).
 2. Dans Supabase, **SQL Editor > New query** : colle, puis **Run**. Supabase prévient que le texte contient des opérations de suppression : ce sont d'anciennes règles que le fichier remplace, confirme. Il doit répondre « Success ».
-3. Pour relire les signalements depuis l'app, ajoute ton compte à l'équipe : nouvelle requête, avec l'adresse de ton compte Carat à la place de `TON ADRESSE`, puis **Run** :
+3. Pour relire les signalements depuis l'app, ajoute ton compte à l'équipe : nouvelle requête, avec l'adresse de ton compte Ciselé à la place de `TON ADRESSE`, puis **Run** :
    `insert into club.equipe select id from auth.users where email = 'TON ADRESSE' on conflict do nothing;`
-4. Dans Carat, ouvre le Club et choisis ton pseudo.
+4. Dans Ciselé, ouvre le Club et choisis ton pseudo.
 
 Ce que ça engage : à partir de là, de vraies personnes peuvent se parler. Quelqu'un doit lire les signalements (un bouton apparaît dans ton Club quand il y en a). Trois signalements masquent déjà un contenu tout seuls.
 Les nombres (carats, charges) viennent des téléphones : le serveur les borne, mais ne peut pas prouver qu'ils sont vrais.
@@ -105,6 +105,6 @@ La formule gratuite n'inclut pas de copies de secours du serveur. Les données r
 
 ## Vérifier sur ton iPhone
 
-1. Ouvre Carat depuis l'écran d'accueil, Réglages, Compte, Me connecter, Google.
-2. Après Google, tu dois revenir dans Carat, connecté. C'est le seul point qui ne se teste pas ici : certains iPhone gardent la page de Google ouverte dans une fenêtre à part.
+1. Ouvre Ciselé depuis l'écran d'accueil, Réglages, Compte, Me connecter, Google.
+2. Après Google, tu dois revenir dans Ciselé, connecté. C'est le seul point qui ne se teste pas ici : certains iPhone gardent la page de Google ouverte dans une fenêtre à part.
 3. Ajoute une séance, puis connecte-toi sur un autre appareil : elle doit y être.

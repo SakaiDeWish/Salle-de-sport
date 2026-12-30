@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat : les figures au poids du corps (muscle-up, front lever, équilibre…), étape par étape.
+   Ciselé : les figures au poids du corps (muscle-up, front lever, équilibre…), étape par étape.
    Rien n'est stocké en double : une étape est franchie quand l'historique le montre. `gymcoach.figures` ne garde que ce que
    l'on dit savoir déjà faire : { acquis: { famille: nombre d'étapes } }.
    Une étape : [exercice, objectif] ; l'objectif est en secondes pour un maintien, en répétitions sinon.

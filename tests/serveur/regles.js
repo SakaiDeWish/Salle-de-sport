@@ -12,7 +12,7 @@ const non = async (mot, id, nom, args) => { const r = await F.rpc(id, nom, args)
   await non('regles', A, 'club_profil', { o: { pseudo: 'Alix' } }); await non('profil', A, 'club_favori', { id: 'd1', oui: true });
   const P = (id, o) => va(id, 'club_profil', { o: { regles: true, ...o } }), img = 'data:image/jpeg;base64,' + 'A'.repeat(400);
   await P(A, { pseudo: 'Élodie M.', visage: 'photo', image: img, salle: 'Basic-Fit, 12 rue du Port, Lyon', osm: 'N1' }); await P(B, { pseudo: 'bruno', visage: '3', salle: 'basic fit 12 rue du port lyon', voit: { salle: 'tous', records: 'tous' } }); await P(C, { pseudo: 'Chloé', prive: true }); await P(D, { pseudo: 'dan' }); await P(E, { pseudo: 'Eva' });
-  for (const [m, p] of [['pris', 'elodie m.'], ['pris', 'ÉLODIE M.'], ['pseudo', 'x'], ['pseudo', 'Carat'], ['pseudo', 'Admin 2'], ['pseudo', '<b>oh</b>'], ['mot', 'fdp'], ['pseudo', '....']]) await non(m, Z, 'club_profil', { o: { pseudo: p, regles: true } });
+  for (const [m, p] of [['pris', 'elodie m.'], ['pris', 'ÉLODIE M.'], ['pseudo', 'x'], ['pseudo', 'Ciselé'], ['pseudo', 'Admin 2'], ['pseudo', '<b>oh</b>'], ['mot', 'fdp'], ['pseudo', '....']]) await non(m, Z, 'club_profil', { o: { pseudo: p, regles: true } });
   const prog = { n: 'Mon dos', o: 'masse', d: [['Haut', '', [['tractions', 4, '8-10', '90 s']]]], x: [] };
   for (const id of [A, B, C, D, E]) await va(id, 'club_progres', { o: { carats: 100, semaine: 5, mois: 7, semaines: 3, but: 'masse', jours: 3, records: { 'squat-barre': { p: 100, r: 5 }, '<x>': { p: 1, r: 1 }, faux: { p: 'a', r: 2 } }, prog } });
   const tout = id => va(id, 'club_tout'), de = (t, n) => t.gens.find(g => g.nom === n);

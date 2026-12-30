@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat : la continuité
+   Ciselé : la continuité
    1. Un vrai ressort, calculé (position et vitesse connues à chaque instant) : tout mouvement peut être rattrapé en
       route par le doigt, puis repart de là où il est, à la vitesse où il est. Les images sont confiées au téléphone
       d'un bloc : le mouvement reste fluide même quand la page travaille.

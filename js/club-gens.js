@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat, le Club, côté personnes : ce qu'elles soulèvent, le programme qu'elles suivent, leur salle, et où l'on se place.
+   Ciselé, le Club, côté personnes : ce qu'elles soulèvent, le programme qu'elles suivent, leur salle, et où l'on se place.
    Choix de fond (docs/club.md) :
      - on se compare d'abord à ses amis, puis à sa salle, puis aux personnes de son niveau ;
      - tout ce qu'on voit chez quelqu'un sert à s'entraîner : ses charges à côté des siennes, sa séance à refaire, son programme à copier ;

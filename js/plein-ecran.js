@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — Plein écran de l'exercice en cours
+   Ciselé — Plein écran de l'exercice en cours
 
    UNE VUE DE PLUS SUR `live`, PAS UN SECOND ÉTAT.
    Les champs de la liste (#poids-i, #reps-i, #rir-i, #temps-i) restent

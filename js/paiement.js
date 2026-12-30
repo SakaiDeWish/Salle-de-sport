@@ -1,4 +1,4 @@
-/* Carat — le vrai paiement, sur le site : Apple Pay, Google Pay ou carte, sur la page de Stripe.
+/* Ciselé — le vrai paiement, sur le site : Apple Pay, Google Pay ou carte, sur la page de Stripe.
 
    Tant que PAIEMENT_PRET est faux, rien ne change : l'essai et l'achat restent simulés (js/premium.js). Mise en place : serveur/README.md, étape 6.
    L'app ne voit jamais de carte. Elle demande une page de paiement à la fonction serveur/paiement, puis lit l'état de l'abonnement dans le compte.

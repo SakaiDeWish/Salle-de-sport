@@ -1,21 +1,21 @@
-# Fiche App Store : Carat
+# Fiche App Store : Ciselé
 
 À relire et adapter. Les limites de caractères sont celles d'App Store Connect (à confirmer au moment de la saisie).
 
 ## Ce qu'il reste à faire, dans l'ordre
 1. Créer le compte Apple Developer (99 $ par an).
-2. Vérifier le nom « Carat : Carnet de muscu » : App Store, puis INPI et EUIPO, classes 9 et 41.
-3. Enregistrer l'identifiant de l'app, `fr.crescit.carat` (choisi le 28/12/2026, déjà en place partout), et celui de l'extension, `fr.crescit.carat.widget`, sur developer.apple.com.
+2. Nom « Ciselé : Carnet de muscu » : vérifié le 30/12/2026 (aucune app de ce nom sur l'App Store France, aucune marque vivante « Ciselé » en France ou dans l'UE en classes 9, 41, 42). Ni Google Play ni les noms de domaine n'ont été regardés.
+3. Enregistrer l'identifiant de l'app, `fr.crescit.cisele` (choisi le 28/12/2026, déjà en place partout), et celui de l'extension, `fr.crescit.cisele.widget`, sur developer.apple.com.
 4. Créer l'app dans App Store Connect, signer le contrat « Applications payantes » (sans lui, les abonnements ne se chargent pas), puis créer les deux abonnements.
 5. Construire l'app (`native/README.md`), l'envoyer dans TestFlight, essayer sur un vrai iPhone : achat en bac à sable, notification de fin de repos, photos, VoiceOver.
 6. Remplir la fiche avec les textes ci-dessous, puis envoyer en validation.
 
 ## Identité
-- **Nom** (30 car. max) : `Carat : Carnet de muscu` (« Carat » seul est déjà porté par une app d'images par IA ; sous l'icône, le nom affiché reste « Carat »)
+- **Nom** (30 car. max) : `Ciselé : Carnet de muscu` (sous l'icône, le nom affiché est « Ciselé »)
 - **Sous-titre** (30 car.) : `Polis ta force à chaque séance`
 - **Catégorie principale** : Forme et santé · **secondaire** : Sports
 - **Langue** : français (France)
-- **Identifiant de l'app** : `fr.crescit.carat`. Invisible sur l'App Store, et définitif dès le premier envoi à Apple. Il est écrit dans `native/capacitor.config.json`, dans `PRODUCT_BUNDLE_IDENTIFIER` du projet Xcode (l'app, et l'extension `CaratWidget`, qui garde le même début suivi de `.widget`) et dans le projet Android.
+- **Identifiant de l'app** : `fr.crescit.cisele`. Invisible sur l'App Store, et définitif dès le premier envoi à Apple. Il est écrit dans `native/capacitor.config.json`, dans `PRODUCT_BUNDLE_IDENTIFIER` du projet Xcode (l'app, et l'extension `CaratWidget`, qui garde le même début suivi de `.widget`) et dans le projet Android.
 
 ## Texte promotionnel (170 car.)
 Tu es ta propre pierre. Brute au départ, elle se polit facette par facette à chaque séance. Programme, repos à la seconde, 205 exercices en 3D : à toi de briller.
@@ -25,7 +25,7 @@ Tu es ta propre pierre. À toi de la polir.
 
 Au premier jour, la pierre de ton accueil est brute. Chaque séance lui donne des carats, chaque progrès aussi, et chaque semaine tenue d'affilée de plus en plus. Palier après palier, sur des mois et des années, elle devient taillée, polie, éclatante… et elle ne perd jamais son éclat, même pendant une pause. Il ne s'achète pas : il se gagne à l'entraînement.
 
-Pour y arriver, Carat t'accompagne pendant toute ta séance de musculation.
+Pour y arriver, Ciselé t'accompagne pendant toute ta séance de musculation.
 
 SÉANCE EN DIRECT
 • Chrono de séance, repos calculé par exercice, juste sous la série que tu viens de cocher
@@ -77,7 +77,7 @@ Deux abonnements : 4,99 € par mois ou 39,99 € par an, avec 7 jours gratuits 
 Conditions d'utilisation : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Confidentialité : https://sakaidewish.github.io/Salle-de-sport/confidentialite.html
 
-Carat est un outil de suivi, pas un avis médical. Consulte un professionnel de santé en cas de doute.
+Ciselé est un outil de suivi, pas un avis médical. Consulte un professionnel de santé en cas de doute.
 
 ## Captures d'écran
 Prêtes dans `docs/captures/` : 7 pour iPhone 6,9 pouces (1320 × 2868). Les tailles demandées changent parfois : à confirmer dans App Store Connect.
@@ -124,8 +124,8 @@ Le code est prêt (`js/achats.js`, StoreKit 2 par l'extension `@capgo/native-pur
 
 | Identifiant du produit | Durée | Prix | Offre de lancement |
 |---|---|---|---|
-| `carat.premium.annuel` | 1 an | 39,99 € | 7 jours gratuits |
-| `carat.premium.mensuel` | 1 mois | 4,99 € | 7 jours gratuits |
+| `cisele.premium.annuel` | 1 an | 39,99 € | 7 jours gratuits |
+| `cisele.premium.mensuel` | 1 mois | 4,99 € | 7 jours gratuits |
 
 Les identifiants doivent être exactement ceux-là (ou changer `ACHATS_IDS` dans `js/achats.js`). Place l'annuel et le mensuel au même niveau du groupe.
 

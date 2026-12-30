@@ -118,7 +118,7 @@ async function carteSeanceBlob(r) {
     g.globalAlpha = i <= p.etape ? o : 0.14; g.fillStyle = i <= p.etape ? acc : soft; g.fill(f);
   });
   g.globalAlpha = 1; g.fillStyle = soft;
-  g.fillText(`Carat, pierre ${p.nom.toLowerCase()}, ${enCarats(p.carats)}`, 72, H - 72);
+  g.fillText(`Ciselé, pierre ${p.nom.toLowerCase()}, ${enCarats(p.carats)}`, 72, H - 72);
   return new Promise(ok => c.toBlob(ok, "image/png"));
 }
 
@@ -131,7 +131,7 @@ async function partagerImage(blob, nom, titre) {
     return await Natif.exporterFichier(nom, blob);
   } catch (e) {
     if (e && e.name === "AbortError") return false;                          // annulé par la personne : rien à dire
-    console.info("Carat : partage impossible", e && e.name);
+    console.info("Ciselé : partage impossible", e && e.name);
     return Natif.exporterFichier(nom, blob).catch(() => false);              // refus du système (image longue à préparer) : elle s'enregistre
   }
 }
@@ -142,4 +142,4 @@ async function partageBouton(bouton, image, nom, titre) {
   try { j.va(.3); const blob = await image(); j.va(1); parti = await partagerImage(blob, nom, titre); }
   finally { if (parti) j.fini(); else j.rate(); }
 }
-const partagerSeance = (r, bouton) => partageBouton(bouton, () => carteSeanceBlob(r), "seance-carat.png", nomSeance(r.nom));
+const partagerSeance = (r, bouton) => partageBouton(bouton, () => carteSeanceBlob(r), "seance-cisele.png", nomSeance(r.nom));

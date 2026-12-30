@@ -1,4 +1,4 @@
-Polices servies par Carat, toutes sous SIL Open Font License 1.1 (texte complet plus bas).
+Polices servies par Ciselé, toutes sous SIL Open Font License 1.1 (texte complet plus bas).
 
 - Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
 - Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)

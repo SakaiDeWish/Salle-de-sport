@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat : vues 3D d'un exercice (205 exercices)
+   Ciselé : vues 3D d'un exercice (205 exercices)
    Deux rendus du même mannequin et du même mouvement, à comparer :
    - « 3D »    : en direct (three.js), on tourne autour au doigt ;
    - « Vidéo » : images calculées dans Blender, angle fixe.

@@ -1,4 +1,4 @@
-/* Carat — compte facultatif : se connecter (Google, e-mail, Apple) et garder ses données en ligne, sans y penser.
+/* Ciselé — compte facultatif : se connecter (Google, e-mail, Apple) et garder ses données en ligne, sans y penser.
 
    Tant que COMPTE_URL est vide, rien ne s'affiche et rien n'est envoyé. Mise en place : serveur/README.md.
    La clé « publishable » est faite pour être publique : ce sont les règles de serveur/schema.sql qui protègent les données.
@@ -205,7 +205,7 @@ async function compteRetour() {
   if (!comptePret() || !code && !erreur) return false;
   history.replaceState(null, "", location.pathname + (/[#&]error=/.test(location.hash) ? "" : location.hash)); compteEcrire("verif", null);
   if (!code) { toast(/denied|cancel/i.test(erreur) ? "Connexion annulée." : "La connexion n'a pas abouti. Réessaie.", 4000); return false; }
-  if (!verif || Date.now() - verif.t > 15 * 60000) { toast("Ouvre Carat depuis ton écran d'accueil et recommence.", 6000); return false; }
+  if (!verif || Date.now() - verif.t > 15 * 60000) { toast("Ouvre Ciselé depuis ton écran d'accueil et recommence.", 6000); return false; }
   try { const t = await compteAppel("/auth/v1/token?grant_type=pkce", { methode: "POST", corps: { auth_code: code, code_verifier: verif.v } }); await compteEntre(t); return true; }
   catch (e) { toast(compteMot(e), 4500); return false; }
 }

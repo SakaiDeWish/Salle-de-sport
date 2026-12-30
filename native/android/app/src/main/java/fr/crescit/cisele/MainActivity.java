@@ -1,4 +1,4 @@
-package fr.crescit.carat;
+package fr.crescit.cisele;
 
 import com.getcapacitor.BridgeActivity;
 

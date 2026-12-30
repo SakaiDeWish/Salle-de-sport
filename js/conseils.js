@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — les conseils de la page Programme
+   Ciselé — les conseils de la page Programme
    Calculés à partir du programme affiché, qu'il soit généré, importé ou
    construit à la main : ce qui manque, ce qui déborde, comment progresser
    avec ses propres exercices, puis l'objectif et la récupération.

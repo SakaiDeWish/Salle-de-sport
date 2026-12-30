@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat : les circuits sans matériel. On choisit un lieu, une durée et une façon de faire ; l'app compose, compte et enchaîne.
+   Ciselé : les circuits sans matériel. On choisit un lieu, une durée et une façon de faire ; l'app compose, compte et enchaîne.
      chrono : effort puis repos, minuté ;
      tours  : le plus de tours possible avant la fin (AMRAP), on touche l'écran à chaque exercice fini ;
      minute : un exercice au début de chaque minute, le reste de la minute pour souffler (EMOM).

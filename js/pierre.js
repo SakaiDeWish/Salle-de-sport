@@ -1,4 +1,4 @@
-/* Carat — la pierre taillée.
+/* Ciselé — la pierre taillée.
    Remplace la sphère en dégradés (.op-gem) par une vraie pierre en 3D. Sa forme vient de js/taille.js (les plans des
    facettes, aux angles des vraies tailles). Ici, la lumière y entre pour de bon : à chaque point, le rayon se casse en
    passant la surface, rebondit de facette en facette tant que l'angle est trop rasant pour sortir, perd un peu de

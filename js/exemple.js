@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — l'app encore éteinte
+   Ciselé — l'app encore éteinte
    Tant qu'aucune séance n'est faite, l'accueil et le suivi montrent leur vraie interface éteinte (grise), à la vraie place.
    Rien n'est enregistré : pendant le dessin, loadJSON() (js/app.js) répond avec ces données et saveJSON() se tait.
    La séance à lancer, elle, reste toujours la vraie. Tout s'allume pour de bon à la première séance.

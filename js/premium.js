@@ -1,4 +1,4 @@
-/* Carat — compte premium.
+/* Ciselé — compte premium.
    Sur le site, rien n'est encore vendu : l'état premium est local et l'achat est simulé, ou passe par Stripe (js/paiement.js).
    Dans l'app iPhone, l'achat est celui de l'App Store (js/achats.js) et les verrous sont posés d'office.
    Chaque paiement remplace `window.Facturation` par un adaptateur qui respecte la même interface :
@@ -347,7 +347,7 @@ async function exporterCsv(e) {
     lignes.push([new Date(r.date).toISOString().slice(0, 10), r.nom, ex.nom, i + 1, s.poids ?? "", s.reps ?? "", s.secondes ?? "", s.rir ?? "", s.restAfter ?? "", s.note ?? ""]));
   const blob = new Blob(["﻿" + lignes.map(l => l.map(echap).join(";")).join("\n")], { type: "text/csv;charset=utf-8" });
   const j = jauge(e && e.currentTarget); j.va(1);
-  if (await Natif.exporterFichier("carat-seances-" + new Date().toISOString().slice(0, 10) + ".csv", blob)) j.fini(); else j.rate();
+  if (await Natif.exporterFichier("cisele-seances-" + new Date().toISOString().slice(0, 10) + ".csv", blob)) j.fini(); else j.rate();
 }
 /* Une séance rouverte se dessine avant que ce fichier soit chargé : la liste se redessine pour signaler ce qui est gratuit ou premium. */
 if (typeof live !== "undefined" && live && !estPremium()) renderLiveExercises();

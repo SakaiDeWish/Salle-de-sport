@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — partager un programme par un lien, le recevoir d'un toucher
+   Ciselé — partager un programme par un lien, le recevoir d'un toucher
    Le programme entier tient dans le lien, après le « # » : cette partie n'est jamais envoyée au site, il n'y a
    ni compte ni serveur. Ne partent que le nom, les séances et les exercices ; ni le prénom, ni les charges.
    Ce qui arrive (lien, texte collé, fichier) vient de quelqu'un d'autre : tout est relu, borné et nettoyé avant
@@ -87,7 +87,7 @@ async function partageLire(texte) {
     try { const d = JSON.parse(t), p = d.gymcoachProgram ? d.program : d; c = p && Array.isArray(p.days) ? partageCompact(p) : null; } catch { c = null; }
   }
   const r = c && partageProgramme(c);
-  if (!r) throw new Error(m ? "Ce lien ne contient pas de programme." : "Ce n'est pas un programme Carat.");
+  if (!r) throw new Error(m ? "Ce lien ne contient pas de programme." : "Ce n'est pas un programme Ciselé.");
   return r;
 }
 
@@ -116,7 +116,7 @@ async function partageCopier(t, dit) {
 }
 function partageFichier(p) {
   const { prenom, ...sans } = p;
-  return sauvEnvoyer("programme-" + (normalize(p.nom || "carat").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "carat") + ".json", JSON.stringify({ gymcoachProgram: 1, program: sans }, null, 2));
+  return sauvEnvoyer("programme-" + (normalize(p.nom || "cisele").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "cisele") + ".json", JSON.stringify({ gymcoachProgram: 1, program: sans }, null, 2));
 }
 
 /* ---------- Recevoir ---------- */
@@ -133,7 +133,7 @@ function partageMontrer(r, texte, sur = "Programme reçu") {
     <div class="cy-fin"><button type="button" class="btn btn-primary part-large" data-part="suivre">${actif ? "Suivre ce programme" : "Ajouter ce programme"}</button>
       ${actif ? `<button type="button" class="btn btn-ghost" data-part="garder">Ajouter sans le suivre</button>` : ""}
       <button type="button" class="btn btn-ghost" data-part="fermer">Non merci</button></div>
-    ${safari ? `<div class="part-safari"><p>Tu as déjà Carat sur ton écran d'accueil ? Copie le programme, ouvre l'app, puis Programme, + et Importer.</p><button type="button" class="btn btn-ghost btn-sm" data-part="pour-app">Copier pour l'app</button></div>` : ""}`;
+    ${safari ? `<div class="part-safari"><p>Tu as déjà Ciselé sur ton écran d'accueil ? Copie le programme, ouvre l'app, puis Programme, + et Importer.</p><button type="button" class="btn btn-ghost btn-sm" data-part="pour-app">Copier pour l'app</button></div>` : ""}`;
   openSheet(); applySheetSnap("full");
 }
 async function partageRecevoir(texte) {
@@ -157,16 +157,16 @@ document.getElementById("modal-content").addEventListener("click", async e => {
   const x = e.target.closest("[data-part]"); if (!x) return;
   const act = x.dataset.part, pr = partagePret;
   if (act === "envoyer") {
-    const nom = pr.p.nom || "Programme", o = { title: nom, text: `Mon programme « ${nom} » sur Carat`, url: pr.lien }, r = await Natif.partagerLien(o);
+    const nom = pr.p.nom || "Programme", o = { title: nom, text: `Mon programme « ${nom} » sur Ciselé`, url: pr.lien }, r = await Natif.partagerLien(o);
     if (r === null) partageCopier(pr.lien, "Lien copié. Colle-le dans un message.");
   } else if (act === "copier") partageCopier(pr.lien, "Lien copié. Colle-le dans un message.");
   else if (act === "fichier") partageFichier(pr.p);
   else if (act === "suivre" || act === "garder") partageAjouter(act === "suivre");
   else if (act === "fermer") { closeSheet(); setTimeout(maybeOnboard, 400); }              // arrivé par un lien : la présentation avait attendu
-  else if (act === "pour-app") partageCopier(partageTexte, "Copié. Ouvre Carat, puis Programme, + et Importer.");
+  else if (act === "pour-app") partageCopier(partageTexte, "Copié. Ouvre Ciselé, puis Programme, + et Importer.");
 });
 document.addEventListener("click", e => { const x = e.target.closest && e.target.closest("[data-partager]"); if (x) partageOuvrir(x.dataset.partager); });
-/* Page « Importer » : un lien Carat collé dans le champ est reconnu tout seul. */
+/* Page « Importer » : un lien Ciselé collé dans le champ est reconnu tout seul. */
 document.getElementById("imp-txt").addEventListener("input", e => { if (partageEstLien(e.target.value)) { partageRecevoir(e.target.value); e.target.value = ""; } });
 
 /* ---------- Un lien ouvert dans l'app : l'aperçu passe avant tout le reste ---------- */

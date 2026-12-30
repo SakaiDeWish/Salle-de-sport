@@ -1,4 +1,4 @@
-/* Carat — l'app vivante (thème Labradorite).
+/* Ciselé — l'app vivante (thème Labradorite).
    Le décor répond au toucher et raconte l'entraînement :
    · la pierre de l'accueil s'oriente sous le doigt, vibre au tap, se charge en
      la maintenant, et s'allume à mesure que l'objectif de la semaine avance ;

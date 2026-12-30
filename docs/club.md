@@ -4,7 +4,7 @@ Le serveur est écrit (`serveur/club.sql`) et l'app sait s'en servir (`js/club-s
 
 ## Le vrai club : ce qui a été décidé
 
-- **Personne d'inventé.** À l'ouverture, seuls les 45 programmes de l'app sont là (14 de Carat, 31 connus), signés Carat, avec les vrais favoris et les vrais avis.
+- **Personne d'inventé.** À l'ouverture, seuls les 45 programmes de l'app sont là (14 de Ciselé, 31 connus), signés Ciselé, avec les vrais favoris et les vrais avis.
 - **Le serveur décide qui voit quoi**, jamais le téléphone. Les tables ne sont pas accessibles : tout passe par des fonctions `club_…`.
 - **Les photos ne vont qu'aux amis.** Aucun filtre automatique ne relit les images : une photo que des inconnus ne voient pas n'a pas besoin de l'être avant publication. Les autres voient la séance avec une illustration.
 - **Les textes passent par un filtre** : liens, adresses, numéros et mots refusés.
@@ -14,7 +14,7 @@ Le serveur est écrit (`serveur/club.sql`) et l'app sait s'en servir (`js/club-s
 
 ## Ce que disent les recherches, et ce qu'on en a tiré
 
-| Constat | Choix dans Carat |
+| Constat | Choix dans Ciselé |
 |---|---|
 | Boostcamp vit de ses programmes : chacun peut en créer, les publier, les noter ([Fortune](https://fortune.com/article/how-boostcamp-hit-one-million-users/)). Hevy laisse copier la séance d'un autre ([Hevy](https://www.hevyapp.com/features/athlete-workouts/)). | Les programmes sont le premier écran, et s'ajoutent d'un toucher. |
 | Un tri au seul nombre de favoris laisse les premiers arrivés devant pour toujours (raisonnement, pas une étude). | « En ce moment » compte les favoris du mois, « Les plus aimés » le total, et une place est gardée à un programme récent. |
@@ -22,13 +22,13 @@ Le serveur est écrit (`serveur/club.sql`) et l'app sait s'en servir (`js/club-s
 | Les classements motivent surtout ceux qui sont devant ; les mal classés décrochent souvent. Les études ne sont pas unanimes. Montrer seulement ses voisins semble mieux accepté ([Chou, avis de praticien](https://yukaichou.com/gamification-study/why-most-leaderboards-fail-and-how-to-fix-yours-in-5-steps/)). | Groupes de 30 du même niveau, remis à zéro le lundi. Le bas du groupe n'est pas montré, et on peut se retirer. |
 | Les images de corps « parfaits » et l'importance donnée aux « j'aime » semblent aller avec une moins bonne image de soi ; les données sur les adolescents sont minces ([étude exploratoire, 2025](https://formative.jmir.org/2025/1/e70964)). | Pas de classement des photos ni des bravos. Le fil montre d'abord la séance et ses chiffres. Chacun peut prendre du matériel, sa pierre ou sa propre photo comme image. |
 | Strava a été critiqué pour ses réglages publics par défaut ([Yahoo](https://malaysia.news.yahoo.com/strava-users-call-apps-creepy-111100166.html)). | Pseudo seulement, profil privé possible, séances jamais publiées sans le demander. |
-| Un fil vide fait fuir ; il faut du contenu avant d'ouvrir et un usage utile seul ([Unusual Ventures](https://www.unusual.vc/build-an-engaged-online-community/), [Andrew Chen](https://andrewchen.com/?p=3359)). | Ouvrir d'abord les programmes, avec une dizaine signés Carat. Le fil et les photos ensuite. |
+| Un fil vide fait fuir ; il faut du contenu avant d'ouvrir et un usage utile seul ([Unusual Ventures](https://www.unusual.vc/build-an-engaged-online-community/), [Andrew Chen](https://andrewchen.com/?p=3359)). | Ouvrir d'abord les programmes, avec une dizaine signés Ciselé. Le fil et les photos ensuite. |
 
 Les études ont été lues par leurs résumés dans les résultats de recherche, pas en entier : à relire avant de s'appuyer dessus publiquement.
 
 ## Les programmes connus (v236)
 
-31 programmes écrits dans `js/programmes-connus.js`, avec les mots de Carat, jamais le texte de leur auteur. Les noms cités disent d'où vient la méthode.
+31 programmes écrits dans `js/programmes-connus.js`, avec les mots de Ciselé, jamais le texte de leur auteur. Les noms cités disent d'où vient la méthode.
 
 | Choix | D'où il vient |
 |---|---|

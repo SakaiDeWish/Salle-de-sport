@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — la taille des pierres : la géométrie, sans rien dessiner
+   Ciselé — la taille des pierres : la géométrie, sans rien dessiner
    Une pierre taillée est ce qui reste d'un bloc après chaque passage sur la meule : chaque facette est un plan qui
    garde tout ce qui est derrière lui. On la décrit donc par ses plans, avec les angles des vraies tailles, et la forme
    s'en déduit. Les mêmes plans servent au dessin : js/pierre.js y fait rebondir la lumière.

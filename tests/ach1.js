@@ -2,7 +2,7 @@
 const { servir, chromium, EXE } = require('./lib.js');
 (async () => {
   const pb = [], err = [], verif = (c, m) => { if (!c) pb.push(m); }, url = await servir(), b = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] }), IMG = process.env.IMAGES;
-  const J = 864e5, ID = { annuel: 'carat.premium.annuel', mensuel: 'carat.premium.mensuel' };
+  const J = 864e5, ID = { annuel: 'cisele.premium.annuel', mensuel: 'cisele.premium.mensuel' };
   const achat = (plan, jours, plus = {}) => ({ transactionId: '1', productIdentifier: ID[plan], productType: 'subs', expirationDate: new Date(Date.now() + jours * J).toISOString(), willCancel: false, isActive: jours > 0, ...plus });
   /* B : la boutique, côté test. achats : l'historique du compte Apple. refus : le message d'erreur du prochain achat. */
   const tel = async ({ neuf = false, sans = false, avant = [] } = {}) => {
