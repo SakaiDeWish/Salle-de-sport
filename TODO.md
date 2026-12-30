@@ -294,8 +294,9 @@ Fait, sans serveur ni compte développeur :
 - [x] Identifiant de l'app : `fr.crescit.cisele` (extension : `fr.crescit.cisele.widget`), abonnements `cisele.premium.annuel` et `cisele.premium.mensuel`
 - [x] Inchangés exprès : clés `gymcoach.*` et `carat.*` (données enregistrées), noms de code (`CaratWidget`, `CaratViewController`)
 - [x] Supabase > SQL Editor : `serveur/club.sql` repassé le 30/12 (le pseudo est réservé)
-- [ ] Supabase > Authentication : modèles d'e-mail recollés depuis `serveur/mail-code.html`, sujet « Ton code Cisele », expéditeur « Cisele »
-- [ ] Google Auth Platform : nom de l'écran de consentement « Cisele » ; Stripe : produit « Cisele Premium » s'il a été créé
+- [x] Supabase > Authentication : modèles d’e-mail recollés (Magic link, Confirm sign up, Reset password), sujet « Ton code Cisele », expéditeur « Cisele »
+- [x] Google Auth Platform : nom de l’écran de consentement « Cisele »
+- [ ] Stripe : rien de créé ; nommer le produit « Cisele Premium » quand le paiement sur le site sera activé
 
 ## Bilans des années — v243
 
