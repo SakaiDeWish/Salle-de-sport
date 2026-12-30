@@ -232,6 +232,7 @@ function renderSuivi() {
   if (!document.getElementById("panel-calendrier").classList.contains("hidden")) renderCalendar();
   if (!document.getElementById("panel-salle").classList.contains("hidden")) renderSalle();
   if (!document.getElementById("panel-photos").classList.contains("hidden")) renderPhotos();
+  if (!document.getElementById("panel-bilans").classList.contains("hidden")) renderBilans();
 }
 
 /* Le tableau de bord lui-même : js/suivi.js */

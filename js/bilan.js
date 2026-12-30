@@ -6,7 +6,7 @@
    Proposé sur l'accueil du 15 décembre au 31 janvier, tant qu'il n'a pas été vu ; ensuite il reste dans Suivi, « Un an ».
    Premium : le début est gratuit (ton année, tes séances), la suite se débloque.
    ========================================================= */
-const BILAN_MIN = 8, BILAN_CLE = "gymcoach.bilan";                          // séances nécessaires ; dernière année vue jusqu'au bout
+const BILAN_MIN = 8;                                                       // séances nécessaires
 /* Masses vérifiées : [tonnes, un seul, plusieurs, « chacun »]. Éléphant : Universalis (4 à 6 t) ; A320neo : Airbus ; Concorde : British Airways ;
    obélisque : ministère de la Culture ; 747-400ER : Boeing ; A380 : Guinness ; Ariane 5 : ESA et CNES ; Saturn V : NASA. */
 const BILAN_POIDS = [[6, "un éléphant d'Afrique", "éléphants d'Afrique", "chacun"], [79, "un Airbus A320neo à pleine charge", "Airbus A320neo à pleine charge", "chacun"], [185, "un Concorde au décollage", "Concorde au décollage", "chacun"],
@@ -160,7 +160,7 @@ function bilanOuvre(an = bilanAnnees()[0], clavier = false, exemple = false) {
     M.forEach((m, i) => { m.inert = i !== k; }); avantB.disabled = k === 0; apresB.disabled = k === N - 1;
     const part = $(".bl-partage"); part.classList.toggle("cache", !entier || exemple || k === 0 || k === N - 1 || attend(k)); part.inert = part.classList.contains("cache"); aide.classList.toggle("vu", k === 1 && !z.dataset.su);
     const e = vues[k - 1]; dire.textContent = `Étape ${k + 1} sur ${total}. ` + (!e ? M[k].querySelector("h2").textContent + ". " + M[k].querySelector("p").textContent : attend(k) ? `Ton plus gros mois ? ${e.question.map(q => q.nom).join(", ")}.` : `${e.texte} ${e.b}. ${M[k].querySelector(".bl-reponse p").textContent}`);
-    if (k === N - 1 && entier && !exemple && !bout) { bout = true; try { localStorage.setItem(BILAN_CLE, String(an)); } catch { /* stockage indisponible */ } }
+    if (k === N - 1 && entier && !exemple && !bout) { bout = true; }
     if (!z.contains(document.activeElement) || document.activeElement.closest("[inert], :disabled")) (k === 0 || k === N - 1 ? M[k].querySelector("button") : apresB).focus({ preventScroll: true });
   }
   function va(x) {
@@ -220,12 +220,16 @@ function bilanOuvre(an = bilanAnnees()[0], clavier = false, exemple = false) {
 }
 
 /* ---------- Les portes d'entrée : l'accueil en fin d'année, puis Suivi, « Un an » ---------- */
-function bilanCarteHtml(now = new Date()) {
-  const m = now.getMonth(); if (!(m === 0 || m === 11 && now.getDate() >= 15)) return "";
-  const an = m ? now.getFullYear() : now.getFullYear() - 1, n = bilanSeances(an).length; if (n < BILAN_MIN) return "";
-  try { if (localStorage.getItem(BILAN_CLE) >= String(an)) return ""; } catch { /* stockage indisponible */ }
-  return `<button class="card home-cta home-bilan" type="button" data-bilan-an="${an}"><svg class="bl-cristaux" viewBox="0 0 48 48" aria-hidden="true"><path d="M11 45 6 24l7-9 6 10-3 20z"/><path d="M18 45 16 14l8-11 8 11-3 31z"/><path d="M32 45l-1-20 6-9 6 11-5 18z"/></svg>
+/* Sur l'accueil du 15 décembre au 15 janvier ; toute l'année dans l'onglet Bilans du Suivi. */
+const bilanCarte = (an, n, classe = "") => `<button class="card home-cta home-bilan${classe}" type="button" data-bilan-an="${an}"><svg class="bl-cristaux" viewBox="0 0 48 48" aria-hidden="true"><path d="M11 45 6 24l7-9 6 10-3 20z"/><path d="M18 45 16 14l8-11 8 11-3 31z"/><path d="M32 45l-1-20 6-9 6 11-5 18z"/></svg>
     <div><h2 class="display-sm">Ton année ${an}</h2><p class="day-focus">${n} séances, vues de l'intérieur de ta pierre.</p></div><span class="home-cta-go">${icon("chevron-right")}</span></button>`;
+function bilanCarteHtml(now = new Date()) {
+  const m = now.getMonth(), j = now.getDate(); if (!(m === 11 && j >= 15 || m === 0 && j <= 15)) return "";
+  const an = m ? now.getFullYear() : now.getFullYear() - 1, n = bilanSeances(an).length;
+  return n < BILAN_MIN ? "" : bilanCarte(an, n);
 }
-const bilanLiensHtml = () => bilanAnnees().slice(0, 3).map(an => `<button type="button" class="btn btn-ghost btn-sm" data-bilan-an="${an}">Ton année ${an}</button>`).join("");
-document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-bilan-an]"); if (b) bilanOuvre(+b.dataset.bilanAn, !e.detail); });
+function renderBilans() {
+  document.getElementById("panel-bilans").innerHTML = bilanAnnees().map(an => bilanCarte(an, bilanSeances(an).length)).join("")
+    || `<p class="day-focus">Ton premier bilan arrive le 15 décembre, avec au moins ${BILAN_MIN} séances dans l'année.</p><button type="button" class="btn btn-ghost btn-sm" data-bilan-exemple>Voir un exemple</button>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-bilan-an], [data-bilan-exemple]"); if (!b) return; if (b.dataset.bilanAn) bilanOuvre(+b.dataset.bilanAn, !e.detail); else bilanExemple(!e.detail); });
