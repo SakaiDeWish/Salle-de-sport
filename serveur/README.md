@@ -43,7 +43,7 @@ Le plus simple au départ, sans nom de domaine : une adresse Gmail créée expr�
    - Sender email : l'adresse Gmail de Cisele. Sender name : `Cisele`.
    - Host : `smtp.gmail.com`. Port : `465`.
    - Username : la même adresse. Password : les 16 lettres, sans espaces. Elles ne vont nulle part ailleurs.
-4. Dans **Authentication > Emails > Templates**, ouvre **Magic link or OTP** (la personne se reconnecte) : sujet `Ton code Cisele`, efface tout le texte de **Body** et colle le contenu de `serveur/mail-code.html`. Puis **Confirm sign up** (première inscription) : sujet `Bienvenue sur Cisele, voici ton code`, corps `serveur/mail-bienvenue.html`. L’onglet **Preview** montre le résultat. Les autres modèles ne sont jamais envoyés : l’app n’a pas de mot de passe.
+4. Dans **Authentication > Emails > Templates**, ouvre **Magic link or OTP** (la personne se reconnecte) : sujet `Ton code Cisele`, efface tout le texte de **Body** et colle le contenu de `serveur/mail-code.html`. Puis **Confirm sign up** (première inscription) : sujet `Bienvenue sur Cisele, voici ton code`, corps `serveur/mail-bienvenue.html`. L’onglet **Preview** montre le résultat. Enfin **Reset password** (mot de passe oublié) : sujet `Ton code pour changer de mot de passe`, corps `serveur/mail-mdp.html`. Les autres modèles ne sont jamais envoyés. Dans **Authentication > Sign In / Providers > Email**, garde **Confirm email** activé et mets **Minimum password length** à 8.
 5. Passe `COMPTE_MAIL` à `true` dans `js/compte.js` (fait depuis la v215).
 
 Limites : 30 e-mails par heure par défaut (**Authentication > Rate Limits**), et Gmail plafonne aussi les envois par jour. Au-delà, il faudra un vrai service d'envoi (Resend, Brevo…) et un nom de domaine.
