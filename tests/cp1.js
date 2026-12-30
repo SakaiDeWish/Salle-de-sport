@@ -40,7 +40,7 @@ async function serveur(route) {
   /* L'app se recharge seule quand elle reçoit du nouveau : on attend 1,2 s sans rechargement, passage fini. */
   const rouvre = async p => { await p.reload(); for (let n = 0, t = Date.now(); n < 6 && Date.now() - t < 20000;) { const ok = await p.evaluate(t => document.readyState === 'complete' && performance.now() > 1200 && !compteCours && (!compteSession() || (compteLire('base') || {}).date > t), t).catch(() => false); n = ok ? n + 1 : 0; await p.waitForTimeout(100); } };
   const dire = async (p, oui) => { await p.waitForSelector('#bas.question.on'); const t = await p.textContent('#bas-texte'); await p.click(`#bas [data-bas="${oui ? 1 : 0}"]`); return t; };
-  const entrer = async (p, mail) => { await p.evaluate(() => compteOuvrir()); await p.waitForTimeout(500); await p.fill('#cp-mail input', mail); await p.click('#cp-mail [type="submit"]'); await p.waitForSelector('#cp-code'); await p.fill('#cp-code input', S.code); await p.click('#cp-code [type="submit"]'); };
+  const entrer = async (p, mail) => { await p.evaluate(() => compteOuvrir()); await p.waitForTimeout(500); await p.fill('#cp-mail input', mail); await p.click('#cp-mail [data-compte="parcode"]'); await p.waitForSelector('#cp-code'); await p.fill('#cp-code input', S.code); await p.click('#cp-code [type="submit"]'); };
   const enLigne = (mail, k) => { const u = S.gens[mail], x = u && S.donnees[u.id]['gymcoach.' + k]; return x ? x.valeur : undefined; };
 
   // sans réglage : rien à l'écran, rien d'envoyé
@@ -50,8 +50,8 @@ async function serveur(route) {
   const A = await tel(); await seances(A, [['s2', 1], ['s1', 3]]); await A.evaluate(() => { saveJSON(STORAGE_KEYS.weights, [{ date: 1e12, kg: 80 }]); localStorage.setItem('gymcoach.premium', '{"x":1}'); localStorage.setItem('gymcoach.liveHeaderMin', '1'); });
   await A.waitForTimeout(800); verif(!S.vus.length, 'envoi sans connexion'); await A.evaluate(() => openSettings('compte')); await A.waitForTimeout(400); await A.evaluate(() => document.querySelector('#set-compte').scrollIntoView({ block: 'center' })); await A.click('#set-compte [data-compte="ouvrir"]'); await A.waitForTimeout(700);
   if (process.env.IMAGES) await A.screenshot({ path: process.env.IMAGES + '/connexion.png' });
-  await A.fill('#cp-mail input', 'pas une adresse'); await A.evaluate(() => { document.querySelector('#cp-mail').noValidate = true; }); await A.click('#cp-mail [type="submit"]'); verif(/Vérifie/.test(await A.textContent('#cp-etat')), 'adresse fausse acceptée');
-  await A.fill('#cp-mail input', 'a@exemple.fr'); await A.click('#cp-mail [type="submit"]'); await A.waitForSelector('#cp-code'); if (process.env.IMAGES) await A.screenshot({ path: process.env.IMAGES + '/code.png' });
+  await A.fill('#cp-mail input', 'pas une adresse'); await A.evaluate(() => { document.querySelector('#cp-mail').noValidate = true; }); await A.click('#cp-mail [data-compte="parcode"]'); verif(/Vérifie/.test(await A.textContent('#cp-etat')), 'adresse fausse acceptée');
+  await A.fill('#cp-mail input', 'a@exemple.fr'); await A.click('#cp-mail [data-compte="parcode"]'); await A.waitForSelector('#cp-code'); if (process.env.IMAGES) await A.screenshot({ path: process.env.IMAGES + '/code.png' });
   await A.fill('#cp-code input', '000000'); await A.click('#cp-code [type="submit"]'); await A.waitForTimeout(300); verif(/pas bon/.test(await A.textContent('#cp-etat')), 'mauvais code : ' + await A.textContent('#cp-etat'));
   await A.fill('#cp-code input', '123 456'); await A.click('#cp-code [type="submit"]'); await A.waitForTimeout(900); await calme(A);
   verif(JSON.parse(enLigne('a@exemple.fr', 'history') || '[]').length === 2, 'séances pas envoyées'); verif(enLigne('a@exemple.fr', 'premium') === undefined && enLigne('a@exemple.fr', 'liveHeaderMin') === undefined, 'clé propre à l\'appareil envoyée');
@@ -62,7 +62,7 @@ async function serveur(route) {
 
   // téléphone B, neuf, depuis le parcours de bienvenue
   const B = await tel({ neuf: true }); verif(/déjà un compte/.test(await B.textContent('.of-second')), 'pas de « J\'ai déjà un compte »'); if (process.env.IMAGES) await B.screenshot({ path: process.env.IMAGES + '/bienvenue.png' });
-  await B.click('.of-second'); await B.waitForTimeout(700); await B.fill('#cp-mail input', 'a@exemple.fr'); await B.click('#cp-mail [type="submit"]'); await B.waitForSelector('#cp-code'); await B.fill('#cp-code input', S.code); await B.click('#cp-code [type="submit"]'); await B.waitForTimeout(2500); await calme(B);
+  await B.click('.of-second'); await B.waitForTimeout(700); await B.fill('#cp-mail input', 'a@exemple.fr'); await B.click('#cp-mail [data-compte="parcode"]'); await B.waitForSelector('#cp-code'); await B.fill('#cp-code input', S.code); await B.click('#cp-code [type="submit"]'); await B.waitForTimeout(2500); await calme(B);
   verif(await ids(B) === 's2,s1', 'reprise sur un téléphone neuf : ' + await ids(B)); verif(await B.evaluate(() => document.getElementById('parcours').classList.contains('hidden')), 'parcours encore là après la reprise'); verif(await B.evaluate(() => !localStorage.getItem('gymcoach.premium')), 'premium recopié');
 
   // chacun ajoute une séance hors ligne, puis tout se réunit ; une suppression ne revient pas

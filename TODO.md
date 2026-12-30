@@ -306,3 +306,9 @@ Fait, sans serveur ni compte développeur :
 ## Nom sans accent : Cisele — v244
 
 - [x] Le nom affiché s'écrit « Cisele » partout (app, logo, pages, e-mail, fiche, projets natifs) ; Google refusait l'accent
+
+## Connexion par mot de passe — v245
+
+- [x] E-mail et mot de passe, création de compte, « Mot de passe oublié » par code ; le code seul et Google restent
+- [ ] Supabase : modèle « Reset password » (`serveur/mail-mdp.html`), « Confirm email » activé, longueur minimale 8
+- [ ] Essayer avec une vraie adresse : créer un compte, se connecter, mot de passe oublié

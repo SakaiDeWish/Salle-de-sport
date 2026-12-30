@@ -209,7 +209,7 @@ async function compteRetour() {
   try { const t = await compteAppel("/auth/v1/token?grant_type=pkce", { methode: "POST", corps: { auth_code: code, code_verifier: verif.v } }); await compteEntre(t); return true; }
   catch (e) { toast(compteMot(e), 4500); return false; }
 }
-const compteMot = e => e.code === "reseau" ? "Pas de réseau pour l'instant. Réessaie." : e.code === "place" ? "L'appareil manque de place." : /otp|token/.test(e.code) && e.statut < 429 ? "Ce code n'est pas bon, ou il a expiré." : e.statut === 429 ? "Trop d'essais. Attends une minute." : /email|validation/.test(e.code) ? "Cette adresse n'est pas acceptée." : "La connexion n'a pas abouti. Réessaie.";
+const compteMot = e => e.code === "reseau" ? "Pas de réseau pour l'instant. Réessaie." : e.code === "invalid_credentials" ? "E-mail ou mot de passe incorrect. Pas encore de mot de passe ? « Mot de passe oublié » t'en crée un." : e.code === "weak_password" ? "Ce mot de passe est trop faible : allonge-le." : e.code === "same_password" ? "C'est déjà ton mot de passe : choisis-en un autre." : /^(user_already_exists|email_exists)$/.test(e.code) ? "Un compte existe déjà avec cette adresse." : e.code === "place" ? "L'appareil manque de place." : /otp|token/.test(e.code) && e.statut < 429 ? "Ce code n'est pas bon, ou il a expiré." : e.statut === 429 ? "Trop d'essais. Attends une minute." : /email|validation/.test(e.code) ? "Cette adresse n'est pas acceptée." : "La connexion n'a pas abouti. Réessaie.";
 /* Connecté. Si les séances d'ici appartiennent à un autre compte, on demande avant de les ajouter. */
 let compteRecharge = false;
 async function compteEntre(t) {
@@ -264,10 +264,22 @@ function compteDire() {
   const q = document.getElementById("cp-quand"); if (q && compteSession()) { q.textContent = compteQuand(); return; }
   z.outerHTML = compteReglagesHtml();
 }
-let compteAdresse = "", compteEnvoi = null;                            // le dernier code parti : { a: adresse, t: quand }
-const COMPTE_ATTENTE = 60;                                             // Supabase refuse deux codes à moins d'une minute
-const compteReste = () => compteEnvoi && compteEnvoi.a === compteAdresse.toLowerCase() ? Math.max(0, Math.ceil(COMPTE_ATTENTE - (Date.now() - compteEnvoi.t) / 1000)) : 0;
-async function compteEnvoyer() { await compteAppel("/auth/v1/otp", { methode: "POST", corps: { email: compteAdresse, create_user: true } }); compteEnvoi = { a: compteAdresse.toLowerCase(), t: Date.now() }; }
+let compteAdresse = "", compteEnvoi = null;                            // le dernier code parti : { a: quoi + adresse, t: quand }
+let compteQuoi = "code", compteRecup = null;                           // ce que le code confirme : "code" (connexion), "signup", "oubli" ; session d'un mot de passe à refaire
+const COMPTE_ATTENTE = 60, COMPTE_MDP_MIN = 8;                         // Supabase refuse deux codes à moins d'une minute
+const compteCle = () => compteQuoi + " " + compteAdresse.toLowerCase();
+const compteReste = () => compteEnvoi && compteEnvoi.a === compteCle() ? Math.max(0, Math.ceil(COMPTE_ATTENTE - (Date.now() - compteEnvoi.t) / 1000)) : 0;
+async function compteEnvoyer() {
+  const [chemin, corps] = compteQuoi === "oubli" ? ["/auth/v1/recover", { email: compteAdresse }]
+    : compteQuoi === "signup" ? ["/auth/v1/resend", { type: "signup", email: compteAdresse }]
+    : ["/auth/v1/otp", { email: compteAdresse, create_user: true }];
+  await compteAppel(chemin, { methode: "POST", corps }); compteEnvoi = { a: compteCle(), t: Date.now() };
+}
+/* Envoie le code (sauf s'il vient de partir) et ouvre l'écran pour le taper. */
+async function compteCodeVers() {
+  if (!compteReste()) await compteEnvoyer();
+  compteOuvrir(compteQuoi === "oubli" ? "nouveau" : "code"); document.querySelector("#cp-code input").focus();
+}
 const compteMotEnvoi = x => x.statut >= 500 ? "Le mail n'a pas pu partir. Réessaie dans un moment." : compteMot(x);
 /* Le bouton « Renvoyer le code » compte les secondes, puis s'ouvre. */
 function compteCompte() {
@@ -277,18 +289,32 @@ function compteCompte() {
 async function compteRenvoyer(b) {
   const dit = t => { const z = document.getElementById("cp-etat"); if (z) z.textContent = t; }; b.disabled = true; dit("Un instant…");
   try { await compteEnvoyer(); if (!b.isConnected) return; const c = document.querySelector("#cp-code input"); c.value = ""; c.focus(); dit("Un nouveau code est parti. Seul le dernier reçu marche."); compteCompte(); }
-  catch (x) { dit(compteMotEnvoi(x)); if (x.statut === 429) { compteEnvoi = { a: compteAdresse.toLowerCase(), t: Date.now() }; compteCompte(); } else b.disabled = false; }
+  catch (x) { dit(compteMotEnvoi(x)); if (x.statut === 429) { compteEnvoi = { a: compteCle(), t: Date.now() }; compteCompte(); } else b.disabled = false; }
 }
 const COMPTE_G = `<svg viewBox="0 0 24 24" class="icon cp-g" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3A11.5 11.5 0 0 0 12 23.5z"/><path fill="#FBBC05" d="M5.600 14.200a6.900 6.900 0 0 1 0-4.400v-3H1.800a11.500 11.500 0 0 0 0 10.400z"/><path fill="#EA4335" d="M12 5.100c1.700 0 3.200.6 4.400 1.700l3.300-3.300A11.500 11.500 0 0 0 1.800 6.800l3.800 3C6.500 7.100 9 5.100 12 5.100z"/></svg>`;
 function compteOuvrir(etape) {
-  document.getElementById("modal-content").innerHTML = `<div class="modal-header"><div><h2>${etape ? "Regarde tes e-mails" : "Me connecter"}</h2><p class="day-focus">${etape ? `Un code est parti vers ${esc(compteAdresse)}. Rien reçu ? Regarde aussi dans les indésirables.` : "Facultatif. L'app marche aussi sans compte et sans réseau."}</p></div></div>
-    <div id="cp-fenetre">${etape ? `<form id="cp-code"><label class="sg-champ">Ton code<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Les chiffres reçus"></label>
-        <p class="part-etat" id="cp-etat" role="status"></p><button type="submit" class="btn btn-primary cl-large">Valider</button><button type="button" class="btn btn-ghost cl-large" id="cp-renvoi" data-compte="renvoyer">Renvoyer le code</button><button type="button" class="btn btn-ghost cl-large" data-compte="ouvrir">Changer d'adresse</button></form>`
-      : `${compteGoogle() ? `<button type="button" class="btn btn-ghost cl-large" data-compte="google">${COMPTE_G} Continuer avec Google</button>` : ""}
-        ${COMPTE_APPLE ? `<button type="button" class="btn btn-ghost cl-large" data-compte="apple">Continuer avec Apple</button>` : ""}
-        ${COMPTE_MAIL ? `<form id="cp-mail"><label class="sg-champ">Ton e-mail<input type="email" name="mail" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" value="${esc(compteAdresse)}"></label>
-        <p class="part-etat" id="cp-etat" role="status"></p><button type="submit" class="btn btn-primary cl-large">Recevoir un code</button></form>` : ""}
-        <p class="set-sub cp-note">Tes séances, programmes, mesures et réglages sont gardés en ligne, visibles par toi seul. Les photos restent sur ce téléphone, sauf si tu l'actives. Dès 15 ans. <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`}</div>`;
+  if (etape !== "nouveau") compteRecup = null;
+  const code = etape === "code" || etape === "nouveau", vers = esc(compteAdresse);
+  const titre = code ? "Regarde tes e-mails" : etape === "creer" ? "Créer un compte" : etape === "oubli" ? "Mot de passe oublié" : "Me connecter";
+  const phrase = etape === "code" ? `Un code est parti vers ${vers}. Rien reçu ? Regarde aussi dans les indésirables.`
+    : etape === "nouveau" ? `Si un compte existe pour ${vers}, un code vient de partir. Tape-le et choisis ton nouveau mot de passe.`
+    : etape === "oubli" ? "Un code par e-mail, et tu choisis un nouveau mot de passe." : "Facultatif. L'app marche aussi sans compte et sans réseau.";
+  const champMdp = (nom, auto) => `<label class="sg-champ">${nom}<input type="password" name="mdp" autocomplete="${auto}" maxlength="72"></label>`;
+  const champMail = `<label class="sg-champ">Ton e-mail<input type="email" name="mail" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" value="${vers}"></label>`;
+  const etat = '<p class="part-etat" id="cp-etat" role="status"></p>';
+  const bouton = (quoi, mot) => `<button type="button" class="btn btn-ghost cl-large" data-compte="${quoi}">${mot}</button>`;
+  const envoi = mot => `<button type="submit" class="btn btn-primary cl-large">${mot}</button>`;
+  const google = `${compteGoogle() ? `<button type="button" class="btn btn-ghost cl-large" data-compte="google">${COMPTE_G} Continuer avec Google</button>` : ""}
+    ${COMPTE_APPLE ? bouton("apple", "Continuer avec Apple") : ""}`;
+  const form = code ? `<form id="cp-code" data-mode="${etape}"><label class="sg-champ">Ton code<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Les chiffres reçus"></label>
+      ${etape === "nouveau" ? champMdp("Ton nouveau mot de passe", "new-password") : ""}${etat}${envoi(etape === "nouveau" ? "Changer mon mot de passe" : "Valider")}<button type="button" class="btn btn-ghost cl-large" id="cp-renvoi" data-compte="renvoyer">Renvoyer le code</button>${bouton("ouvrir", "Changer d'adresse")}</form>`
+    : etape === "creer" ? `${google}<form id="cp-mail" data-mode="creer">${champMail}${champMdp(`Choisis un mot de passe (${COMPTE_MDP_MIN} caractères au moins)`, "new-password")}${etat}${envoi("Créer mon compte")}${bouton("ouvrir", "J'ai déjà un compte")}</form>`
+    : etape === "oubli" ? `<form id="cp-mail" data-mode="oubli">${champMail}${etat}${envoi("Recevoir un code")}${bouton("ouvrir", "Retour")}</form>`
+    : `${google}${COMPTE_MAIL ? `<form id="cp-mail" data-mode="entrer">${champMail}${champMdp("Ton mot de passe", "current-password")}${etat}${envoi("Se connecter")}
+      <div class="program-actions"><button type="button" class="btn btn-ghost btn-sm" data-compte="creer">Créer un compte</button><button type="button" class="btn btn-ghost btn-sm" data-compte="oubli">Mot de passe oublié</button></div>
+      ${bouton("parcode", "Recevoir un code à la place")}</form>` : ""}`;
+  document.getElementById("modal-content").innerHTML = `<div class="modal-header"><div><h2>${titre}</h2><p class="day-focus">${phrase}</p></div></div>
+    <div id="cp-fenetre">${form}${code ? "" : `<p class="set-sub cp-note">Tes séances, programmes, mesures et réglages sont gardés en ligne, visibles par toi seul. Les photos restent sur ce téléphone, sauf si tu l'actives. Dès 15 ans. <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`}</div>`;
   compteCompte();
   document.getElementById("modal").inert = false;                     // ouverte par-dessus le parcours de bienvenue
   openSheet();
@@ -299,6 +325,12 @@ document.addEventListener("click", async e => {
   else if (a === "google" || a === "apple") { b.disabled = true; await compteAller(a); b.disabled = false; }
   else if (a === "sync") { if (await compteSync() !== false && !compteEtat) haptique("succes"); }
   else if (a === "renvoyer") compteRenvoyer(b);
+  else if (a === "creer" || a === "oubli") { compteAdresse = document.querySelector("#cp-mail [name=mail]")?.value.trim() ?? compteAdresse; compteOuvrir(a); }
+  else if (a === "parcode") {
+    const f = b.closest("form"), dit = t => { const z = document.getElementById("cp-etat"); if (z) z.textContent = t; }; if (!compteLitAdresse(f, b, dit)) return;
+    b.disabled = true; dit("Un instant…"); compteQuoi = "code";
+    try { await compteCodeVers(); } catch (x) { dit(compteMotEnvoi(x)); refuse(b); } finally { if (b.isConnected) b.disabled = false; }
+  }
   else if (a === "sortir") compteSortir();
   else if (a === "supprimer") compteSupprimer();
 });
@@ -309,16 +341,38 @@ document.addEventListener("change", async e => {
   try { localStorage.setItem(COMPTE_PHOTOS, "0"); if (compteCours) await compteCours; const s = compteSession(); await comptePhotosOter(s.id, await comptePhotosListe(s.id)); compteSync(); }
   catch { localStorage.setItem(COMPTE_PHOTOS, "1"); c.checked = true; toast("Les photos n'ont pas pu être retirées. Réessaie.", 4000); }
 });
+function compteLitAdresse(f, b, dit) {
+  compteAdresse = f.mail.value.trim(); if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(compteAdresse)) return true;
+  dit("Vérifie ton adresse."); refuse(b); f.mail.focus(); return false;
+}
+async function compteFini(t) { await compteEntre(t); if (!compteRecharge) window.parcoursPorte?.(!!compteSession()); }
+const comptePost = (chemin, corps) => compteAppel(chemin, { methode: "POST", corps });
 document.getElementById("modal-content").addEventListener("submit", async e => {
   const f = e.target; if (f.id !== "cp-mail" && f.id !== "cp-code") return; e.preventDefault();
-  const b = f.querySelector('[type="submit"]'), dit = t => { const z = document.getElementById("cp-etat"); if (z) z.textContent = t; }; if (b.disabled) return;
-  if (f.id === "cp-mail") { compteAdresse = f.mail.value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(compteAdresse)) { dit("Vérifie ton adresse."); refuse(b); f.mail.focus(); return; } }
-  const code = f.code ? f.code.value.replace(/\D/g, "") : ""; if (f.id === "cp-code" && code.length < 6) { dit("Le code a au moins 6 chiffres."); refuse(b); f.code.focus(); return; }
-  b.disabled = true; dit("");
+  const b = f.querySelector('[type="submit"]'), mode = f.dataset.mode, dit = t => { const z = document.getElementById("cp-etat"); if (z) z.textContent = t; }; if (b.disabled) return;
+  const refuser = (mot, champ) => { dit(mot); refuse(b); champ?.focus(); };
+  if (f.id === "cp-mail" && !compteLitAdresse(f, b, dit)) return;
+  const code = f.code ? f.code.value.replace(/\D/g, "") : ""; if (f.id === "cp-code" && code.length < 6 && !compteRecup) return refuser("Le code a au moins 6 chiffres.", f.code);
+  const mdp = f.mdp ? f.mdp.value : "";                                 // jamais rogné ni gardé
+  if (mode === "entrer" && !mdp) return refuser("Écris ton mot de passe, ou reçois un code.", f.mdp);
+  if ((mode === "creer" || mode === "nouveau") && mdp.length < COMPTE_MDP_MIN) return refuser(`Le mot de passe doit faire au moins ${COMPTE_MDP_MIN} caractères.`, f.mdp);
+  b.disabled = true; dit("Un instant…");
   try {
-    if (f.id === "cp-mail") { if (!compteReste()) await compteEnvoyer(); compteOuvrir("code"); document.querySelector("#cp-code input").focus(); }
-    else { dit("Un instant…"); await compteEntre(await compteAppel("/auth/v1/verify", { methode: "POST", corps: { type: "email", email: compteAdresse, token: code } })); if (!compteRecharge) window.parcoursPorte?.(!!compteSession()); }
-  } catch (x) { dit(f.id === "cp-mail" ? compteMotEnvoi(x) : compteMot(x)); refuse(b); } finally { if (b.isConnected) b.disabled = false; }
+    if (mode === "entrer") {
+      try { await compteFini(await comptePost("/auth/v1/token?grant_type=password", { email: compteAdresse, password: mdp })); }
+      catch (x) { if (x.code !== "email_not_confirmed") throw x; compteQuoi = "signup"; await compteCodeVers(); }
+    } else if (mode === "creer") {
+      const t = await comptePost("/auth/v1/signup", { email: compteAdresse, password: mdp });
+      if (t.access_token) await compteFini(t);                          // confirmation d'adresse désactivée côté serveur
+      else if (t.identities && !t.identities.length) refuser("Un compte existe déjà avec cette adresse : connecte-toi, ou passe par « Mot de passe oublié ».");   // Supabase n'envoie alors rien
+      else { compteQuoi = "signup"; compteEnvoi = { a: compteCle(), t: Date.now() }; await compteCodeVers(); }
+    } else if (mode === "oubli") { compteQuoi = "oubli"; await compteCodeVers(); }
+    else if (mode === "nouveau") {                                      // le code ne sert qu'une fois : la session est gardée si le mot de passe est refusé
+      compteRecup = compteRecup || await comptePost("/auth/v1/verify", { type: "recovery", email: compteAdresse, token: code });
+      await compteAppel("/auth/v1/user", { methode: "PUT", jeton: compteRecup.access_token, corps: { password: mdp } });
+      const t = compteRecup; compteRecup = null; await compteFini(t);
+    } else await compteFini(await comptePost("/auth/v1/verify", { type: "email", email: compteAdresse, token: code }));
+  } catch (x) { dit(mode === "oubli" ? compteMotEnvoi(x) : compteMot(x)); refuse(b); } finally { if (b.isConnected) b.disabled = false; }
 });
 
 /* ---------- Quand ---------- */
