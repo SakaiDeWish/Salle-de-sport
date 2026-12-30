@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat : le geste sous le pouce. Sous le mannequin, une molette fait avancer le mouvement ; l'angle s'affiche sur
+   Ciselé : le geste sous le pouce. Sous le mannequin, une molette fait avancer le mouvement ; l'angle s'affiche sur
    l'articulation, calculé sur le squelette qui bouge, et une consigne courte suit chaque moment.
    Chargé avec le moteur 3D (js/vue3d.js), seulement quand on ouvre une vue 3D.
 

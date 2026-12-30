@@ -285,3 +285,14 @@ Fait, sans serveur ni compte développeur :
 - [x] v176 : exercices sur machine (42)
 - [x] v177 : exercices au poids du corps (55)
 - [x] v178 : 3D gratuite pour les 10 exercices les plus connus (`VUE3D_GRATUITS`, js/vue3d.js), réservée au premium pour les 172 autres (diamant, exemple dans la fiche, bouton Débloquer). Le verrou ne s'applique qu'avec `PREMIUM_VERROUILLE`
+
+## Nouveau nom : Ciselé — v242
+
+« Carat » est une marque déposée dans l'UE (Dentsu, logiciels et formation) : l'app s'appelle Ciselé. L'unité gagnée à l'entraînement reste le carat.
+
+- [x] Nom changé partout où il se voit (app, logo d'entrée, exports, pages légales, fiche, projets natifs, pseudo réservé)
+- [x] Identifiant de l'app : `fr.crescit.cisele` (extension : `fr.crescit.cisele.widget`), abonnements `cisele.premium.annuel` et `cisele.premium.mensuel`
+- [x] Inchangés exprès : clés `gymcoach.*` et `carat.*` (données enregistrées), noms de code (`CaratWidget`, `CaratViewController`)
+- [ ] Supabase > SQL Editor : repasser `serveur/club.sql` (le pseudo « Ciselé » est réservé)
+- [ ] Supabase > Authentication : modèles d'e-mail recollés depuis `serveur/mail-code.html`, sujet « Ton code Ciselé », expéditeur « Ciselé »
+- [ ] Google Auth Platform : nom de l'écran de consentement « Ciselé » ; Stripe : produit « Ciselé Premium » s'il a été créé

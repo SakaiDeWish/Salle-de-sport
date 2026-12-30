@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — Socle d'interface partagé
+   Ciselé — Socle d'interface partagé
    - Disclosure progressive : résumé court visible + « Détails »
      qui explique ce que c'est ET à quoi ça sert. Tout se replie quand on quitte la page.
    - Favoris d'exercices (remontés en tête des sélecteurs)

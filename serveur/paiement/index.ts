@@ -1,5 +1,5 @@
-/* Carat : paiement de l'abonnement sur le site (Apple Pay, Google Pay ou carte, page sécurisée de Stripe).
-   À coller dans Supabase > Edge Functions, sous le nom « paiement », vérification du JWT désactivée : Stripe n'a pas de compte Carat.
+/* Ciselé : paiement de l'abonnement sur le site (Apple Pay, Google Pay ou carte, page sécurisée de Stripe).
+   À coller dans Supabase > Edge Functions, sous le nom « paiement », vérification du JWT désactivée : Stripe n'a pas de compte Ciselé.
    Chaque demande est vérifiée ici : la personne par son jeton de connexion, Stripe par sa signature.
    Réglages secrets (Edge Functions > Secrets) : STRIPE_CLE, STRIPE_SIGNATURE, PRIX_ANNUEL, PRIX_MENSUEL, REMISE_BIENVENUE, ADRESSE_APP.
    Aucun numéro de carte ne passe par ici : Stripe les garde. */

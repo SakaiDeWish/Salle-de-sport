@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — compléter l'app
+   Ciselé — compléter l'app
    La liste de ce qu'il reste à renseigner pour que tout serve : une carte sur l'accueil et une fenêtre. Le prénom et le
    poids se tapent directement dedans ; le reste mène au bon écran. Une ligne remplie se coche toute seule.
    La carte s'en va quand tout est fait, ou avec « Ne plus afficher ».
@@ -30,7 +30,7 @@ function completerCarteHtml(exemple) {
 function completerFenetre() {
   const n = completerFaits(), fini = n === COMPLETER.length;
   document.getElementById("modal-content").innerHTML = `<div class="modal-header"><div><h2>${fini ? "Tout est rempli" : "Complète ton app"}</h2>
-      <p class="day-focus">${fini ? "Carat a tout ce qu'il lui faut. Bonne séance." : `${n} sur ${COMPLETER.length}. Chaque ligne débloque une partie de l'app, dans l'ordre que tu veux.`}</p></div></div>
+      <p class="day-focus">${fini ? "Ciselé a tout ce qu'il lui faut. Bonne séance." : `${n} sur ${COMPLETER.length}. Chaque ligne débloque une partie de l'app, dans l'ordre que tu veux.`}</p></div></div>
     <div class="cp-barre" role="progressbar" aria-valuemin="0" aria-valuemax="${COMPLETER.length}" aria-valuenow="${n}" aria-label="App complétée"><i style="transform:scaleX(${n / COMPLETER.length})"></i></div>
     <ul class="cp-liste">${COMPLETER.map(x => { const ok = x.fait(), tete = `<span class="pg-ic">${icon(ok ? "tick" : x.ic)}</span><span class="cp-txt"><strong>${x.nom}</strong><span>${ok ? "C'est fait" : x.quoi}</span></span>`;
       return `<li class="${ok ? "fait" : ""}">${ok ? `<div class="cp-ligne">${tete}</div>`

@@ -1,4 +1,4 @@
-/* Carat — ta pierre, c'est toi.
+/* Ciselé — ta pierre, c'est toi.
    La pierre de l'accueil part brute et se polit facette par facette, sur des mois et des années :
      · une séance terminée = 1 carat ;
      · un progrès dans la séance (plus lourd, plus de répétitions, plus longtemps que jamais) = 1 carat de plus ;

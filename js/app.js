@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — Logique de l'interface
+   Ciselé — Logique de l'interface
    (design NTC : chips, cartes-posters, collections)
    ========================================================= */
 

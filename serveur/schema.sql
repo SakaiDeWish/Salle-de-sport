@@ -1,4 +1,4 @@
--- Carat : comptes et sauvegarde en ligne (Supabase).
+-- Ciselé : comptes et sauvegarde en ligne (Supabase).
 -- À coller en une fois dans Supabase > SQL Editor > New query, puis Run. Peut être relancé sans rien casser.
 
 -- 1. Les données : une ligne par sorte de donnée (séances, programmes, réglages…), pour chaque personne.

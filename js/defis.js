@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — les défis
+   Ciselé — les défis
    Trois rythmes : la semaine (quatre petits, différents d'une semaine à l'autre), le mois (trois, à trois paliers), et de temps
    en temps un grand défi, qu'on choisit de relever. Tout est réglé sur ce que tu fais d'habitude, jamais très au-dessus :
    un défi donne envie de venir, il ne pousse pas à trop en faire. Rien n'est tiré au hasard : même semaine, mêmes défis.

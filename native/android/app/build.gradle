@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "fr.crescit.carat"
+    namespace "fr.crescit.cisele"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "fr.crescit.carat"
+        applicationId "fr.crescit.cisele"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

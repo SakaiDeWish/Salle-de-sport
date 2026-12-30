@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat : une séance sans fenêtres. Chaque réponse apparaît là où on a touché.
+   Ciselé : une séance sans fenêtres. Chaque réponse apparaît là où on a touché.
    1. Le repos se loge sous la série cochée (js/workout.js le lance, tick() le fait avancer).
    2. Toucher la charge : la barre se charge, une règle graduée règle le poids.
    3. Garder le doigt sur une ligne, ou « ••• » : le menu naît sous le doigt.

@@ -1,5 +1,5 @@
 ---
-name: Carat
+name: Ciselé
 description: Coach de salle sur téléphone, lu en une seconde entre deux séries. Une pierre par thème, posée sur une matière réelle.
 theme-defaut: opale
 themes:
@@ -14,13 +14,13 @@ typography:
 spacing: { xs: "8px", sm: "12px", md: "16px", lg: "clamp(20px, 4vw, 30px)" }
 ---
 
-# Design System: Carat
+# Design System: Ciselé
 
 ## Overview
 
 **Creative North Star: « Tu es ta propre pierre »**
 
-On regarde Carat une seconde entre deux séries, une main libre, les doigts moites. Les chiffres (chrono, poids, répétitions) sont grands. Tout le reste est calme et lisible. L'accent est un signal, pas une peinture : il marque l'action et l'exercice en cours.
+On regarde Ciselé une seconde entre deux séries, une main libre, les doigts moites. Les chiffres (chrono, poids, répétitions) sont grands. Tout le reste est calme et lisible. L'accent est un signal, pas une peinture : il marque l'action et l'exercice en cours.
 
 Chaque thème est une pierre et la matière sur laquelle on la pose. La matière vient du monde de la salle ou de celui du lapidaire, jamais d'une galerie d'interfaces. L'audace est dépensée à un seul endroit : la pierre elle-même, avec la lettre des titres et la forme des boutons. Le fond et les cartes restent presque neutres.
 

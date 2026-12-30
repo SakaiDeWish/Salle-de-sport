@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — les astuces du temps de repos
+   Ciselé — les astuces du temps de repos
    Une carte sous l'anneau du repos : comment mieux se servir de l'app,
    comment progresser, comment récupérer, une anecdote, ou un constat
    tiré de tes propres séances. Une par repos ; un appui donne la suivante.
@@ -26,10 +26,10 @@ const ASTUCES = {
     "Tes étoiles se dépensent dans l'Atelier, pour changer la taille de ta pierre.",
     "Certains badges sont secrets : seul un indice te met sur la piste.",
     "Touche un badge pour savoir combien il te reste à faire.",
-    "Séance oubliée en route ? Carat la termine tout seul et garde la bonne durée.",
+    "Séance oubliée en route ? Ciselé la termine tout seul et garde la bonne durée.",
     "Il manque un exercice ? Ajoute le tien : il s'utilisera partout.",
     "Le volume du bip se règle à part, dans les réglages.",
-    "« Découvrir Carat », dans le menu +, range toutes les fonctions par thème.",
+    "« Découvrir Ciselé », dans le menu +, range toutes les fonctions par thème.",
     "En fin de séance, tu peux partager ton résumé en image.",
     "Avec la 3D, tu peux tourner autour du mouvement pour vérifier ta position.",
     "Sous le mannequin 3D, tourne la molette : l'angle du genou ou du coude s'affiche à chaque moment.",

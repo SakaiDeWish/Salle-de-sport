@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — les petits gestes
+   Ciselé — les petits gestes
    Quatre détails, courts, qui ne bloquent jamais rien : les cartes penchent avec la vitesse du doigt, un favori se remplit
    comme un verre, un interrupteur s'étire en traversant, un bouton d'export devient sa propre jauge.
    Mouvements réduits : tout arrive sur place. (Les cases grises qui s'allument vivent dans js/exemple.js.)

@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat : règle graduée. La bande défile au doigt (l'élan est celui du téléphone), le repère reste au milieu.
+   Ciselé : règle graduée. La bande défile au doigt (l'élan est celui du téléphone), le repère reste au milieu.
    Au clavier et à la souris, elle se comporte comme un curseur ordinaire (rôle slider).
    Sert à la charge d'une série (js/seance-ici.js) et au mouvement des exercices en 3D (js/geste.js).
 

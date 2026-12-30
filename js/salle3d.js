@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — ta salle, en 3D : un décor en coupe où chaque objet est une donnée (js/salle.js la remplit).
+   Ciselé — ta salle, en 3D : un décor en coupe où chaque objet est une donnée (js/salle.js la remplit).
    Chaque poste montre le vrai matériel de l'exercice affiché (js/materiel3d.js), chargé au record ; l'ardoise dit ceux qui se font sans charge, la plante pousse avec la
    série, une ampoule par séance de la semaine. Murs, sol, fenêtre, néon, banc, plante et coin libre se changent en les touchant.
    Chargée à la première ouverture de l'onglet « Salle », après le moteur (js/vue3d-moteur.js : window.TROIS).

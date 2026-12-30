@@ -15,7 +15,7 @@ npm install
 npm run sync          # copie l'app web dans www/ puis dans les projets natifs
 npm run ios           # ouvre Xcode
 ```
-Dans Xcode : onglet *Signing & Capabilities* → choisis ton équipe, vérifie l'identifiant (`fr.crescit.carat`, définitif dès le premier envoi à Apple), puis lance sur ton iPhone.
+Dans Xcode : onglet *Signing & Capabilities* → choisis ton équipe, vérifie l'identifiant (`fr.crescit.cisele`, définitif dès le premier envoi à Apple), puis lance sur ton iPhone.
 
 ## À chaque modification de l'app web
 ```bash
@@ -42,7 +42,7 @@ cd native && npm run sync
 ## À vérifier sur un vrai iPhone
 - Achat en bac à sable : App Store Connect, Utilisateurs et accès, Sandbox, puis créer un testeur. Essai de 7 jours, renouvellement (accéléré), résiliation, restauration après réinstallation. Dans Xcode, un fichier StoreKit local permet aussi d'essayer sans compte.
 - Haut et bas de l'écran dans les cinq thèmes : couleur de la barre d'état, rien sous l'encoche ni sous la barre d'accueil.
-- Séance en direct : écran verrouillé, Dynamic Island, « +15 s » et « Passer », puis retour dans l'app. Appui long sur l'icône. « Dis Siri, commence ma séance avec Carat ».
+- Séance en direct : écran verrouillé, Dynamic Island, « +15 s » et « Passer », puis retour dans l'app. Appui long sur l'icône. « Dis Siri, commence ma séance avec Ciselé ».
 - Notification de fin de repos, téléphone verrouillé. Photo de progression. Partage d'une image.
 - VoiceOver sur une séance complète.
 

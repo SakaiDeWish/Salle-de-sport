@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — la progression, semaine par semaine
+   Ciselé — la progression, semaine par semaine
    Un cycle de semaines (repère, +charge, +1 série, deload, reprise…) calé sur le calendrier. Pendant la
    séance, l'app dit où tu en es et propose d'agir d'un bouton : alléger en semaine de deload, monter un poids
    quand la dernière séance le permet, ou le garder et pourquoi.
@@ -143,7 +143,7 @@ function cycleFenetre() {
       : `<span class="cy-quoi"><strong>${t === "deload" ? `Deload, charges −${e.moins} %` : CYCLE_TYPES[t][0]}</strong>${k === ici || t === "deload" ? `<small>${CYCLE_TYPES[t][1]}</small>` : ""}</span>${k === ici ? `<em>Cette semaine</em>` : ""}`}
     </li>`).join("");
   box.innerHTML = `<div class="modal-header"><div><h2>${suit || ed ? "Ta progression" : "Suivre cette progression ?"}</h2>
-      <p class="day-focus">${ed ? "Touche un numéro pour dire où tu en es cette semaine." : `${e.semaines.length} semaines, puis on recommence plus fort. Pendant tes séances, Carat te propose quand monter un poids, quand le garder, et allège tes charges en semaine de deload.`}</p></div></div>
+      <p class="day-focus">${ed ? "Touche un numéro pour dire où tu en es cette semaine." : `${e.semaines.length} semaines, puis on recommence plus fort. Pendant tes séances, Ciselé te propose quand monter un poids, quand le garder, et allège tes charges en semaine de deload.`}</p></div></div>
     <ol class="cy-semaines">${lignes}</ol>
     ${ed ? `<button type="button" class="btn btn-ghost btn-sm" data-cyf="plus"${e.semaines.length >= 16 ? " disabled" : ""}>${icon("plus")} Ajouter une semaine</button>
       <div class="cy-reglage"><span class="cy-lab" id="cy-l-moins">Charges en deload</span><div class="ph-puces" role="group" aria-labelledby="cy-l-moins">${[10, 20, 30].map(m =>

@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — Le corps : mensurations et récupération par muscle
+   Ciselé — Le corps : mensurations et récupération par muscle
 
    Deux manques relevés chez la concurrence (docs/CONCURRENCE.md) :
    - Hevy et Fitbod suivent les mensurations (tour de bras, de taille…),

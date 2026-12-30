@@ -1,4 +1,4 @@
-/* Carat — animations du thème « Labradorite » (identifiant interne : opale, gardé pour ne pas perdre le réglage de chacun).
+/* Ciselé — animations du thème « Labradorite » (identifiant interne : opale, gardé pour ne pas perdre le réglage de chacun).
    Une seule idée, déclinée partout : la lumière. Elle arrive en cascade, elle
    glisse d'un onglet à l'autre, elle suit le doigt, elle onde quand on valide,
    elle respire pendant le repos. Rien ne bouge sans raison, et tout s'éteint si
@@ -174,7 +174,7 @@ if (localStorage.getItem(OPALE_TILT_CLE) === "1" && !(typeof DeviceOrientationEv
   menu.setAttribute("role", "menu");
   const ITEMS = [["ajouter", "plus", "Ajouter un exercice"], ["sport", "swap", "J'ai fait un autre sport"],
                  ["bibliotheque", "book", "Bibliothèque"], ["nutrition", "apple", "Nutrition"], ["defis", "target", "Défis"], ["atelier", "gem", "Atelier de la pierre"],
-                 ["vacances", "sun", "Mode vacances"], ["decouvrir", "bulb", "Découvrir Carat"]];
+                 ["vacances", "sun", "Mode vacances"], ["decouvrir", "bulb", "Découvrir Ciselé"]];
   const item = (attr, ic, lab) => `<button type="button" role="menuitem" ${attr}>${icon(ic)}<span>${lab}</span></button>`;
   /* Le libellé du mode vacances suit son état : on reconstruit le menu à chaque ouverture. */
   const remplit = () => {

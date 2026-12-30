@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — le Club : les programmes des autres, le classement de la semaine, le fil.
+   Ciselé — le Club : les programmes des autres, le classement de la semaine, le fil.
    Choix de fond (docs/club.md) :
      · les programmes d'abord, en rangées qui défilent : la phrase « Je veux… » règle la première, les autres vont par catégorie,
        celle de son objectif en tête ; chaque proposition dit pourquoi, sans pourcentage inventé ; rien ne défile tout seul ;
@@ -105,7 +105,7 @@ const ClubDemo = (function () {
   const publies = [];                                                      // publications pendant l'aperçu : en mémoire, jamais enregistrées
   return {
     demo: true,
-    /* Les programmes de l'app, sans personne inventée : le vrai club les signe Carat. */
+    /* Les programmes de l'app, sans personne inventée : le vrai club les signe Ciselé. */
     maison() { return progs.map(p => ({ id: p.id, img: p.img, nom: p.nom, mot: p.id === "d2" ? "Trois séances, tous les muscles à chaque fois." : p.mot, params: p.params, sous: `${p.params.jours} séances, ${CLUB_BUTS[p.params.objectif]}`, but: p.params.objectif, jours: p.params.jours, lieu: p.params.materiel, niveau: p.params.niveau, duree: p.params.duree || 0 })).concat(connusClub()); },
     programmes(tri) {
       const e = clubEtat(), l = garde(progs).map(p => ({ ...p, moi: false, aime: e.favoris.includes(p.id), favoris: p.favoris + (e.favoris.includes(p.id) ? 1 : 0), fans: libres([0, 1, 2].map(k => (p.favoris + k * 3) % G.length)), sous: `${p.params.jours} séances, ${CLUB_BUTS[p.params.objectif]}`,
@@ -522,7 +522,7 @@ async function clubVoir(id, bas) {
   const r = Club.ouvrir(id); if (!r) { if (!Club.demo) toast("Ce programme n'a pas pu être lu.", 3000); return; } clubProg = id; clubPage("p" + id, () => clubVoir(id)); partageMontrer(r, "", connuDe(id) ? CONNUS_FAMILLES[connuDe(id).fam][0] : "Programme du club"); if (connuDe(id)) connuFiche(document.getElementById("modal-content"), id); document.querySelector("#modal-content .modal-header").insertAdjacentHTML("afterbegin", clubRetourHtml());
   const v = Club.avis(id), z = document.getElementById("modal-content"), f = Club.programmes("aimes").find(p => p.id === id);
   if (f) z.insertAdjacentHTML("afterbegin", `<div class="cl-tete-photo" aria-hidden="true"><img src="${clubImg(f.img)}" alt="" decoding="async"></div>`);
-  if (f && f.auteur.maison) z.querySelector(".modal-header .day-focus").insertAdjacentHTML("afterend", `<p class="cl-lien cl-par">${clubVisage({ carats: 9999 })}<span>Par Carat</span></p>`);
+  if (f && f.auteur.maison) z.querySelector(".modal-header .day-focus").insertAdjacentHTML("afterend", `<p class="cl-lien cl-par">${clubVisage({ carats: 9999 })}<span>Par Ciselé</span></p>`);
   else if (f && !f.moi) z.querySelector(".modal-header .day-focus").insertAdjacentHTML("afterend", `<button type="button" class="cl-lien cl-par" data-cl="personne" data-nom="${esc(f.auteur.nom)}">${clubVisage(f.auteur)}<span>Par ${esc(f.auteur.nom)}</span></button>`);
   if (id[0] === "@" || clubFerme()) return;                                               // le programme que quelqu'un suit : pas d'avis dessus
   z.insertAdjacentHTML("beforeend", `<section class="cl-avis" id="cl-avis"></section>`); clubAvisHtml(id);
@@ -595,8 +595,8 @@ async function clubTente(f, form) {
   try { await f(); return true; } catch (e) { const t = clubMotErreur(e.mot), z = form && document.getElementById("cl-etat"); if (z) z.textContent = t; else toast(t, 3500); return false; } finally { if (b) b.disabled = false; }
 }
 async function clubInvite() {
-  const url = Natif.estNatif() ? PARTAGE_SITE : location.origin + location.pathname, text = `Rejoins-moi sur Carat${clubEtat().pseudo ? `. Mon pseudo : ${clubEtat().pseudo}` : ""}.`;
-  if (await Natif.partagerLien({ title: "Inviter sur Carat", text, url }) !== null) return;
+  const url = Natif.estNatif() ? PARTAGE_SITE : location.origin + location.pathname, text = `Rejoins-moi sur Ciselé${clubEtat().pseudo ? `. Mon pseudo : ${clubEtat().pseudo}` : ""}.`;
+  if (await Natif.partagerLien({ title: "Inviter sur Ciselé", text, url }) !== null) return;
   try { await navigator.clipboard.writeText(`${text} ${url}`); toast("Invitation copiée.", 2500); } catch { toast("Le partage n'a pas abouti.", 3000); }
 }
 document.getElementById("modal-content").addEventListener("submit", async e => {

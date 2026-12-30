@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — le tableau de bord du Suivi, sans fenêtres
+   Ciselé — le tableau de bord du Suivi, sans fenêtres
    Quatre zones posées à même la page : Rythme (un graphique pour toutes les mesures ; sur l'année, ta pierre ouverte
    en tranches, js/strates.js), Corps (un muscle à toucher), Force (une rangée de mouvements, une courbe), Mesures. Tout vient de l'historique (js/tracking.js).
    ========================================================= */

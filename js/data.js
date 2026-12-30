@@ -1,5 +1,5 @@
 /* =========================================================
-   Carat — Base de données des exercices
+   Ciselé — Base de données des exercices
    Chaque exercice contient : technique, erreurs à éviter
    et une recherche vidéo ciblée pour la démonstration.
    ========================================================= */

@@ -223,7 +223,7 @@ struct Boutons: View {
     }
 }
 
-/// La pierre de Carat, en facettes.
+/// La pierre de Ciselé, en facettes.
 struct Pierre: View {
     let couleur: Color
 

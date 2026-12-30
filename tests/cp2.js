@@ -27,7 +27,7 @@ const API = 'https://carat-test.supabase.co', CORS = { 'access-control-allow-ori
   // compte rempli : ses séances, sans présentation ni question
   const s1 = async () => { let p;
     p = await tel({ lent: 3000, enLigne: { history: '[{"id":"s1","nom":"S","date":1790000000000,"dureeMs":3000000,"statut":"Terminée","exercises":[]}]', weeklyGoal: '5' } });
-    await p.waitForTimeout(900); verif(/Bienvenue/.test(await titre(p)) && await bas(p) === 'Je découvre Carat|J\'ai déjà un compte', 'porte : ' + await titre(p) + ' ' + await bas(p)); verif(await p.evaluate(() => ['.of-retour', '.of-passer'].every(s => getComputedStyle(document.querySelector(s)).visibility === 'hidden')), 'porte : boutons du haut'); await photo(p, 'porte');
+    await p.waitForTimeout(900); verif(/Bienvenue/.test(await titre(p)) && await bas(p) === 'Je découvre Ciselé|J\'ai déjà un compte', 'porte : ' + await titre(p) + ' ' + await bas(p)); verif(await p.evaluate(() => ['.of-retour', '.of-passer'].every(s => getComputedStyle(document.querySelector(s)).visibility === 'hidden')), 'porte : boutons du haut'); await photo(p, 'porte');
     await google(p); await att(p, () => /cherche/.test(document.getElementById('of-porte-etat')?.textContent) && document.querySelector('.of-suite').disabled, 'pas d\'attente au retour'); await photo(p, 'attente');
     await att(p, () => document.getElementById('parcours').classList.contains('hidden') && getHistory().length === 1 && loadJSON(STORAGE_KEYS.weeklyGoal, 0) === 5, 'compte rempli : présentation encore là, ou données absentes'); await p.context().close();
   };
@@ -38,7 +38,7 @@ const API = 'https://carat-test.supabase.co', CORS = { 'access-control-allow-ori
   };
   // compte vide : on fait connaissance, sans reproposer de compte à la fin
   const s3 = async () => { let p;
-    p = await tel(); await google(p); await p.waitForFunction(() => /pierre brute/.test(document.querySelector('#parcours:not(.hidden) .of-page.actif')?.innerText || ''), null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(800); verif(/pierre brute/.test(await titre(p)), 'compte vide : ' + await titre(p)); await jusqua(p, /prêt/); verif(await bas(p) === 'Entrer dans Carat', 'compte vide, fin : ' + await bas(p)); await suite(p); await p.waitForTimeout(900); await p.evaluate(() => compteSync()); verif(!!p.D['gymcoach.program'] && !!p.D['gymcoach.onboarded'], 'compte vide : programme pas envoyé'); await p.context().close();
+    p = await tel(); await google(p); await p.waitForFunction(() => /pierre brute/.test(document.querySelector('#parcours:not(.hidden) .of-page.actif')?.innerText || ''), null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(800); verif(/pierre brute/.test(await titre(p)), 'compte vide : ' + await titre(p)); await jusqua(p, /prêt/); verif(await bas(p) === 'Entrer dans Ciselé', 'compte vide, fin : ' + await bas(p)); await suite(p); await p.waitForTimeout(900); await p.evaluate(() => compteSync()); verif(!!p.D['gymcoach.program'] && !!p.D['gymcoach.onboarded'], 'compte vide : programme pas envoyé'); await p.context().close();
   };
   // refus chez Google : la porte se rouvre
   const s4 = async () => { let p;
@@ -47,7 +47,7 @@ const API = 'https://carat-test.supabase.co', CORS = { 'access-control-allow-ori
     await suite(p); await p.waitForTimeout(700); verif(/pierre brute/.test(await titre(p)), 'après la porte : ' + await titre(p)); await jusqua(p, /prêt/); const prog = await p.evaluate(() => document.getElementById('of-recap').innerText); verif(await bas(p) === 'Continuer', 'avant la proposition : ' + await bas(p));
     await suite(p); await p.waitForTimeout(1000); verif(/abri/.test(await titre(p)) && await bas(p) === 'Continuer avec Google|Rester anonyme', 'proposition : ' + await bas(p)); await photo(p, 'compte'); await p.click('.of-retour'); await p.waitForTimeout(900); verif(await p.evaluate(() => document.getElementById('of-recap').innerText) === prog, 'le programme montré a changé en revenant'); await suite(p); await p.waitForTimeout(900);
     await p.context().setOffline(true); await suite(p); await p.waitForTimeout(300); verif(/abri/.test(await titre(p)) && await p.evaluate(() => /réseau/.test(document.getElementById('toast')?.textContent || '')), 'sans réseau : parti quand même'); await p.context().setOffline(false);
-    await p.click('.of-second'); await p.waitForTimeout(900); verif(await p.evaluate(() => document.getElementById('parcours').classList.contains('hidden') && !!loadJSON(STORAGE_KEYS.program, null) && !compteSession()), 'anonyme : programme perdu'); await p.evaluate(() => ouvrirParcours(PARCOURS_PREMIERE_QUESTION)); await p.waitForTimeout(500); verif(/appelles/.test(await titre(p)), 'première question : ' + await titre(p)); await jusqua(p, /prêt/); verif(await bas(p) === 'Entrer dans Carat', 'compte reproposé plus tard'); await p.context().close();
+    await p.click('.of-second'); await p.waitForTimeout(900); verif(await p.evaluate(() => document.getElementById('parcours').classList.contains('hidden') && !!loadJSON(STORAGE_KEYS.program, null) && !compteSession()), 'anonyme : programme perdu'); await p.evaluate(() => ouvrirParcours(PARCOURS_PREMIERE_QUESTION)); await p.waitForTimeout(500); verif(/appelles/.test(await titre(p)), 'première question : ' + await titre(p)); await jusqua(p, /prêt/); verif(await bas(p) === 'Entrer dans Ciselé', 'compte reproposé plus tard'); await p.context().close();
   };
   // compte créé à la fin, semaine à construire : rien de perdu, l'éditeur s'ouvre au retour
   const s5 = async () => { let p;
@@ -72,7 +72,7 @@ const API = 'https://carat-test.supabase.co', CORS = { 'access-control-allow-ori
   };
   // sans serveur : ni porte ni proposition
   const s8 = async () => { let p;
-    p = await tel({ pret: false }); verif(/pierre brute/.test(await titre(p)) && await p.evaluate(() => getComputedStyle(document.querySelector('.of-retour')).visibility === 'hidden'), 'sans serveur : ' + await titre(p)); await jusqua(p, /prêt/); verif(await bas(p) === 'Entrer dans Carat', 'sans serveur, fin : ' + await bas(p));
+    p = await tel({ pret: false }); verif(/pierre brute/.test(await titre(p)) && await p.evaluate(() => getComputedStyle(document.querySelector('.of-retour')).visibility === 'hidden'), 'sans serveur : ' + await titre(p)); await jusqua(p, /prêt/); verif(await bas(p) === 'Entrer dans Ciselé', 'sans serveur, fin : ' + await bas(p));
   };
   // petit écran : tout tient, ou défile
   const s9 = async () => { let p;

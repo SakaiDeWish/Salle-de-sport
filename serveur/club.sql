@@ -1,4 +1,4 @@
--- Carat : le club (Supabase). À coller en une fois dans Supabase > SQL Editor > New query, puis Run.
+-- Ciselé : le club (Supabase). À coller en une fois dans Supabase > SQL Editor > New query, puis Run.
 -- Peut être relancé sans rien casser ni effacer. Demande que serveur/schema.sql ait déjà été lancé.
 --
 -- Les tables sont dans un schéma à part, « club », que l'API n'expose pas : on n'y touche que par les fonctions club_… ci-dessous.
@@ -59,7 +59,7 @@ create table if not exists club.programmes (
 );
 create index if not exists programmes_auteur on club.programmes (auteur);
 
--- Favoris et avis portent sur un programme proposé (son uuid) ou sur un programme Carat livré avec l'app ('d1', 'd2'…).
+-- Favoris et avis portent sur un programme proposé (son uuid) ou sur un programme Ciselé livré avec l'app ('d1', 'd2'…).
 create table if not exists club.favoris (
   qui uuid not null references club.profils (id) on delete cascade,
   prog text not null, cree timestamptz not null default now(),
@@ -273,7 +273,7 @@ begin
   if a.masque then raise exception 'suspendu' using errcode = 'P0001'; end if;
   perform club.frein('profil', 40);
   if a.id is null or (n <> '' and n <> a.pseudo) then
-    if n !~ '^[[:alnum:] ._-]{2,20}$' or club.mots_de(n) = '' or club.mots_de(n) ~ '(^| )(carat|admin|moderateur|moderation|support|equipe carat)( |$)' then raise exception 'pseudo' using errcode = 'P0001'; end if;
+    if n !~ '^[[:alnum:] ._-]{2,20}$' or club.mots_de(n) = '' or club.mots_de(n) ~ '(^| )(cisele|admin|moderateur|moderation|support|equipe cisele)( |$)' then raise exception 'pseudo' using errcode = 'P0001'; end if;
     perform club.texte(n, 20);
     if exists (select 1 from club.profils p where p.cle = club.plat(n) and p.id <> x) then raise exception 'pris' using errcode = 'P0001'; end if;
   else n := a.pseudo; end if;
@@ -527,5 +527,5 @@ end $$;
 grant execute on function public.club_ouvert() to anon;
 notify pgrst, 'reload schema';
 
--- Pour relire les signalements depuis l'app, ajoute ton compte à l'équipe (une seule fois, avec l'adresse de ton compte Carat) :
+-- Pour relire les signalements depuis l'app, ajoute ton compte à l'équipe (une seule fois, avec l'adresse de ton compte Ciselé) :
 --   insert into club.equipe select id from auth.users where email = 'TON ADRESSE' on conflict do nothing;
