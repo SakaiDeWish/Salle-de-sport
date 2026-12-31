@@ -2211,7 +2211,7 @@ rect.mo-gear { fill: var(--bg-soft); stroke-width: 1.5; }
 }
 
 /* ---------- 3 · Bouton Réglages ----------
-   Sur l'accueil seulement, en haut à droite, à côté du « + ». Il était en bas, au-dessus des onglets : il recouvrait les
+   En haut à droite, à côté du « + ». Il était en bas, au-dessus des onglets : il recouvrait les
    cartes, et la vignette de séance le cachait. */
 .settings-fab {
   position: fixed; z-index: 60; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 70px;
@@ -2219,7 +2219,8 @@ rect.mo-gear { fill: var(--bg-soft); stroke-width: 1.5; }
   border: 1px solid var(--border); border-radius: 50%; background: var(--bg-soft); color: var(--text); cursor: pointer;
 }
 .sf-lab { display: none; }
-body.hors-accueil .settings-fab { display: none; }
+/* Sur toutes les pages, sauf là où il recouvrirait des boutons : séance en cours, recherche ouverte. */
+body:has(.view.active #seance-live:not(.hidden)) .settings-fab, body:has(.view.active .rang-loupe.ouverte) .settings-fab { display: none; }
 @media (min-width: 761px) { .settings-fab { top: auto; right: 14px; bottom: 20px; } body.live-on .settings-fab { bottom: 96px; } }
 /* On lit en descendant : les deux boutons s'effacent. Ils reviennent dès qu'on remonte, ou en haut de l'écran. */
 .opale-plus, .settings-fab { transition: transform 0.5s var(--ressort, ease), color 0.2s ease, translate 0.32s var(--ressort-doux, ease) !important; }
@@ -6079,6 +6080,7 @@ html[data-sans-club] .tab[data-view="club"] { display: none; }
 .cl-tete .display { flex: 1; min-width: 0; margin: 0; }
 .cl-tete .loupe-z { right: 56px; } .cl-tete .cl-moi { flex: none; padding: 0; border-radius: 50%; } .cl-tete .cl-moi .cl-visage { width: 44px; height: 44px; }
 body:not(:has(.opale-plus)) .cl-tete { padding-right: 0; } body:not(:has(.opale-plus)) .cl-tete .loupe-z { right: 0; }
+@media (max-width: 760px) { #view-club .cl-tete.cl-barre { padding-right: 110px; } }   /* la place du bouton des réglages */
 .sous > :not(.cl-zone), .cherche > :not(.cl-tete, .cl-zone) { display: none; } .sous > .cl-zone { margin-top: 0; }
 .cl-zone h2:first-child { margin-top: 0; } .cl-trouve { margin-top: 26px; } .cl-trouve h2, #cl-liste > h2 { font-size: 1.2rem; margin: 0 0 10px; }
 .cl-publier { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; margin-bottom: 12px; padding: 7px 18px 7px 7px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-soft); color: var(--text-soft); font: inherit; font-size: .92rem; text-align: left; cursor: pointer; }
