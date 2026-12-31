@@ -340,7 +340,9 @@ function aTenir(b) {
   const vide = () => { clearTimeout(t); t = 0; b.classList.remove("tenu"); };
   b.addEventListener("pointerdown", e => {
     avale = 0;
-    if (e.button > 0 || !live || !setCount()) return;                        // aucune série : la question d'abord
+    if (e.button > 0 || !live) return;
+    /* Aucune série : tenir pose la question (l'iPhone n'envoie pas de clic après un appui long). */
+    if (!setCount()) { t = setTimeout(() => { t = 0; avale = performance.now() + 900; demanderFin(); }, TENIR_MS); return; }
     b.classList.add("tenu"); iciTic("selection");
     t = setTimeout(() => { vide(); avale = performance.now() + 900; iciTic("succes"); if (live) finishSession(); }, TENIR_MS);
   });

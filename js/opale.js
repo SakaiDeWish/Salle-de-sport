@@ -17,13 +17,20 @@ const estOpale = () => document.documentElement.classList.contains("theme-opale"
   pastille.className = "nav-pill";
   pastille.setAttribute("aria-hidden", "true");
   nav.prepend(pastille);
-  let ici = null;
+  let ici = null, enVol = null;
   const place = () => {
     const act = nav.querySelector(".tab.active");
-    if (!act || !estOpale() || nav.offsetWidth === 0) return;
-    const a = { x: act.offsetLeft, y: act.offsetTop, w: act.offsetWidth, h: act.offsetHeight }, d = ici; ici = a;
+    if (!act || !estOpale() || nav.offsetWidth === 0 || nav.classList.contains("balaie")) return;   // doigt posé : c'est lui qui mène la pastille (js/ressort.js)
+    const a = { x: act.offsetLeft, y: act.offsetTop, w: act.offsetWidth, h: act.offsetHeight }, avant = ici; ici = a;
+    /* La goutte part d'où la pastille est vraiment (lâcher après un glissement, second appui en vol), pas de l'ancien onglet. */
+    let d = null;
+    if (avant && avant.x !== a.x && !pastille.classList.contains("sans-transition")) { const r = pastille.getBoundingClientRect(), n = nav.getBoundingClientRect(); d = { x: r.left - n.left - nav.clientLeft, y: r.top - n.top - nav.clientTop, w: r.width, h: r.height }; }
     for (const k in a) pastille.style.setProperty("--" + k, a[k] + "px");
-    if (d && d.x !== a.x && d.w && !pastille.classList.contains("sans-transition")) goutte(pastille, d, a);
+    const v = d && goutte(pastille, d, a);
+    if (!v) return;
+    enVol = v; pastille.classList.add("en-goutte");                  // une seule animation à la fois : pas de transition CSS sous la goutte
+    const fin = () => { if (enVol === v) pastille.classList.remove("en-goutte"); };
+    v.finished.then(fin, fin);
   };
   new MutationObserver(place).observe(nav, { subtree: true, attributes: true, attributeFilter: ["class"] });
   new MutationObserver(() => { pastille.classList.add("sans-transition"); place(); requestAnimationFrame(() => requestAnimationFrame(() => pastille.classList.remove("sans-transition"))); })
