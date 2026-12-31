@@ -310,5 +310,5 @@ Fait, sans serveur ni compte développeur :
 ## Connexion par mot de passe — v245
 
 - [x] E-mail et mot de passe, création de compte, « Mot de passe oublié » par code ; le code seul et Google restent
-- [ ] Supabase : modèle « Reset password » (`serveur/mail-mdp.html`), « Confirm email » activé, longueur minimale 8
-- [ ] Essayer avec une vraie adresse : créer un compte, se connecter, mot de passe oublié
+- [x] Supabase : modèle « Reset password » (`serveur/mail-mdp.html`), « Confirm email » activé, longueur minimale 8
+- [x] Essayer avec une vraie adresse : « mot de passe oublié » essayé par Ethan le 31/12 (création de compte pas essayée à part)
