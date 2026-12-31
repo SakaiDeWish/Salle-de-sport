@@ -84,6 +84,9 @@ body {
    Spécificité nulle, donc les `none` et `pan-y` posés ailleurs gagnent toujours. */
 * { touch-action: manipulation; }
 
+/* Sur téléphone, pas de barre de défilement : on est dans une app, pas sur un site. */
+@media (pointer: coarse) { * { scrollbar-width: none; } ::-webkit-scrollbar { display: none; } }
+
 /* Accessibilité : focus toujours visible */
 :focus-visible {
   outline: 3px solid var(--accent-2);
