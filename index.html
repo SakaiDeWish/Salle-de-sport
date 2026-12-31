@@ -25,9 +25,10 @@
       var c = null; try { c = localStorage.getItem("gymcoach.coque"); } catch (e) {}
       var installee = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
       /* App native : même coque. Sa page descend jusqu'au bas de l'écran, sous la barre de geste : le fond du thème s'y prolonge,
-         et la marge vient de env(safe-area-inset-bottom). Le haut, lui, s'arrête sous la barre d'état (js/natif.js). */
+         et la marge vient de env(safe-area-inset-bottom).
+         Pas de zoom au double-appui : la WebView de l'app respecte user-scalable=no (Safari, non, d'où cette ligne réservée à l'app). Le haut, lui, s'arrête sous la barre d'état (js/natif.js). */
       var natif = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-      if (natif) { var v = document.querySelector('meta[name="viewport"]'); v.content += ", viewport-fit=cover"; }
+      if (natif) { var v = document.querySelector('meta[name="viewport"]'); v.content += ", viewport-fit=cover, maximum-scale=1, user-scalable=no"; }
       if (c === "1" || (c !== "0" && (installee || natif))) document.documentElement.setAttribute("data-coque", "");
     })();
   </script>
