@@ -12,7 +12,7 @@
    bouger, et la barre, fixée à cette fenêtre, reste en bas. Les mêmes rapports de développeurs (forums
    Apple, iOS 26) citent ce montage comme celui qui échappe au bug.
 
-   Activée seulement dans l'app installée (ou de force avec localStorage gymcoach.coque = "1", pour les
+   Activée seulement dans la PWA installée, pas dans l'app native (voir index.html) (ou de force avec localStorage gymcoach.coque = "1", pour les
    tests ; "0" la coupe). Le reste du code continue d'utiliser window.scrollY / scrollTo / l'évènement
    « scroll » de window : ils sont redirigés ici vers <body>. */
 (function () {

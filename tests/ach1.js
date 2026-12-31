@@ -20,7 +20,7 @@ const { servir, chromium, EXE } = require('./lib.js');
 
   const vie = async () => {
     const p = await tel();
-    verif(!await prem(p), 'premium ouvert sans achat'); verif(await p.evaluate(() => document.documentElement.hasAttribute('data-coque') && /viewport-fit=cover/.test(document.querySelector('meta[name=viewport]').content)), 'app native : coque absente');
+    verif(!await prem(p), 'premium ouvert sans achat'); verif(await p.evaluate(() => !document.documentElement.hasAttribute('data-coque') && /viewport-fit=cover/.test(document.querySelector('meta[name=viewport]').content)), 'app native : coque active, ou viewport sans cover');
     verif(await p.evaluate(() => !document.querySelector('.home-maj')), 'bouton « Mettre à jour » dans l\'app');
     await offre(p); const t = await p.innerText('#modal-content'); verif(/Essayer 7 jours gratuits/.test(t) && /39,99 €\/an/.test(t) && /4,99 €/.test(t) && !/23,99|bienvenue|simul|test/i.test(t) && /compte Apple/.test(t) && /Restaurer/.test(t), 'offre ' + t.slice(0, 400)); if (IMG) { await p.evaluate(() => document.querySelector('.po-plans').scrollIntoView()); await p.waitForTimeout(400); await p.screenshot({ path: IMG + '/ach-offre.png' }); }
     p.B.refus = 'User cancelled'; await p.click('[data-po="essai"]'); await p.waitForTimeout(500); verif(!await prem(p) && !await p.evaluate(() => document.querySelector('.toast.show, .toast.on')?.innerText), 'annulé : premium donné, ou message');
