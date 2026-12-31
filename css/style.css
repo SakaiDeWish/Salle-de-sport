@@ -80,6 +80,10 @@ body {
   touch-action: manipulation;
 }
 
+/* WebKit n'applique pas toujours la règle de `html` dans les zones qui défilent : chaque élément la reçoit.
+   Spécificité nulle, donc les `none` et `pan-y` posés ailleurs gagnent toujours. */
+* { touch-action: manipulation; }
+
 /* Accessibilité : focus toujours visible */
 :focus-visible {
   outline: 3px solid var(--accent-2);
