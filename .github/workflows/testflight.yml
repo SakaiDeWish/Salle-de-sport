@@ -1,0 +1,107 @@
+# Signe l'app iPhone sur un Mac de GitHub et l'envoie à TestFlight. Rien n'est envoyé en validation.
+# Lancement manuel : pousser une étiquette, par exemple « git tag testflight-2 && git push origin testflight-2 ».
+# Les secrets vivent dans l'environnement « testflight », ouvert aux seules étiquettes testflight-*.
+name: TestFlight
+
+on:
+  push:
+    tags:
+      - "testflight-*"
+
+permissions:
+  contents: read
+
+jobs:
+  envoi:
+    runs-on: macos-26
+    environment: testflight
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Les paquets d'abord : aucun code tiers ne s'installe pendant que la clé est sur le disque.
+      - name: Paquet de l'app
+        working-directory: native
+        run: |
+          npm ci --no-audit --no-fund
+          bash scripts/build-web.sh
+          npx cap sync ios
+
+      - name: Certificat et profils
+        env:
+          DIST_P12: ${{ secrets.DIST_P12 }}
+          DIST_P12_MDP: ${{ secrets.DIST_P12_MDP }}
+          PROFIL_APP: ${{ secrets.PROFIL_APP }}
+          PROFIL_WIDGET: ${{ secrets.PROFIL_WIDGET }}
+        run: |
+          T="$RUNNER_TEMP/signature.keychain-db"
+          M=$(openssl rand -hex 16)
+          echo "$DIST_P12" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          security create-keychain -p "$M" "$T"
+          security set-keychain-settings -lut 3600 "$T"
+          security unlock-keychain -p "$M" "$T"
+          security import "$RUNNER_TEMP/dist.p12" -k "$T" -P "$DIST_P12_MDP" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$M" "$T" >/dev/null
+          security list-keychains -d user -s "$T" login.keychain-db
+          rm "$RUNNER_TEMP/dist.p12"
+          for D in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$D"
+            echo "$PROFIL_APP" | base64 --decode > "$D/cisele-app.mobileprovision"
+            echo "$PROFIL_WIDGET" | base64 --decode > "$D/cisele-widget.mobileprovision"
+          done
+
+      # PP_<cible> : chaque cible prend son profil, les paquets CocoaPods n'en prennent aucun.
+      - name: Archive signée
+        working-directory: native/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Cisele.xcarchive" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" \
+            CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=HZ272A3W63 "CODE_SIGN_IDENTITY=Apple Distribution" \
+            'PROVISIONING_PROFILE_SPECIFIER=$(PP_$(TARGET_NAME))' \
+            "PP_App=Cisele App Store" "PP_CaratWidget=Cisele Widget App Store" \
+            archive 2>&1 | tee "$RUNNER_TEMP/archive.txt" | grep -E "error:|ARCHIVE" || true
+          grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/archive.txt"
+
+      - name: Envoi à TestFlight
+        env:
+          ASC_CLE_P8: ${{ secrets.ASC_CLE_P8 }}
+          ASC_CLE_ID: ${{ secrets.ASC_CLE_ID }}
+          ASC_EMETTEUR: ${{ secrets.ASC_EMETTEUR }}
+        run: |
+          printf '%s\n' "$ASC_CLE_P8" > "$RUNNER_TEMP/cle.p8"
+          cat > "$RUNNER_TEMP/export.plist" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>HZ272A3W63</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict>
+              <key>fr.crescit.cisele</key><string>Cisele App Store</string>
+              <key>fr.crescit.cisele.widget</key><string>Cisele Widget App Store</string>
+            </dict>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Cisele.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
+            -authenticationKeyPath "$RUNNER_TEMP/cle.p8" -authenticationKeyID "$ASC_CLE_ID" \
+            -authenticationKeyIssuerID "$ASC_EMETTEUR"
+
+      - name: Effacer la clé et le trousseau
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/cle.p8" "$RUNNER_TEMP/dist.p12"
+          security delete-keychain "$RUNNER_TEMP/signature.keychain-db" 2>/dev/null || true
