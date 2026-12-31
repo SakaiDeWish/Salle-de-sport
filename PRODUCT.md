@@ -12,7 +12,7 @@ Un pratiquant de musculation en salle, sur téléphone, une main occupée ou moi
 
 ## Product Purpose
 
-Cisele est une application web de musculation : bibliothèque de plus de 180 exercices avec fiches, programmes personnalisés ou créés à la main, séance en direct chronométrée, suivi et historique. Le succès, c'est une séance enregistrée telle qu'elle s'est vraiment passée, sans friction pendant l'effort.
+Cisele est une application web de musculation : bibliothèque de 205 exercices avec fiches, programmes personnalisés ou créés à la main, séance en direct chronométrée, suivi et historique. Le succès, c'est une séance enregistrée telle qu'elle s'est vraiment passée, sans friction pendant l'effort.
 
 ## Positioning
 
@@ -24,7 +24,7 @@ La salle de sport : réseau faible ou absent, téléphone tenu d'une main, doigt
 
 ## Capabilities and Constraints
 
-- Application statique (HTML, CSS, JavaScript), sans build, sans serveur. Données en `localStorage`. Service worker avec cache versionné (`sw.js`), à incrémenter à chaque livraison.
+- Application statique (HTML, CSS, JavaScript), sans build. Données sur l’appareil (`localStorage`, photos en IndexedDB), synchronisées avec Supabase seulement si un compte est créé. Service worker avec cache versionné (`sw.js`), à incrémenter à chaque livraison.
 - Séance en direct : exercice courant, séries avec poids, répétitions et RIR (ou temps pour les maintiens), chronos global et par exercice, supersets enchaînés sans repos, échauffement comme phase de la séance.
 - Cinq thèmes, chacun une pierre (Labradorite par défaut, Émeraude, Saphir, Citrine, Onyx), choix mémorisé ; plein écran de l'exercice en cours ; programmes en dossiers ; export de sauvegarde.
 - Dépôt public : aucune donnée personnelle dans le code ni la documentation.

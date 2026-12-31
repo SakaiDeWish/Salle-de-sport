@@ -7,7 +7,7 @@ Application web de musculation : bibliothèque d'exercices complète, programmes
 ## ✨ Fonctionnalités
 
 ### 📚 Bibliothèque d'exercices
-- **116 exercices référencés** couvrant tous les groupes musculaires (pectoraux, dos, épaules, biceps, triceps, quadriceps, ischios/fessiers, mollets, abdos, lombaires) et tout le matériel (barre, haltères, machines, poulies, poids du corps).
+- **205 exercices référencés** couvrant tous les groupes musculaires (pectoraux, dos, épaules, biceps, triceps, quadriceps, ischios/fessiers, mollets, abdos, lombaires) et tout le matériel (barre, haltères, machines, poulies, poids du corps).
 - Chaque fiche contient : muscles sollicités, exécution pas à pas, erreurs à éviter, niveau de difficulté et matériel requis.
 - Recherche instantanée + filtres par muscle, matériel et niveau.
 
@@ -41,7 +41,7 @@ Lance une séance chronométrée et enregistre **exactement** ce que tu fais, m�
 - La séance en cours survit à un rechargement de page (reprise automatique).
 
 ### ➕ Référence tes propres exercices
-Ajoute tes exercices personnels (nom, muscle, matériel, description, lien vidéo) : ils rejoignent la bibliothèque et peuvent être intégrés à tes programmes. Tout est stocké localement dans ton navigateur.
+Ajoute tes exercices personnels (nom, muscle, matériel, description, lien vidéo) : ils rejoignent la bibliothèque et peuvent être intégrés à tes programmes. Tes données restent sur ton appareil. Un compte facultatif (Google ou e-mail) les garde aussi en ligne.
 
 ### 🏠 Écran d'accueil
 Prochaine séance du programme en un tap, anneau d'objectif hebdo, streak, dernier record, résumé du mois et accroche du jour. Onboarding de 30 secondes au premier lancement.
@@ -75,16 +75,21 @@ Besoins caloriques (TDEE, Mifflin-St Jeor) et macros calculés depuis ton profil
 ## 🗂 Structure du projet
 
 ```
-index.html        Interface (4 vues : bibliothèque, programme, séance, ajout)
-css/style.css     Styles (thème sombre, responsive, impression)
+index.html        Page unique, une vue par écran
+css/style.css     Styles (cinq thèmes, responsive, impression)
 js/data.js        Base de données des exercices (socle)
-js/data-extra.js  Extension de la base (116 exercices au total)
+js/data-extra.js  Extension de la base (205 exercices au total)
 js/program.js     Générateur de programme personnalisé
 js/app.js         Logique de l'interface et stockage local
 js/workout.js     Séance en direct : chronos, repos, RPE, historique
 js/icons.js       Système d'icônes SVG (2 rendus par thème)
 js/tracking.js    Suivi : stats, XP/badges, PR, calendrier, thèmes, export
 js/programs.js    Créateur/gestionnaire de programmes, partage, projection
+js/compte.js      Compte facultatif et synchronisation (Supabase)
+js/club*.js       Le Club (partage entre pratiquants)
+serveur/          Schéma et règles de la base Supabase
+bugs-worker/      Signalement de bugs (Cloudflare Worker)
+native/           Apps iPhone et Android (Capacitor, Swift pour l’iPhone)
 manifest.webmanifest + sw.js + icon.svg   PWA (hors-ligne)
 ```
 
