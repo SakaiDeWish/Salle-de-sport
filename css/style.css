@@ -4365,7 +4365,7 @@ body.zone-haut::before, body.zone-bas::after { opacity: 1; }
     background: #293733;
     transition: transform 0.55s var(--ressort, ease), width 0.6s var(--ressort, ease), height 0.3s ease;
   }
-  .theme-opale .nav-pill.sans-transition { transition: none; }
+  .theme-opale .nav-pill.sans-transition, .theme-opale .nav-pill.en-goutte { transition: none; }
   .theme-opale .bottom-nav .tab { position: relative; z-index: 1; }
   .theme-opale .bottom-nav .tab.active { background: transparent; }
 }
