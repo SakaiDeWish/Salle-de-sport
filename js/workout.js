@@ -415,7 +415,8 @@ function beep(force, volume) {
     } catch { /* audio indisponible : silencieux, jamais bloquant */ }
   }
   if (vibOn) {
-    try { navigator.vibrate && navigator.vibrate(180); } catch { /* non supporté */ }
+    /* L'iPhone ignore navigator.vibrate : dans l'app, c'est le module natif qui secoue. */
+    if (!(typeof Natif !== "undefined" && Natif.haptique("repos"))) try { navigator.vibrate && navigator.vibrate([400, 150, 400]); } catch { /* non supporté */ }
   }
 }
 
@@ -480,7 +481,7 @@ function notifOn() {
     "Notification" in window && Notification.permission === "granted";
 }
 async function notifierReprise(exName) {
-  if (typeof Natif !== "undefined" && Natif.estNatif()) return;               // la notification locale est déjà programmée
+  if (typeof Natif !== "undefined" && Natif.estNatif()) { if (!document.hidden) Natif.notifAnnuler(); return; }   // app ouverte : le bip suffit
   if (!notifOn() || !document.hidden) return;
   if (typeof pushConfigure === "function" && pushConfigure()) return;   // le serveur s'en charge
   try {

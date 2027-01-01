@@ -239,6 +239,7 @@ async function compteEntre(t) {
     compteAppel("/auth/v1/logout?scope=local", { methode: "POST", jeton: t.access_token }).catch(() => {}); toast("Connexion annulée. Rien n'a changé.", 4000); return;
   }
   const s = compteGarde(t); const n = await compteSync({ appliquer: "force" });
+  if (typeof achatsIci === "function" && achatsIci()) achatsLit().catch(() => {});     // ce compte a peut-être le premium offert
   if (compteEtat) { toast("Tu es connecté. La sauvegarde se fera dès que possible.", 4500); compteDire(); return; }
   sessionStorage.setItem("compte.dit", n ? "Connecté. Tes données sont là." : "Connecté. Tes séances s'enregistrent maintenant toutes seules.");
   if (n && (getHistory().length || loadJSON(STORAGE_KEYS.program, null))) localStorage.setItem(STORAGE_KEYS.onboarded, "1");     // il connaît déjà l'app : pas de présentation

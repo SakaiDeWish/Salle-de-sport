@@ -1,0 +1,21 @@
+/* Fin de repos dans l'app iPhone (simulée) : trois secousses, rien si la vibration est coupée, notification avec son. */
+const { servir, chromium, EXE } = require('./lib.js');
+(async () => {
+  const url = await servir(), b = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] }), pb = [], verif = (c, m) => { if (!c) pb.push(m); };
+  const cx = await b.newContext({ serviceWorkers: 'block' });
+  await cx.addInitScript(() => {
+    window.vus = [];
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: {
+      Haptics: { vibrate: o => vus.push(['vib', o.duration]), notification() {}, impact() {}, selectionChanged() {} },
+      LocalNotifications: { checkPermissions: async () => ({ display: 'granted' }), cancel: async () => vus.push(['annule']), schedule: async o => vus.push(['notif', o.notifications[0]]) } } };
+  });
+  const p = await cx.newPage(), err = []; p.on('pageerror', e => err.push(String(e))); await p.goto(url); await p.waitForTimeout(1200);
+  await p.evaluate(() => { vus.length = 0; beep(); }); await p.waitForTimeout(1600);
+  verif(await p.evaluate(() => vus.filter(v => v[0] === 'vib' && v[1] === 400).length) === 3, 'pas trois secousses');
+  await p.evaluate(() => { localStorage.setItem('gymcoach.restVibrate', '0'); vus.length = 0; beep(); }); await p.waitForTimeout(1600);
+  verif(await p.evaluate(() => !vus.some(v => v[0] === 'vib')), 'secousses malgré le réglage coupé');
+  await p.evaluate(async () => { localStorage.setItem('gymcoach.restNotif', '1'); vus.length = 0; await Natif.notifProgrammer(30, 'x'); await notifierReprise('x'); });
+  verif(await p.evaluate(() => !!vus.find(v => v[0] === 'notif')?.[1].sound && vus.at(-1)[0] === 'annule'), 'notification sans son ou pas annulée');
+  verif(!err.length, err.join(' '));
+  console.log(pb.length ? 'ECHEC ' + pb.join(' ; ') : 'ok'); await b.close(); process.exit(pb.length ? 1 : 0);
+})();
