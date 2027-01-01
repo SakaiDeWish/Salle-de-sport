@@ -14,7 +14,8 @@ const Natif = (function () {
     const H = plugin("Haptics");
     if (!estNatif() || !H) return false;
     try {
-      if (type === "repos") [0, 550, 1100].forEach(t => setTimeout(() => H.vibrate({ duration: 400 }), t));   // fin de repos : trois longues secousses
+      if (type === "repos") H.vibrate({ duration: 600 });   // fin de repos : une seule longue secousse
+      else if (type === "decompte") H.vibrate({ duration: 150 });
       else if (type === "succes") H.notification({ type: "SUCCESS" });
       else if (type === "erreur") H.notification({ type: "ERROR" });
       else if (type === "seuil" || type === "moyen") H.impact({ style: "MEDIUM" });

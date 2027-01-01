@@ -1,4 +1,4 @@
-/* Fin de repos dans l'app iPhone (simulée) : trois secousses, rien si la vibration est coupée, notification avec son. */
+/* Fin de repos dans l'app iPhone (simulée) : une secousse, trois sur 3, 2, 1 si on les demande, rien si la vibration est coupée, notification avec son. */
 const { servir, chromium, EXE } = require('./lib.js');
 (async () => {
   const url = await servir(), b = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] }), pb = [], verif = (c, m) => { if (!c) pb.push(m); };
@@ -11,7 +11,12 @@ const { servir, chromium, EXE } = require('./lib.js');
   });
   const p = await cx.newPage(), err = []; p.on('pageerror', e => err.push(String(e))); await p.goto(url); await p.waitForTimeout(1200);
   await p.evaluate(() => { vus.length = 0; beep(); }); await p.waitForTimeout(1600);
-  verif(await p.evaluate(() => vus.filter(v => v[0] === 'vib' && v[1] === 400).length) === 3, 'pas trois secousses');
+  verif(await p.evaluate(() => vus.filter(v => v[0] === 'vib' && v[1] === 400).length) === 0, 'secousse d\'une autre durée');
+  verif(await p.evaluate(() => vus.filter(v => v[0] === 'vib' && v[1] === 600).length) === 1, 'pas une seule secousse à la fin');
+  await p.evaluate(() => { vus.length = 0; vibreDecompte(); });
+  verif(await p.evaluate(() => !vus.some(v => v[0] === 'vib')), 'vibration sur le décompte sans l\'avoir demandée');
+  await p.evaluate(() => { localStorage.setItem('gymcoach.restVibre321', '1'); vus.length = 0; vibreDecompte(); });
+  verif(await p.evaluate(() => vus.filter(v => v[0] === 'vib' && v[1] === 150).length) === 1, 'pas de vibration sur le décompte');
   await p.evaluate(() => { localStorage.setItem('gymcoach.restVibrate', '0'); vus.length = 0; beep(); }); await p.waitForTimeout(1600);
   verif(await p.evaluate(() => !vus.some(v => v[0] === 'vib')), 'secousses malgré le réglage coupé');
   await p.evaluate(async () => { localStorage.setItem('gymcoach.restNotif', '1'); vus.length = 0; await Natif.notifProgrammer(30, 'x'); await notifierReprise('x'); });

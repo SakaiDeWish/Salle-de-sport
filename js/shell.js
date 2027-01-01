@@ -217,7 +217,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v258";
+const APP_VERSION = "v259";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -355,9 +355,14 @@ function settingsHtml() {
       </label>
       ${curseurVolume("set-vol", "Volume du bip", volPct(), restSoundOn())}
       <label class="set-row set-check">
-        <span class="set-lab">Vibration
-          <span class="set-sub">sur les 3 dernières secondes, puis à la reprise</span></span>
+        <span class="set-lab">Vibration à la fin
+          <span class="set-sub">une seule, longue, à la reprise</span></span>
         <input type="checkbox" id="set-vibrate" ${restVibrateOn() ? "checked" : ""}>
+      </label>
+      <label class="set-row set-check">
+        <span class="set-lab">Vibrations sur 3, 2, 1
+          <span class="set-sub">une par seconde du décompte, écran allumé</span></span>
+        <input type="checkbox" id="set-vibre321" ${localStorage.getItem("gymcoach.restVibre321") === "1" ? "checked" : ""}>
       </label>
       <label class="set-row set-check">
         <span class="set-lab">Voix du décompte${estPremium() ? "" : ` <span class="prem-pastille">${icon("gem")} Premium</span>`}
@@ -571,6 +576,10 @@ function openSettings(page) {
     localStorage.setItem("gymcoach.restVoice", e.target.checked ? "1" : "0");
   });
   v.addEventListener("change", () => localStorage.setItem(STORAGE_KEYS.restVibrate, v.checked ? "1" : "0"));
+  document.getElementById("set-vibre321").addEventListener("change", e => {
+    localStorage.setItem("gymcoach.restVibre321", e.target.checked ? "1" : "0");
+    if (e.target.checked && typeof vibreDecompte === "function") vibreDecompte();
+  });
   document.getElementById("set-cycle").addEventListener("change", e => { cycleSuivre(e.target.checked); openSettings(); });
   document.getElementById("set-cycle-voir").addEventListener("click", () => { closeViewPanel(); ouvrirCycle(cycleEtat().suivi === "oui"); });
   document.getElementById("set-completer")?.addEventListener("click", () => { closeViewPanel(); ouvrirCompleter(); });
@@ -581,10 +590,10 @@ function openSettings(page) {
   const dbd = document.getElementById("set-debord");
   if (dbd) dbd.addEventListener("change", () =>
     localStorage.setItem(STORAGE_KEYS.exDeborde, dbd.checked ? "1" : "0"));
-  /* Teste le signal ET la voix : « 3, 2, 1 » comme à la fin d'un repos. */
+  /* Rejoue une fin de repos : « 3, 2, 1 » puis le signal. */
   document.getElementById("set-test-son").addEventListener("click", () => {
-    if (typeof beep === "function") beep(true);
-    if (typeof annonce === "function") [3, 2, 1].forEach((n, k) => setTimeout(() => annonce(n, true), 700 + k * 1000));
+    [3, 2, 1].forEach((n, k) => setTimeout(() => { if (typeof annonce === "function") annonce(n, true); if (typeof vibreDecompte === "function") vibreDecompte(); }, k * 1000));
+    setTimeout(() => { if (typeof beep === "function") beep(true); }, 3000);
   });
   const as = document.getElementById("set-autostop");
   if (as) as.addEventListener("change", () =>

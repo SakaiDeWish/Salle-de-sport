@@ -416,7 +416,7 @@ function beep(force, volume) {
   }
   if (vibOn) {
     /* L'iPhone ignore navigator.vibrate : dans l'app, c'est le module natif qui secoue. */
-    if (!(typeof Natif !== "undefined" && Natif.haptique("repos"))) try { navigator.vibrate && navigator.vibrate([400, 150, 400]); } catch { /* non supporté */ }
+    if (!(typeof Natif !== "undefined" && Natif.haptique("repos"))) try { navigator.vibrate && navigator.vibrate(600); } catch { /* non supporté */ }
   }
 }
 
@@ -548,7 +548,14 @@ function tic() {
    minute. Prévenir alors d'une reprise déjà passée serait pire que se
    taire — d'où la condition « il reste encore du temps ». */
 const REST_PREAVIS_S = 3;
-const REST_PREAVIS_MS = 45;
+
+/* Une secousse par « 3, 2, 1 », au choix, à part de celle de la fin. */
+STORAGE_KEYS.restVibre321 = "gymcoach.restVibre321";
+function vibreDecompte() {
+  if (localStorage.getItem(STORAGE_KEYS.restVibre321) !== "1") return;
+  if (typeof Natif !== "undefined" && Natif.haptique("decompte")) return;
+  try { if (navigator.vibrate) navigator.vibrate(150); else tapIos(150); } catch { /* non supporté */ }
+}
 
 /* ==================== EXERCICE QUI TRAÎNE ====================
 
@@ -1282,7 +1289,7 @@ function tick() {
          seconde : tick() bat quatre fois plus vite qu'elles. */
       const preavis = s <= REST_PREAVIS_S;
       cd.classList.toggle("preavis", preavis);
-      if (preavis && rest.preavis !== s) { rest.preavis = s; vibre(REST_PREAVIS_MS); annonce(s); }
+      if (preavis && rest.preavis !== s) { rest.preavis = s; vibreDecompte(); annonce(s); }
       if (ring) {
         ring.classList.remove("ring-over");
         // l'anneau se vide à mesure que le repos s'écoule
