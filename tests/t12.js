@@ -1,8 +1,10 @@
 const { ouvrir } = require('./lib.js');
 (async () => {
   const { b, p, err } = await ouvrir();
-  await p.evaluate(() => { window.__say=[]; window.SpeechSynthesisUtterance=function(t){this.text=t}; Object.defineProperty(window,'speechSynthesis',{value:{cancel(){},speak(u){window.__say.push(u.text+'@'+u.lang+'/'+u.volume)}},configurable:true}); });
+  await p.mouse.click(5, 5);
+  await p.evaluate(() => { window.__say=[]; const o=AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start=function(...a){ const b=this.buffer; if(b&&b.duration>0.2) window.__say.push(b.duration.toFixed(2)+'s'); return o.apply(this,a); }; });
   await p.evaluate(() => { annonce(3); annonce(2); annonce(1); });
+  await p.waitForTimeout(600);
   console.log('voix activée :', await p.evaluate(() => window.__say.join(' ')));
   await p.evaluate(() => { window.__say.length=0; localStorage.setItem('gymcoach.restVoice','0'); annonce(3); });
   console.log('voix coupée  :', await p.evaluate(() => window.__say.length));
