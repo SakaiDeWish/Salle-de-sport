@@ -151,14 +151,19 @@ function goutte(p, d, a) {
 /* Les onglets en haut d'une page (Suivi, Programme) : la pastille coule de l'ancien au nouveau. Le vrai fond revient à l'arrivée. */
 document.addEventListener("click", e => {
   const b = e.target.closest?.(".segmented > .seg"), g = b?.parentElement, a = g?.querySelector(":scope > .seg.active"); if (!a || a === b || appuiCalme()) return;
-  const place = e => { const G = g.getBoundingClientRect(), r = e.getBoundingClientRect(); return { x: r.left - G.left - g.clientLeft, y: r.top - G.top - g.clientTop, w: r.width, h: r.height }; }, de = place(a);
+  const place = e => { const G = g.getBoundingClientRect(), r = e.getBoundingClientRect(); return { x: r.left - G.left - g.clientLeft, y: r.top - G.top - g.clientTop, w: r.width, h: r.height }; }, de = place(a), teintes = [a, b].map(x => getComputedStyle(x).color);
   requestAnimationFrame(() => {
     if (!b.isConnected || !b.classList.contains("active") || !b.offsetWidth || Math.abs(place(b).y - de.y) > 2) return;
     g.querySelector(".goutte")?.remove(); g.querySelectorAll(".goutte-cache").forEach(x => x.classList.remove("goutte-cache"));
+    /* Sans les fondus de .seg : sinon on lit le fond de départ (transparent), pas celui d'arrivée. */
+    a.style.transition = b.style.transition = "none";
     const s = getComputedStyle(b), p = document.createElement("span");
-    p.className = "goutte"; p.setAttribute("aria-hidden", "true"); p.style.backgroundImage = s.backgroundImage; p.style.backgroundColor = s.backgroundColor; p.style.borderRadius = s.borderRadius;
+    p.className = "goutte"; p.setAttribute("aria-hidden", "true"); p.style.backgroundImage = s.backgroundImage; p.style.backgroundColor = s.backgroundColor; p.style.borderRadius = s.borderRadius; p.style.clipPath = s.clipPath;
     g.classList.add("a-goutte"); g.prepend(p); b.classList.add("goutte-cache");
-    const v = goutte(p, de, place(b)), fin = () => { p.remove(); b.classList.remove("goutte-cache"); };
+    /* La teinte de l'icône change quand la pastille passe dessous, pas au toucher. */
+    [[a, teintes[0], .4, .65], [b, teintes[1], .15, .4]].forEach(([x, avant, t1, t2]) => { const apres = getComputedStyle(x).color; x.animate([{ color: avant }, { color: avant, offset: t1 }, { color: apres, offset: t2 }, { color: apres }], 460); });
+    /* Le fond revient avant les fondus, sinon il réapparaît en fondu à l'arrivée. */
+    const v = goutte(p, de, place(b)), fin = () => { p.remove(); b.classList.remove("goutte-cache"); getComputedStyle(b).backgroundColor; a.style.transition = b.style.transition = ""; };
     v ? v.finished.then(fin, fin) : fin();
   });
 }, true);
