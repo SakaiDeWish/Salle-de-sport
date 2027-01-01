@@ -56,7 +56,7 @@ const { ouvrir } = require('./lib.js');
   await p.evaluate(() => { const c = document.getElementById('set-voice'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(300);
   const fv = await feuille(); console.log('voix gratuite : cochée', voix, '| page premium :', fv);
   verif(!voix && /voix/i.test(fv || ''), 'voix : pas réservée au premium');
-  const parle = await p.evaluate(() => { let n = 0; const o = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = () => { n++; }; annonce(3); speechSynthesis.speak = o; return n; });
+  const parle = await p.evaluate(async () => { let n = 0; const o = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = () => { n++; }; annonce(3); await new Promise(ok => setTimeout(ok, 500)); AudioBufferSourceNode.prototype.start = o; return n; });
   verif(parle === 0, 'voix : le décompte parle sans premium');
   await p.evaluate(() => closeSheet()); await p.waitForTimeout(300);
   // accueil personnalisé

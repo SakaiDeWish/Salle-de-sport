@@ -416,9 +416,8 @@ function beep(force, volume) {
   }
 }
 
-/* Voix du décompte « 3, 2, 1 » avant la reprise. Synthèse vocale du
-   navigateur (aucun fichier audio) : suit le volume du bip, se tait si le
-   son est coupé ou si l'appareil n'a pas de voix. */
+/* Voix du décompte « 3, 2, 1 » avant la reprise : trois clips enregistrés (sons/), joués par le même contexte
+   audio que le bip, donc déjà débloqués par le premier toucher. Suit le volume du bip, se tait si le son est coupé. */
 STORAGE_KEYS.restVoice = "gymcoach.restVoice";
 /* Baisse la musique/podcast d'une autre app pendant le décompte.
    `navigator.audioSession` (Safari iOS 16.4+, Chrome récent) : le type
@@ -437,37 +436,34 @@ function baisseLesAutres() {
   }, 1800);
 }
 
-/* iPhone : la synthèse vocale ne parle que si elle a été « réveillée » par un geste de l'utilisateur dans cette
-   page. Or le décompte part d'un minuteur, pas d'un toucher. On la réveille donc, en silence, au premier toucher
-   (et à chaque retour d'arrière-plan) : à 3 secondes de la reprise, la voix peut alors parler. */
-let voixReveillee = false;
-function reveilleVoix() {
-  if (voixReveillee || !("speechSynthesis" in window)) return;
-  try {
-    const u = new SpeechSynthesisUtterance(" ");
-    u.volume = 0; u.lang = "fr-FR";
-    window.speechSynthesis.speak(u);
-    window.speechSynthesis.getVoices();
-    voixReveillee = true;
-  } catch { /* voix indisponible */ }
+const VOIX = {};   // 3, 2, 1 : chargés et décodés une seule fois
+function chargeVoix() {
+  const ctx = audioContext();
+  if (!ctx) return;
+  for (const n of [3, 2, 1]) {
+    if (VOIX[n]) continue;
+    VOIX[n] = fetch(`sons/${n}.wav`).then(r => r.arrayBuffer())
+      .then(a => new Promise((ok, ko) => ctx.decodeAudioData(a, ok, ko)));   // forme à rappels : vieux Safari
+    VOIX[n].catch(() => { delete VOIX[n]; });                                 // raté : on retentera
+  }
 }
-document.addEventListener("pointerdown", reveilleVoix, { passive: true });
-document.addEventListener("keydown", reveilleVoix, { passive: true });
-document.addEventListener("visibilitychange", () => { if (document.hidden) voixReveillee = false; });
+document.addEventListener("pointerdown", chargeVoix, { once: true, passive: true });
 
 function annonce(n, forcer) {
   if (!forcer && localStorage.getItem(STORAGE_KEYS.restVoice) === "0") return;
   if (!forcer && typeof estPremium === "function" && !estPremium()) return;       // voix : premium
   if (!forcer && localStorage.getItem(STORAGE_KEYS.restSound) === "0") return;
   const vol = restVolume() / 100;
-  if (vol <= 0 || !("speechSynthesis" in window)) return;
-  try {
-    const u = new SpeechSynthesisUtterance(String(n));
-    u.lang = "fr-FR"; u.volume = vol; u.rate = 1.1;
+  if (vol <= 0) return;
+  chargeVoix();
+  if (!VOIX[n]) return;
+  VOIX[n].then(son => {
+    const ctx = audioContext(), src = ctx.createBufferSource(), gain = ctx.createGain();
+    src.buffer = son; gain.gain.value = vol;
+    src.connect(gain); gain.connect(ctx.destination);
     baisseLesAutres();
-    window.speechSynthesis.cancel();   // jamais de file qui prend du retard
-    window.speechSynthesis.speak(u);
-  } catch { /* voix indisponible : silencieux, jamais bloquant */ }
+    src.start();
+  }).catch(() => { /* voix indisponible : silencieux, jamais bloquant */ });
 }
 
 /* Notification de reprise, posée par le service worker pour apparaître
