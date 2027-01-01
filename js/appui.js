@@ -143,7 +143,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && e.target.m
 /* ---------- La goutte entre les onglets ----------
    `p` : la pastille, déjà posée à sa nouvelle place (js/opale.js). `d` : d'où elle vient. */
 /* Deux bords, deux départs : celui de devant part, celui de derrière suit. Chacun sur une seule courbe, sans à-coup. */
-const GOUTTE_MS = 650;
+const GOUTTE_MS = 550;
 function goutte(p, d, a) {
   if (appuiCalme() || !d.w || !a.w) return;
   const doux = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, droite = a.x > d.x;
