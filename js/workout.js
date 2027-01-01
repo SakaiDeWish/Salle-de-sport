@@ -340,6 +340,11 @@ function restVolume() {
   const v = parseInt(localStorage.getItem("gymcoach.restVolume"), 10);
   return Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : REST_VOL_DEFAUT;
 }
+/* La voix et les petits sons ont leur volume ; jamais réglés, ils suivent celui du bip. */
+function volumeDe(cle) {
+  const v = parseInt(localStorage.getItem(cle), 10);
+  return Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : restVolume();
+}
 function beepGain(pct) {
   const p = (pct != null ? pct : restVolume()) / 100;
   return REST_BEEP_GAIN_MAX * p * p;
@@ -417,7 +422,7 @@ function beep(force, volume) {
 }
 
 /* Voix du décompte « 3, 2, 1 » avant la reprise : trois clips enregistrés (sons/), joués par le même contexte
-   audio que le bip, donc déjà débloqués par le premier toucher. Suit le volume du bip, se tait si le son est coupé. */
+   audio que le bip, donc déjà débloqués par le premier toucher. Volume et interrupteur à elle : couper le bip ne la coupe pas. */
 STORAGE_KEYS.restVoice = "gymcoach.restVoice";
 /* Baisse la musique/podcast d'une autre app pendant le décompte.
    `navigator.audioSession` (Safari iOS 16.4+, Chrome récent) : le type
@@ -452,8 +457,7 @@ document.addEventListener("pointerdown", chargeVoix, { once: true, passive: true
 function annonce(n, forcer) {
   if (!forcer && localStorage.getItem(STORAGE_KEYS.restVoice) === "0") return;
   if (!forcer && typeof estPremium === "function" && !estPremium()) return;       // voix : premium
-  if (!forcer && localStorage.getItem(STORAGE_KEYS.restSound) === "0") return;
-  const vol = restVolume() / 100;
+  const vol = volumeDe("gymcoach.voiceVolume") / 100;
   if (vol <= 0) return;
   chargeVoix();
   if (!VOIX[n]) return;

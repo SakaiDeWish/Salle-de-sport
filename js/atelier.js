@@ -37,7 +37,7 @@ function sonDoux(type) {
   try {
     const ctx = typeof audioContext === "function" ? audioContext() : null;
     if (!ctx) return;
-    const vol = (typeof restVolume === "function" ? restVolume() : 70) / 100;
+    const vol = (typeof volumeDe === "function" ? volumeDe("gymcoach.sonsVolume") : 70) / 100;
     const pic = 0.11 * vol * vol;
     if (pic < 0.002) return;
     if (typeof baisseLesAutres === "function") baisseLesAutres();
