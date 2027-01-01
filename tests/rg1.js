@@ -1,7 +1,7 @@
 /* Réglages : une liste courte de rubriques, une page par rubrique, retour, et aucun réglage perdu en route. */
 const { ouvrir } = require('./lib.js');
 const IDS = { compte: 'set-export set-import set-csv-in set-csv sauv-etat', entrainement: 'set-goal set-unite set-cycle set-cycle-voir set-vacances', seance: 'set-echauffement set-rest-w set-rest set-astuces set-debord set-autostop',
-  sons: 'set-sound set-vol set-vibrate set-voice set-notif set-test-son set-sons set-haptique', apparence: 'set-douces set-tilt hc-mount', apropos: 'set-version set-gratuit' };
+  sons: 'set-sound set-vol set-vibrate set-voice set-vol-voix set-notif set-test-son set-sons set-vol-sons set-haptique', apparence: 'set-douces set-tilt hc-mount', apropos: 'set-version set-gratuit' };
 (async () => {
   const { b, p, err } = await ouvrir(), pb = [], verif = (c, m) => { if (!c) pb.push(m); }, att = n => p.waitForTimeout(n);
   const titre = () => p.textContent('#panel-title'), page = () => p.evaluate(() => [...document.querySelectorAll('#panel-host > *')].filter(x => x.offsetParent).map(x => x.dataset.rgPage || x.id).join());

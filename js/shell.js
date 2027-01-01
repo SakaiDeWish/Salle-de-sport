@@ -124,6 +124,35 @@ function volPct() {
   return typeof restVolume === "function" ? restVolume() : 70;
 }
 function restVibrateOn() { return localStorage.getItem(STORAGE_KEYS.restVibrate) !== "0"; }
+/* Un curseur sous son interrupteur : estompé et verrouillé quand le son est coupé. */
+function curseurVolume(id, titre, pct, actif) {
+  return `<div class="set-vol${actif ? "" : " off"}" id="${id}-bloc">
+        <div class="set-vol-head">
+          <span class="set-lab">${titre}</span>
+          <span class="set-vol-val" id="${id}-val">${pct} %</span>
+        </div>
+        <input type="range" class="vol-range" id="${id}" min="0" max="100" step="5"
+          value="${pct}" aria-label="${titre}" aria-valuetext="${pct} pour cent"${actif ? "" : " disabled"}>
+      </div>`;
+}
+/* essai : faire ENTENDRE au relâchement, régler un volume sans l'entendre revient à choisir à l'aveugle. */
+function lierVolume(id, caseId, cle, essai) {
+  const vol = document.getElementById(id), c = document.getElementById(caseId);
+  const peindre = () => vol.style.setProperty("--vol", vol.value);
+  peindre();
+  c.addEventListener("change", () => {          // après les autres écouteurs : une voix refusée reste décochée
+    queueMicrotask(() => {
+      document.getElementById(id + "-bloc").classList.toggle("off", !c.checked);
+      vol.disabled = !c.checked;
+    });
+  });
+  vol.addEventListener("input", () => {
+    document.getElementById(id + "-val").textContent = vol.value + " %";
+    vol.setAttribute("aria-valuetext", vol.value + " pour cent");
+    peindre();
+  });
+  vol.addEventListener("change", () => { localStorage.setItem(cle, vol.value); essai(+vol.value); });
+}
 /* Cinq thèmes, cinq pierres, Labradorite par défaut (identifiant : opale). Les identifiants restent ceux déjà en mémoire
    sur les téléphones, plus vieux que les noms. Citrine se construit SUR Saphir (structure
    claire), Labradorite et Onyx SUR Émeraude (structure sombre) : d'où les deux classes sur <html>.
@@ -188,7 +217,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v254";
+const APP_VERSION = "v255";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -324,15 +353,7 @@ function settingsHtml() {
         <span class="set-lab">Bip sonore</span>
         <input type="checkbox" id="set-sound" ${restSoundOn() ? "checked" : ""}>
       </label>
-      <div class="set-vol${restSoundOn() ? "" : " off"}" id="set-vol-bloc">
-        <div class="set-vol-head">
-          <span class="set-lab">Volume du bip</span>
-          <span class="set-vol-val" id="set-vol-val">${volPct()} %</span>
-        </div>
-        <input type="range" class="vol-range" id="set-vol" min="0" max="100" step="5"
-          value="${volPct()}" aria-label="Volume du bip sonore"
-          aria-valuetext="${volPct()} pour cent">
-      </div>
+      ${curseurVolume("set-vol", "Volume du bip", volPct(), restSoundOn())}
       <label class="set-row set-check">
         <span class="set-lab">Vibration
           <span class="set-sub">sur les 3 dernières secondes, puis à la reprise</span></span>
@@ -343,6 +364,7 @@ function settingsHtml() {
           <span class="set-sub">« 3, 2, 1 ». Écran allumé, et iPhone sur « son »</span></span>
         <input type="checkbox" id="set-voice" ${estPremium() && localStorage.getItem("gymcoach.restVoice") !== "0" ? "checked" : ""}>
       </label>
+      ${curseurVolume("set-vol-voix", "Volume de la voix", volumeDe("gymcoach.voiceVolume"), estPremium() && localStorage.getItem("gymcoach.restVoice") !== "0")}
       <label class="set-row set-check">
         <span class="set-lab">Notification de reprise
           <span class="set-sub" id="set-notif-sub">quand l'app est en arrière-plan. L'iPhone peut la retarder</span></span>
@@ -353,9 +375,10 @@ function settingsHtml() {
     <div class="card set-card"><h3 class="set-h">Dans l'app</h3>
       <label class="set-row set-check">
         <span class="set-lab">Sons doux
-          <span class="set-sub">étoile, défi, record. Au volume du bip</span></span>
+          <span class="set-sub">étoile, défi, record</span></span>
         <input type="checkbox" id="set-sons" ${localStorage.getItem("gymcoach.sonsDoux") !== "0" ? "checked" : ""}>
       </label>
+      ${curseurVolume("set-vol-sons", "Volume des petits sons", volumeDe("gymcoach.sonsVolume"), localStorage.getItem("gymcoach.sonsDoux") !== "0")}
       <label class="set-row set-check">
         <span class="set-lab">Retours tactiles
           <span class="set-sub">petites vibrations sous le doigt</span></span>
@@ -491,33 +514,17 @@ function openSettings(page) {
   document.getElementById("set-import").addEventListener("click", () => document.getElementById("import-file").click());
   const s = document.getElementById("set-sound");
   const v = document.getElementById("set-vibrate");
-  const vol = document.getElementById("set-vol");
-  const volVal = document.getElementById("set-vol-val");
-  const volBloc = document.getElementById("set-vol-bloc");
-  s.addEventListener("change", () => {
-    localStorage.setItem(STORAGE_KEYS.restSound, s.checked ? "1" : "0");
-    /* Un curseur de volume sous un son coupé ne veut rien dire : il
-       s'estompe et se verrouille plutôt que de mentir. */
-    volBloc.classList.toggle("off", !s.checked);
-    vol.disabled = !s.checked;
+  s.addEventListener("change", () => localStorage.setItem(STORAGE_KEYS.restSound, s.checked ? "1" : "0"));
+  lierVolume("set-vol", "set-sound", STORAGE_KEYS.restVolume, v => {
+    if (typeof beep === "function") beep(true, v);
   });
-  vol.disabled = !s.checked;
-  /* Pendant le glissement : on met à jour le chiffre et la portion
-     colorée de la piste, rien de plus — un bip à chaque pixel serait
-     une mitraillette. */
-  const peindre = () => vol.style.setProperty("--vol", vol.value);
-  peindre();
-  vol.addEventListener("input", () => {
-    volVal.textContent = vol.value + " %";
-    vol.setAttribute("aria-valuetext", vol.value + " pour cent");
-    peindre();
+  /* Avant que le volume du bip ne change, ceux qui le suivaient gardent l'ancien : les trois sont indépendants. */
+  document.getElementById("set-vol").addEventListener("input", () => {
+    for (const cle of ["gymcoach.voiceVolume", "gymcoach.sonsVolume"])
+      if (localStorage.getItem(cle) === null) localStorage.setItem(cle, volPct());
   });
-  /* Au relâchement : on enregistre, et on fait ENTENDRE le résultat.
-     Régler un volume sans l'entendre revient à choisir à l'aveugle. */
-  vol.addEventListener("change", () => {
-    localStorage.setItem(STORAGE_KEYS.restVolume, vol.value);
-    if (typeof beep === "function") beep(true, +vol.value);
-  });
+  lierVolume("set-vol-voix", "set-voice", "gymcoach.voiceVolume", () => { if (typeof annonce === "function") annonce(3, true); });
+  lierVolume("set-vol-sons", "set-sons", "gymcoach.sonsVolume", () => { if (typeof sonDoux === "function") sonDoux("etoile"); });
   const douces = document.getElementById("set-douces");
   if (douces) douces.addEventListener("change", () => {
     localStorage.setItem("gymcoach.animDouces", douces.checked ? "1" : "0");
