@@ -225,6 +225,7 @@
           <ul class="of-atouts">
             ${[["download", "Sauvegarde automatique", "Rien ne se perd si l'app est supprimée."], ["refresh", "Sur tous tes appareils", "Nouveau téléphone, tes séances suivent."], ["people", "Au Club", "Ton pseudo et ton profil restent les tiens."]].map(([ic, t, a], k) => `<li class="of-in" style="--d:${k + 2}">${icon(ic)}<span><strong>${t}</strong><span>${a}</span></span></li>`).join("")}
           </ul>
+          ${compteApple() ? `<button type="button" class="btn btn-ghost cl-large of-in" style="--d:5" data-of="apple">${COMPTE_A} Continuer avec Apple</button>` : ""}
           ${COMPTE_MAIL && compteGoogle() ? `<button type="button" class="of-lien of-in" style="--d:5" data-of="mail">Utiliser mon e-mail plutôt que Google</button>` : ""}
           <p class="of-legende of-in" style="--d:5">Anonyme, tout reste sur ce téléphone et tu peux changer d'avis dans les réglages. Compte dès 15 ans. <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>
         </div>` }
@@ -296,6 +297,7 @@
       if (ev.target.closest("#of-imp-fichier")) document.getElementById("of-imp-input").click();
       else if (ev.target.closest("#of-imp-coller")) collerImport();
       else if (ev.target.closest('[data-of="mail"]')) suivant(true);
+      else if (ev.target.closest('[data-of="apple"]')) suivant(false, "apple");
     });
     racine.addEventListener("keydown", touche);
     racine.querySelector(".of-pierre").addEventListener("click", tailler);
@@ -446,11 +448,11 @@
     const o = new MutationObserver(() => { if (!m.classList.contains("hidden")) return; o.disconnect(); setTimeout(() => { if (compteLire("apres")) parcoursSuite(); else completerProposer(); }, 500); });
     o.observe(m, { attributes: true, attributeFilter: ["class"] });
   }
-  function suivant(parMail) {
+  function suivant(parMail, fournisseur) {
     if (ETAPES[i].id === "compte") {                                 // tout est rangé avant de partir chez Google : la page va se fermer
       if (!navigator.onLine) { toast("Pas de réseau pour l'instant. Réessaie, ou reste anonyme.", 3500); return; }
       finir(true);
-      if (compteGoogle() && !parMail) compteAller("google"); else ouvreFenetre();
+      if (fournisseur || compteGoogle() && !parMail) compteAller(fournisseur || "google"); else ouvreFenetre();
       return;
     }
     if (ETAPES[i].final && voisine(i, 1) === i) { terminer(); return; }
