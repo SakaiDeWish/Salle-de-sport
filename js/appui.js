@@ -142,10 +142,16 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && e.target.m
 
 /* ---------- La goutte entre les onglets ----------
    `p` : la pastille, déjà posée à sa nouvelle place (js/opale.js). `d` : d'où elle vient. */
+/* Deux bords, deux départs : celui de devant part, celui de derrière suit. Chacun sur une seule courbe, sans à-coup. */
+const GOUTTE_MS = 650;
 function goutte(p, d, a) {
   if (appuiCalme() || !d.w || !a.w) return;
-  const x = v => `translate(${v}px, ${a.y}px)`, fin = a.h * .72, bas = Math.min(d.x, a.x), long = Math.abs(d.x - a.x) + (d.x < a.x ? a.w : d.w);
-  return p.animate([{ transform: x(d.x), width: d.w + "px", height: a.h + "px" }, { transform: `translate(${bas}px, ${a.y + (a.h - fin) / 2}px)`, width: long + "px", height: fin + "px", offset: .4 }, { transform: `translate(${a.x}px, ${a.y - 1}px)`, width: a.w * .95 + "px", height: a.h + 2 + "px", offset: .74 }, { transform: x(a.x), width: a.w + "px", height: a.h + "px" }], { duration: 460, easing: "ease-out" });
+  const doux = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, droite = a.x > d.x;
+  return p.animate(Array.from({ length: 33 }, (_, i) => {
+    const devant = doux(i / 32 / .75), derriere = doux((i / 32 - .25) / .75), h = a.h * (1 - .35 * (devant - derriere));
+    const g = d.x + (a.x - d.x) * (droite ? derriere : devant), f = d.x + d.w + (a.x + a.w - d.x - d.w) * (droite ? devant : derriere);
+    return { transform: `translate(${g}px, ${a.y + (a.h - h) / 2}px)`, width: f - g + "px", height: h + "px" };
+  }), GOUTTE_MS);
 }
 
 /* Les onglets en haut d'une page (Suivi, Programme) : la pastille coule de l'ancien au nouveau. Le vrai fond revient à l'arrivée. */
@@ -161,7 +167,7 @@ document.addEventListener("click", e => {
     p.className = "goutte"; p.setAttribute("aria-hidden", "true"); p.style.backgroundImage = s.backgroundImage; p.style.backgroundColor = s.backgroundColor; p.style.borderRadius = s.borderRadius; p.style.clipPath = s.clipPath;
     g.classList.add("a-goutte"); g.prepend(p); b.classList.add("goutte-cache");
     /* La teinte de l'icône change quand la pastille passe dessous, pas au toucher. */
-    [[a, teintes[0], .4, .65], [b, teintes[1], .15, .4]].forEach(([x, avant, t1, t2]) => { const apres = getComputedStyle(x).color; x.animate([{ color: avant }, { color: avant, offset: t1 }, { color: apres, offset: t2 }, { color: apres }], 460); });
+    [[a, teintes[0], .4, .6], [b, teintes[1], .38, .58]].forEach(([x, avant, t1, t2]) => { const apres = getComputedStyle(x).color; x.animate([{ color: avant }, { color: avant, offset: t1 }, { color: apres, offset: t2 }, { color: apres }], GOUTTE_MS); });
     /* Le fond revient avant les fondus, sinon il réapparaît en fondu à l'arrivée. */
     const v = goutte(p, de, place(b)), fin = () => { p.remove(); b.classList.remove("goutte-cache"); getComputedStyle(b).backgroundColor; a.style.transition = b.style.transition = ""; };
     v ? v.finished.then(fin, fin) : fin();
