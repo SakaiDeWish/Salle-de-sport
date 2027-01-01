@@ -328,12 +328,9 @@ const REST_BEEP_MS = 260;
    fin. On élève donc la position au CARRÉ, ce qui rend la course du
    doigt régulière à l'oreille.
 
-   Le maximum (0,45) vaut le double de l'ancien niveau fixe : dans une
-   salle bruyante, il fallait pouvoir monter, pas seulement descendre.
-   Par défaut le curseur est à 70 %, soit 0,45 × 0,70² = 0,22 — très
-   exactement le niveau d'avant. Personne ne verra son bip changer sans
-   l'avoir demandé. */
-const REST_BEEP_GAIN_MAX = 0.45;
+   Le maximum est la pleine échelle (1) : à 100 % le bip ne peut pas être
+   plus fort, et il tient ce niveau au lieu de s'éteindre aussitôt. */
+const REST_BEEP_GAIN_MAX = 1;
 const REST_VOL_DEFAUT = 70;
 
 function restVolume() {
@@ -408,6 +405,7 @@ function beep(force, volume) {
         osc.connect(gain); gain.connect(ctx.destination);
         gain.gain.setValueAtTime(0.0001, t0);
         gain.gain.exponentialRampToValueAtTime(pic, t0 + 0.015);    // attaque 15 ms
+        gain.gain.setValueAtTime(pic, t0 + d - 0.06);              // tenu : c'est ce qui porte en salle
         gain.gain.exponentialRampToValueAtTime(0.0001, t0 + d);     // extinction
         osc.start(t0);
         osc.stop(t0 + d + 0.02);
