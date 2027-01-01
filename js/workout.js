@@ -366,7 +366,7 @@ function audioContext() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
   if (!audioCtx) { try { audioCtx = new AC(); } catch { return null; } }
-  if (audioCtx.state === "suspended") { try { audioCtx.resume(); } catch { /* ignoré */ } }
+  if (audioCtx.state !== "running") { try { audioCtx.resume(); } catch { /* ignoré */ } }
   return audioCtx;
 }
 
@@ -387,13 +387,19 @@ function audioContext() {
   document.addEventListener("keydown", ouvrir, { once: false });
 })();
 
+STORAGE_KEYS.sonSilencieux = "gymcoach.sonSilencieux";
+/* Sur demande, dans l'app iPhone : le son part même le bouton silencieux enclenché. */
+function sonSilencieux(nom, volume) {
+  return localStorage.getItem(STORAGE_KEYS.sonSilencieux) === "1" && typeof Natif !== "undefined" && Natif.son(nom, volume);
+}
+
 function beep(force, volume) {
   const sonOn = force || localStorage.getItem(STORAGE_KEYS.restSound) !== "0";
   const vibOn = force || localStorage.getItem(STORAGE_KEYS.restVibrate) !== "0";
   const pic = beepGain(volume);
   /* À 0 %, on ne fabrique aucun oscillateur : une rampe exponentielle
      vers zéro n'existe pas, et un bip inaudible reste un bip payé. */
-  if (sonOn && pic > 0.0002) {
+  if (sonOn && pic > 0.0002 && !sonSilencieux("bip", pic)) {
     if (typeof baisseLesAutres === "function") baisseLesAutres();
     try {
       const ctx = audioContext();
@@ -457,7 +463,7 @@ function annonce(n, forcer) {
   if (!forcer && localStorage.getItem(STORAGE_KEYS.restVoice) === "0") return;
   if (!forcer && typeof estPremium === "function" && !estPremium()) return;       // voix : premium
   const vol = volumeDe("gymcoach.voiceVolume") / 100;
-  if (vol <= 0) return;
+  if (vol <= 0 || sonSilencieux(String(n), vol)) return;
   chargeVoix();
   if (!VOIX[n]) return;
   VOIX[n].then(son => {

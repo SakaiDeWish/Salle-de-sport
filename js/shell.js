@@ -217,7 +217,7 @@ function applyTheme(theme) {
    Et leur désaccord n'est pas un risque, c'est le capteur : quand le
    service worker actif annonce une version différente de celle-ci, la
    page est en retard sur lui, et l'app le dit (voir tracking.js). */
-const APP_VERSION = "v259";
+const APP_VERSION = "v260";
 
 /* Recharger l'app pour prendre la dernière version : demande au service
    worker de chercher, lui dit de s'installer s'il attend, puis recharge la
@@ -366,10 +366,15 @@ function settingsHtml() {
       </label>
       <label class="set-row set-check">
         <span class="set-lab">Voix du décompte${estPremium() ? "" : ` <span class="prem-pastille">${icon("gem")} Premium</span>`}
-          <span class="set-sub">« 3, 2, 1 ». Écran allumé, et iPhone sur « son »</span></span>
+          <span class="set-sub">« 3, 2, 1 ». Écran allumé</span></span>
         <input type="checkbox" id="set-voice" ${estPremium() && localStorage.getItem("gymcoach.restVoice") !== "0" ? "checked" : ""}>
       </label>
       ${curseurVolume("set-vol-voix", "Volume de la voix", volumeDe("gymcoach.voiceVolume"), estPremium() && localStorage.getItem("gymcoach.restVoice") !== "0")}
+      ${typeof Natif !== "undefined" && Natif.estNatif() && window.Capacitor.getPlatform() === "ios" ? `<label class="set-row set-check">
+        <span class="set-lab">Son même en silencieux
+          <span class="set-sub">bip et voix. Ta musique baisse un instant</span></span>
+        <input type="checkbox" id="set-silencieux" ${localStorage.getItem("gymcoach.sonSilencieux") === "1" ? "checked" : ""}>
+      </label>` : ""}
       <label class="set-row set-check">
         <span class="set-lab">Notification de reprise
           <span class="set-sub" id="set-notif-sub">quand l'app est en arrière-plan. L'iPhone peut la retarder</span></span>
@@ -579,6 +584,10 @@ function openSettings(page) {
   document.getElementById("set-vibre321").addEventListener("change", e => {
     localStorage.setItem("gymcoach.restVibre321", e.target.checked ? "1" : "0");
     if (e.target.checked && typeof vibreDecompte === "function") vibreDecompte();
+  });
+  document.getElementById("set-silencieux")?.addEventListener("change", e => {
+    localStorage.setItem("gymcoach.sonSilencieux", e.target.checked ? "1" : "0");
+    if (e.target.checked && typeof annonce === "function") annonce(3, true);     // pour entendre tout de suite
   });
   document.getElementById("set-cycle").addEventListener("change", e => { cycleSuivre(e.target.checked); openSettings(); });
   document.getElementById("set-cycle-voir").addEventListener("click", () => { closeViewPanel(); ouvrirCycle(cycleEtat().suivi === "oui"); });
