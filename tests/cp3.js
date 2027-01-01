@@ -8,7 +8,7 @@ const API = 'https://carat-test.supabase.co', H = { 'access-control-allow-origin
     try { localStorage.setItem('gymcoach.onboarded', '1'); sessionStorage.setItem('gymcoach.intro', '1'); } catch (e) {}
     window.appels = [];
     window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { Connexion: {
-      apple: async o => { appels.push(['apple', o]); if (window.annuler) throw Object.assign(new Error('x'), { code: 'annule' }); return { jeton: 'jeton-apple' }; },
+      apple: async o => { appels.push(['apple', o]); if (window.annuler) throw Object.assign(new Error('x'), { code: 'annule' }); return { jeton: 'jeton-apple', code: 'code-apple' }; },
       web: async o => { appels.push(['web', o]); return { url: 'fr.crescit.cisele://retour?code=bon' }; } } } };
   });
   await cx.route('**/js/compte.js', async r => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()).replace(/COMPTE_URL = "[^"]*"/, `COMPTE_URL = "${API}"`) }); });
@@ -17,6 +17,8 @@ const API = 'https://carat-test.supabase.co', H = { 'access-control-allow-origin
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: H });
     if (u.pathname === '/auth/v1/user/identities/authorize') { vus.push(['lier', u.search, q.headers().authorization]); par.push('google'); return dit({ url: 'https://accounts.google.com/x' }); }
     if (u.pathname === '/auth/v1/token') { vus.push(['jeton', u.searchParams.get('grant_type'), q.postDataJSON()]); return dit({ access_token: 'a', refresh_token: 'r', expires_in: 3600, user: { id: 'u1', email: 'g@exemple.fr', identities: par.map(provider => ({ provider })) } }); }
+    if (u.pathname === '/functions/v1/apple-revoquer') { vus.push(['revoquer', q.postDataJSON()]); return dit({ ok: true }); }
+    if (u.pathname.endsWith('/rpc/supprimer_mon_compte')) vus.push(['supprimer']);
     return dit([]);
   });
   const p = await cx.newPage(), err = []; p.on('pageerror', e => err.push(String(e))); await p.goto(url); await p.waitForTimeout(1200);
@@ -32,6 +34,13 @@ const API = 'https://carat-test.supabase.co', H = { 'access-control-allow-origin
   verif(!!l && /redirect_to=fr\.crescit\.cisele/.test(l[1]) && /skip_http_redirect=true/.test(l[1]) && l[2] === 'Bearer a' && w[0] === 'web' && w[1].schema === 'fr.crescit.cisele', 'liaison Google');
   verif(vus.some(v => v[1] === 'pkce' && v[2].auth_code === 'bon'), 'code pas échangé');
   h = await p.evaluate(() => compteReglagesHtml()); verif(!/lier-google/.test(h) && /Relié à ce compte/.test(h), 'réglages après liaison');
+  /* Supprimer le compte : Apple confirme, l'accès est retiré avant la suppression. Feuille fermée : rien n'est supprimé. */
+  const supprimer = async () => { await p.evaluate(() => { compteSupprimer(); }); await p.getByRole('button', { name: 'Supprimer', exact: true }).click(); await p.waitForTimeout(900); };
+  await p.evaluate(() => { window.annuler = true; }); await supprimer();
+  verif(!vus.some(v => v[0] === 'supprimer') && await p.evaluate(() => !!compteSession()), 'supprimé malgré la feuille fermée');
+  await p.evaluate(() => { window.annuler = false; }); await supprimer();
+  const i = vus.findIndex(v => v[0] === 'revoquer'), j = vus.findIndex(v => v[0] === 'supprimer');
+  verif(i >= 0 && vus[i][1].code === 'code-apple' && j > i && await p.evaluate(() => !compteSession()), 'accès Apple pas retiré avant la suppression');
   verif(!err.length, 'erreurs : ' + err.join(' '));
   console.log(pb.length ? 'ECHEC ' + pb.join(' ; ') : 'ok'); await b.close(); process.exit(pb.length ? 1 : 0);
 })();

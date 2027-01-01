@@ -114,7 +114,9 @@ class ConnexionPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationControllerDel
     func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
         let identite = authorization.credential as? ASAuthorizationAppleIDCredential
         if let donnees = identite?.identityToken, let jeton = String(data: donnees, encoding: .utf8) {
-            enCours?.resolve(["jeton": jeton])
+            // Le code sert à la suppression du compte : le serveur s'en sert pour retirer l'accès chez Apple.
+            let code = identite?.authorizationCode.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            enCours?.resolve(["jeton": jeton, "code": code])
         } else {
             enCours?.reject("Apple n'a rien rendu", "refus")
         }

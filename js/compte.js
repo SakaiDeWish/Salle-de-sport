@@ -254,11 +254,29 @@ async function compteSortir() {
   const j = compteSession(); compteEcrire("session", null); if (j) compteAppel("/auth/v1/logout?scope=local", { methode: "POST", jeton: j.access }).catch(() => {});
   ClubVrai.oublie(); clubChoisir(); compteDire(); toast("Tu es déconnecté.", 2500);
 }
+/* À la suppression du compte, l'accès « Se connecter avec Apple » est retiré aussi (exigence de l'App Store).
+   Rend null si la personne ferme la feuille d'Apple (on ne supprime alors rien), false s'il reste à le retirer à la main. */
+async function compteRevoquerApple(s) {
+  if (!(s.par || []).includes("apple")) return true;
+  if (!compteApple()) return false;                                   // hors de l'iPhone, pas de feuille d'Apple
+  try {
+    const { code } = await Capacitor.Plugins.Connexion.apple({});
+    if (!code) return false;
+    await compteDonnees("/functions/v1/apple-revoquer", { methode: "POST", corps: { code } });
+    return true;
+  } catch (e) {
+    if (e.code === "annule") return null;
+    if (e.code === "reseau") throw e;
+    return false;
+  }
+}
 async function compteSupprimer() {
-  if (!await demande(`Supprimer ton compte et tout ce qu'il garde en ligne ? C'est définitif.${paiementIci() && premiumEtat()?.source === "stripe" ? " Ton abonnement s'arrête aussi, tout de suite." : ""} Tes séances restent sur ce téléphone.`, { oui: "Supprimer", perte: true })) return;
-  try { const s = compteSession(); if (compteCours) await compteCours; if (paiementIci()) await paiementAppel("arreter"); await comptePhotosOter(s.id, await comptePhotosListe(s.id)); if (!Club.demo) await ClubVrai.photosOter(); await compteDonnees("/rest/v1/rpc/supprimer_mon_compte", { methode: "POST", corps: {} }); }
+  if (!await demande(`Supprimer ton compte et tout ce qu'il garde en ligne ? C'est définitif.${paiementIci() && premiumEtat()?.source === "stripe" ? " Ton abonnement s'arrête aussi, tout de suite." : ""}${compteApple() && compteSession()?.par?.includes("apple") ? " Apple te demandera de confirmer." : ""} Tes séances restent sur ce téléphone.`, { oui: "Supprimer", perte: true })) return;
+  let apple;
+  try { const s = compteSession(); if (compteCours) await compteCours; apple = await compteRevoquerApple(s); if (apple === null) return; if (paiementIci()) await paiementAppel("arreter"); await comptePhotosOter(s.id, await comptePhotosListe(s.id)); if (!Club.demo) await ClubVrai.photosOter(); await compteDonnees("/rest/v1/rpc/supprimer_mon_compte", { methode: "POST", corps: {} }); }
   catch (e) { toast(e.code === "reseau" ? "Pas de réseau : rien n'a été supprimé." : "La suppression n'a pas abouti. Réessaie.", 4500); return; }
-  compteEcrire("session", null); compteEcrire("base", null); localStorage.removeItem(COMPTE_PHOTOS); ClubVrai.oublie(); clubChoisir(); compteDire(); toast("Ton compte est supprimé.", 3000);
+  compteEcrire("session", null); compteEcrire("base", null); localStorage.removeItem(COMPTE_PHOTOS); ClubVrai.oublie(); clubChoisir(); compteDire();
+  toast(apple ? "Ton compte est supprimé." : "Compte supprimé. Retire aussi Cisele dans les réglages de ton iPhone, à « Se connecter avec Apple ».", apple ? 3000 : 9000);
 }
 
 /* ---------- L'écran ---------- */
