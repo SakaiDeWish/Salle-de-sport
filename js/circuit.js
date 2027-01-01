@@ -87,7 +87,7 @@ function ciAvance() {
   if (!ou) return ciFin();
   const { i, e, reste } = ou, libre = e.t === "libre", x = CI.L[libre ? CI.k : e.k], s = Math.ceil(reste - 1e-6);
   if (i !== CI.dernier) { const premier = CI.dernier < 0; CI.dernier = i; CI.bip = null; if (!premier && !CI.pause) { beep(); haptique(e.t === "repos" ? "selection" : "succes"); } ciPeint(); ciGarde(); }
-  if (!CI.pause && s <= 3 && s >= 1 && CI.bip !== s) { CI.bip = s; annonce(s); haptique("leger"); }
+  if (!CI.pause && s <= 3 && s >= 1 && CI.bip !== s) { CI.bip = s; annonce(s); vibreDecompte(); }
   const T = document.getElementById("ci-temps"), t = fmtClock(s * 1000), tout = CI.P.E.reduce((a, b) => a + b.s, 0); if (T.textContent !== t) T.textContent = t; T.classList.toggle("fin", s <= 3 && !CI.pause);
   ciEl.querySelector(".ci-barre i").style.transform = `scaleX(${Math.min(1, ciPasse() / tout).toFixed(4)})`; if (Date.now() - (CI.vu || 0) > 5000) { CI.vu = Date.now(); ciGarde(); }
 }
