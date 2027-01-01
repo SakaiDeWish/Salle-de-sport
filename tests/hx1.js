@@ -6,6 +6,7 @@ const { servir, chromium, EXE } = require('./lib.js');
   await cx.addInitScript(() => {
     window.vus = [];
     window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: {
+      Son: { jouer: async o => vus.push(['son', o.nom]) },
       Haptics: { vibrate: o => vus.push(['vib', o.duration]), notification() {}, impact() {}, selectionChanged() {} },
       LocalNotifications: { checkPermissions: async () => ({ display: 'granted' }), cancel: async () => vus.push(['annule']), schedule: async o => vus.push(['notif', o.notifications[0]]) } } };
   });
@@ -21,6 +22,12 @@ const { servir, chromium, EXE } = require('./lib.js');
   verif(await p.evaluate(() => !vus.some(v => v[0] === 'vib')), 'secousses malgré le réglage coupé');
   await p.evaluate(async () => { localStorage.setItem('gymcoach.restNotif', '1'); vus.length = 0; await Natif.notifProgrammer(30, 'x'); await notifierReprise('x'); });
   verif(await p.evaluate(() => !!vus.find(v => v[0] === 'notif')?.[1].sound && vus.at(-1)[0] === 'annule'), 'notification sans son ou pas annulée');
+  await p.evaluate(() => { vus.length = 0; beep(true); annonce(3, true); });
+  verif(await p.evaluate(() => !vus.some(v => v[0] === 'son')), 'lecteur natif sans l\'avoir demandé');
+  await p.evaluate(() => { localStorage.setItem('gymcoach.sonSilencieux', '1'); vus.length = 0; beep(true); annonce(3, true); });
+  verif(await p.evaluate(() => vus.filter(v => v[0] === 'son').map(v => v[1]).join() === 'bip,3'), 'bip et voix pas joués par l\'iPhone');
+  await p.evaluate(() => openSettings('sons')); await p.waitForTimeout(500);
+  verif(await p.evaluate(() => !!document.getElementById('set-silencieux')?.checked), 'réglage silencieux absent');
   verif(!err.length, err.join(' '));
   console.log(pb.length ? 'ECHEC ' + pb.join(' ; ') : 'ok'); await b.close(); process.exit(pb.length ? 1 : 0);
 })();

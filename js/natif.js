@@ -9,6 +9,14 @@ const Natif = (function () {
   const ID_REPOS = 4201;
   let permission = null;
 
+  /* Un son de fin de repos par le lecteur de l'iPhone (il passe le mode silencieux) : rend vrai s'il est là. */
+  function son(nom, volume) {
+    const S = plugin("Son");
+    if (!estNatif() || !S) return false;
+    S.jouer({ nom, volume }).catch(e => console.warn("son natif", e));
+    return true;
+  }
+
   /* Retour tactile : rend vrai si le plugin l'a joué. */
   function haptique(type) {
     const H = plugin("Haptics");
@@ -109,6 +117,6 @@ const Natif = (function () {
     const meta = () => barre(document.querySelector('meta[name="theme-color"]')?.content);
     window.addEventListener("load", () => { meta(); setTimeout(meta, 1200); });
   }
-  return { estNatif, haptique, notifPermission, notifProgrammer, notifAnnuler, exporterFichier, partagerLien, barre, demarrer };
+  return { estNatif, son, haptique, notifPermission, notifProgrammer, notifAnnuler, exporterFichier, partagerLien, barre, demarrer };
 })();
 Natif.demarrer();

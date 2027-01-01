@@ -1,5 +1,6 @@
 import ActivityKit
 import AuthenticationServices
+import AVFoundation
 import Capacitor
 import UIKit
 
@@ -8,6 +9,7 @@ class CaratViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(SeanceDirectePlugin())
         bridge?.registerPluginInstance(ConnexionPlugin())
+        bridge?.registerPluginInstance(SonPlugin())
         #if DEBUG
         essai()
         #endif
@@ -152,5 +154,47 @@ class ConnexionPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationControllerDel
 
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
         bridge?.viewController?.view.window ?? ASPresentationAnchor()
+    }
+}
+
+/// Le bip et la voix du repos joués par l'iPhone lui-même : entendus en mode silencieux, la musique baisse sans se couper.
+@objc(SonPlugin)
+public class SonPlugin: CAPPlugin, CAPBridgedPlugin, AVAudioPlayerDelegate {
+    public let identifier = "SonPlugin"
+    public let jsName = "Son"
+    public let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "jouer", returnType: CAPPluginReturnPromise)]
+    private var lecteurs: [AVAudioPlayer] = []
+    private var relache: DispatchWorkItem?
+
+    @objc func jouer(_ call: CAPPluginCall) {
+        guard let nom = call.getString("nom"), ["bip", "1", "2", "3"].contains(nom),
+              let url = Bundle.main.url(forResource: nom, withExtension: "wav", subdirectory: "public/sons")
+        else { return call.reject("son inconnu") }
+        let volume = call.getFloat("volume") ?? 1
+        DispatchQueue.main.async {
+            do {
+                let session = AVAudioSession.sharedInstance()
+                try session.setCategory(.playback, options: [.mixWithOthers, .duckOthers])
+                try session.setActive(true)
+                let lecteur = try AVAudioPlayer(contentsOf: url)
+                lecteur.volume = volume
+                lecteur.delegate = self
+                self.relache?.cancel()
+                self.lecteurs.append(lecteur)
+                lecteur.play()
+                call.resolve()
+            } catch {
+                call.reject(error.localizedDescription)
+            }
+        }
+    }
+
+    /// La musique remonte 1,5 s après le dernier son : entre deux chiffres du décompte, elle reste basse.
+    public func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        lecteurs.removeAll { $0 === player }
+        guard lecteurs.isEmpty else { return }
+        let travail = DispatchWorkItem { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
+        relache = travail
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: travail)
     }
 }
