@@ -21,6 +21,15 @@ async function achatsPrix() {
   window.Facturation.catalogue = c;
   return true;
 }
+/* Premium offert (essais, proches) : une ligne « cadeau » posée à la main dans la table des abonnements, que seul le serveur écrit.
+   Sans réseau, on garde ce qu'on savait. */
+async function achatsCadeau(e) {
+  if (!compteSession()) return null;
+  try {
+    const x = (await compteDonnees("/rest/v1/abonnements?select=fin&statut=eq.cadeau"))[0], fin = x && Date.parse(x.fin);
+    return fin > Date.now() ? { actif: true, source: "cadeau", jusqua: fin } : null;
+  } catch { return e && e.source === "cadeau" ? e : null; }
+}
 /* L'état de l'abonnement. Rend vrai si le premium est actif. */
 async function achatsLit() {
   const P = achatsPlugin(); if (!P) return false;
@@ -28,7 +37,7 @@ async function achatsLit() {
   /* Un abonnement déjà pris, même fini : Apple n'offre plus l'essai, l'app ne le promet plus. */
   for (const c of [ABONNE_CLE, ESSAI_CLE]) { if (nous.length) localStorage.setItem(c, "1"); else localStorage.removeItem(c); }
   const t = nous.filter(achatsValide).sort((a, b) => achatsFin(b) - achatsFin(a))[0], fin = t ? achatsFin(t) : 0;
-  const v = t ? { actif: true, source: "store", plan: achatsPlan(t.productIdentifier), fin, jusqua: fin + (t.willCancel ? 0 : ACHATS_SURSIS), arrete: !!t.willCancel } : null;
+  const v = t ? { actif: true, source: "store", plan: achatsPlan(t.productIdentifier), fin, jusqua: fin + (t.willCancel ? 0 : ACHATS_SURSIS), arrete: !!t.willCancel } : await achatsCadeau(e);
   if (JSON.stringify(v) !== JSON.stringify(e)) { premiumSet(v); if (!v) revenirAuThemeGratuit(); if (typeof renderHome === "function") renderHome(); }
   return !!v;
 }

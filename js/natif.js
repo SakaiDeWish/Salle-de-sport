@@ -14,7 +14,8 @@ const Natif = (function () {
     const H = plugin("Haptics");
     if (!estNatif() || !H) return false;
     try {
-      if (type === "succes") H.notification({ type: "SUCCESS" });
+      if (type === "repos") [0, 550, 1100].forEach(t => setTimeout(() => H.vibrate({ duration: 400 }), t));   // fin de repos : trois longues secousses
+      else if (type === "succes") H.notification({ type: "SUCCESS" });
       else if (type === "erreur") H.notification({ type: "ERROR" });
       else if (type === "seuil" || type === "moyen") H.impact({ style: "MEDIUM" });
       else if (type === "leger") H.impact({ style: "LIGHT" });
@@ -41,7 +42,7 @@ const Natif = (function () {
       if (!(await notifPermission())) return false;
       await N.cancel({ notifications: [{ id: ID_REPOS }] });
       await N.schedule({ notifications: [{ id: ID_REPOS, title: "Repos terminé, on reprend", body: texte || "",
-        schedule: { at: new Date(Date.now() + delaiSec * 1000), allowWhileIdle: true } }] });
+        schedule: { at: new Date(Date.now() + delaiSec * 1000 + 1000), allowWhileIdle: true }, sound: "defaut.caf" }] });   // sans « sound », l'iPhone verrouillé ne vibre pas
       return true;
     } catch { return false; }
   }
