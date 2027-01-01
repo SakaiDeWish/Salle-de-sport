@@ -12,13 +12,16 @@
    Hors du préfixe « gymcoach. », donc absents des fichiers de sauvegarde : compte.session, compte.base, compte.verif. */
 const COMPTE_URL = "https://ryceufbmbitxnshjoupn.supabase.co";
 const COMPTE_CLE = "sb_publishable_5CgCfQAye9emUSQJcudz2Q_IT0wrgwq";   // clé « publishable », publique
-const COMPTE_GOOGLE = true, COMPTE_MAIL = true, COMPTE_APPLE = false;   // e-mail : demande un service d'envoi (serveur/README.md, étape 4)
+const COMPTE_GOOGLE = true, COMPTE_MAIL = true, COMPTE_APPLE = true;   // e-mail : demande un service d'envoi (serveur/README.md, étape 4)
 
 const COMPTE_PHOTOS = "gymcoach.comptePhotos", PHOTOS_OTEES = "gymcoach.photosOtees";
 const comptePret = () => /^https:\/\//.test(COMPTE_URL) && !!COMPTE_CLE;
-/* Une façon de se connecter existe ici (dans l'app native, Google demande encore une extension). */
-const compteGoogle = () => COMPTE_GOOGLE && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());     // js/natif.js n'est pas encore chargé au premier lancement
-const comptePossible = () => comptePret() && (compteGoogle() || COMPTE_APPLE || COMPTE_MAIL);
+/* Google : le site et l'app iPhone. Apple : l'app iPhone seulement (sur le site, il faudrait une clé à renouveler tous les six mois). */
+const compteNatif = () => window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() ? Capacitor.getPlatform() : "";     // js/natif.js n'est pas encore chargé au premier lancement
+const compteGoogle = () => COMPTE_GOOGLE && compteNatif() !== "android";
+const compteApple = () => COMPTE_APPLE && compteNatif() === "ios";
+const comptePossible = () => comptePret() && (compteGoogle() || compteApple() || COMPTE_MAIL);
+const COMPTE_SCHEMA = "fr.crescit.cisele";                              // adresse de retour dans l'app iPhone
 const compteLire = k => { try { return JSON.parse(localStorage.getItem("compte." + k)); } catch { return null; } };
 const compteEcrire = (k, v) => { try { v === null ? localStorage.removeItem("compte." + k) : localStorage.setItem("compte." + k, JSON.stringify(v)); return true; } catch { return false; } };
 const compteSession = () => { const s = compteLire("session"); return comptePret() && s && s.refresh && s.id ? s : null; };
@@ -41,7 +44,7 @@ async function compteAppel(chemin, { methode = "GET", corps, jeton, entetes = {}
 function compteGarde(t) {                    // réponse de connexion ou de renouvellement
   if (!t || !t.access_token || !t.refresh_token) throw new CompteErreur("refus", 0);
   const avant = compteLire("session") || {}, u = t.user || {};
-  const s = { access: t.access_token, refresh: t.refresh_token, fin: Date.now() + (Number(t.expires_in) || 3600) * 1000, id: u.id || avant.id, mail: u.email || avant.mail || "" };
+  const s = { access: t.access_token, refresh: t.refresh_token, fin: Date.now() + (Number(t.expires_in) || 3600) * 1000, id: u.id || avant.id, mail: u.email || avant.mail || "", par: u.identities ? u.identities.map(i => i.provider) : avant.par || [] };
   if (!compteEcrire("session", s)) throw new CompteErreur("place", 0);
   compteEcrire("perdu", null);
   return s;
@@ -192,24 +195,42 @@ async function comptePhotosTour(s) {
 
 /* ---------- Se connecter ---------- */
 const compteB64 = o => btoa(String.fromCharCode(...o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-async function compteAller(fournisseur) {
+const compteHasard = () => compteB64(crypto.getRandomValues(new Uint8Array(48)));
+const compteSha = async t => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
+/* `lier` : ajouter cette façon de se connecter au compte déjà ouvert. */
+async function compteAller(fournisseur, lier) {
   if (!navigator.onLine) { toast("Pas de réseau pour l'instant. Réessaie.", 3500); return; }     // sinon l'iPhone afficherait une page d'erreur, sans retour
-  const v = compteB64(crypto.getRandomValues(new Uint8Array(48))), defi = compteB64(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))));
-  if (!compteEcrire("verif", { v, t: Date.now() })) { toast("L'appareil manque de place.", 3500); return; }
-  location.href = `${COMPTE_URL}/auth/v1/authorize?provider=${fournisseur}&redirect_to=${encodeURIComponent(location.origin + location.pathname)}&code_challenge=${defi}&code_challenge_method=s256`;
+  const natif = compteNatif() && Capacitor.Plugins.Connexion, v = compteHasard();
+  try {
+    if (fournisseur === "apple") {                                     // la feuille d'Apple rend un jeton signé, que le serveur vérifie
+      const { jeton } = await natif.apple({ nonce: [...await compteSha(v)].map(o => o.toString(16).padStart(2, "0")).join("") });
+      await compteFini(await compteAppel("/auth/v1/token?grant_type=id_token", { methode: "POST", jeton: lier ? await compteJeton() : undefined, corps: { provider: "apple", id_token: jeton, nonce: v, ...(lier ? { link_identity: true } : {}) } }));
+    } else {
+      if (!compteEcrire("verif", { v, t: Date.now() })) { toast("L'appareil manque de place.", 3500); return; }
+      const suite = `?provider=${fournisseur}&redirect_to=${encodeURIComponent(natif ? COMPTE_SCHEMA + "://retour" : location.origin + location.pathname)}&code_challenge=${compteB64(await compteSha(v))}&code_challenge_method=s256`;
+      const url = lier ? (await compteDonnees("/auth/v1/user/identities/authorize" + suite + "&skip_http_redirect=true")).url : COMPTE_URL + "/auth/v1/authorize" + suite;
+      if (!natif) { location.href = url; return; }
+      const q = new URL((await natif.web({ url, schema: COMPTE_SCHEMA })).url).searchParams;
+      compteEcrire("verif", null);
+      if (!q.get("code")) { toast(compteRefus(q.get("error_description") || q.get("error") || ""), 4500); return; }
+      await compteFini(await compteAppel("/auth/v1/token?grant_type=pkce", { methode: "POST", corps: { auth_code: q.get("code"), code_verifier: v } }));
+    }
+  } catch (e) { if (e.code !== "annule") toast(compteMot(e), 4500); }
+  finally { if (compteNatif()) window.parcoursSuite?.(); }             // dans l'app, la page ne se recharge pas : ce qui attendait la connexion reprend ici
 }
+const compteRefus = e => /denied|cancel/i.test(e) ? "Connexion annulée." : /already linked/i.test(e) ? "Ce compte Google sert déjà à un autre compte Cisele." : "La connexion n'a pas abouti. Réessaie.";
 const compteRevient = () => comptePret() && new URLSearchParams(location.search).has("code") && !!compteLire("verif");
 /* Retour de Google ou d'Apple : l'adresse porte un code, valable une fois et seulement pour cet appareil. */
 async function compteRetour() {
   const q = new URLSearchParams(location.search), code = q.get("code"), erreur = q.get("error_description") || q.get("error"), verif = compteLire("verif");
   if (!comptePret() || !code && !erreur) return false;
   history.replaceState(null, "", location.pathname + (/[#&]error=/.test(location.hash) ? "" : location.hash)); compteEcrire("verif", null);
-  if (!code) { toast(/denied|cancel/i.test(erreur) ? "Connexion annulée." : "La connexion n'a pas abouti. Réessaie.", 4000); return false; }
+  if (!code) { toast(compteRefus(erreur), 4000); return false; }
   if (!verif || Date.now() - verif.t > 15 * 60000) { toast("Ouvre Cisele depuis ton écran d'accueil et recommence.", 6000); return false; }
   try { const t = await compteAppel("/auth/v1/token?grant_type=pkce", { methode: "POST", corps: { auth_code: code, code_verifier: verif.v } }); await compteEntre(t); return true; }
   catch (e) { toast(compteMot(e), 4500); return false; }
 }
-const compteMot = e => e.code === "reseau" ? "Pas de réseau pour l'instant. Réessaie." : e.code === "invalid_credentials" ? "E-mail ou mot de passe incorrect. Pas encore de mot de passe ? « Mot de passe oublié » t'en crée un." : e.code === "weak_password" ? "Ce mot de passe est trop faible : allonge-le." : e.code === "same_password" ? "C'est déjà ton mot de passe : choisis-en un autre." : /^(user_already_exists|email_exists)$/.test(e.code) ? "Un compte existe déjà avec cette adresse." : e.code === "place" ? "L'appareil manque de place." : /otp|token/.test(e.code) && e.statut < 429 ? "Ce code n'est pas bon, ou il a expiré." : e.statut === 429 ? "Trop d'essais. Attends une minute." : /email|validation/.test(e.code) ? "Cette adresse n'est pas acceptée." : "La connexion n'a pas abouti. Réessaie.";
+const compteMot = e => e.code === "identity_already_exists" ? "Ce compte sert déjà à un autre compte Cisele." : e.code === "reseau" ? "Pas de réseau pour l'instant. Réessaie." : e.code === "invalid_credentials" ? "E-mail ou mot de passe incorrect. Pas encore de mot de passe ? « Mot de passe oublié » t'en crée un." : e.code === "weak_password" ? "Ce mot de passe est trop faible : allonge-le." : e.code === "same_password" ? "C'est déjà ton mot de passe : choisis-en un autre." : /^(user_already_exists|email_exists)$/.test(e.code) ? "Un compte existe déjà avec cette adresse." : e.code === "place" ? "L'appareil manque de place." : /otp|token/.test(e.code) && e.statut < 429 ? "Ce code n'est pas bon, ou il a expiré." : e.statut === 429 ? "Trop d'essais. Attends une minute." : /email|validation/.test(e.code) ? "Cette adresse n'est pas acceptée." : "La connexion n'a pas abouti. Réessaie.";
 /* Connecté. Si les séances d'ici appartiennent à un autre compte, on demande avant de les ajouter. */
 let compteRecharge = false;
 async function compteEntre(t) {
@@ -249,11 +270,18 @@ function compteQuand() {
   const d = (compteLire("base") || {}).date; if (!d) return "Première sauvegarde bientôt.";
   const m = Math.floor((Date.now() - d) / 60000); return m < 1 ? "Tout est enregistré." : `Tout est enregistré, il y a ${m < 60 ? m + " min" : m < 1440 ? Math.floor(m / 60) + " h" : Math.floor(m / 1440) + " j"}.`;
 }
+/* Les façons d'entrer dans ce compte : on ajoute celles qui manquent. Le mot de passe passe par un code envoyé à l'adresse du compte. */
+function compteFaconsHtml(s) {
+  const ligne = (id, nom, ici) => !ici ? "" : (s.par || []).includes(id) ? `<div class="set-row"><span class="set-lab">${nom}<span class="set-sub">Relié à ce compte</span></span></div>`
+    : `<div class="set-row"><span class="set-lab">${nom}</span><button type="button" class="btn btn-ghost btn-sm" data-compte="lier-${id}">Relier</button></div>`;
+  return ligne("google", "Google", compteGoogle()) + ligne("apple", "Apple", compteApple()) + (COMPTE_MAIL && s.mail ? `<div class="set-row"><span class="set-lab">E-mail et mot de passe</span><button type="button" class="btn btn-ghost btn-sm" data-compte="mdp">Choisir un mot de passe</button></div>` : "");
+}
 function compteReglagesHtml() {
   const s = compteSession(); if (!s && !comptePossible()) return "";
   return `<div class="card set-card" id="set-compte"><h3 class="set-h">Compte</h3>${s ? `
       <div class="set-row"><span class="set-lab">${esc(s.mail || "Connecté")}<span class="set-sub" id="cp-quand" role="status">${compteQuand()}</span></span>
         <button type="button" class="btn-ic" data-compte="sync" aria-label="Enregistrer maintenant">${icon("refresh")}</button></div>
+      ${compteFaconsHtml(s)}
       <label class="set-row set-check"><span class="set-lab">Photos de progression<span class="set-sub">Les garder aussi en ligne, visibles par toi seul</span></span><input type="checkbox" id="cp-photos"${comptePhotosOn() ? " checked" : ""}></label>
       <div class="program-actions"><button type="button" class="btn btn-ghost btn-sm" data-compte="sortir">Me déconnecter</button><button type="button" class="btn btn-danger-ghost btn-sm" data-compte="supprimer">Supprimer mon compte</button></div>`
     : `<p class="set-sub">${compteEtat === "perdu" ? "Ta connexion a expiré. Tes séances sont toujours là." : "Tes séances s'enregistrent toutes seules, et te suivent si tu changes de téléphone."}</p>
@@ -291,6 +319,7 @@ async function compteRenvoyer(b) {
   try { await compteEnvoyer(); if (!b.isConnected) return; const c = document.querySelector("#cp-code input"); c.value = ""; c.focus(); dit("Un nouveau code est parti. Seul le dernier reçu marche."); compteCompte(); }
   catch (x) { dit(compteMotEnvoi(x)); if (x.statut === 429) { compteEnvoi = { a: compteCle(), t: Date.now() }; compteCompte(); } else b.disabled = false; }
 }
+const COMPTE_A = `<span class="cp-a" aria-hidden="true">\uF8FF</span>`;   // le logo d'Apple, présent dans les polices de l'iPhone
 const COMPTE_G = `<svg viewBox="0 0 24 24" class="icon cp-g" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3A11.5 11.5 0 0 0 12 23.5z"/><path fill="#FBBC05" d="M5.600 14.200a6.900 6.900 0 0 1 0-4.400v-3H1.800a11.500 11.500 0 0 0 0 10.400z"/><path fill="#EA4335" d="M12 5.100c1.700 0 3.200.6 4.400 1.700l3.300-3.300A11.500 11.500 0 0 0 1.800 6.800l3.800 3C6.500 7.100 9 5.100 12 5.100z"/></svg>`;
 function compteOuvrir(etape) {
   if (etape !== "nouveau") compteRecup = null;
@@ -305,7 +334,7 @@ function compteOuvrir(etape) {
   const bouton = (quoi, mot) => `<button type="button" class="btn btn-ghost cl-large" data-compte="${quoi}">${mot}</button>`;
   const envoi = mot => `<button type="submit" class="btn btn-primary cl-large">${mot}</button>`;
   const google = `${compteGoogle() ? `<button type="button" class="btn btn-ghost cl-large" data-compte="google">${COMPTE_G} Continuer avec Google</button>` : ""}
-    ${COMPTE_APPLE ? bouton("apple", "Continuer avec Apple") : ""}`;
+    ${compteApple() ? bouton("apple", COMPTE_A + " Continuer avec Apple") : ""}`;
   const form = code ? `<form id="cp-code" data-mode="${etape}"><label class="sg-champ">Ton code<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Les chiffres reçus"></label>
       ${etape === "nouveau" ? champMdp("Ton nouveau mot de passe", "new-password") : ""}${etat}${envoi(etape === "nouveau" ? "Changer mon mot de passe" : "Valider")}<button type="button" class="btn btn-ghost cl-large" id="cp-renvoi" data-compte="renvoyer">Renvoyer le code</button>${bouton("ouvrir", "Changer d'adresse")}</form>`
     : etape === "creer" ? `${google}<form id="cp-mail" data-mode="creer">${champMail}${champMdp(`Choisis un mot de passe (${COMPTE_MDP_MIN} caractères au moins)`, "new-password")}${etat}${envoi("Créer mon compte")}${bouton("ouvrir", "J'ai déjà un compte")}</form>`
@@ -323,6 +352,8 @@ document.addEventListener("click", async e => {
   const b = e.target.closest && e.target.closest("[data-compte]"); if (!b) return; const a = b.dataset.compte;
   if (a === "ouvrir") { if (document.getElementById("panel-host")?.contains(b)) closeViewPanel(); compteOuvrir(); }
   else if (a === "google" || a === "apple") { b.disabled = true; await compteAller(a); b.disabled = false; }
+  else if (a === "lier-google" || a === "lier-apple") { b.disabled = true; await compteAller(a.slice(5), true); b.disabled = false; compteDire(); }
+  else if (a === "mdp") { b.disabled = true; compteAdresse = compteSession().mail; compteQuoi = "oubli"; if (document.getElementById("panel-host")?.contains(b)) closeViewPanel(); try { await compteCodeVers(); } catch (x) { toast(compteMotEnvoi(x), 4500); } b.disabled = false; }
   else if (a === "sync") { if (await compteSync() !== false && !compteEtat) haptique("succes"); }
   else if (a === "renvoyer") compteRenvoyer(b);
   else if (a === "creer" || a === "oubli") { compteAdresse = document.querySelector("#cp-mail [name=mail]")?.value.trim() ?? compteAdresse; compteOuvrir(a); }

@@ -1,4 +1,5 @@
 import ActivityKit
+import AuthenticationServices
 import Capacitor
 import UIKit
 
@@ -6,6 +7,7 @@ import UIKit
 class CaratViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(SeanceDirectePlugin())
+        bridge?.registerPluginInstance(ConnexionPlugin())
         #if DEBUG
         essai()
         #endif
@@ -79,4 +81,76 @@ class CaratViewController: CAPBridgeViewController {
         print("GESTE \(geste) : attendu \(attendu), iPhone \(iphone), page \(page), \(accord ? "ACCORD" : "DIFFÉRENT")")
     }
     #endif
+}
+
+/// Le pont avec js/compte.js : « Continuer avec Apple », et la page de Google dans la fenêtre sûre de l'iPhone.
+@objc(ConnexionPlugin)
+class ConnexionPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationControllerDelegate,
+    ASAuthorizationControllerPresentationContextProviding, ASWebAuthenticationPresentationContextProviding {
+    let identifier = "ConnexionPlugin"
+    let jsName = "Connexion"
+    let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "apple", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "web", returnType: CAPPluginReturnPromise)
+    ]
+    private var enCours: CAPPluginCall?
+    private var session: ASWebAuthenticationSession?
+
+    @objc func apple(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let demande = ASAuthorizationAppleIDProvider().createRequest()
+            demande.requestedScopes = [.email]
+            demande.nonce = call.getString("nonce")
+            self.enCours = call
+            let controleur = ASAuthorizationController(authorizationRequests: [demande])
+            controleur.delegate = self
+            controleur.presentationContextProvider = self
+            controleur.performRequests()
+        }
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        let identite = authorization.credential as? ASAuthorizationAppleIDCredential
+        if let donnees = identite?.identityToken, let jeton = String(data: donnees, encoding: .utf8) {
+            enCours?.resolve(["jeton": jeton])
+        } else {
+            enCours?.reject("Apple n'a rien rendu", "refus")
+        }
+        enCours = nil
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        let annule = (error as? ASAuthorizationError)?.code == .canceled
+        enCours?.reject(error.localizedDescription, annule ? "annule" : "refus")
+        enCours = nil
+    }
+
+    @objc func web(_ call: CAPPluginCall) {
+        guard let adresse = call.getString("url"), let url = URL(string: adresse), let schema = call.getString("schema") else {
+            call.reject("Adresse manquante", "refus")
+            return
+        }
+        DispatchQueue.main.async {
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: schema) { retour, erreur in
+                if let retour = retour {
+                    call.resolve(["url": retour.absoluteString])
+                } else {
+                    let annule = (erreur as? ASWebAuthenticationSessionError)?.code == .canceledLogin
+                    call.reject(erreur?.localizedDescription ?? "Aucun retour", annule ? "annule" : "refus")
+                }
+                self.session = nil
+            }
+            session.presentationContextProvider = self
+            self.session = session
+            if !session.start() { call.reject("La page ne s'ouvre pas", "refus") }
+        }
+    }
+
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        bridge?.viewController?.view.window ?? ASPresentationAnchor()
+    }
+
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        bridge?.viewController?.view.window ?? ASPresentationAnchor()
+    }
 }
